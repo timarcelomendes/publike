@@ -150,6 +150,10 @@ export const TEMAS_AJUDA: TemaAjuda[] = [
         r: "Pode. Na página da empresa, comércio ou agência, toque em Conectar e, se quiser, mande um recado (sem telefone nem e-mail). Se aceitarem, aparecem o WhatsApp e o e-mail dos dois e vocês conversam pelo Publike, em Conversas. Para pedir, você precisa aparecer na aba Talentos: assim a empresa vê o seu currículo. As empresas também podem pedir conexão com você; aceite ou recuse em Conexões. Qualquer um desfaz quando quiser.",
       },
       {
+        p: "O que é “banco de reserva” numa vaga?",
+        r: "É a vaga que a empresa deixa sempre aberta, para funções que precisam de gente com frequência. Ao se candidatar, você entra na reserva: a empresa vê a fila e, quando abre a vaga, chama as primeiras pessoas. Aí chega o aviso “abriu a vaga: ainda tem interesse?”; toque em “Tenho interesse” na página da vaga e você vira candidato, como em qualquer vaga. Em Minhas candidaturas aparece “Na reserva”. Se não procurar mais, toque em “Sair da reserva”.",
+      },
+      {
         p: "Presto serviço (diarista, pedreiro, manicure…). Como apareço?",
         r: "Monte sua vitrine em “Meus serviços”: o que você faz, o preço, fotos dos trabalhos e onde atende. Quando alguém quiser contratar, chega um aviso. Aceitou, deu match. Os serviços ficam 90 dias no ar, e salvar de novo renova.",
       },
@@ -338,7 +342,19 @@ export const TEMAS_AJUDA: TemaAjuda[] = [
       },
       {
         p: "Recebi um currículo por fora. Como ponho a pessoa na vaga?",
-        r: "No quadro da vaga, toque em “Chamar candidato de fora”. Escreva o nome e, se tiver, envie o PDF ou a foto do currículo: o Publike lê e monta o currículo da pessoa, sem telefone nem e-mail, e o arquivo não fica guardado. Mande o link pelo WhatsApp. A pessoa entra com o celular, confere o currículo e aceita: aparece no quadro com match e você recebe o aviso. O link vale 14 dias, e você vê ali quem aceitou, quem não quis e pode cancelar.",
+        r: "Pelo WhatsApp, é só encaminhar: mande o PDF ou a foto do currículo para o WhatsApp do Publike, (62) 98477-1907, do número da sua conta (o do login ou o WhatsApp do perfil). O Publike lê, pergunta para qual vaga (com uma vaga só no ar, nem pergunta) e devolve a mensagem pronta para você mandar à pessoa. Pelo site, no quadro da vaga, toque em “Chamar candidato de fora”, escreva o nome e, se tiver, envie o arquivo. Nos dois jeitos, o Publike monta o currículo sem telefone nem e-mail, e o arquivo não fica guardado. A mensagem para a pessoa traz dois caminhos: pelo WhatsApp do Publike, ela envia a mensagem que já vem escrita e entra sem digitar código; ou pelo site, com o e-mail. Ela confere o currículo e aceita: aparece no quadro com match e você recebe o aviso. O link vale 14 dias, e em Convidar você vê quem aceitou, quem não quis e pode cancelar.",
+      },
+      {
+        p: "Dá para deixar uma vaga sempre aberta, para ter gente quando precisar?",
+        r: "Dá. Ao publicar ou editar a vaga, marque “Vaga sempre aberta: banco de reserva”. Ela não vence, o título ganha “(banco de reserva)” e o contato direto fica desligado. Quem se candidata entra na reserva, fora dos seus candidatos, sabendo que será chamado quando abrir a vaga. Na página da vaga, você vê quantas pessoas estão na reserva; quando precisar, escreva quantas quer e toque em “Chamar da reserva”. As primeiras recebem “abriu a vaga: ainda tem interesse?” no sino, no celular e no e-mail, e quem confirma aparece em Novos, como os outros candidatos. Quem não procura mais sai da reserva com um toque. Por enquanto é grátis.",
+      },
+      {
+        p: "Posso chamar quem já se candidatou às minhas outras vagas?",
+        r: "Pode. Na vaga no ar aparece “N pessoas que já se candidataram às suas vagas podem ser convidadas para esta”; toque em “Ver e convidar” (ou abra Convidar › Já se candidataram às suas vagas). Aparecem os últimos 6 meses, com o que aconteceu antes: finalista, entrevista, aceito, dispensado ou sem resposta. Quem foi mais longe vem primeiro. Ficam de fora quem você já contratou, quem faltou, quem desfez o match, quem bloqueou ou foi bloqueado e quem não deixa o currículo visível em Talentos. Marque um ou vários e convide de uma vez: a pessoa recebe o convite e decide se curte a vaga.",
+      },
+      {
+        p: "O que é o e-mail “O seu mês no Publike”?",
+        r: "Na primeira terça de cada mês, quem publicou vaga nos últimos 6 meses recebe um resumo do mês anterior: quantos candidatos chegaram, quantos você aceitou, as entrevistas marcadas e quem foi para Contratados. Junto vem a pergunta “Contratou alguém pelo Publike?” (marcar a pessoa como Contratado dá a conquista para ela e o selo “Contratou pelo Publike” para a sua empresa) e quantas pessoas com currículo há na sua cidade. Chega no e-mail, no sino e no celular. Para não receber, desligue “Talentos que combinam com as suas vagas, toda semana” em Preferências › Avisos.",
       },
       {
         p: "Sou agência: como ponho a minha equipe?",
@@ -410,7 +426,7 @@ export const TEMAS_AJUDA: TemaAjuda[] = [
       },
       {
         p: "Como paro de receber e-mails?",
-        r: "Em Preferências (no menu da sua conta), em Avisos, escolha o que chega no e-mail e no celular. O sino do Publike continua mostrando tudo, e os avisos sobre a sua conta (como suspensão) chegam mesmo assim.",
+        r: "No pé de cada e-mail, toque em “Parar de receber este tipo de aviso”: vale só para aquele tipo. Ou, em Preferências (no menu da sua conta), em Avisos, escolha o que chega no e-mail e no celular. As perguntas do Publike (“Deu certo com a empresa?”, “A empresa te respondeu?”, “Quem você contratou?”) são um grupo à parte: desligar elas não desliga os matches, as entrevistas e as respostas das empresas. Responder o e-mail não muda nada, porque o endereço não recebe respostas. O sino do Publike continua mostrando tudo, e os avisos sobre a sua conta (como suspensão) chegam mesmo assim.",
       },
       {
         p: "Como apago minha conta?",
