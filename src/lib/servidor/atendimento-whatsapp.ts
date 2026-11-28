@@ -79,6 +79,7 @@ import {
   MARCA_DA_VAGA_DE_FORA,
   respostaDoEncaminhado,
   respostaDoPedidoDeConvite,
+  vagasDaConta,
   type RespostaDoEncaminhado,
 } from "./curriculo-encaminhado";
 import { caminhoDeEntrar, ultimoDestinoDeEntrar } from "./entrar-pelo-whatsapp";
@@ -2772,6 +2773,15 @@ export async function atenderConversa(
   // o teto do mês (migração 20270808120000): no modo econômico, quem procura trabalho recebe uma mensagem só por dia,
   // com o link das vagas, sem a IA; quem contrata segue normal (é quem traz vaga nova)
   const teto = await tetoDoMes(banco, chave, e.chave);
+  // o arquivo de quem contrata, numa conversa que ficou como "procuro trabalho" (o mesmo número já se candidatou, por
+  // exemplo): com a conta que contrata e vaga no ar, o arquivo vai para a leitura das vagas, que acha o currículo
+  // encaminhado (migração 20271018120000); sem isso, ele virava o currículo da própria pessoa
+  const perfilDaLeitura =
+    e.perfil === "trabalho" &&
+    midias.some((x) => x === "foto" || x === "arquivo") &&
+    ((await vagasDaConta(banco, chave, e.chave).catch(() => null))?.vagas.length ?? 0) > 0
+      ? null
+      : e.perfil;
   // quem chega para publicar vaga (a mensagem pronta, os botões dela ou as 3 perguntas) segue normal, como quem contrata
   const daVaga =
     Boolean(m.payload?.startsWith("a:vaga-")) ||
@@ -2780,8 +2790,8 @@ export async function atenderConversa(
   if (teto?.economico && e.perfil !== "contratar" && m.payload !== "a:contratar" && m.payload !== "a:curriculo" && !daVaga) {
     // a foto ou o texto de uma vaga é de quem contrata: o Publicar pelo WhatsApp responde normal
     if (
-      deveTentarVaga(textos, e.perfil) &&
-      (await tentarVagaPeloWhatsapp({ cfg, banco, chave, conversa: e.chave, numero: m.numero, wamid: m.wamid, perfil: e.perfil, textos, saida, comeco: ola, curriculo: curriculoDoArquivo, deFora: curriculoDeFora }))
+      deveTentarVaga(textos, perfilDaLeitura) &&
+      (await tentarVagaPeloWhatsapp({ cfg, banco, chave, conversa: e.chave, numero: m.numero, wamid: m.wamid, perfil: perfilDaLeitura, textos, saida, comeco: ola, curriculo: curriculoDoArquivo, deFora: curriculoDeFora }))
     )
       return;
     // o currículo em foto ou PDF de quem procura trabalho: lê mesmo no modo econômico (é o que mais traz gente); o que
@@ -2903,7 +2913,7 @@ export async function atenderConversa(
   // a foto, o PDF ou o texto de uma vaga (Publicar pelo WhatsApp, migração 20270806120000): o Publike lê, prepara a
   // vaga e devolve o link para conferir e publicar
   if (
-    deveTentarVaga(textos, e.perfil) &&
+    deveTentarVaga(textos, perfilDaLeitura) &&
     (await tentarVagaPeloWhatsapp({
       cfg,
       banco,
@@ -2911,7 +2921,7 @@ export async function atenderConversa(
       conversa: e.chave,
       numero: m.numero,
       wamid: m.wamid,
-      perfil: e.perfil,
+      perfil: perfilDaLeitura,
       textos,
       saida,
       comeco: ola,
