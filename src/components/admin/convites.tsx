@@ -17,7 +17,17 @@ import {
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type ChangeEvent } from "react";
+import {
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+  type ChangeEvent,
+  type ReactNode,
+} from "react";
 import {
   ajustarContatoDoConvite,
   configurarConvitesWhatsapp,
@@ -465,7 +475,10 @@ export function ListaConvites({
   site,
   emailDoDia,
   buscaInicial,
+  envio,
 }: {
+  /** o painel do envio pelo WhatsApp do Publike (fica junto dos limites, recolhido) */
+  envio?: { painel: ReactNode; ligado: boolean } | null;
   convites: Convite[];
   agora: number;
   site: string;
@@ -474,7 +487,14 @@ export function ListaConvites({
   /** os convites por e-mail de hoje e o limite (migração 20270913120000; sem ela, null) */
   emailDoDia?: { hoje: number; por_dia: number } | null;
 }) {
-  const [filtro, setFiltro] = useState<StatusConvite | "todos">("todos");
+  // com convite a mandar, a lista abre neles; senão, em todos
+  const [filtro, setFiltro] = useState<StatusConvite | "todos">(() =>
+    convites.some((c) => c.status === "a_enviar") ? "a_enviar" : "todos",
+  );
+  // a ordem: os mais recentes primeiro (pela data em que o convite saiu, ou em que entrou na lista)
+  const [ordem, setOrdem] = useState<"recentes" | "antigos" | "nome">("recentes");
+  // quantos cartões na tela (28/11/2026: com 1.300 convites, a página desenhava todos de uma vez)
+  const [quantos, setQuantos] = useState(POR_VEZ);
   // filtros a mais (juntam com a situação): lida da imagem, agência, só telefone
   const [marcas, setMarcas] = useState<Set<Marca>>(new Set());
   // busca pelo nome (sem acento) ou pelo telefone (só os números, com ou sem o 55)
@@ -494,7 +514,7 @@ export function ListaConvites({
   }, []);
 
   const itens = useMemo(() => convites.map((c) => ({ ...c, ...mudancas[c.id] })), [convites, mudancas]);
-  const conta = (s: StatusConvite) => itens.filter((c) => c.status === s).length;
+  const conta = (s: StatusConvite) => contagens.porSituacao.get(s) ?? 0;
   // empresas com o mesmo WhatsApp (ainda a convidar): dá para mandar uma mensagem só
   const grupos = useMemo(() => {
     const porNumero = new Map<string, Convite[]>();
@@ -509,16 +529,41 @@ export function ListaConvites({
     return n ? { numero: n, convites: grupos.get(n)! } : null;
   };
   const temMarca = (m: Marca, c: Convite) => (m === "mesmo_whatsapp" ? Boolean(grupoDe(c)) : MARCAS[m].tem(c));
-  const termo = semAcento(busca.trim());
-  const digitos = busca.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+  // a busca filtra sem travar a digitação
+  const buscaAdiada = useDeferredValue(busca);
+  const termo = semAcento(buscaAdiada.trim());
+  const digitos = buscaAdiada.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
   const achou = (c: Convite) =>
     !termo ||
     semAcento(c.nome).includes(termo) ||
     (c.email ?? "").toLowerCase().includes(termo) ||
     (digitos.length >= 3 && [...c.whatsapp, ...c.telefones].some((n) => n.includes(digitos)));
-  const visiveis = itens.filter(
-    (c) => (filtro === "todos" || c.status === filtro) && [...marcas].every((m) => temMarca(m, c)) && achou(c),
-  );
+  const visiveis = useMemo(() => {
+    const quando = (c: Convite) => Date.parse(c.enviada_em ?? c.criado_em) || 0;
+    const lista = itens.filter(
+      (c) => (filtro === "todos" || c.status === filtro) && [...marcas].every((m) => temMarca(m, c)) && achou(c),
+    );
+    return lista.sort((a, b) =>
+      ordem === "nome"
+        ? a.nome.localeCompare(b.nome, "pt-BR")
+        : ordem === "antigos"
+          ? quando(a) - quando(b)
+          : quando(b) - quando(a),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- temMarca e achou dependem de grupos, marcas e da busca
+  }, [itens, filtro, marcas, grupos, termo, digitos, ordem]);
+  // as contagens dos filtros, numa passada só
+  const contagens = useMemo(() => {
+    const porSituacao = new Map<string, number>();
+    const porMarca = new Map<Marca, number>();
+    for (const c of itens) {
+      porSituacao.set(c.status, (porSituacao.get(c.status) ?? 0) + 1);
+      for (const m of LISTA_MARCAS) if (temMarca(m, c)) porMarca.set(m, (porMarca.get(m) ?? 0) + 1);
+    }
+    return { porSituacao, porMarca };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- temMarca depende de grupos
+  }, [itens, grupos]);
+  const naTela = visiveis.slice(0, quantos);
   // só o WhatsApp (o e-mail sai pela caixa, com o limite do dia; migração 20270913120000)
   const naHora = itens.filter(
     (c) => c.enviada_em && c.enviada_por !== "email" && Date.parse(c.enviada_em) > agora - 3600e3,
@@ -568,41 +613,68 @@ export function ListaConvites({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-        <div
-          className={`flex items-start gap-3 rounded-md border p-4 ${naHora >= POR_HORA ? "border-terra bg-terra-soft" : "border-line bg-surface-100"}`}
-        >
-          <span className="text-h2 tabular-nums">{naHora}</span>
-          <p className="text-body-sm text-ink-muted">
-            <span className="block text-label text-ink">
-              {naHora >= POR_HORA
-                ? "Convites pelo WhatsApp na última hora. Faça uma pausa antes dos próximos."
-                : `de uns ${POR_HORA} convites pelo WhatsApp por hora`}
+      {/* 28/11/2026: o envio e os limites recolhidos numa linha, para a lista vir logo no começo da tela; abre sozinho
+          quando o ritmo do WhatsApp passou do limite da hora */}
+      <details
+        open={naHora >= POR_HORA}
+        className="group rounded-md border border-line bg-surface-100 [&_summary::-webkit-details-marker]:hidden"
+      >
+        <summary className="flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-body-sm">
+          <span className="text-label">Envio e limites</span>
+          <span className={naHora >= POR_HORA ? "text-label text-terra" : "text-ink-muted"}>
+            WhatsApp: {naHora} de {POR_HORA} na última hora
+          </span>
+          {emailDoDia && (
+            <span className="text-ink-muted">
+              E-mail: {emailDoDia.hoje} de {emailDoDia.por_dia} hoje
             </span>
-            Muitas mensagens para quem não tem o seu número fazem o WhatsApp bloquear a conta. O texto já muda um pouco
-            de um convite para outro, mas o que mais conta é o ritmo e quem responde. Telefone fixo sem WhatsApp: ligue
-            ou mande e-mail.
-          </p>
-        </div>
-        <label className="flex flex-col gap-1 text-label">
-          Como você se apresenta
-          <input
-            value={assinatura}
-            onChange={(e) => {
-              setAssinatura(e.target.value);
-              try {
-                localStorage.setItem(CHAVE_ASSINATURA, e.target.value);
-              } catch {}
-            }}
-            maxLength={40}
-            placeholder="o Marcelo"
-            className={`${classesEntrada} sm:w-56`}
-          />
-          <span className="text-body-sm font-normal text-ink-muted">“Sou {assinatura.trim() || "…"}, do Publike”</span>
-        </label>
-      </div>
+          )}
+          {envio && (
+            <span className="text-ink-muted">Envio pelo WhatsApp do Publike: {envio.ligado ? "ligado" : "desligado"}</span>
+          )}
+          <span className="text-ink-muted">Assinatura: {assinatura.trim() || "o Marcelo"}</span>
+          <span className="ml-auto text-label text-cerrado-text group-open:hidden">Abrir</span>
+          <span className="ml-auto hidden text-label text-cerrado-text group-open:inline">Fechar</span>
+        </summary>
+        <div className="flex flex-col gap-3 border-t border-line p-4">
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+            <div
+              className={`flex items-start gap-3 rounded-md border p-4 ${naHora >= POR_HORA ? "border-terra bg-terra-soft" : "border-line bg-surface-100"}`}
+            >
+              <span className="text-h2 tabular-nums">{naHora}</span>
+              <p className="text-body-sm text-ink-muted">
+                <span className="block text-label text-ink">
+                  {naHora >= POR_HORA
+                    ? "Convites pelo WhatsApp na última hora. Faça uma pausa antes dos próximos."
+                    : `de uns ${POR_HORA} convites pelo WhatsApp por hora`}
+                </span>
+                Muitas mensagens para quem não tem o seu número fazem o WhatsApp bloquear a conta. O texto já muda um pouco
+                de um convite para outro, mas o que mais conta é o ritmo e quem responde. Telefone fixo sem WhatsApp: ligue
+                ou mande e-mail.
+              </p>
+            </div>
+            <label className="flex flex-col gap-1 text-label">
+              Como você se apresenta
+              <input
+                value={assinatura}
+                onChange={(e) => {
+                  setAssinatura(e.target.value);
+                  try {
+                    localStorage.setItem(CHAVE_ASSINATURA, e.target.value);
+                  } catch {}
+                }}
+                maxLength={40}
+                placeholder="o Marcelo"
+                className={`${classesEntrada} sm:w-56`}
+              />
+              <span className="text-body-sm font-normal text-ink-muted">“Sou {assinatura.trim() || "…"}, do Publike”</span>
+            </label>
+          </div>
 
-      {emailDoDia && <EmailDoDia hoje={emailDoDia.hoje} porDia={emailDoDia.por_dia} />}
+          {emailDoDia && <EmailDoDia hoje={emailDoDia.hoje} porDia={emailDoDia.por_dia} />}
+          {envio?.painel}
+        </div>
+      </details>
 
       <div className="relative">
         <Search
@@ -612,7 +684,10 @@ export function ListaConvites({
         <input
           type="search"
           value={busca}
-          onChange={(e) => setBusca(e.target.value)}
+          onChange={(e) => {
+            setBusca(e.target.value);
+            setQuantos(POR_VEZ);
+          }}
           aria-label="Buscar por nome ou telefone"
           placeholder="Buscar por nome ou telefone"
           className={`${classesEntrada} pl-9`}
@@ -624,7 +699,10 @@ export function ListaConvites({
           type="button"
           className={chip(filtro === "todos")}
           aria-pressed={filtro === "todos"}
-          onClick={() => setFiltro("todos")}
+          onClick={() => {
+            setFiltro("todos");
+            setQuantos(POR_VEZ);
+          }}
         >
           Todos <span className="tabular-nums opacity-70">{itens.length}</span>
         </button>
@@ -634,16 +712,19 @@ export function ListaConvites({
             type="button"
             className={chip(filtro === e.id)}
             aria-pressed={filtro === e.id}
-            onClick={() => setFiltro(e.id)}
+            onClick={() => {
+              setFiltro(e.id);
+              setQuantos(POR_VEZ);
+            }}
           >
             {e.filtro} <span className="tabular-nums opacity-70">{conta(e.id)}</span>
           </button>
         ))}
       </div>
 
-      {LISTA_MARCAS.some((m) => itens.some((c) => temMarca(m, c))) && (
+      {LISTA_MARCAS.some((m) => contagens.porMarca.has(m)) && (
         <div role="group" aria-label="Filtrar por tipo" className="sem-barra -mt-2 flex gap-2 overflow-x-auto pb-1">
-          {LISTA_MARCAS.filter((m) => itens.some((c) => temMarca(m, c)) || marcas.has(m)).map((m) => {
+          {LISTA_MARCAS.filter((m) => contagens.porMarca.has(m) || marcas.has(m)).map((m) => {
             const ativo = marcas.has(m);
             return (
               <button
@@ -651,17 +732,18 @@ export function ListaConvites({
                 type="button"
                 className={chip(ativo)}
                 aria-pressed={ativo}
-                onClick={() =>
+                onClick={() => {
+                  setQuantos(POR_VEZ);
                   setMarcas((atual) => {
                     const nova = new Set(atual);
                     if (ativo) nova.delete(m);
                     else nova.add(m);
                     return nova;
-                  })
-                }
+                  });
+                }}
               >
                 {MARCAS[m].nome}{" "}
-                <span className="tabular-nums opacity-70">{itens.filter((c) => temMarca(m, c)).length}</span>
+                <span className="tabular-nums opacity-70">{contagens.porMarca.get(m) ?? 0}</span>
               </button>
             );
           })}
@@ -669,6 +751,30 @@ export function ListaConvites({
       )}
 
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
+
+      {visiveis.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-body-sm text-ink-muted">
+          <p role="status">
+            {visiveis.length === 1 ? "1 convite" : `${visiveis.length.toLocaleString("pt-BR")} convites`}
+            {visiveis.length > naTela.length ? `, mostrando ${naTela.length}` : ""}
+          </p>
+          <label className="flex items-center gap-2">
+            Ordem
+            <select
+              value={ordem}
+              onChange={(e) => {
+                setOrdem(e.target.value as typeof ordem);
+                setQuantos(POR_VEZ);
+              }}
+              className={`${classesEntrada} h-10 w-auto py-0`}
+            >
+              <option value="recentes">Mais recentes primeiro</option>
+              <option value="antigos">Mais antigos primeiro</option>
+              <option value="nome">Pelo nome</option>
+            </select>
+          </label>
+        </div>
+      )}
 
       {visiveis.length === 0 ? (
         <p className="py-6 text-center text-body-sm text-ink-muted">
@@ -680,7 +786,7 @@ export function ListaConvites({
         </p>
       ) : (
         <ul className="flex flex-col gap-3">
-          {visiveis.map((c) => (
+          {naTela.map((c) => (
             <CartaoConvite
               key={c.id}
               c={c}
@@ -697,9 +803,17 @@ export function ListaConvites({
           ))}
         </ul>
       )}
+      {visiveis.length > naTela.length && (
+        <Botao variante="secundario" onClick={() => setQuantos((q) => q + POR_VEZ)} className="self-center">
+          Mostrar mais {Math.min(POR_VEZ, visiveis.length - naTela.length)}
+        </Botao>
+      )}
     </div>
   );
 }
+
+/** Quantos cartões entram na tela por vez. */
+const POR_VEZ = 40;
 
 // os filtros a mais da lista (os mesmos selos do cartão)
 const MARCAS = {

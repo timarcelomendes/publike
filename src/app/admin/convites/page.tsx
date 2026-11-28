@@ -101,35 +101,51 @@ function SubAbas({ ativa, total }: { ativa: Aba; total: number | null }) {
  */
 async function todosOsConvites(c: Awaited<ReturnType<typeof exigirAdminLocal>>) {
   const POR_VEZ = 1000;
-  const linhas: unknown[] = [];
-  for (let de = 0; de < 20_000; de += POR_VEZ) {
-    const { data, error } = await c
-      .from("convites")
-      .select("*")
-      .order("criado_em")
-      .order("nome")
-      .order("id")
-      .range(de, de + POR_VEZ - 1);
-    if (error) return { data: null, error };
-    linhas.push(...(data ?? []));
-    if (!data || data.length < POR_VEZ) break;
-  }
-  return { data: linhas, error: null };
+  // 28/11/2026: as páginas saem juntas (antes, uma depois da outra), a partir do total
+  const { count, error: erroDoTotal } = await c.from("convites").select("id", { count: "exact", head: true });
+  if (erroDoTotal) return { data: null, error: erroDoTotal };
+  const paginas = Math.min(Math.ceil((count ?? 0) / POR_VEZ) + 1, 20);
+  const partes = await Promise.all(
+    Array.from({ length: paginas }, (_, i) =>
+      c
+        .from("convites")
+        .select("*")
+        .order("criado_em")
+        .order("nome")
+        .order("id")
+        .range(i * POR_VEZ, (i + 1) * POR_VEZ - 1),
+    ),
+  );
+  const erro = partes.find((p) => p.error)?.error;
+  if (erro) return { data: null, error: erro };
+  return { data: partes.flatMap((p) => p.data ?? []) as unknown[], error: null };
 }
 
 async function Conteudo({ aba, sp }: { aba: Aba; sp: Record<string, string | undefined> }) {
   const c = await exigirAdminLocal();
-  const [{ data, error }, agora, emailDoDia, peloWhatsapp] = await Promise.all([
-    todosOsConvites(c),
+  // a lista inteira (1.300 convites, 1,2 MB em 28/11/2026) só na aba da lista; nas outras, só o total para a sub-aba
+  const naLista = aba === "lista";
+  const [{ data, error }, total, agora, emailDoDia, peloWhatsapp] = await Promise.all([
+    naLista ? todosOsConvites(c) : Promise.resolve({ data: null, error: null }),
+    naLista
+      ? Promise.resolve(null)
+      : c
+          .from("convites")
+          .select("id", { count: "exact", head: true })
+          .then((r) => (r.error ? null : (r.count ?? 0))),
     agoraDaRequisicao(),
     // os convites por e-mail de hoje e o limite (migração 20270913120000; sem ela, nada)
-    c.rpc("admin_convites_email").then((r) => (r.error ? null : (r.data as unknown as { hoje: number; por_dia: number }))),
+    naLista
+      ? c.rpc("admin_convites_email").then((r) => (r.error ? null : (r.data as unknown as { hoje: number; por_dia: number })))
+      : Promise.resolve(null),
     // o envio pelo WhatsApp oficial (migração 20271011120000; sem ela, nada)
-    c.rpc("admin_convites_whatsapp").then((r) => (r.error ? null : (r.data as unknown as SituacaoConvitesWhatsapp))),
+    naLista
+      ? c.rpc("admin_convites_whatsapp").then((r) => (r.error ? null : (r.data as unknown as SituacaoConvitesWhatsapp)))
+      : Promise.resolve(null),
   ]);
   return (
     <div className="flex flex-col gap-6">
-      <SubAbas ativa={aba} total={error ? null : (data?.length ?? 0)} />
+      <SubAbas ativa={aba} total={naLista ? (error ? null : (data?.length ?? 0)) : total} />
       {aba === "lista" && (
         <Secao
           titulo="Convites"
@@ -141,8 +157,8 @@ async function Conteudo({ aba, sp }: { aba: Aba; sp: Record<string, string | und
             </Aviso>
           ) : (
             <>
-              {peloWhatsapp && <EnvioPeloWhatsappOficial s={peloWhatsapp} />}
               <ListaConvites
+                envio={peloWhatsapp ? { painel: <EnvioPeloWhatsappOficial s={peloWhatsapp} />, ligado: peloWhatsapp.ligado } : null}
               convites={(data ?? []) as unknown as Convite[]}
               agora={agora}
               site={urlDosEmails() ?? "https://publike.org"}
