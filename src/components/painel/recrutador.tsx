@@ -955,7 +955,7 @@ export async function PainelRecrutador({
               </div>
               {grupos.length > 0 && (
                 <div className="order-3 min-w-0">
-                  <DicaDeNovidade chave="comentarios-empresa" logado>
+                  <DicaDeNovidade chave="encaminhar-curriculo" logado>
                     <TabelaDasVagas
                       titulo={agencia ? "Seus clientes" : "Suas vagas"}
                       grupos={grupos}

@@ -71,6 +71,8 @@ const QUEM: Record<string, QuemRecebe[]> = {
   curriculo_semana: ["procura"],
   // o mês no Publike (migração 20271019120000)
   mes_no_publike: ["contrata"],
+  // a novidade para quem contrata, uma vez (migração 20271025120000)
+  novidade_contrata: ["contrata"],
   // quem atende a vaga e ainda não curtiu (migração 20270908120000)
   atendem_a_vaga: ["contrata"],
   // a vaga ainda está aberta? (migração 20271003120000)

@@ -439,7 +439,8 @@
   "20271021120000_grupo_perguntas",
   "20271022120000_perguntas_espacadas",
   "20271023120000_mes_no_publike_aceitos",
-  "20271024120000_convite_pelo_whatsapp"
+  "20271024120000_convite_pelo_whatsapp",
+  "20271025120000_novidade_encaminhar"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -3167,7 +3168,7 @@
   "f|privado.gravar_convite(p_conta uuid, p_anuncio uuid, p_titulo text, p_perfil uuid, p_recado text)": "8330b88dfd",
   "f|privado.gravar_promocao(p_conta uuid, p_recurso text, p_fim timestamp with time zone)": "41e8d0ab3f",
   "f|privado.gravar_quem_contratou(p_anuncio uuid, p_autor uuid, p_resposta text, p_perfis uuid[], p_preencher boolean, p_por text)": "cc745d353b",
-  "f|privado.grupo_do_aviso(p_tipo text)": "6d5ad3ca03",
+  "f|privado.grupo_do_aviso(p_tipo text)": "e0cb465580",
   "f|privado.grupos_da_geral_dados()": "8881e50c63",
   "f|privado.guardar_indicadores_dia(p_dia date)": "72436fe86b",
   "f|privado.guardar_resumo_receita()": "918dbe3231",
@@ -3430,6 +3431,7 @@
   "f|public.admin_avisar_gratis()": "1b17fe903a",
   "f|public.admin_avisar_liberacao(p_conta uuid, p_funcionalidade text)": "2dead66fea",
   "f|public.admin_avisar_matches_sem_contato()": "0b4567d444",
+  "f|public.admin_avisar_novidade_contrata()": "633e46e152",
   "f|public.admin_aviso_gratis()": "573cd1f6eb",
   "f|public.admin_avisos_csp(p_limite integer)": "218678a4bd",
   "f|public.admin_avisos_de_convite()": "91be753a6a",

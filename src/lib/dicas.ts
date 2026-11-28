@@ -18,6 +18,12 @@ export const DICAS = [
     ligada: true,
   },
   {
+    // 28/11/2026 (migração 20271025120000): o currículo encaminhado pelo WhatsApp, no Hoje de quem contrata
+    chave: "encaminhar-curriculo",
+    texto: "Recebeu currículo no WhatsApp? Encaminhe para o Publike, (62) 98477-1907: ele vira convite para a sua vaga.",
+    ligada: true,
+  },
+  {
     chave: "comentarios-empresa",
     texto: "Candidatos podem comentar nas suas vagas. Responder rápido traz mais candidatos.",
     ligada: true,
