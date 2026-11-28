@@ -437,7 +437,8 @@
   "20271019120000_mes_no_publike",
   "20271020120000_candidatos_anteriores",
   "20271021120000_grupo_perguntas",
-  "20271022120000_perguntas_espacadas"
+  "20271022120000_perguntas_espacadas",
+  "20271023120000_mes_no_publike_aceitos"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -3219,7 +3220,7 @@
   "f|privado.maximo_do_teste(p_questoes jsonb)": "181c9184cf",
   "f|privado.medir_impulsos_no_ar()": "622d337728",
   "f|privado.mensagem_da_dupla()": "0efbda3508",
-  "f|privado.mes_no_publike_destinatarios(p_mes date)": "22f21f9798",
+  "f|privado.mes_no_publike_destinatarios(p_mes date)": "ae29f3a512",
   "f|privado.meses_de_experiencia(p_experiencias jsonb)": "c4f4c1d87d",
   "f|privado.meses_do_ciclo(p_ciclo text)": "2a649275eb",
   "f|privado.migracao_aplicada(p_nome text)": "89b6da5e3c",
