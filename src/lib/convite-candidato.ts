@@ -2,6 +2,7 @@
 // mãos) e chama a pessoa pelo link. Só usa o config (NEXT_PUBLIC): serve no navegador e no servidor.
 
 import { LOGIN_CELULAR } from "./config";
+import { WHATSAPP_OFICIAL } from "./whatsapp-oficial";
 
 /** O token do link (/candidatura/<token>). */
 export const TOKEN_CONVITE = /^[0-9a-f]{64}$/;
@@ -102,20 +103,37 @@ export function mensagemDoConvite({
   vaga,
   url,
   comCurriculo,
+  token,
 }: {
   nome: string;
   quem: string;
   vaga: string;
   url: string;
   comCurriculo: boolean;
+  /**
+   * o token do convite (migração 20271024120000): a mensagem traz primeiro o WhatsApp do Publike com "Quero ver meu
+   * convite <código>" já escrito (a pessoa envia e entra sem código) e depois o site, com o e-mail
+   */
+  token?: string;
 }) {
   const primeiro = nome.trim().split(/\s+/)[0] ?? "";
-  return [
+  const comeco = [
     `Olá${primeiro ? `, ${primeiro}` : ""}! Aqui é da ${quem}.`,
     comCurriculo
       ? `Montamos seu currículo no Publike com o que você mandou, para a vaga “${vaga}”.`
       : `Queremos chamar você para a vaga “${vaga}” no Publike.`,
-    // "com o seu celular" só quando dá para entrar pelo código por SMS
-    `Entre pelo link${LOGIN_CELULAR ? " com o seu celular" : ""}, confira e aceite: ${url}`,
   ].join(" ");
+  if (token) {
+    const wa = `https://wa.me/${WHATSAPP_OFICIAL.numero}?text=${encodeURIComponent(`${TEXTO_DO_CONVITE} ${token.slice(0, 10)}`)}`;
+    return [
+      comeco,
+      `Para confirmar pelo WhatsApp, toque no link e envie a mensagem que já vem escrita: ${wa}`,
+      `Ou, pelo site, com o seu e-mail: ${url}`,
+    ].join("\n\n");
+  }
+  // "com o seu celular" só quando dá para entrar pelo código por SMS
+  return `${comeco} Entre pelo link${LOGIN_CELULAR ? " com o seu celular" : ""}, confira e aceite: ${url}`;
 }
+
+/** O texto já escrito no wa.me do convite (migração 20271024120000). */
+export const TEXTO_DO_CONVITE = "Quero ver meu convite";

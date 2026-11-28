@@ -78,6 +78,7 @@ import {
   encaminharCurriculo,
   MARCA_DA_VAGA_DE_FORA,
   respostaDoEncaminhado,
+  respostaDoPedidoDeConvite,
   type RespostaDoEncaminhado,
 } from "./curriculo-encaminhado";
 import { caminhoDeEntrar, ultimoDestinoDeEntrar } from "./entrar-pelo-whatsapp";
@@ -2660,6 +2661,13 @@ export async function atenderConversa(
       // desligado no Admin: o botão leva ao site, como antes; a resposta do nome segue o atendimento normal
       if (publicar) return peloSite(publicar, "Aqui você confere tudo e publica. É grátis e leva um minuto.");
     }
+  }
+
+  // "Quero ver meu convite <código>" (migração 20271024120000): a pessoa do currículo encaminhado pela empresa envia a
+  // mensagem já escrita e recebe o link de entrar com um toque, que cai no convite
+  if (!m.payload && textos.length === 1) {
+    const doConvite = await respostaDoPedidoDeConvite(banco, chave, m.numero, textos[0]);
+    if (doConvite) return saida(`${ola}${doConvite.texto}`, { perfil: "trabalho", botao: doConvite.botao ?? null });
   }
 
   // "entrar" na conversa (migração 20270920120000): o link de entrar com um toque, sem código (24 horas, uma vez). É

@@ -285,7 +285,7 @@ function ConvitePronto({
   const [telefone, setTelefone] = useState("");
   const url = linkDoConvite(site, criado.token);
   const numero = numeroDoWhats(telefone);
-  const texto = mensagemDoConvite({ nome: criado.nome, quem, vaga, url, comCurriculo: criado.lido !== null });
+  const texto = mensagemDoConvite({ nome: criado.nome, quem, vaga, url, comCurriculo: criado.lido !== null, token: criado.token });
   const primeiro = criado.nome.split(" ")[0];
   return (
     <div className="flex flex-col gap-4">
@@ -493,7 +493,7 @@ function ItemConvite({
           <a
             href={linkDoWhats(
               null,
-              mensagemDoConvite({ nome: c.nome, quem, vaga, url, comCurriculo: c.tem_curriculo }),
+              mensagemDoConvite({ nome: c.nome, quem, vaga, url, comCurriculo: c.tem_curriculo, token: c.token }),
             )}
             target="_blank"
             rel="noopener noreferrer"

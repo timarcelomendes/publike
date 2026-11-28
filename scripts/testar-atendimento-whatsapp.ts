@@ -242,6 +242,7 @@ async function main() {
   let regimeN = 1;
   // o currículo encaminhado por quem contrata (migração 20271018120000)
   let conviteDeFora: any = null;
+  let conviteDoCodigo: any = null;
   let pedidosDeFora: any[] = [];
   const base = (x: any) => ({
     chave: "557799255259",
@@ -360,6 +361,9 @@ async function main() {
       if (nome === "servidor_whatsapp_candidatar") {
         candidaturas.push({ ...args, respostas: candidaturaDaVez?.respostas });
         return { data: resultadoCandidatar, error: null };
+      }
+      if (nome === "servidor_whatsapp_convite_pelo_codigo") {
+        return { data: args.p_codigo === "cccccccccc" ? conviteDoCodigo : null, error: null };
       }
       if (nome === "servidor_whatsapp_convite_de_fora") {
         pedidosDeFora.push(args);
@@ -2828,6 +2832,24 @@ async function main() {
       "encaminhado: a mensagem pronta para a pessoa, com o link",
       corpo(r.msgs[1]),
     );
+    conferir(
+      corpo(r.msgs[1]).includes(`wa.me/556284771907?text=${encodeURIComponent(`Quero ver meu convite ${"c".repeat(10)}`)}`),
+      "encaminhado: a mensagem para a pessoa traz o WhatsApp do Publike, com o pedido já escrito",
+      corpo(r.msgs[1]),
+    );
+    // a pessoa envia o pedido: o convite, com o botão
+    conviteDoCodigo = { token: "c".repeat(64), nome: "Maria da Silva", titulo: "Auxiliar de cozinha", quem: "Padaria Pão Quente", situacao: "valido" };
+    pedidosIA = [];
+    r = await rodar(`Quero ver meu convite ${"c".repeat(10)}`, { perfil: null });
+    conferir(
+      pedidosIA.length === 0 && r.msgs.length === 1 && /Oi, Maria! A Padaria Pão Quente chamou você para a vaga \*Auxiliar de cozinha\*/.test(corpo(r.msgs[0])) &&
+        JSON.stringify(r.msgs[0]).includes(`/candidatura/${"c".repeat(64)}`),
+      "convite pelo WhatsApp: o pedido traz o convite com o botão, sem a IA",
+      r.msgs.map((x: any) => JSON.stringify(x).slice(0, 300)),
+    );
+    r = await rodar("Quero ver meu convite 0123456789", { perfil: null });
+    conferir(r.msgs.length === 1 && /Não achei esse convite/.test(corpo(r.msgs[0])), "convite pelo WhatsApp: código que não existe", r.msgs.map(corpo));
+    conviteDoCodigo = null;
     // o currículo que passou da hora
     conviteDeFora = { ok: false, erro: "sem_curriculo" };
     r = await rodar("Auxiliar de cozinha", { perfil: "contratar", historico: [{ de: "robo", texto: pergunta }] }, { payload: `a:fora:${vagaId}` });

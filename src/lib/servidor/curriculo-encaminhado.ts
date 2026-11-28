@@ -1,6 +1,5 @@
 import "server-only";
 import { SITE_URL } from "@/lib/config";
-import { mensagemDoConvite } from "@/lib/convite-candidato";
 import {
   camposLidos,
   lerCurriculoDoArquivoComMotivo,
@@ -8,7 +7,9 @@ import {
 import { comOrigem } from "@/lib/origem";
 import type { ClienteBanco } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/tipos-banco";
+import { mensagemDoConvite } from "@/lib/convite-candidato";
 import { urlDosEmails } from "./ambiente";
+import { caminhoDeEntrar } from "./entrar-pelo-whatsapp";
 
 // Encaminhar o currículo pelo WhatsApp (migração 20271018120000; claude/plano-concentrar-contratacoes.md, parte 1).
 // Quem contrata encaminha para o WhatsApp do Publike o currículo que chegou no WhatsApp dela. O Publike reconhece a conta
@@ -284,11 +285,80 @@ async function criarConvite(
       quem: r.quem ?? "empresa",
       vaga: r.titulo ?? "",
       url,
+      token: r.token,
       comCurriculo: Boolean(r.com_curriculo),
     }),
     botao: {
       titulo: "Ver os convites",
       caminho: `/painel/anuncio/${r.anuncio_id}/convidar`,
     },
+  };
+}
+
+const PEDIDO_DO_CONVITE = /quero ver (o )?meu convite\W*([0-9a-f]{10})\b/i;
+
+/**
+ * A pessoa mandou "Quero ver meu convite <código>" (o wa.me da mensagem acima): o link de entrar com um toque, que cai
+ * no convite. null: não é esse pedido.
+ */
+export async function respostaDoPedidoDeConvite(
+  banco: ClienteBanco,
+  chave: string,
+  numero: string,
+  texto: string,
+): Promise<RespostaDoEncaminhado | null> {
+  const achou = PEDIDO_DO_CONVITE.exec(texto);
+  if (!achou) return null;
+  const { data, error } = await banco.rpc(
+    "servidor_whatsapp_convite_pelo_codigo",
+    {
+      p_chave: chave,
+      p_codigo: achou[2].toLowerCase(),
+    },
+  );
+  if (error) {
+    if (error.code !== "PGRST202")
+      console.error(
+        "Publike: o convite pelo código não foi lido:",
+        error.message,
+      );
+    return null;
+  }
+  const c = (data ?? null) as {
+    token?: string;
+    nome?: string;
+    titulo?: string;
+    quem?: string;
+    situacao?: string;
+  } | null;
+  if (!c?.token)
+    return {
+      texto:
+        "Não achei esse convite. Confira a mensagem que a empresa mandou, ou peça o link de novo para ela.",
+    };
+  const destino = `/candidatura/${c.token}`;
+  if (c.situacao !== "valido") {
+    const texto =
+      c.situacao === "aceito"
+        ? `Esse convite já foi aceito. Toque em *Ver meu convite* para acompanhar a vaga *${c.titulo}*.`
+        : c.situacao === "vencido"
+          ? `Esse convite venceu. Peça um link novo para a ${c.quem}.`
+          : c.situacao === "fora_do_ar"
+            ? `A vaga *${c.titulo}* saiu do ar.`
+            : `Esse convite não vale mais. Se tiver dúvida, fale com a ${c.quem}.`;
+    if (c.situacao !== "aceito") return { texto };
+    const entrar = await caminhoDeEntrar(numero, destino).catch(() => null);
+    return {
+      texto,
+      botao: { titulo: "Ver meu convite", caminho: entrar ?? destino },
+    };
+  }
+  const primeiro = (c.nome ?? "").trim().split(/\s+/)[0] ?? "";
+  const entrar = await caminhoDeEntrar(numero, destino).catch(() => null);
+  return {
+    texto: `Oi${primeiro ? `, ${primeiro}` : ""}! A ${c.quem} chamou você para a vaga *${c.titulo}*. Toque em *Ver meu convite*: ${
+      entrar ? "você entra com este WhatsApp, sem digitar código, " : ""
+    }confere o currículo e aceita. Se não tiver interesse, dá para recusar lá também.`,
+    botao: { titulo: "Ver meu convite", caminho: entrar ?? destino },
   };
 }

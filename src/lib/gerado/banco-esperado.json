@@ -438,7 +438,8 @@
   "20271020120000_candidatos_anteriores",
   "20271021120000_grupo_perguntas",
   "20271022120000_perguntas_espacadas",
-  "20271023120000_mes_no_publike_aceitos"
+  "20271023120000_mes_no_publike_aceitos",
+  "20271024120000_convite_pelo_whatsapp"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -4424,6 +4425,7 @@
   "f|public.servidor_whatsapp_conversa_ultima(p_chave text, p_conversa text)": "690ad0490f",
   "f|public.servidor_whatsapp_convite_de_fora(p_chave text, p_conversa text, p_anuncio uuid, p_encaminhado uuid)": "d0d873f595",
   "f|public.servidor_whatsapp_convite_instagram(p_chave text, p_marca text, p_marcas_ok text[], p_marcas_fluxo text[])": "9d87e96917",
+  "f|public.servidor_whatsapp_convite_pelo_codigo(p_chave text, p_codigo text)": "da86cb7954",
   "f|public.servidor_whatsapp_curriculo_pela_metade(p_chave text, p_marcas text[], p_marca_lembrete text)": "4984e72d85",
   "f|public.servidor_whatsapp_email_da_conta(p_chave text, p_conversa text, p_email text)": "341fc4ec03",
   "f|public.servidor_whatsapp_guardar_encaminhado(p_chave text, p_conversa text, p_conta uuid, p_nome text, p_curriculo jsonb)": "e62b5f1bc5",
