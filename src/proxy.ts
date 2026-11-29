@@ -178,6 +178,26 @@ async function contarNoBanco(
   return r;
 }
 
+// O registro de acesso da hora (migração 20271028120000): o cookie guarda uma marca curta do IP, não o IP
+const COOKIE_REGISTRO = "publike_registro";
+function marcaCurta(texto: string) {
+  let h = 2166136261;
+  for (let i = 0; i < texto.length; i++) {
+    h ^= texto.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36);
+}
+// a chave do servidor, como em chaveDoServidor() (src/lib/servidor/ambiente.ts, que é só do servidor e não entra aqui):
+// também vale a linha inteira colada como valor na Vercel
+function chaveDoServidorNoProxy() {
+  return (process.env.PUBLIKE_CHAVE_SERVIDOR || "")
+    .trim()
+    .replace(/^(?:export\s+)?PUBLIKE_CHAVE_SERVIDOR\s*=\s*/, "")
+    .replace(/^(["'])(.*)\1$/, "$2")
+    .trim();
+}
+
 function ipDe(request: NextRequest) {
   const h = request.headers;
   return (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "").trim();
@@ -282,6 +302,34 @@ export async function proxy(request: NextRequest, evento: NextFetchEvent) {
         supabase.rpc("marcar_aparelho", { p_navegador: request.headers.get("user-agent") ?? "", p_app: doApp }),
       ).then(({ error }) => {
         if (error) console.warn(`Publike: não deu para guardar o aparelho: ${error.message}`);
+      }),
+    );
+  }
+
+  // os registros de acesso (migração 20271028120000; Marco Civil da Internet, art. 15): o IP, a data e a hora de quem
+  // entrou na conta, na primeira página de cada hora e em cada troca de IP. O cookie guarda só uma marca do IP
+  const ua = request.headers.get("user-agent") ?? "";
+  const marcaDoIp = ip ? marcaCurta(ip) : "";
+  const chaveDoServidor = chaveDoServidorNoProxy();
+  // (todo uso da conta conta, também o de navegador automatizado: é a conta que está sendo usada)
+  if (logado && !olhando && marcaDoIp && chaveDoServidor && request.cookies.get(COOKIE_REGISTRO)?.value !== marcaDoIp) {
+    resposta.cookies.set(COOKIE_REGISTRO, marcaDoIp, {
+      maxAge: 3600,
+      httpOnly: true,
+      sameSite: "lax",
+      secure: COOKIES_DA_SESSAO.secure,
+      path: "/",
+    });
+    evento.waitUntil(
+      Promise.resolve(
+        supabase.rpc("servidor_registrar_acesso", {
+          p_chave: chaveDoServidor,
+          p_evento: "acesso",
+          p_ip: ip,
+          p_navegador: ua.slice(0, 400),
+        }),
+      ).then(({ error }) => {
+        if (error && error.code !== "PGRST202") console.warn(`Publike: o registro de acesso não foi gravado: ${error.message}`);
       }),
     );
   }

@@ -2717,6 +2717,12 @@ export async function atenderConversa(
           "Não consegui usar esse nome. Pode mandar de novo: qual é o nome da empresa? Só o nome, sem telefone nem link (por exemplo: _Padaria Pão Quente_).",
           { perfil: "contratar" },
         );
+      // quem publica sem CNPJ confirma o CPF antes (migração 20271029120000): no site, com a vaga já preenchida
+      if (r.tipo === "cpf")
+        return peloSite(
+          r.token,
+          "Falta só um passo: quem publica vaga sem CNPJ confirma o CPF, uma vez só. Toque em *Conferir e publicar*: no site você confirma o CPF e a vaga vai ao ar, já preenchida.",
+        );
       if (r.tipo === "site")
         return peloSite(
           r.token,

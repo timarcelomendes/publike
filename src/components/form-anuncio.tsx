@@ -45,6 +45,7 @@ import {
   type Cidade,
 } from "@/lib/constantes";
 import type { EstadoForm, Regime, TipoAnuncio } from "@/lib/tipos";
+import { ConferirCpf } from "./conferir-cpf";
 import { lerNumeroBR } from "@/lib/numero";
 import { faltaNoPasso, PASSOS_PUBLICAR, primeiroPassoComErro, TOTAL_PASSOS, passoDoCampo } from "@/lib/passos-publicar";
 import { formatarValor } from "@/lib/formato";
@@ -1636,7 +1637,10 @@ export function FormAnuncio({
           )}
         </Aviso>
       )}
-      {estado.parecido ? (
+      {estado.conferirCpf ? (
+        // quem publica sem CNPJ confirma o CPF antes (migração 20271029120000): conferido, publica de novo sozinho
+        <ConferirCpf textoDoBotao="Confirmar e publicar" aoConferir={() => formulario.current?.requestSubmit()} />
+      ) : estado.parecido ? (
         <Aviso tipo="alerta" titulo="Esta vaga já está no ar?">
           <span className="flex flex-col items-start gap-3">
             <span>

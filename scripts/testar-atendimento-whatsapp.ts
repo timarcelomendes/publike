@@ -246,6 +246,8 @@ async function main() {
   let pedidosDeFora: any[] = [];
   // a vaga da candidatura que acabou de sair (migração 20271026120000)
   let vagaDaCandidatura: any = null;
+  // a vaga recusada por falta do CPF (migração 20271029120000)
+  let semCpf = false;
   const base = (x: any) => ({
     chave: "557799255259",
     nova: false,
@@ -383,6 +385,8 @@ async function main() {
       }
       if (nome === "servidor_whatsapp_publicar_aqui") {
         publicados.push(args);
+        // quem publica sem CNPJ e não confirmou o CPF (migração 20271029120000)
+        if (semCpf) return { data: null, error: { code: "P0001", message: "Para publicar vaga sem CNPJ, confirme antes o seu CPF.", hint: "conferir_cpf" } };
         return {
           data: { ok: true, anuncio_id: "11111111-2222-3333-4444-555555555555", conta_nova: publicados.length === 1, restantes: restantesDoLote },
           error: null,
@@ -2233,6 +2237,16 @@ async function main() {
     publicados = [];
     r = await rodar("Sim, publicar", { perfil: "contratar", historico: [...antes, { de: "pessoa", texto: "Sim, publicar" }] }, { payload: `a:publicar:${token}` });
     conferir(publicados.length === 1 && publicados[0].p_nome === "", "conta com perfil: publica sem perguntar", publicados[0]);
+    // sem CNPJ e sem o CPF conferido: o site, com o pedido do CPF (uma tentativa só, sem repetir)
+    semCpf = true;
+    publicados = [];
+    r = await rodar("Sim, publicar", { perfil: "contratar", historico: [...antes, { de: "pessoa", texto: "Sim, publicar" }] }, { payload: `a:publicar:${token}` });
+    conferir(
+      publicados.length === 1 && corpo(r.msgs[0]).includes("confirma o CPF, uma vez só") && botao(r.msgs[0]) === "Conferir e publicar",
+      "sem o CPF conferido: o pedido do CPF, com o site",
+      r.msgs.map(corpo),
+    );
+    semCpf = false;
     // "Conferir no site": o link de antes, já preenchido
     r = await rodar("Conferir no site", { perfil: "contratar", historico: [...antes, { de: "pessoa", texto: "Conferir no site" }] }, { payload: `a:conferir:${token}` });
     conferir(String(r.msgs[0]?.interactive?.action?.parameters?.url ?? "").includes(`/publicar?whatsapp=${token}`), "Conferir no site: o link do publicar", r.msgs[0]);

@@ -200,4 +200,9 @@ export type EstadoForm = {
    * ("Publicar mesmo assim", `mesmo_assim=1`) ou vai à que está no ar.
    */
   parecido?: { id: string; titulo: string; criado_em: string };
+  /**
+   * Quem publica vaga sem CNPJ confirma antes o CPF (migração 20271029120000): nada foi publicado; o formulário mostra
+   * o pedido do CPF e, conferido, publica de novo.
+   */
+  conferirCpf?: boolean;
 };

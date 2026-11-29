@@ -23,6 +23,14 @@ export function precisaCompletarPerfil(erro: ErroBanco) {
 }
 
 /**
+ * A vaga de quem publica sem CNPJ e ainda não confirmou o CPF (migração 20271029120000): o banco recusa com o hint
+ * `conferir_cpf`, e o site pede o CPF ali mesmo, sem tratar como erro.
+ */
+export function precisaConferirCpf(erro: ErroBanco) {
+  return erro?.hint === "conferir_cpf";
+}
+
+/**
  * O mesmo anúncio de novo (migração 20270404120000): o banco recusa e diz qual já está publicado. Devolve o código
  * dele, para levar a pessoa até lá em vez de mostrar erro.
  */

@@ -7,7 +7,9 @@ import { after } from "next/server";
 import { MENSAGEM_DEMO, MODO_DEMO } from "@/lib/config";
 import { MOTIVOS_ENCERRAMENTO, type MotivoEncerramento } from "@/lib/encerramento";
 import { obterUsuario } from "@/lib/dados";
-import { anuncioRepetido, mensagemDeErro, precisaCompletarPerfil } from "@/lib/erros";
+import { anuncioRepetido, mensagemDeErro, precisaCompletarPerfil, precisaConferirCpf } from "@/lib/erros";
+import { registrarAcesso } from "@/lib/servidor/registro-de-acesso";
+import { PEDIDO_DO_CPF } from "@/lib/cpf";
 import { marcarConversao } from "@/lib/servidor/conversao";
 import { avisarMetaDaVaga } from "@/lib/servidor/meta-conversoes";
 import { processarFilas } from "@/lib/servidor/filas";
@@ -232,12 +234,16 @@ async function publicarOuSalvar(formData: FormData, vigia: Vigia): Promise<Estad
     );
     if (error) {
       if (precisaCompletarPerfil(error)) redirect("/perfil?completar=1&next=/publicar");
+      // quem publica sem CNPJ confirma o CPF antes (migração 20271029120000): o pedido ali mesmo, e nada foi publicado
+      if (precisaConferirCpf(error)) return { ok: false, erro: PEDIDO_DO_CPF, conferirCpf: true };
       // tocou em Publicar de novo com o mesmo anúncio: vai para o que já está publicado (não é falha)
       const repetido = anuncioRepetido(error);
       if (repetido) redirect(`/anuncio/${repetido}?repetido=1`);
       vigia.banco(error);
       return erroDoBanco(error);
     }
+    // o registro de acesso de quem publicou (migração 20271028120000; Marco Civil, art. 15)
+    await registrarAcesso(supabase, "publicar_vaga", data.id);
     const erroTriagem = await salvarTriagem(supabase, data.id, d.triagem);
     if (erroTriagem) vigia.parcial("A vaga foi publicada, mas as respostas da triagem não salvaram.", erroTriagem);
     await guardarCargo(supabase, data.id, formData);

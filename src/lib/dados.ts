@@ -746,6 +746,22 @@ export async function selosDasContas(ids: string[]): Promise<Map<string, Selos>>
   return new Map((data ?? []).map((r) => [r.conta_id, selosDoBanco(r)]));
 }
 
+/**
+ * As contas, entre estas, que confirmaram o CPF na Receita (migração 20271029120000): o "CPF conferido" da vaga de
+ * quem publica sem CNPJ. Sem a migração, nenhuma.
+ */
+export async function contasComCpfConferido(ids: string[]): Promise<Set<string>> {
+  const contas = [...new Set(ids)].filter((id) => UUID.test(id)).slice(0, 100);
+  if (MODO_DEMO || !contas.length) return new Set();
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("contas_com_cpf_conferido", { p_contas: contas });
+  if (error) {
+    if (error.code !== "PGRST202") console.error("Publike: falha ao ler os CPFs conferidos:", error.message);
+    return new Set();
+  }
+  return new Set(((data ?? []) as unknown as string[]).filter((x) => typeof x === "string"));
+}
+
 /** O painel: a conta dos selos de quem está nele, ao vivo, com o que falta. Sem a migração, null. */
 export async function meusSelos(): Promise<SituacaoDosSelos | null> {
   if (MODO_DEMO) return null;

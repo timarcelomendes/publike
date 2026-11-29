@@ -413,6 +413,14 @@ export const TEMAS_AJUDA: TemaAjuda[] = [
         r: "Ninguém pode cobrar para você conseguir trabalho: nada de taxa de cadastro, curso, uniforme ou exame pago antes de contratar. Desconfie de salário muito acima do normal ou de pressa para fechar negócio. Não mande foto de documento antes de aceitar uma proposta de trabalho (e, depois, só pela página da proposta), nem senha ou códigos que chegam por SMS. Na entrevista, prefira lugares movimentados e avise alguém de confiança.",
       },
       {
+        p: "Por que o Publike pede o meu CPF para publicar vaga?",
+        r: "Quem publica vaga sem CNPJ (pessoa física, ou empresa e comércio que não puseram o CNPJ no perfil) pode ter de confirmar o CPF, uma vez só, antes da vaga ir ao ar. É para quem se candidata saber que existe uma pessoa de verdade por trás da vaga. Você escreve o CPF, o nome completo e a data de nascimento, e o Publike confere na Receita Federal na hora. O CPF fica guardado protegido: quem se candidata vê só “CPF conferido”, nunca o número. Tem CNPJ? Ponha o CNPJ no seu perfil e publique sem o CPF. Se a Receita não responder, tente de novo em alguns minutos: a vaga que você escreveu continua lá. Dá para tentar até 5 vezes por dia.",
+      },
+      {
+        p: "O que é o “CPF conferido” na vaga?",
+        r: "Quer dizer que quem publicou a vaga não tem CNPJ, mas confirmou o CPF, o nome e a data de nascimento na Receita Federal. Você não vê o CPF, e o Publike guarda protegido. Não garante a vaga, mas mostra que existe uma pessoa identificada por trás dela. Mesmo assim, nunca pague nada para conseguir trabalho.",
+      },
+      {
         p: "Como denuncio um anúncio?",
         r: "Abra o anúncio e toque em “Denunciar anúncio”. Quem publicou não fica sabendo quem denunciou. Algumas denúncias de pessoas diferentes tiram o anúncio do ar até a moderação analisar.",
       },

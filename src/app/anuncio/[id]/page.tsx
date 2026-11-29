@@ -24,6 +24,7 @@ import {
   MapPin,
   Navigation,
   ShieldAlert,
+  ShieldCheck,
   Users,
   UserCheck,
   Wrench,
@@ -88,6 +89,7 @@ import {
   aceitoEsperandoMeuCurriculo,
   confirmacaoDasVagas,
   selosDasContas,
+  contasComCpfConferido,
   contarVisita,
   contatoDoMatch,
   minhaEntrevista,
@@ -394,11 +396,15 @@ async function DetalheAnuncio({
   const comecaJa = vaga && anuncio.status === "ativo" && !anuncio.preenchida_em && (await comecaJaDaVaga(anuncio.id));
   // a vaga ainda está aberta? A confirmação de quem publicou ou o "Ainda está aberta?" (migração 20271003120000); e os
   // selos de quem publicou: "Responde rápido", "Bem avaliada", "Contratou pelo Publike" (migração 20271004120000)
-  const [continua, selos] = await Promise.all([
+  // e o "CPF conferido" de quem publica sem CNPJ (migração 20271029120000)
+  const [continua, selos, cpfConferido] = await Promise.all([
     vaga && !proprio && anuncio.status === "ativo" && !anuncio.preenchida_em
       ? confirmacaoDasVagas([anuncio.id]).then((m) => m.get(anuncio.id) ?? null)
       : Promise.resolve(null),
     vaga ? selosDasContas([anuncio.autor_id]).then((m) => m.get(anuncio.autor_id) ?? null) : Promise.resolve(null),
+    vaga && !anuncio.autor_verificado
+      ? contasComCpfConferido([anuncio.autor_id]).then((c) => c.has(anuncio.autor_id))
+      : Promise.resolve(false),
   ]);
   // depois do match, só pelo chat do Publike (sem o contato de quem publicou; claude/plano-so-chat-ou-whatsapp.md)
   const soChat = vaga && !proprio && (await contatoPorDaVaga(anuncio.id)) === "chat";
@@ -682,6 +688,13 @@ async function DetalheAnuncio({
             {/* vaga de empresa com a conta conferida: dito por extenso, contra o medo de golpe */}
             {vaga && anuncio.autor_verificado && !agencia && anuncio.autor_tipo !== "pessoa" && (
               <span className="text-body-sm font-semibold text-cerrado-text">Empresa conferida pelo Publike</span>
+            )}
+            {/* quem publica sem CNPJ e confirmou o CPF na Receita (migração 20271029120000) */}
+            {cpfConferido && (
+              <span className="inline-flex items-center gap-1 text-body-sm font-semibold text-cerrado-text">
+                <ShieldCheck aria-hidden className="size-4" />
+                CPF conferido
+              </span>
             )}
           </p>
           {/* os selos de quem publicou (migração 20271004120000): a explicação abre no toque */}

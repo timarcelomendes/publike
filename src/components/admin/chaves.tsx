@@ -126,6 +126,16 @@ const SEGREDOS = [
     ],
   },
   {
+    // o CPF de quem publica vaga sem CNPJ (migração 20271029120000): a chave que cifra o CPF
+    valor: "cpf",
+    nome: "CPF_CHAVE (o CPF de quem publica sem CNPJ)",
+    passos: [
+      "Na Vercel (Settings › Environment Variables), crie CPF_CHAVE em Production com este valor e, junto, a DIDIT_API_KEY (a chave da API da Didit). Faça um Redeploy.",
+      "Ponha a mesma CPF_CHAVE no .env.local deste computador: é com ela que o admin abre o CPF de uma conta.",
+      "Guarde uma cópia num lugar seguro. Sem ela, os CPFs guardados não abrem mais, e quem publica sem CNPJ teria de confirmar de novo. Nunca troque a chave depois de ligar a conferência.",
+    ],
+  },
+  {
     valor: "outro",
     nome: "Outro segredo",
     passos: ["Cole o valor no lugar que pediu o segredo (só o valor, sem o nome na frente)."],

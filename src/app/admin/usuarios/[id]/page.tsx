@@ -64,6 +64,7 @@ import {
   tempoRelativo,
 } from "@/lib/formato";
 import { exigirAdminLocal } from "@/lib/supabase/admin";
+import { IdentidadeDaConta } from "@/components/admin/identidade-da-conta";
 import { quantoDurou, type ContaApagada } from "@/lib/conta-apagada";
 import { dataHora } from "@/lib/planilha";
 import { agoraDaRequisicao } from "@/lib/tempo";
@@ -369,6 +370,9 @@ async function Conteudo({
           <Dado rotulo="Avisos por e-mail">{u.contato.receber_emails ? "Recebe" : "Desligou"}</Dado>
         </dl>
       </Secao>
+
+      {/* o CPF conferido e os registros de acesso (migrações 20271028120000 e 20271029120000) */}
+      <IdentidadeDaConta c={c} conta={id} />
 
       {u.perfil && (
         <Secao

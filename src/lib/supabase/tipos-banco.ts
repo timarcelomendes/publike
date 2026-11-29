@@ -3956,6 +3956,39 @@ export type Database = {
       servidor_whatsapp_candidatar: { Args: { p_chave: string; p_conversa: string; p_nome?: string | null }; Returns: Json };
       // migração 20271024120000 (o convite do currículo encaminhado pelo WhatsApp)
       servidor_whatsapp_convite_pelo_codigo: { Args: { p_chave: string; p_codigo: string }; Returns: Json };
+      // migração 20271028120000 (os registros de acesso)
+      servidor_registrar_acesso: {
+        Args: { p_chave: string; p_evento: string; p_ip: string; p_navegador?: string; p_anuncio?: string };
+        Returns: undefined;
+      };
+      admin_registros_de_acesso: {
+        Args: { p_conta?: string; p_ip?: string; p_desde?: string; p_ate?: string; p_limite?: number };
+        Returns: Json;
+      };
+      // migração 20271029120000 (conferir o CPF de quem publica vaga sem CNPJ)
+      meu_cpf: { Args: Record<string, never>; Returns: Json };
+      contas_com_cpf_conferido: { Args: { p_contas: string[] }; Returns: string[] };
+      servidor_tentativas_cpf: { Args: { p_chave: string }; Returns: number };
+      servidor_anotar_cpf: {
+        Args: { p_chave: string; p_resultado: string; p_fonte?: string; p_pedido?: string; p_cpf_hash?: string };
+        Returns: undefined;
+      };
+      servidor_guardar_cpf: {
+        Args: {
+          p_chave: string;
+          p_cpf_cifrado: string;
+          p_cpf_hash: string;
+          p_cpf_final: string;
+          p_nome: string;
+          p_fonte: string;
+          p_pedido?: string;
+        };
+        Returns: Json;
+      };
+      admin_config_cpf: { Args: Record<string, never>; Returns: Json };
+      admin_mudar_config_cpf: { Args: { p_ligado: boolean; p_escopo: string }; Returns: Json };
+      admin_cpf_da_conta: { Args: { p_conta: string }; Returns: Json };
+      admin_cpf_cifrado: { Args: { p_conta: string }; Returns: string };
       // migração 20271026120000 (a vaga da candidatura que acabou de sair)
       servidor_whatsapp_vaga_da_candidatura: { Args: { p_chave: string; p_conversa: string }; Returns: Json };
       // migração 20271019120000 (o mês no Publike)

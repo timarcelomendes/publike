@@ -61,6 +61,8 @@ export const GRUPOS_ADMIN: {
       { href: "/admin/testes", nome: "Testes" },
       { href: "/admin/falhas", nome: "Falhas" },
       { href: "/admin/sugestoes", nome: "Sugestões" },
+      // o CPF de quem publica sem CNPJ e os registros de acesso (migrações 20271028120000 e 20271029120000)
+      { href: "/admin/cpf", nome: "CPF e acessos" },
     ],
   },
   {

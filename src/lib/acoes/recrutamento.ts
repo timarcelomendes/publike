@@ -8,6 +8,7 @@ import { faltaContatoParaAceitar, obterMeuPerfil, obterUsuario } from "@/lib/dad
 import { mensagemDeErro } from "@/lib/erros";
 import { regraDoErro, type Regra } from "@/lib/processo";
 import { enderecoCompleto, FORMATOS_ENTREVISTA, MAX_HORARIOS, preencherModelo, SEM_ENDERECO } from "@/lib/recrutamento";
+import { registrarAcesso } from "@/lib/servidor/registro-de-acesso";
 import { criarSalaMeet, meetLigado } from "@/lib/servidor/google-meet";
 import { marcarMotivoSaida } from "./processo";
 import { oferecerHorariosAutomaticos } from "@/lib/servidor/automacoes";
@@ -323,6 +324,8 @@ export async function marcarEntrevista(d: DadosEntrevista): Promise<Resultado> {
     p_duracao: Math.min(480, Math.max(10, Math.round(Number(d.duracao) || 30))),
   });
   if (error) return { ok: false, erro: mensagemDeErro(error), regra: regraDoErro(error.hint) };
+  // o registro de acesso de quem marcou (migração 20271028120000; Marco Civil, art. 15)
+  await registrarAcesso(supabase, "marcar_entrevista", d.anuncioId);
   after(processarFilas);
   refresh();
   return { ok: true, mensagem: "Entrevista marcada. O candidato recebeu o aviso e a mensagem na conversa." };
@@ -407,6 +410,7 @@ export async function oferecerHorarios(d: Omit<DadosEntrevista, "quando"> & { op
       return { ok: false, erro: "Escolher o horário ainda não está ligado. Tente mais tarde." };
     return { ok: false, erro: mensagemDeErro(error), regra: regraDoErro(error.hint) };
   }
+  await registrarAcesso(supabase, "marcar_entrevista", d.anuncioId);
   after(processarFilas);
   refresh();
   return { ok: true, mensagem: "Horários enviados. O candidato escolhe um e você recebe o aviso." };

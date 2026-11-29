@@ -52,6 +52,7 @@ import { ArteDaVaga } from "./arte-da-vaga";
 import { TextoDaVaga } from "./texto-da-vaga";
 import { AvisoConvite } from "./aviso-convite";
 import { FormAnuncio, type ValoresAnuncio } from "./form-anuncio";
+import { ConferirCpf } from "./conferir-cpf";
 import { Avatar, Aviso, Selo } from "./ui/basicos";
 import { jeitosDeEntrar } from "@/lib/login-social";
 
@@ -268,6 +269,8 @@ export function PublicarAnuncio({
   const [modelo, setModelo] = useState<string | null>(modeloInicial?.id ?? null);
   const [aviso, setAviso] = useState<"restaurado" | "publicando" | "lido" | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  // o rascunho publicado sozinho voltou pedindo o CPF (migração 20271029120000)
+  const [pedirCpf, setPedirCpf] = useState(false);
   const [previa, setPrevia] = useState<Previa | null>(null);
   // a parte da prévia que o campo em foco preenche (marcada no tíquete, ao lado)
   const [foco, setFoco] = useState<Parte | null>(null);
@@ -365,6 +368,7 @@ export function PublicarAnuncio({
           setInicial(valoresDoRascunho(r, base));
           setChave((c) => c + 1);
           setAviso(null);
+          if (resultado.conferirCpf) setPedirCpf(true);
           setErro(
             resultado.erros
               ? `Falta ajustar: ${Object.values(resultado.erros).slice(0, 2).join(" ")}`
@@ -563,10 +567,23 @@ export function PublicarAnuncio({
           )}
         </Aviso>
       )}
-      {erro && (
-        <Aviso tipo="alerta" titulo="Sua vaga ainda não foi publicada">
-          {erro}
-        </Aviso>
+      {pedirCpf ? (
+        // o rascunho de quem acabou de entrar não saiu por falta do CPF (migração 20271029120000): conferido, ele sai
+        // de novo sozinho (o rascunho voltou para o aparelho)
+        <ConferirCpf
+          textoDoBotao="Confirmar e publicar"
+          aoConferir={() => {
+            const u = new URL(window.location.href);
+            u.searchParams.set("continuar", "1");
+            window.location.assign(u.toString());
+          }}
+        />
+      ) : (
+        erro && (
+          <Aviso tipo="alerta" titulo="Sua vaga ainda não foi publicada">
+            {erro}
+          </Aviso>
+        )
       )}
     </>
   );

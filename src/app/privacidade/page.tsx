@@ -129,6 +129,27 @@ export default function Privacidade() {
         />
       </Secao>
 
+      <Secao id="cpf" titulo="O CPF de quem publica vaga sem CNPJ">
+        <Lista
+          itens={[
+            "Quem publica vaga sem CNPJ (pessoa física ou empresa que não informou o CNPJ) confirma o CPF uma vez, antes da primeira vaga. É para quem se candidata saber que existe uma pessoa de verdade por trás da vaga e para o Publike ter a quem pedir explicação se houver golpe.",
+            "Conferimos o CPF, o nome completo e a data de nascimento na base da Receita Federal. A consulta passa pela Didit, que pergunta à Receita pelo Serpro e responde só se os dados batem.",
+            "Guardamos o CPF cifrado (só o servidor do Publike tem a chave), o nome que a Receita tem, os 2 últimos números do CPF e quando e por onde foi conferido. A data de nascimento serve só para a consulta e não fica guardada.",
+            "Quem se candidata vê só “CPF conferido”, nunca o número nem a data. A equipe do Publike abre o CPF só quando precisa (uma denúncia de golpe ou um pedido da Justiça), e fica anotado quando abriu.",
+            "Cada conta pode tentar até 5 vezes por dia. Assim o formulário não serve para testar o CPF de outras pessoas.",
+          ]}
+        />
+      </Secao>
+
+      <Secao id="registros-de-acesso" titulo="Os registros de acesso">
+        <p>
+          Como pede o Marco Civil da Internet (Lei 12.965/2014, art. 15), guardamos por 6 meses a data, a hora e o
+          endereço de internet (IP) de quem entra na conta, com o navegador, e o mesmo quando a conta publica vaga, marca
+          entrevista ou confere o CPF. Esses registros ficam sob sigilo: só a equipe do Publike vê, e só os entregamos
+          com ordem da Justiça. Depois de 6 meses, são apagados.
+        </p>
+      </Secao>
+
       <Secao titulo="Para que usamos">
         <p>
           Para o Publike funcionar (mostrar anúncios, conectar quem deu match e avisar você) e para manter o site seguro
@@ -212,6 +233,8 @@ export default function Privacidade() {
             "Para manter o site seguro (limites contra abuso, moderação, denúncias e o registro do que a equipe fez): o legítimo interesse do Publike e de quem usa o site (art. 7º, IX) e a defesa em processo, se precisar (art. 7º, VI).",
             "O que é opcional (o CEP de casa, a localização do “Perto de mim” e o que você escreve em “O que você procura?”): seu consentimento, que você retira quando quiser apagando a informação (art. 7º, I).",
             "Os cookies do Google Ads: seu consentimento, no aviso de cookies; você desliga quando quiser na página Cookies (art. 7º, I).",
+            "O CPF de quem publica vaga sem CNPJ: o legítimo interesse de quem procura trabalho e do Publike, para evitar golpes (art. 7º, IX), e a defesa em processo, se precisar (art. 7º, VI).",
+            "Os registros de acesso (a data, a hora e o IP): a obrigação do Marco Civil da Internet (LGPD, art. 7º, II, e art. 16, I).",
             "Os dados abertos do CNPJ da Receita Federal (para preencher a empresa, o Quem contrata perto e os convites às empresas): dados que a própria Receita torna públicos, usados para a finalidade de aproximar quem contrata de quem procura trabalho, e o legítimo interesse do Publike (art. 7º, IX, e § 4º).",
           ]}
         />
@@ -221,7 +244,8 @@ export default function Privacidade() {
         <p>
           Alguns dos serviços acima guardam ou processam dados em servidores fora do Brasil, como nos Estados Unidos
           (por exemplo, a Vercel, a Meta, dona do WhatsApp, a OpenAI, a Anthropic
-          {LOGIN_CELULAR ? ", a Cloudflare e o Twilio" : " e a Cloudflare"}).
+          {LOGIN_CELULAR ? ", a Cloudflare e o Twilio" : " e a Cloudflare"}). A consulta do CPF passa pela Didit, que
+          processa os dados na União Europeia, que a ANPD reconhece como de proteção adequada (LGPD, art. 33, I).
           Mandamos para cada um só o necessário para a
           parte dele no trabalho, e eles seguem regras de segurança e privacidade próprias.
         </p>
@@ -254,6 +278,7 @@ export default function Privacidade() {
             "Anúncios saem das buscas no fim do prazo escolhido ao publicar (30 dias, se nada foi escolhido), a não ser que você renove. Vaga “sem prazo” fica até ser encerrada.",
             "Avisos (curtidas e matches) são apagados depois de 90 dias. O registro dos e-mails enviados, depois de 30 dias.",
             "Quando você exclui a conta, apagamos na hora seu perfil, contato, foto, currículo, anúncios, curtidas e matches. Fica só um registro sem nome e sem contato (o tipo de conta, a cidade, as datas e o motivo, se você quiser contar), que some em 12 meses.",
+            "Os registros de acesso (a data, a hora e o IP) ficam 6 meses, mesmo se a conta for excluída antes, porque a lei pede. O CPF conferido sai 6 meses depois de a conta ser excluída; cada tentativa de conferir, em 6 meses.",
             "O registro do que a moderação fez (por exemplo, a remoção de um anúncio ou a suspensão de uma conta) fica guardado para a segurança do site, mesmo depois que a conta é excluída.",
           ]}
         />

@@ -1,7 +1,7 @@
 import "server-only";
 import { LISTA_REGIMES } from "@/lib/constantes";
 import type { RascunhoConvite } from "@/lib/convites";
-import { anuncioRepetido, mensagemDeErro } from "@/lib/erros";
+import { anuncioRepetido, mensagemDeErro, precisaConferirCpf } from "@/lib/erros";
 import { foraDoRascunho } from "@/lib/fora-da-regiao";
 import type { ClienteBanco } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/tipos-banco";
@@ -218,6 +218,8 @@ export type ResultadoPublicar =
   | { tipo: "site"; token: string; erros: string[]; titulo?: string }
   /** só falta o tipo de contratação: a pergunta, com os botões (migração 20270926120000) */
   | { tipo: "regime"; token: string; titulo?: string }
+  /** quem publica sem CNPJ ainda não confirmou o CPF (migração 20271029120000): o site, um passo, uma vez só */
+  | { tipo: "cpf"; token: string; titulo?: string }
   /** a vaga é de fora de onde o Publike funciona: não publica */
   | { tipo: "fora"; token: string; lugar: string; titulo?: string }
   | { tipo: "nao_achou" }
@@ -301,6 +303,7 @@ export async function publicarPeloWhatsapp(p: {
   if (erroPub) {
     const repetido = anuncioRepetido(erroPub);
     if (repetido) return { tipo: "ja", anuncioId: repetido };
+    if (precisaConferirCpf(erroPub)) return { tipo: "cpf", token: v.token, titulo };
     console.error("Publike: a vaga não foi publicada pelo WhatsApp:", erroPub.message);
     return { tipo: "erro", token: v.token, mensagem: mensagemDeErro(erroPub) };
   }
@@ -348,6 +351,7 @@ export function motivoDoAcerto(r: ResultadoPublicar): string | null {
   const nome = "titulo" in r && r.titulo ? `*${r.titulo}*` : "Uma vaga";
   if (r.tipo === "regime") return `${nome}: falta dizer o tipo de contratação (CLT, PJ, freelancer…).`;
   if (r.tipo === "fora") return `${nome}: é de ${r.lugar}, fora de onde o Publike funciona (Goiânia e região).`;
+  if (r.tipo === "cpf") return `${nome}: falta confirmar o seu CPF (quem publica sem CNPJ confirma uma vez, no site).`;
   if (r.tipo === "site") {
     const erro = r.erros.map((x) => x.trim()).filter(Boolean)[0];
     return `${nome}: ${erro ? erro.charAt(0).toLowerCase() + erro.slice(1) : "falta completar um dado."}`;
