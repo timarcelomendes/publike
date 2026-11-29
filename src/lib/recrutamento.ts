@@ -78,6 +78,8 @@ export type FormatoEntrevista = keyof typeof FORMATOS_ENTREVISTA;
  * cidade da vaga (29/11/2026; a entrevista do Warley foi marcada com "Morada do sol Goiânia, Goiânia", o que o
  * formulário preenche quando a vaga não tem endereço, e ele perguntou ao robô "Qual o endereço").
  */
+export const SEM_ENDERECO =
+  "Coloque a rua e o número do lugar da entrevista: só com o bairro, o candidato não acha o lugar.";
 export const enderecoCompleto = (local: string | null | undefined) =>
   /\d/.test(local ?? "") ||
   /(?<!\p{L})(rua|r\.|avenida|av\.?|alameda|travessa|rodovia|quadra|qd\.?|lote|lt\.?)(?!\p{L})/iu.test(local ?? "");

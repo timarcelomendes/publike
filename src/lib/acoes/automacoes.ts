@@ -6,6 +6,7 @@ import { MENSAGEM_DEMO, MODO_DEMO } from "@/lib/config";
 import { mensagemDeErro } from "@/lib/erros";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import type { Resultado } from "@/lib/tipos";
+import { enderecoCompleto, SEM_ENDERECO } from "@/lib/recrutamento";
 import { UUID } from "@/lib/validacao";
 
 // As automações da vaga (migrações 20270109120000 e 20270111120000).
@@ -22,6 +23,8 @@ export async function salvarRegrasAutomacao(anuncioId: string, regras: RegrasDaV
     if (CHAVE_DA_ETAPA.test(k) && typeof v === "string" && UUID.test(v)) mensagens[k] = v;
   const dias = (x: unknown) => (x === null || x === undefined ? null : Math.round(Number(x)));
   const h = regras.horarios;
+  if (h && h.formato === "presencial" && FORMATOS_AUTOMATICOS.includes(h.formato) && !enderecoCompleto(h.local))
+    return { ok: false, erro: SEM_ENDERECO };
   const supabase = await criarClienteServidor();
   const { error } = await supabase.rpc("salvar_regras_automacao", {
     p_anuncio: anuncioId,

@@ -7,7 +7,7 @@ import { ETAPAS_CANDIDATO, type EtapaCandidato } from "@/lib/constantes";
 import { faltaContatoParaAceitar, obterMeuPerfil, obterUsuario } from "@/lib/dados";
 import { mensagemDeErro } from "@/lib/erros";
 import { regraDoErro, type Regra } from "@/lib/processo";
-import { FORMATOS_ENTREVISTA, MAX_HORARIOS, preencherModelo } from "@/lib/recrutamento";
+import { enderecoCompleto, FORMATOS_ENTREVISTA, MAX_HORARIOS, preencherModelo, SEM_ENDERECO } from "@/lib/recrutamento";
 import { criarSalaMeet, meetLigado } from "@/lib/servidor/google-meet";
 import { marcarMotivoSaida } from "./processo";
 import { oferecerHorariosAutomaticos } from "@/lib/servidor/automacoes";
@@ -265,6 +265,8 @@ async function formatoELocal(formato: string, local: string): Promise<{ formato:
       return { erro: e instanceof Error ? e.message : "Não deu para criar a sala do Meet agora." };
     }
   }
+  // sem endereço não marca presencial (migração 20271027120000)
+  if (formato === "presencial" && !enderecoCompleto(local)) return { erro: SEM_ENDERECO };
   return { formato, local: formato === "telefone" || formato === "publike" ? null : local };
 }
 

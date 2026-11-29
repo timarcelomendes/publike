@@ -8,6 +8,7 @@ import { mensagemDeErro } from "@/lib/erros";
 import { processarFilas } from "@/lib/servidor/filas";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import type { Resultado } from "@/lib/tipos";
+import { enderecoCompleto, SEM_ENDERECO } from "@/lib/recrutamento";
 import { UUID } from "@/lib/validacao";
 
 // O mutirão de contratação (migração 20270417120000): o banco confere quem pode, a lotação e os limites.
@@ -29,6 +30,7 @@ export async function criarMutirao(d: {
   if (!(await obterUsuario())) return { ok: false, erro: "Entre na sua conta." };
   if (!DIA.test(d.dia)) return { ok: false, erro: "Escolha o dia." };
   if (!HORA.test(d.inicio) || !HORA.test(d.fim)) return { ok: false, erro: "Escolha o começo e o fim." };
+  if (!enderecoCompleto(d.local)) return { ok: false, erro: SEM_ENDERECO };
   const vagas = (d.vagas ?? []).filter((v) => UUID.test(v)).slice(0, 20);
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase.rpc("criar_mutirao", {

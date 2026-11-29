@@ -6,6 +6,7 @@ import { mensagemDeErro } from "@/lib/erros";
 import { clienteAdminOuNulo, type ClienteBanco } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import type { Resultado } from "@/lib/tipos";
+import { enderecoCompleto, SEM_ENDERECO } from "@/lib/recrutamento";
 import { UUID } from "@/lib/validacao";
 
 // A agenda de entrevistas (migrações 20271013120000 e 20271014120000; claude/plano-entrevista-marcada.md): monta a
@@ -61,6 +62,7 @@ export async function criarAgenda(dados: {
   if (!UUID.test(dados.anuncio)) return { ok: false, erro: "Escolha a vaga." };
   if (!FORMATOS.includes(dados.formato as (typeof FORMATOS)[number]))
     return { ok: false, erro: "Escolha como vai ser a entrevista." };
+  if (dados.formato === "presencial" && !enderecoCompleto(dados.local)) return { ok: false, erro: SEM_ENDERECO };
   const lidos = lerHorarios(dados.horarios, dados.duracao);
   if (!lidos.ok) return lidos;
   const horarios = lidos.horarios;
