@@ -3967,6 +3967,10 @@ export type Database = {
       };
       // migração 20271029120000 (conferir o CPF de quem publica vaga sem CNPJ)
       meu_cpf: { Args: Record<string, never>; Returns: Json };
+      responsaveis_das_contas: {
+        Args: { p_contas: string[] };
+        Returns: { conta_id: string; responsavel: string }[];
+      };
       contas_com_cpf_conferido: { Args: { p_contas: string[] }; Returns: string[] };
       servidor_tentativas_cpf: { Args: { p_chave: string }; Returns: number };
       servidor_anotar_cpf: {

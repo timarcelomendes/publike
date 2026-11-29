@@ -11,14 +11,17 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 
 export const metadata: Metadata = { title: "Confirmar o CPF", robots: { index: false } };
 
-// Confirmar o CPF de quem publica vaga sem CNPJ (migração 20271029120000): o link do pedido no sino, a mensagem do
+// Confirmar o CPF de quem contrata (migrações 20271029120000 e 20271101120000): o link do pedido no sino, a mensagem do
 // WhatsApp e o erro de quem publica por outro caminho chegam aqui; `next` leva de volta (só caminho do próprio site).
 
 type MeuCpf = {
   ligado?: boolean;
+  escopo?: "pessoa" | "sem_cnpj" | "todas";
   precisa?: boolean;
   conferido?: boolean;
   final?: string | null;
+  /** como a vaga mostra: "Publicado por Marcelo M." (migração 20271101120000) */
+  nome_curto?: string | null;
   conferido_em?: string | null;
   tipo?: string | null;
   tem_cnpj?: boolean;
@@ -60,7 +63,14 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Record<string,
           <div className="flex flex-col gap-1">
             <p className="text-label">Seu CPF já está conferido</p>
             <p>
-              CPF terminado em {c.final}. Quem se candidata às suas vagas vê só que o CPF foi conferido, nunca o número.
+              CPF terminado em {c.final}. Quem se candidata às suas vagas nunca vê o número.
+              {c.nome_curto && (
+                <>
+                  {" "}
+                  Nas suas vagas aparece: <strong>Publicado por {c.nome_curto}</strong>
+                  {c.nome_curto.endsWith(".") ? "" : "."}
+                </>
+              )}
             </p>
           </div>
         </div>
@@ -71,15 +81,15 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Record<string,
         </p>
       </div>
     );
-  if (c.tem_cnpj || (!c.precisa && c.ligado))
-    return (
-      <Aviso tipo="info" className="mt-6" titulo="Sua conta não precisa confirmar o CPF">
-        Contas com CNPJ ou conferidas pela equipe publicam sem o CPF.
-      </Aviso>
-    );
+  // quem não precisa pode confirmar mesmo assim: as vagas passam a mostrar quem as publicou (migração 20271101120000)
   return (
-    <div className="mt-6">
-      <ConferirCpfDaPagina destino={destino} semCnpj={c.tipo !== "pessoa"} />
+    <div className="mt-6 flex flex-col gap-4">
+      {!c.precisa && (
+        <Aviso tipo="info" titulo="Para a sua conta, o CPF é opcional">
+          Mas, com ele conferido, as suas vagas mostram quem as publicou.
+        </Aviso>
+      )}
+      <ConferirCpfDaPagina destino={destino} semCnpj={c.tipo !== "pessoa" && c.escopo !== "todas"} />
     </div>
   );
 }

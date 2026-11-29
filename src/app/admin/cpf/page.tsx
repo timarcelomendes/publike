@@ -19,15 +19,17 @@ import { UUID } from "@/lib/validacao";
 export const metadata: Metadata = { title: "CPF e acessos" };
 
 // Admin › CPF e acessos (migrações 20271028120000 e 20271029120000), só no computador do dono: ligar a conferência do
-// CPF de quem publica vaga sem CNPJ e procurar os registros de acesso (o que se entrega numa ordem da Justiça).
+// CPF de quem contrata (sem CNPJ ou toda conta) e procurar os registros de acesso (o que se entrega numa ordem da Justiça).
 
 type Config = {
   ligado: boolean;
-  escopo: "pessoa" | "sem_cnpj";
+  escopo: "pessoa" | "sem_cnpj" | "todas";
   ligado_em: string | null;
   conferidas: number;
   no_ar_pessoa: number;
   no_ar_sem_cnpj: number;
+  /** migração 20271101120000: toda conta com vaga no ar e sem o CPF */
+  no_ar_todas?: number;
   tentativas_7d: Record<string, number>;
   ultimas: { quando: string; resultado: string; conta_id: string; nome: string | null; motivo?: string | null }[];
 };
@@ -79,11 +81,13 @@ async function Conteudo({ conta, ip, desde, ate }: { conta: string; ip: string; 
   return (
     <div className="flex flex-col gap-6">
       <Secao
-        titulo="Conferir o CPF de quem publica sem CNPJ"
+        titulo="Conferir o CPF de quem contrata"
         descricao={
           <>
-            Com a conferência ligada, a vaga nova de quem não tem CNPJ só sai depois do CPF, do nome e da data de
-            nascimento conferidos na Receita (pela Didit). As vagas no ar continuam. Antes de ligar, ponha na Vercel a{" "}
+            Com a conferência ligada, quem contrata (sem CNPJ, ou toda conta) só publica, muda a vaga e responde os
+            candidatos depois do CPF, do nome e da data de nascimento conferidos na Receita (pela Didit). A vaga passa
+            a mostrar “Publicado por” com o nome curto de quem publicou. As vagas no ar continuam. Antes de ligar,
+            ponha na Vercel a{" "}
             <code>DIDIT_API_KEY</code> e a <code>CPF_CHAVE</code> (gere em{" "}
             <Link href="/admin/chaves" className="underline underline-offset-2">
               Admin › Chaves
@@ -95,11 +99,14 @@ async function Conteudo({ conta, ip, desde, ate }: { conta: string; ip: string; 
         <div className="flex flex-col gap-5">
           <Situacao ok={k.ligado}>
             {k.ligado
-              ? `Ligado${k.ligado_em ? ` desde ${horaDeBrasilia(k.ligado_em)}` : ""}: ${k.escopo === "pessoa" ? "só pessoa física" : "toda conta sem CNPJ"}.`
+              ? `Ligado${k.ligado_em ? ` desde ${horaDeBrasilia(k.ligado_em)}` : ""}: ${k.escopo === "pessoa" ? "só pessoa física" : k.escopo === "todas" ? "toda conta que contrata" : "toda conta sem CNPJ"}.`
               : "Desligado: as vagas saem sem o CPF."}
           </Situacao>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <Numero rotulo="CPFs conferidos" valor={k.conferidas} />
+            {k.no_ar_todas !== undefined && (
+              <Numero rotulo="Contas com vaga no ar" valor={k.no_ar_todas} detalhe="sem o CPF, com ou sem CNPJ" />
+            )}
             <Numero rotulo="Sem CNPJ com vaga no ar" valor={k.no_ar_sem_cnpj} detalhe="contas sem o CPF" />
             <Numero rotulo="Pessoas com vaga no ar" valor={k.no_ar_pessoa} detalhe="sem o CPF" />
             <Numero

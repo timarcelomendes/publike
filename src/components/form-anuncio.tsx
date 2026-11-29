@@ -1641,6 +1641,7 @@ export function FormAnuncio({
         // quem publica sem CNPJ confirma o CPF antes (migração 20271029120000): conferido, publica de novo sozinho
         <ConferirCpf
           titulo={editando ? "Confirme o seu CPF para salvar" : undefined}
+          semCnpj={estado.cnpjDispensaCpf !== false}
           textoDoBotao={editando ? "Confirmar e salvar" : "Confirmar e publicar"}
           aoConferir={() => formulario.current?.requestSubmit()}
         />

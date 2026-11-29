@@ -57,7 +57,7 @@ export async function IdentidadeDaConta({ c, conta }: { c: ClienteBanco; conta: 
   return (
     <Secao
       titulo="CPF e registros de acesso"
-      descricao="O CPF de quem publica sem CNPJ, conferido na Receita, e o IP de cada uso da conta (6 meses, Marco Civil, art. 15)."
+      descricao="O CPF de quem contrata, conferido na Receita, e o IP de cada uso da conta (6 meses, Marco Civil, art. 15)."
     >
       <div className="flex flex-col gap-4 text-body-sm">
         {!cpf.error && (

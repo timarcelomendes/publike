@@ -2,9 +2,15 @@
 // Receita e a cifra ficam em src/lib/servidor/conferir-cpf.ts.
 
 /** O que o site diz quando a vaga não saiu por falta do CPF (o banco recusa com o hint `conferir_cpf`). */
-export const PEDIDO_DO_CPF = "Para publicar vaga sem CNPJ, confirme antes o seu CPF. É uma vez só.";
+export const PEDIDO_DO_CPF = "Para publicar a vaga, confirme antes o seu CPF. É uma vez só.";
 /** O mesmo, ao salvar a vaga que já existe (migração 20271031120000: mudar, reabrir e renovar também pedem o CPF). */
-export const PEDIDO_DO_CPF_AO_MUDAR = "Para mudar a vaga sem CNPJ, confirme antes o seu CPF. É uma vez só.";
+export const PEDIDO_DO_CPF_AO_MUDAR = "Para mudar a vaga, confirme antes o seu CPF. É uma vez só.";
+/**
+ * O que a pessoa ganha com o CPF conferido (migração 20271101120000: a vaga mostra "Publicado por Marcelo M."). Vai no
+ * pedido do CPF e no aviso do painel; o aviso do sino diz o mesmo.
+ */
+export const VALOR_DO_CPF =
+  "Com o CPF conferido, suas vagas mostram “Publicado por” com o seu nome, e o candidato se candidata com mais confiança. E ninguém publica em nome da sua conta sem ficar identificado.";
 
 export function limparCpf(texto: string | null | undefined) {
   return (texto ?? "").replace(/\D/g, "").slice(0, 11);

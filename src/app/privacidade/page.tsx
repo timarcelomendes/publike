@@ -129,13 +129,13 @@ export default function Privacidade() {
         />
       </Secao>
 
-      <Secao id="cpf" titulo="O CPF de quem publica vaga sem CNPJ">
+      <Secao id="cpf" titulo="O CPF de quem contrata">
         <Lista
           itens={[
-            "Quem publica vaga sem CNPJ (pessoa física ou empresa que não informou o CNPJ) confirma o CPF uma vez, antes de publicar, mudar a vaga ou responder os candidatos. É para quem se candidata saber que existe uma pessoa de verdade por trás da vaga e para o Publike ter a quem pedir explicação se houver golpe.",
+            "Quem contrata (pessoa física ou empresa, conforme o que estiver valendo) confirma o CPF uma vez, antes de publicar, mudar a vaga ou responder os candidatos. É para quem se candidata saber que existe uma pessoa de verdade por trás da vaga e para o Publike ter a quem pedir explicação se houver golpe.",
             "Conferimos o CPF, o nome completo e a data de nascimento na base da Receita Federal. A consulta passa pela Didit, que pergunta à Receita pelo Serpro e diz se os dados batem. A Didit guarda o registro de cada consulta, que serve de prova de que ela foi feita.",
             "Guardamos o CPF cifrado (só o servidor do Publike tem a chave), o nome que a Receita tem, os 2 últimos números do CPF e quando e por onde foi conferido. A data de nascimento serve só para a consulta e não fica guardada.",
-            "Quem se candidata vê só “CPF conferido”, nunca o número nem a data. A equipe do Publike abre o CPF só quando precisa (uma denúncia de golpe ou um pedido da Justiça), e fica anotado quando abriu.",
+            "A vaga mostra “Publicado por” com o primeiro nome e uma inicial de quem confirmou o CPF, do nome que a Receita tem (por exemplo, “Ana S.”), e “CPF conferido”. Ninguém vê o número, a data nem o nome completo. A equipe do Publike abre o CPF só quando precisa (uma denúncia de golpe ou um pedido da Justiça), e fica anotado quando abriu.",
             "Cada conta pode tentar até 5 vezes por dia. Assim o formulário não serve para testar o CPF de outras pessoas. De cada tentativa, guardamos por 6 meses o resultado, um código do CPF (não o número) e, quando a consulta não deu, o motivo técnico.",
           ]}
         />
@@ -233,7 +233,7 @@ export default function Privacidade() {
             "Para manter o site seguro (limites contra abuso, moderação, denúncias e o registro do que a equipe fez): o legítimo interesse do Publike e de quem usa o site (art. 7º, IX) e a defesa em processo, se precisar (art. 7º, VI).",
             "O que é opcional (o CEP de casa, a localização do “Perto de mim” e o que você escreve em “O que você procura?”): seu consentimento, que você retira quando quiser apagando a informação (art. 7º, I).",
             "Os cookies do Google Ads: seu consentimento, no aviso de cookies; você desliga quando quiser na página Cookies (art. 7º, I).",
-            "O CPF de quem publica vaga sem CNPJ: o legítimo interesse de quem procura trabalho e do Publike, para evitar golpes (art. 7º, IX), e a defesa em processo, se precisar (art. 7º, VI).",
+            "O CPF de quem contrata e o nome curto na vaga (“Publicado por”): o legítimo interesse de quem procura trabalho e do Publike, para evitar golpes (art. 7º, IX), e a defesa em processo, se precisar (art. 7º, VI).",
             "Os registros de acesso (a data, a hora e o IP): a obrigação do Marco Civil da Internet (LGPD, art. 7º, II, e art. 16, I).",
             "Os dados abertos do CNPJ da Receita Federal (para preencher a empresa, o Quem contrata perto e os convites às empresas): dados que a própria Receita torna públicos, usados para a finalidade de aproximar quem contrata de quem procura trabalho, e o legítimo interesse do Publike (art. 7º, IX, e § 4º).",
           ]}

@@ -2721,7 +2721,7 @@ export async function atenderConversa(
       if (r.tipo === "cpf")
         return peloSite(
           r.token,
-          "Falta só um passo: quem publica vaga sem CNPJ confirma o CPF, uma vez só. Toque em *Conferir e publicar*: no site você confirma o CPF e a vaga vai ao ar, já preenchida.",
+          "Falta só um passo: confirmar o seu CPF, uma vez só. Com ele, a vaga mostra quem a publicou, e o candidato se candidata com mais confiança. Toque em *Conferir e publicar*: no site você confirma o CPF e a vaga vai ao ar, já preenchida.",
         );
       if (r.tipo === "site")
         return peloSite(

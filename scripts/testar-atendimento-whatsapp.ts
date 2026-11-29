@@ -2237,12 +2237,12 @@ async function main() {
     publicados = [];
     r = await rodar("Sim, publicar", { perfil: "contratar", historico: [...antes, { de: "pessoa", texto: "Sim, publicar" }] }, { payload: `a:publicar:${token}` });
     conferir(publicados.length === 1 && publicados[0].p_nome === "", "conta com perfil: publica sem perguntar", publicados[0]);
-    // sem CNPJ e sem o CPF conferido: o site, com o pedido do CPF (uma tentativa só, sem repetir)
+    // sem o CPF conferido: o site, com o pedido do CPF e o que a pessoa ganha (uma tentativa só, sem repetir)
     semCpf = true;
     publicados = [];
     r = await rodar("Sim, publicar", { perfil: "contratar", historico: [...antes, { de: "pessoa", texto: "Sim, publicar" }] }, { payload: `a:publicar:${token}` });
     conferir(
-      publicados.length === 1 && corpo(r.msgs[0]).includes("confirma o CPF, uma vez só") && botao(r.msgs[0]) === "Conferir e publicar",
+      publicados.length === 1 && corpo(r.msgs[0]).includes("confirmar o seu CPF, uma vez só") && corpo(r.msgs[0]).includes("mostra quem a publicou") && botao(r.msgs[0]) === "Conferir e publicar",
       "sem o CPF conferido: o pedido do CPF, com o site",
       r.msgs.map(corpo),
     );

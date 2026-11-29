@@ -4,7 +4,7 @@ import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, useTransition, type KeyboardEvent } from "react";
 import { conferirMeuCpf, type CampoDoCpf } from "@/lib/acoes/identidade";
-import { formatarCpf, formatarData } from "@/lib/cpf";
+import { formatarCpf, formatarData, VALOR_DO_CPF } from "@/lib/cpf";
 import { Botao } from "./ui/botao";
 import { classesEntrada } from "./ui/campo";
 
@@ -22,7 +22,7 @@ export function ConferirCpf({
   aoConferir?: () => void;
   titulo?: string;
   textoDoBotao?: string;
-  /** conta de empresa ou comércio: lembra que, com o CNPJ no perfil, não precisa do CPF */
+  /** lembra que, com o CNPJ no perfil, não precisa do CPF (falso quando a conferência vale para toda conta) */
   semCnpj?: boolean;
 }) {
   const id = useId();
@@ -69,9 +69,10 @@ export function ConferirCpf({
           <h2 id={`${id}-titulo`} className="text-h3">
             {titulo}
           </h2>
+          <p className="text-body-sm text-ink-muted">{VALOR_DO_CPF}</p>
           <p className="text-body-sm text-ink-muted">
-            Quem contrata sem CNPJ confirma o CPF, uma vez só. A gente confere o nome e a data de nascimento na
-            Receita Federal e guarda o CPF protegido. Quem se candidata vê só que o CPF foi conferido, nunca o número.
+            É uma vez só. A gente confere o nome e a data de nascimento na Receita Federal e guarda o CPF protegido:
+            ninguém vê o número.
           </p>
         </div>
       </div>

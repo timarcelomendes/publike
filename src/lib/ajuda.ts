@@ -414,11 +414,11 @@ export const TEMAS_AJUDA: TemaAjuda[] = [
       },
       {
         p: "Por que o Publike pede o meu CPF para publicar vaga?",
-        r: "Quem publica vaga sem CNPJ (pessoa física, ou empresa e comércio que não puseram o CNPJ no perfil) pode ter de confirmar o CPF, uma vez só, antes de publicar a vaga, mudá-la ou responder os candidatos (mensagem, entrevista, convite). As vagas que já estão no ar continuam no ar. É para quem se candidata saber que existe uma pessoa de verdade por trás da vaga. Você escreve o CPF, o nome completo e a data de nascimento, e o Publike confere na Receita Federal na hora. O CPF fica guardado protegido: quem se candidata vê só “CPF conferido”, nunca o número. Tem CNPJ? Ponha o CNPJ no seu perfil e publique sem o CPF. Se a Receita não responder, tente de novo em alguns minutos: a vaga que você escreveu continua lá. Dá para tentar até 5 vezes por dia.",
+        r: "Para mostrar quem está por trás de cada vaga. Com o CPF conferido, a vaga mostra “Publicado por” com o seu primeiro nome e uma inicial (por exemplo, “Publicado por Ana S., em nome de Padaria Pão de Ouro”), e o candidato se candidata com mais confiança. E ninguém publica em nome da sua conta sem ficar identificado. Quem contrata pode ter de confirmar o CPF, uma vez só, antes de publicar a vaga, mudá-la ou responder os candidatos (mensagem, entrevista, convite). As vagas que já estão no ar continuam no ar. Você escreve o CPF, o nome completo e a data de nascimento, e o Publike confere na Receita Federal na hora. O CPF fica guardado protegido: ninguém vê o número. Se a Receita não responder, tente de novo em alguns minutos: a vaga que você escreveu continua lá. Dá para tentar até 5 vezes por dia.",
       },
       {
-        p: "O que é o “CPF conferido” na vaga?",
-        r: "Quer dizer que quem publicou a vaga não tem CNPJ, mas confirmou o CPF, o nome e a data de nascimento na Receita Federal. Você não vê o CPF, e o Publike guarda protegido. Não garante a vaga, mas mostra que existe uma pessoa identificada por trás dela. Mesmo assim, nunca pague nada para conseguir trabalho.",
+        p: "O que é o “Publicado por” e o “CPF conferido” na vaga?",
+        r: "Quer dizer que quem publicou a vaga confirmou o CPF, o nome e a data de nascimento na Receita Federal. A vaga mostra o primeiro nome e uma inicial dessa pessoa e, se ela publica por uma empresa, o nome da empresa. Você não vê o CPF, e o Publike guarda protegido. Não garante a vaga, mas mostra que existe uma pessoa identificada por trás dela. Mesmo assim, nunca pague nada para conseguir trabalho.",
       },
       {
         p: "Como denuncio um anúncio?",

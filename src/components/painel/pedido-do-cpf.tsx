@@ -1,5 +1,6 @@
 import { Aviso } from "@/components/ui/basicos";
 import { MODO_DEMO } from "@/lib/config";
+import { VALOR_DO_CPF } from "@/lib/cpf";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { LinkDoCpf } from "./link-do-cpf";
 
@@ -14,9 +15,10 @@ export async function PedidoDoCpf() {
   if (!c.precisa || !c.tem_vaga) return null;
   return (
     <Aviso tipo="alerta" className="mb-6" titulo="Confirme o seu CPF para continuar contratando">
+      <p>{VALOR_DO_CPF}</p>
       <p>
-        Suas vagas continuam no ar. Para responder os candidatos, mandar mensagem, marcar entrevista ou mudar a vaga,
-        confirme o seu CPF. É uma vez só e leva 1 minuto.
+        Sem ele, suas vagas continuam no ar, mas você não responde os candidatos, não manda mensagem, não marca
+        entrevista nem muda a vaga. É uma vez só e leva 1 minuto.
       </p>
       <LinkDoCpf />
     </Aviso>

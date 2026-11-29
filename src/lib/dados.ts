@@ -747,19 +747,23 @@ export async function selosDasContas(ids: string[]): Promise<Map<string, Selos>>
 }
 
 /**
- * As contas, entre estas, que confirmaram o CPF na Receita (migração 20271029120000): o "CPF conferido" da vaga de
- * quem publica sem CNPJ. Sem a migração, nenhuma.
+ * Quem publicou a vaga (migração 20271101120000): o nome curto da Receita ("Marcelo M.") das contas com o CPF
+ * conferido, para a vaga mostrar "Publicado por Marcelo M., em nome de Mais RH". Sem a migração, vazio.
  */
-export async function contasComCpfConferido(ids: string[]): Promise<Set<string>> {
+export async function responsaveisDasContas(ids: string[]): Promise<Map<string, string>> {
   const contas = [...new Set(ids)].filter((id) => UUID.test(id)).slice(0, 100);
-  if (MODO_DEMO || !contas.length) return new Set();
+  if (MODO_DEMO || !contas.length) return new Map();
   const supabase = await criarClienteServidor();
-  const { data, error } = await supabase.rpc("contas_com_cpf_conferido", { p_contas: contas });
+  const { data, error } = await supabase.rpc("responsaveis_das_contas", { p_contas: contas });
   if (error) {
-    if (error.code !== "PGRST202") console.error("Publike: falha ao ler os CPFs conferidos:", error.message);
-    return new Set();
+    if (error.code !== "PGRST202") console.error("Publike: falha ao ler quem publicou as vagas:", error.message);
+    return new Map();
   }
-  return new Set(((data ?? []) as unknown as string[]).filter((x) => typeof x === "string"));
+  return new Map(
+    ((data ?? []) as { conta_id: string; responsavel: string }[])
+      .filter((x) => typeof x?.conta_id === "string" && typeof x?.responsavel === "string")
+      .map((x) => [x.conta_id, x.responsavel]),
+  );
 }
 
 /** O painel: a conta dos selos de quem está nele, ao vivo, com o que falta. Sem a migração, null. */

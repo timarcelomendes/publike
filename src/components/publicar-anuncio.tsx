@@ -271,6 +271,7 @@ export function PublicarAnuncio({
   const [erro, setErro] = useState<string | null>(null);
   // o rascunho publicado sozinho voltou pedindo o CPF (migração 20271029120000)
   const [pedirCpf, setPedirCpf] = useState(false);
+  const [cpfSemCnpj, setCpfSemCnpj] = useState(true);
   const [previa, setPrevia] = useState<Previa | null>(null);
   // a parte da prévia que o campo em foco preenche (marcada no tíquete, ao lado)
   const [foco, setFoco] = useState<Parte | null>(null);
@@ -368,7 +369,10 @@ export function PublicarAnuncio({
           setInicial(valoresDoRascunho(r, base));
           setChave((c) => c + 1);
           setAviso(null);
-          if (resultado.conferirCpf) setPedirCpf(true);
+          if (resultado.conferirCpf) {
+            setPedirCpf(true);
+            setCpfSemCnpj(resultado.cnpjDispensaCpf !== false);
+          }
           setErro(
             resultado.erros
               ? `Falta ajustar: ${Object.values(resultado.erros).slice(0, 2).join(" ")}`
@@ -571,6 +575,7 @@ export function PublicarAnuncio({
         // o rascunho de quem acabou de entrar não saiu por falta do CPF (migração 20271029120000): conferido, ele sai
         // de novo sozinho (o rascunho voltou para o aparelho)
         <ConferirCpf
+          semCnpj={cpfSemCnpj}
           textoDoBotao="Confirmar e publicar"
           aoConferir={() => {
             const u = new URL(window.location.href);

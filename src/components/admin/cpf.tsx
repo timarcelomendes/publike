@@ -6,7 +6,7 @@ import { Botao } from "../ui/botao";
 
 // Admin › CPF e acessos (migração 20271029120000): ligar a conferência e abrir o CPF de uma conta.
 
-export function ConfigDoCpf({ ligado, escopo }: { ligado: boolean; escopo: "pessoa" | "sem_cnpj" }) {
+export function ConfigDoCpf({ ligado, escopo }: { ligado: boolean; escopo: "pessoa" | "sem_cnpj" | "todas" }) {
   const [para, setPara] = useState(escopo);
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const [pendente, iniciar] = useTransition();
@@ -18,10 +18,11 @@ export function ConfigDoCpf({ ligado, escopo }: { ligado: boolean; escopo: "pess
   return (
     <div className="flex flex-col gap-4">
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-label">Quem confirma o CPF para publicar vaga</legend>
+        <legend className="mb-1 text-label">Quem confirma o CPF para publicar e responder candidatos</legend>
         {(
           [
-            ["sem_cnpj", "Toda conta sem CNPJ (pessoa, comércio e empresa)", "Recomendado: sem isso, quem quer escapar só escolhe “empresa”."],
+            ["todas", "Toda conta que contrata (com ou sem CNPJ)", "A vaga mostra “Publicado por” com o nome de quem publicou. Fecha o furo do CNPJ digitado: qualquer um põe o CNPJ público de outra empresa."],
+            ["sem_cnpj", "Toda conta sem CNPJ (pessoa, comércio e empresa)", "Sem isso, quem quer escapar só escolhe “empresa”. Quem tem CNPJ ou foi verificado pela equipe segue sem o CPF."],
             ["pessoa", "Só pessoa física", "Comércio e empresa sem CNPJ seguem publicando sem o CPF."],
           ] as const
         ).map(([valor, nome, ajuda]) => (

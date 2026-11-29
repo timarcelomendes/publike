@@ -351,7 +351,7 @@ export function motivoDoAcerto(r: ResultadoPublicar): string | null {
   const nome = "titulo" in r && r.titulo ? `*${r.titulo}*` : "Uma vaga";
   if (r.tipo === "regime") return `${nome}: falta dizer o tipo de contratação (CLT, PJ, freelancer…).`;
   if (r.tipo === "fora") return `${nome}: é de ${r.lugar}, fora de onde o Publike funciona (Goiânia e região).`;
-  if (r.tipo === "cpf") return `${nome}: falta confirmar o seu CPF (quem publica sem CNPJ confirma uma vez, no site).`;
+  if (r.tipo === "cpf") return `${nome}: falta confirmar o seu CPF (uma vez só, no site).`;
   if (r.tipo === "site") {
     const erro = r.erros.map((x) => x.trim()).filter(Boolean)[0];
     return `${nome}: ${erro ? erro.charAt(0).toLowerCase() + erro.slice(1) : "falta completar um dado."}`;

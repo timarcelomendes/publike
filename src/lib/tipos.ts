@@ -205,4 +205,6 @@ export type EstadoForm = {
    * o pedido do CPF e, conferido, publica de novo.
    */
   conferirCpf?: boolean;
+  /** com o pedido do CPF: o CNPJ no perfil dispensa o CPF (falso quando a conferência vale para toda conta) */
+  cnpjDispensaCpf?: boolean;
 };

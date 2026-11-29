@@ -2,6 +2,7 @@ import { ChevronRight, FileText, Settings } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { CpfDoPerfil } from "@/components/cpf-do-perfil";
 import { ExcluirConta, FormPerfil } from "@/components/form-perfil";
 import { SoComSupabase } from "@/components/so-com-supabase";
 import { SenhaDeAcesso } from "@/components/senha-de-acesso";
@@ -222,6 +223,12 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/perfil">["
         <h2 id="perfil-conta" className="mt-10 -mb-4 scroll-mt-32 text-h3">
           Conta
         </h2>
+      )}
+      {/* o CPF de quem contrata (migração 20271101120000): conferido ou o caminho para confirmar */}
+      {perfil && (
+        <Suspense fallback={null}>
+          <CpfDoPerfil />
+        </Suspense>
       )}
       {perfil && (
         <TrocarEmail
