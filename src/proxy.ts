@@ -309,7 +309,8 @@ export async function proxy(request: NextRequest, evento: NextFetchEvent) {
   // os registros de acesso (migração 20271028120000; Marco Civil da Internet, art. 15): o IP, a data e a hora de quem
   // entrou na conta, na primeira página de cada hora e em cada troca de IP. O cookie guarda só uma marca do IP
   const ua = request.headers.get("user-agent") ?? "";
-  const marcaDoIp = ip ? marcaCurta(ip) : "";
+  // a marca muda com o IP e com a conta (quem troca de conta no mesmo navegador ganha o registro na hora)
+  const marcaDoIp = ip && conta ? marcaCurta(`${ip}|${conta}|${String(data?.claims?.conta ?? "")}`) : "";
   const chaveDoServidor = chaveDoServidorNoProxy();
   // (todo uso da conta conta, também o de navegador automatizado: é a conta que está sendo usada)
   if (logado && !olhando && marcaDoIp && chaveDoServidor && request.cookies.get(COOKIE_REGISTRO)?.value !== marcaDoIp) {
