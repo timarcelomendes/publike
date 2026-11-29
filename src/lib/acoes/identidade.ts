@@ -78,16 +78,29 @@ export async function conferirMeuCpf(d: { cpf: string; nome: string; nascimento:
     p_fonte: r.fonte,
     ...(r.pedido ? { p_pedido: r.pedido } : {}),
     p_cpf_hash: codigo,
+    ...(r.detalhe ? { p_motivo: r.detalhe } : {}),
   });
   if (erroAnotar) console.warn("Publike: a tentativa do CPF não foi anotada:", erroAnotar.message);
 
   if (r.resultado === "menor") return { ok: false, erro: "Para publicar vaga, é preciso ter 18 anos ou mais." };
   if (r.resultado === "invalido") return { ok: false, erro: "Confira o CPF e a data de nascimento.", campo: "cpf" };
-  if (r.resultado === "indisponivel")
+  if (r.resultado === "indisponivel") {
+    // o problema é do Publike (a chave, o saldo na Didit): não é a Receita, e não adianta a pessoa insistir agora
+    if (r.falha === "conta")
+      return {
+        ok: false,
+        erro: "Não deu para conferir o CPF agora, por um problema do nosso lado. Tente de novo mais tarde. Se continuar, fale com a equipe do Publike.",
+      };
+    if (r.falha === "receita")
+      return {
+        ok: false,
+        erro: "A Receita não respondeu agora. Tente de novo em alguns minutos: o que você escreveu continua aqui.",
+      };
     return {
       ok: false,
-      erro: "A Receita não respondeu agora. Tente de novo em alguns minutos: o que você escreveu continua aqui.",
+      erro: "Não deu para conferir o CPF agora. Tente de novo em alguns minutos: o que você escreveu continua aqui.",
     };
+  }
   if (r.motivo === "nome")
     return {
       ok: false,

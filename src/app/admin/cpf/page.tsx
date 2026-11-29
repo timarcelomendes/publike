@@ -29,7 +29,7 @@ type Config = {
   no_ar_pessoa: number;
   no_ar_sem_cnpj: number;
   tentativas_7d: Record<string, number>;
-  ultimas: { quando: string; resultado: string; conta_id: string; nome: string | null }[];
+  ultimas: { quando: string; resultado: string; conta_id: string; nome: string | null; motivo?: string | null }[];
 };
 
 export default function PaginaCpf({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -121,6 +121,7 @@ async function Conteudo({ conta, ip, desde, ate }: { conta: string; ip: string; 
                   <span className="text-ink-muted">
                     {NOME_DO_RESULTADO[u.resultado] ?? u.resultado} · {horaDeBrasilia(u.quando)}
                   </span>
+                  {u.motivo && <span className="w-full text-ink-muted">{u.motivo}</span>}
                 </li>
               ))}
             </ul>

@@ -15,7 +15,7 @@ type CpfDaConta = {
   pedido_id?: string | null;
   conferido_em?: string | null;
   outras_contas?: { conta_id: string; nome: string | null }[];
-  tentativas?: { quando: string; resultado: string }[];
+  tentativas?: { quando: string; resultado: string; motivo?: string | null }[];
 };
 export type RegistroDeAcesso = {
   quando: string;
@@ -43,7 +43,7 @@ export const NOME_DO_RESULTADO: Record<string, string> = {
   nao_bate: "Não bateu",
   menor: "Menor de 18",
   invalido: "Dados inválidos",
-  indisponivel: "Receita fora do ar",
+  indisponivel: "Não consultou",
 };
 
 export async function IdentidadeDaConta({ c, conta }: { c: ClienteBanco; conta: string }) {
@@ -97,9 +97,14 @@ export async function IdentidadeDaConta({ c, conta }: { c: ClienteBanco; conta: 
               <div className="flex flex-wrap gap-x-3">
                 <dt className="text-label">Tentativas</dt>
                 <dd>
-                  {d.tentativas
-                    .map((t) => `${NOME_DO_RESULTADO[t.resultado] ?? t.resultado} (${horaDeBrasilia(t.quando)})`)
-                    .join(" · ")}
+                  <ul className="flex flex-col gap-0.5">
+                    {d.tentativas.map((t, i) => (
+                      <li key={`${t.quando}-${i}`}>
+                        {NOME_DO_RESULTADO[t.resultado] ?? t.resultado} ({horaDeBrasilia(t.quando)})
+                        {t.motivo && <span className="text-ink-muted"> · {t.motivo}</span>}
+                      </li>
+                    ))}
+                  </ul>
                 </dd>
               </div>
             )}

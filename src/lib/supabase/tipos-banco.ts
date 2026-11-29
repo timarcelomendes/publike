@@ -3970,7 +3970,14 @@ export type Database = {
       contas_com_cpf_conferido: { Args: { p_contas: string[] }; Returns: string[] };
       servidor_tentativas_cpf: { Args: { p_chave: string }; Returns: number };
       servidor_anotar_cpf: {
-        Args: { p_chave: string; p_resultado: string; p_fonte?: string; p_pedido?: string; p_cpf_hash?: string };
+        Args: {
+          p_chave: string;
+          p_resultado: string;
+          p_fonte?: string;
+          p_pedido?: string;
+          p_cpf_hash?: string;
+          p_motivo?: string;
+        };
         Returns: undefined;
       };
       servidor_guardar_cpf: {
