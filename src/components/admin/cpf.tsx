@@ -24,7 +24,7 @@ const OPCOES: readonly (readonly [Escopo, string, string])[] = [
 
 /**
  * Para quem vale e o liga/desliga. Cada opção diz quantas contas com vaga no ar precisariam confirmar (29/11/2026,
- * "MELHORE ESSA TELA"); ligada, a escolha fica recolhida, para a tela mostrar primeiro quem falta.
+ * "MELHORE ESSA TELA"). A página põe dentro de um recolhido, no fim.
  */
 export function ConfigDoCpf({
   ligado,
@@ -101,13 +101,7 @@ export function ConfigDoCpf({
       )}
     </div>
   );
-  if (!ligado) return escolha;
-  return (
-    <details className="rounded-md border border-line p-3 [&[open]>summary]:mb-3">
-      <summary className="cursor-pointer text-label">Mudar para quem vale, ou desligar</summary>
-      {escolha}
-    </details>
-  );
+  return escolha;
 }
 
 export function RevelarCpf({ conta }: { conta: string }) {

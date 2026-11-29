@@ -4,6 +4,8 @@
 -- public.admin_cpf_pendentes: as contas com vaga no ar que ainda precisam do CPF no escopo de agora (ou no escolhido, para
 -- ver antes de mudar), com quantas vagas no ar, quantos candidatos esperando resposta (o que a conta não consegue
 -- responder sem o CPF), se o pedido chegou no sino e se leu, e a última tentativa; e quem confirmou desde que ligou.
+-- Com o WhatsApp e o e-mail da conta e a vaga com mais candidatos esperando, para a equipe avisar com um toque (a tela
+-- monta a mensagem; quem envia é a equipe). Só no admin do computador do dono.
 
 create or replace function public.admin_cpf_pendentes(p_escopo text default null)
 returns jsonb
@@ -27,6 +29,14 @@ begin
     'faltam', coalesce((
       select jsonb_agg(to_jsonb(x) order by x.esperando desc, x.vagas desc, x.nome)
         from (select p.id, p.nome, p.tipo, p.cnpj is not null as tem_cnpj,
+                     (select ct.whatsapp from public.contatos ct where ct.perfil_id = p.id) as whatsapp,
+                     coalesce((select ct.email from public.contatos ct where ct.perfil_id = p.id),
+                              (select u.email from auth.users u where u.id = p.id)) as email,
+                     (select a.titulo from public.anuncios a
+                       where a.autor_id = p.id and a.tipo = 'vaga' and a.status = 'ativo'
+                       order by (select count(*) from public.curtidas k where k.anuncio_id = a.id and k.status = 'pendente') desc,
+                                a.criado_em desc
+                       limit 1) as vaga,
                      (select count(*) from public.anuncios a
                        where a.autor_id = p.id and a.tipo = 'vaga' and a.status = 'ativo') as vagas,
                      (select count(*) from public.curtidas k join public.anuncios a on a.id = k.anuncio_id
@@ -46,8 +56,11 @@ begin
                  and (v_escopo = 'todas'
                       or (p.cnpj is null and not coalesce(p.verificado, false)
                           and (v_escopo = 'sem_cnpj' or p.tipo = 'pessoa')))
-               order by 6 desc, 5 desc
-               limit 200) x), '[]'::jsonb),
+               limit 500) x), '[]'::jsonb),
+    -- quem tem vaga no ar e já confirmou (o progresso)
+    'com_cpf', (select count(distinct a.autor_id) from public.anuncios a
+                 where a.tipo = 'vaga' and a.status = 'ativo'
+                   and exists (select 1 from privado.identidades i where i.conta_id = a.autor_id)),
     'confirmaram', coalesce((
       select jsonb_agg(jsonb_build_object('id', i.conta_id, 'nome', p.nome, 'quando', i.conferido_em)
                        order by i.conferido_em desc)
