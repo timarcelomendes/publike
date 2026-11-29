@@ -1639,7 +1639,11 @@ export function FormAnuncio({
       )}
       {estado.conferirCpf ? (
         // quem publica sem CNPJ confirma o CPF antes (migração 20271029120000): conferido, publica de novo sozinho
-        <ConferirCpf textoDoBotao="Confirmar e publicar" aoConferir={() => formulario.current?.requestSubmit()} />
+        <ConferirCpf
+          titulo={editando ? "Confirme o seu CPF para salvar" : undefined}
+          textoDoBotao={editando ? "Confirmar e salvar" : "Confirmar e publicar"}
+          aoConferir={() => formulario.current?.requestSubmit()}
+        />
       ) : estado.parecido ? (
         <Aviso tipo="alerta" titulo="Esta vaga já está no ar?">
           <span className="flex flex-col items-start gap-3">

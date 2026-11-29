@@ -132,7 +132,7 @@ export default function Privacidade() {
       <Secao id="cpf" titulo="O CPF de quem publica vaga sem CNPJ">
         <Lista
           itens={[
-            "Quem publica vaga sem CNPJ (pessoa física ou empresa que não informou o CNPJ) confirma o CPF uma vez, antes da primeira vaga. É para quem se candidata saber que existe uma pessoa de verdade por trás da vaga e para o Publike ter a quem pedir explicação se houver golpe.",
+            "Quem publica vaga sem CNPJ (pessoa física ou empresa que não informou o CNPJ) confirma o CPF uma vez, antes de publicar, mudar a vaga ou responder os candidatos. É para quem se candidata saber que existe uma pessoa de verdade por trás da vaga e para o Publike ter a quem pedir explicação se houver golpe.",
             "Conferimos o CPF, o nome completo e a data de nascimento na base da Receita Federal. A consulta passa pela Didit, que pergunta à Receita pelo Serpro e diz se os dados batem. A Didit guarda o registro de cada consulta, que serve de prova de que ela foi feita.",
             "Guardamos o CPF cifrado (só o servidor do Publike tem a chave), o nome que a Receita tem, os 2 últimos números do CPF e quando e por onde foi conferido. A data de nascimento serve só para a consulta e não fica guardada.",
             "Quem se candidata vê só “CPF conferido”, nunca o número nem a data. A equipe do Publike abre o CPF só quando precisa (uma denúncia de golpe ou um pedido da Justiça), e fica anotado quando abriu.",

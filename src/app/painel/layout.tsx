@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ContarContato } from "@/components/contar-contato";
 import { MenuDaConta } from "@/components/painel/menu-da-conta";
 import { MenuPainelEsqueleto } from "@/components/painel/menu-painel";
+import { PedidoDoCpf } from "@/components/painel/pedido-do-cpf";
 import { Container } from "@/components/ui/basicos";
 
 export const metadata: Metadata = { title: "Meu painel", robots: { index: false } };
@@ -27,6 +28,10 @@ export default function LayoutPainel({ children }: LayoutProps<"/painel">) {
           </Suspense>
         </div>
         <div className="min-w-0">
+          {/* quem contrata sem CNPJ e sem o CPF conferido: o pedido antes de tentar (migração 20271031120000) */}
+          <Suspense fallback={null}>
+            <PedidoDoCpf />
+          </Suspense>
           {children}
         </div>
         {/* o toque no WhatsApp, telefone ou e-mail de um candidato (Admin › Retorno) */}

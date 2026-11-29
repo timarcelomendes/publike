@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { TextoDoErro } from "./texto-do-erro";
 import { chamarAcao } from "@/lib/acao-segura";
 import type { Resultado } from "@/lib/tipos";
 
@@ -31,7 +32,7 @@ export function useAcao() {
 
   const mensagem = aviso ? (
     <p role="status" className={`text-body-sm ${aviso.ok ? "text-cerrado-text" : "text-danger"}`}>
-      {aviso.texto}
+      {aviso.ok ? aviso.texto : <TextoDoErro texto={aviso.texto} />}
     </p>
   ) : null;
 

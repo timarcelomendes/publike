@@ -1,6 +1,7 @@
 "use client";
 
 import { IA } from "@/components/apelido-da-ia";
+import { TextoDoErro } from "@/components/ui/texto-do-erro";
 import {
   CalendarPlus,
   ChevronDown,
@@ -694,7 +695,7 @@ export function ControlesDaFicha({
       {ajuda && <ListaDeAtalhos extras={Boolean(extras)} />}
       {erro && (
         <p role="alert" className="text-body-sm text-danger">
-          {erro}
+          <TextoDoErro texto={erro} />
         </p>
       )}
       {feito && (

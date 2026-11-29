@@ -14,11 +14,13 @@ import { classesEntrada } from "./ui/campo";
 
 export function ConferirCpf({
   aoConferir,
+  titulo = "Confirme o seu CPF para publicar",
   textoDoBotao = "Confirmar CPF",
   semCnpj = true,
 }: {
   /** depois de conferido: publicar a vaga de novo, ou seguir para a página de onde veio */
   aoConferir?: () => void;
+  titulo?: string;
   textoDoBotao?: string;
   /** conta de empresa ou comércio: lembra que, com o CNPJ no perfil, não precisa do CPF */
   semCnpj?: boolean;
@@ -65,10 +67,10 @@ export function ConferirCpf({
         <ShieldCheck aria-hidden className="mt-0.5 size-6 shrink-0 text-cerrado-text" />
         <div className="flex flex-col gap-1">
           <h2 id={`${id}-titulo`} className="text-h3">
-            Confirme o seu CPF para publicar
+            {titulo}
           </h2>
           <p className="text-body-sm text-ink-muted">
-            Quem publica vaga sem CNPJ confirma o CPF, uma vez só. A gente confere o nome e a data de nascimento na
+            Quem contrata sem CNPJ confirma o CPF, uma vez só. A gente confere o nome e a data de nascimento na
             Receita Federal e guarda o CPF protegido. Quem se candidata vê só que o CPF foi conferido, nunca o número.
           </p>
         </div>

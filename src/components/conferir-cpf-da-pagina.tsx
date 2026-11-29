@@ -9,6 +9,7 @@ export function ConferirCpfDaPagina({ destino, semCnpj }: { destino: string | nu
   return (
     <ConferirCpf
       semCnpj={semCnpj}
+      titulo={destino ? "Confirme o seu CPF para continuar" : undefined}
       textoDoBotao={destino ? "Confirmar e continuar" : "Confirmar CPF"}
       aoConferir={() => (destino ? router.push(destino) : router.refresh())}
     />

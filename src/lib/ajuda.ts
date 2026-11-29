@@ -414,7 +414,7 @@ export const TEMAS_AJUDA: TemaAjuda[] = [
       },
       {
         p: "Por que o Publike pede o meu CPF para publicar vaga?",
-        r: "Quem publica vaga sem CNPJ (pessoa física, ou empresa e comércio que não puseram o CNPJ no perfil) pode ter de confirmar o CPF, uma vez só, antes da vaga ir ao ar. É para quem se candidata saber que existe uma pessoa de verdade por trás da vaga. Você escreve o CPF, o nome completo e a data de nascimento, e o Publike confere na Receita Federal na hora. O CPF fica guardado protegido: quem se candidata vê só “CPF conferido”, nunca o número. Tem CNPJ? Ponha o CNPJ no seu perfil e publique sem o CPF. Se a Receita não responder, tente de novo em alguns minutos: a vaga que você escreveu continua lá. Dá para tentar até 5 vezes por dia.",
+        r: "Quem publica vaga sem CNPJ (pessoa física, ou empresa e comércio que não puseram o CNPJ no perfil) pode ter de confirmar o CPF, uma vez só, antes de publicar a vaga, mudá-la ou responder os candidatos (mensagem, entrevista, convite). As vagas que já estão no ar continuam no ar. É para quem se candidata saber que existe uma pessoa de verdade por trás da vaga. Você escreve o CPF, o nome completo e a data de nascimento, e o Publike confere na Receita Federal na hora. O CPF fica guardado protegido: quem se candidata vê só “CPF conferido”, nunca o número. Tem CNPJ? Ponha o CNPJ no seu perfil e publique sem o CPF. Se a Receita não responder, tente de novo em alguns minutos: a vaga que você escreveu continua lá. Dá para tentar até 5 vezes por dia.",
       },
       {
         p: "O que é o “CPF conferido” na vaga?",

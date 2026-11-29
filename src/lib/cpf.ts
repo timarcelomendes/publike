@@ -3,6 +3,8 @@
 
 /** O que o site diz quando a vaga não saiu por falta do CPF (o banco recusa com o hint `conferir_cpf`). */
 export const PEDIDO_DO_CPF = "Para publicar vaga sem CNPJ, confirme antes o seu CPF. É uma vez só.";
+/** O mesmo, ao salvar a vaga que já existe (migração 20271031120000: mudar, reabrir e renovar também pedem o CPF). */
+export const PEDIDO_DO_CPF_AO_MUDAR = "Para mudar a vaga sem CNPJ, confirme antes o seu CPF. É uma vez só.";
 
 export function limparCpf(texto: string | null | undefined) {
   return (texto ?? "").replace(/\D/g, "").slice(0, 11);

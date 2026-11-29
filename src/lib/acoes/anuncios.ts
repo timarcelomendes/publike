@@ -9,7 +9,7 @@ import { MOTIVOS_ENCERRAMENTO, type MotivoEncerramento } from "@/lib/encerrament
 import { obterUsuario } from "@/lib/dados";
 import { anuncioRepetido, mensagemDeErro, precisaCompletarPerfil, precisaConferirCpf } from "@/lib/erros";
 import { registrarAcesso } from "@/lib/servidor/registro-de-acesso";
-import { PEDIDO_DO_CPF } from "@/lib/cpf";
+import { PEDIDO_DO_CPF, PEDIDO_DO_CPF_AO_MUDAR } from "@/lib/cpf";
 import { marcarConversao } from "@/lib/servidor/conversao";
 import { avisarMetaDaVaga } from "@/lib/servidor/meta-conversoes";
 import { processarFilas } from "@/lib/servidor/filas";
@@ -205,6 +205,8 @@ async function publicarOuSalvar(formData: FormData, vigia: Vigia): Promise<Estad
       supabase.from("anuncios").update(r).eq("id", id).select("id"),
     );
     if (error) {
+      // quem contrata sem CNPJ confirma o CPF também para mudar a vaga (migração 20271031120000): o pedido ali mesmo
+      if (precisaConferirCpf(error)) return { ok: false, erro: PEDIDO_DO_CPF_AO_MUDAR, conferirCpf: true };
       vigia.banco(error);
       return erroDoBanco(error);
     }
