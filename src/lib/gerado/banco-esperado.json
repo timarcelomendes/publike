@@ -3121,7 +3121,7 @@
   "f|privado.copiloto_minha_vaga(p_anuncio uuid)": "4d8422c690",
   "f|privado.cpf_ao_mudar_vaga()": "ba2b3fe7dc",
   "f|privado.cpf_do_dono_da_vaga()": "e5d4e9a957",
-  "f|privado.cpf_na_conexao()": "ae6a5332e6",
+  "f|privado.cpf_na_conexao()": "dc0290408f",
   "f|privado.cpf_na_mensagem()": "f0ba378075",
   "f|privado.cpf_no_mutirao()": "82a151a04c",
   "f|privado.criar_impulsos_automaticos()": "d5ed56ccab",
