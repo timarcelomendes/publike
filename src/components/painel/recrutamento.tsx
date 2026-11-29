@@ -15,6 +15,7 @@ import {
 } from "@/lib/acoes/recrutamento";
 import {
   dataDaEntrevista,
+  enderecoCompleto,
   ENTREVISTA_ABERTA,
   FORMATOS_ENTREVISTA,
   MAX_HORARIOS,
@@ -116,6 +117,7 @@ export function FormEntrevista({
   const [quando, setQuando] = useState(paraCampo(atual?.quando ?? null));
   const [local, setLocal] = useState(atual?.local ?? (formato === "presencial" ? endereco : ""));
   const [obs, setObs] = useState(atual?.obs ?? "");
+  const [faltaEndereco, setFaltaEndereco] = useState(false);
   const [duracao, setDuracao] = useState("30");
   // "Deixar o candidato escolher": de 2 a 5 horários no lugar de um só
   const [escolher, setEscolher] = useState(atual?.situacao === "escolher");
@@ -222,6 +224,12 @@ export function FormEntrevista({
       className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
+        // a entrevista presencial sem a rua e o número: a pessoa não acha o lugar
+        if (formato === "presencial" && !enderecoCompleto(local)) {
+          setFaltaEndereco(true);
+          document.getElementById(`${base}-local`)?.focus();
+          return;
+        }
         const dados = { anuncioId, perfilId, formato, local, obs, duracao: Number(duracao) };
         setRegra(null);
         rodar(
@@ -359,8 +367,19 @@ export function FormEntrevista({
             maxLength={300}
             placeholder={info.exemplo}
             inputMode={formato === "video" ? "url" : undefined}
+            aria-invalid={faltaEndereco && formato === "presencial" && !enderecoCompleto(local) ? true : undefined}
+            aria-describedby={formato === "presencial" ? `${base}-local-dica` : undefined}
             className={classesEntrada}
           />
+          {formato === "presencial" && !enderecoCompleto(local) && (
+            <p
+              id={`${base}-local-dica`}
+              role={faltaEndereco ? "alert" : undefined}
+              className={`text-body-sm ${faltaEndereco ? "font-medium text-danger" : "text-ink-muted"}`}
+            >
+              Coloque a rua e o número: só com o bairro, {nome.split(" ")[0]} não acha o lugar.
+            </p>
+          )}
         </div>
       )}
       <div className="flex flex-col gap-1.5">

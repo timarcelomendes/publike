@@ -73,6 +73,15 @@ export const FORMATOS_ENTREVISTA = {
 } as const;
 export type FormatoEntrevista = keyof typeof FORMATOS_ENTREVISTA;
 
+/**
+ * O endereço da entrevista presencial que leva a pessoa até o lugar: com a rua ou o número, e não só o bairro e a
+ * cidade da vaga (29/11/2026; a entrevista do Warley foi marcada com "Morada do sol Goiânia, Goiânia", o que o
+ * formulário preenche quando a vaga não tem endereço, e ele perguntou ao robô "Qual o endereço").
+ */
+export const enderecoCompleto = (local: string | null | undefined) =>
+  /\d/.test(local ?? "") ||
+  /(?<!\p{L})(rua|r\.|avenida|av\.?|alameda|travessa|rodovia|quadra|qd\.?|lote|lt\.?)(?!\p{L})/iu.test(local ?? "");
+
 export const SITUACOES_ENTREVISTA: Record<string, { nome: string; tom: "aviso" | "match" | "contorno" | "perigo" }> = {
   marcada: { nome: "Aguardando confirmação", tom: "aviso" },
   confirmada: { nome: "Confirmada", tom: "match" },

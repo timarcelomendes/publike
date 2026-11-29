@@ -2718,6 +2718,33 @@ async function main() {
     vagaDaCandidatura = { ...vagaDaCandidatura, aberta: false, status: "pendente" };
     r = await rodar("qual a empresa", { perfil: "trabalho", historico: [...candidatou, { de: "pessoa", texto: "qual a empresa" }] });
     conferir(corpo(r.msgs[0]).includes("Essa vaga já fechou"), "a vaga fechada: diz que fechou", r.msgs.map(corpo));
+    // o Warley de verdade: a empresa aceitou e marcou a entrevista presencial com o local só do bairro
+    vagaDaCandidatura = {
+      ...vagaDaCandidatura,
+      aberta: true,
+      status: "match",
+      entrevista: { quando: "2026-11-30T12:00:00Z", formato: "presencial", local: "Morada do sol Goiânia, Goiânia", situacao: "marcada" },
+    };
+    r = await rodar("Eu não sei o endereço", { perfil: "trabalho", historico: [...candidatou, { de: "pessoa", texto: "Eu não sei o endereço" }] });
+    conferir(
+      corpo(r.msgs[0]).includes("ainda não passou o endereço completo") &&
+        corpo(r.msgs[0]).includes("30/11 às 9h") &&
+        !corpo(r.msgs[0]).includes("na Morada") &&
+        saidas.at(-1)?.p_equipe === true,
+      "a entrevista presencial sem a rua: diz quando, que falta o endereço, e passa para a equipe pedir",
+      r.msgs.map(corpo),
+    );
+    vagaDaCandidatura = { ...vagaDaCandidatura, entrevista: { ...vagaDaCandidatura.entrevista, local: "Rua 5, 120, Morada do Sol" } };
+    r = await rodar("Qual o endereço", { perfil: "trabalho", historico: [...candidatou, { de: "pessoa", texto: "Qual o endereço" }] });
+    conferir(
+      corpo(r.msgs[0]).includes("A sua entrevista está marcada para") && corpo(r.msgs[0]).includes("Rua 5, 120") && !saidas.at(-1)?.p_equipe,
+      "a entrevista com o endereço completo: o endereço, sem a equipe",
+      r.msgs.map(corpo),
+    );
+    conferir(
+      a.enderecoCompleto("Rua das Flores, Morada do Sol") && a.enderecoCompleto("Qd 10 Lt 5") && !a.enderecoCompleto("Morada do sol Goiânia, Goiânia") && !a.enderecoCompleto(null),
+      "o endereço completo: com a rua ou o número, e não só o bairro",
+    );
     // sem candidatura na conversa: a pergunta segue para a IA
     vagaDaCandidatura = null;
     respostaIA = ia("Você quer saber o endereço de qual vaga?", { perfil: "trabalho", acao: "responder" });

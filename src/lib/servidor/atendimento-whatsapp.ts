@@ -1,4 +1,6 @@
 import "server-only";
+import { enderecoCompleto } from "@/lib/recrutamento";
+import { fraseDaEntrevista } from "@/lib/whatsapp";
 import { vagaDaAreaContabil } from "@/lib/paginas-busca";
 import { textoDaAjuda } from "@/lib/ajuda";
 import { BAIRROS } from "@/lib/bairros";
@@ -1561,6 +1563,7 @@ export const perguntaDaVagaDaCandidatura = (texto: string, historico: { de: stri
   PERGUNTA_DA_VAGA.test(texto) &&
   historico.slice(-12).some((x) => x.de !== "pessoa" && x.texto.includes(MARCA_DA_CANDIDATURA));
 
+export { enderecoCompleto };
 export type VagaDaCandidatura = {
   id: string;
   titulo: string;
@@ -1568,16 +1571,32 @@ export type VagaDaCandidatura = {
   cidade: string | null;
   aberta: boolean;
   status: string | null;
+  entrevista?: { quando: string; formato: string; local: string | null; situacao: string } | null;
 };
-/** A resposta pronta sobre a vaga: o título, o lugar, e o endereço exato só com o aceite da empresa. */
-export function respostaSobreAVaga(v: VagaDaCandidatura, link: string) {
+/**
+ * A resposta pronta sobre a vaga: o título e o lugar; com a entrevista marcada, a entrevista; sem o endereço completo
+ * da entrevista presencial, a equipe pede à empresa (`equipe`).
+ */
+export function respostaSobreAVaga(v: VagaDaCandidatura, link: string): { texto: string; equipe?: boolean } {
   const lugar = [v.bairro?.trim(), v.cidade?.trim()].filter(Boolean).join(", ");
   const qual = `A vaga em que você se candidatou é *${v.titulo.trim()}*${lugar ? `, em ${lugar}` : ""}.`;
+  const e = v.entrevista;
+  if (e && e.situacao === "escolher")
+    return { texto: `${qual} A empresa quer te entrevistar! 🎉 Ela mandou os horários para você escolher: toque no aviso da entrevista ou abra a vaga: ${link}` };
+  if (e) {
+    const quando = fraseDaEntrevista({ ...e, local: e.formato === "presencial" && !enderecoCompleto(e.local) ? null : e.local });
+    if (e.formato === "presencial" && !enderecoCompleto(e.local))
+      return {
+        texto: `${qual} A empresa marcou a sua entrevista para ${quando}, mas ainda não passou o endereço completo, só o bairro. 🙏 Já pedi para a equipe do Publike conseguir com ela a rua e o número, e a gente te manda aqui, antes da entrevista.`,
+        equipe: true,
+      };
+    return { texto: `${qual} A sua entrevista está marcada para ${quando}. Qualquer dúvida, é só me chamar aqui.` };
+  }
   if (!v.aberta)
-    return `${qual} Essa vaga já fechou. Se quiser, me conta o que você faz e o bairro que eu te mando outras perto de você.`;
+    return { texto: `${qual} Essa vaga já fechou. Se quiser, me conta o que você faz e o bairro que eu te mando outras perto de você.` };
   if (v.status === "match")
-    return `${qual} A empresa já aceitou a sua candidatura! 🎉 O contato dela está no Publike, no seu *Painel*: entre com este WhatsApp e combine o endereço com ela por lá.`;
-  return `${qual} O endereço certinho e o contato da empresa chegam quando ela aceitar a sua candidatura: eu te aviso aqui no WhatsApp. Por enquanto, tudo o que a empresa contou está na vaga: ${link}`;
+    return { texto: `${qual} A empresa já aceitou a sua candidatura! 🎉 O contato dela está no Publike, no seu *Painel*: entre com este WhatsApp e combine o endereço com ela por lá.` };
+  return { texto: `${qual} O endereço certinho e o contato da empresa chegam quando ela aceitar a sua candidatura: eu te aviso aqui no WhatsApp. Por enquanto, tudo o que a empresa contou está na vaga: ${link}` };
 }
 
 // --- Os textos prontos ------------------------------------------------------------------------------------------
@@ -3146,9 +3165,10 @@ export async function atenderConversa(
     if (error) console.error("Publike: a vaga da candidatura não veio:", error.message);
     const v = !error && data && typeof data === "object" ? (data as unknown as VagaDaCandidatura) : null;
     if (v?.id && v.titulo) {
-      const resposta = respostaSobreAVaga(v, linkDaVaga(v.id));
-      return saida(previaDoCurriculoPendente(e.historico) ? `${resposta}\n\n${LEMBRETE_DE_SALVAR}` : resposta, {
+      const r = respostaSobreAVaga(v, linkDaVaga(v.id));
+      return saida(previaDoCurriculoPendente(e.historico) ? `${r.texto}\n\n${LEMBRETE_DE_SALVAR}` : r.texto, {
         perfil: "trabalho",
+        ...(r.equipe ? { equipe: true, motivo: "o endereço da entrevista presencial está incompleto" } : {}),
       });
     }
   }
