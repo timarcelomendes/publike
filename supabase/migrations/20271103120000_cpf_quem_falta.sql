@@ -3,7 +3,7 @@
 --
 -- public.admin_cpf_pendentes: as contas com vaga no ar que ainda precisam do CPF no escopo de agora (ou no escolhido, para
 -- ver antes de mudar), com quantas vagas no ar, quantos candidatos esperando resposta (o que a conta não consegue
--- responder sem o CPF), se o pedido chegou no sino e se leu, e a última tentativa; e quem confirmou desde que ligou.
+-- responder sem o CPF), se o pedido chegou no sino e se leu, e a última tentativa; e quem já confirmou.
 -- Com o WhatsApp e o e-mail da conta e a vaga com mais candidatos esperando, para a equipe avisar com um toque (a tela
 -- monta a mensagem; quem envia é a equipe). Só no admin do computador do dono.
 
@@ -61,12 +61,17 @@ begin
     'com_cpf', (select count(distinct a.autor_id) from public.anuncios a
                  where a.tipo = 'vaga' and a.status = 'ativo'
                    and exists (select 1 from privado.identidades i where i.conta_id = a.autor_id)),
+    -- todas as contas que já confirmaram (29/11/2026, Marcelo: "QUERO VER QUEM JÁ CONFIRMOU NA TELA"): como o nome
+    -- aparece nas vagas, o final do CPF e as vagas no ar
     'confirmaram', coalesce((
-      select jsonb_agg(jsonb_build_object('id', i.conta_id, 'nome', p.nome, 'quando', i.conferido_em)
+      select jsonb_agg(jsonb_build_object(
+                         'id', i.conta_id, 'nome', p.nome, 'tipo', p.tipo, 'quando', i.conferido_em,
+                         'nome_curto', privado.nome_do_responsavel(i.nome), 'final', i.cpf_final,
+                         'desde_que_ligou', c.ligado_em is not null and i.conferido_em >= c.ligado_em,
+                         'vagas', (select count(*) from public.anuncios a
+                                    where a.autor_id = i.conta_id and a.tipo = 'vaga' and a.status = 'ativo'))
                        order by i.conferido_em desc)
-        from (select * from privado.identidades y
-               where y.conferido_em >= coalesce(c.ligado_em, now() - interval '30 days')
-               order by y.conferido_em desc limit 50) i
+        from (select * from privado.identidades y order by y.conferido_em desc limit 300) i
         left join public.perfis p on p.id = i.conta_id), '[]'::jsonb));
 end
 $$;

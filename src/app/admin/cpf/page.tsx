@@ -44,7 +44,17 @@ type Falta = {
   tentativas: number;
   ultimo_resultado: string | null;
 };
-type Pendentes = { faltam: Falta[]; com_cpf?: number };
+type Confirmou = {
+  id: string;
+  nome: string | null;
+  tipo: string | null;
+  quando: string;
+  nome_curto: string | null;
+  final: string | null;
+  vagas: number;
+  desde_que_ligou: boolean;
+};
+type Pendentes = { faltam: Falta[]; com_cpf?: number; confirmaram?: Confirmou[] };
 
 const NOME_DO_TIPO: Record<string, string> = { pessoa: "Pessoa", empresa: "Empresa", comercio: "Comércio", agencia: "Agência" };
 const LINK_DO_CPF = "https://publike.org/perfil/conferir";
@@ -73,14 +83,14 @@ function haQuanto(iso: string, agora: number) {
   return h < 48 ? `há ${h} h` : `há ${Math.round(h / 24)} dias`;
 }
 
-type Aba = "falta" | "acessos";
+type Aba = "falta" | "confirmaram" | "acessos";
 
 export default function PaginaCpf({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   return (
     <Suspense fallback={<EsqueletoAdmin />}>
       {searchParams.then((sp) => (
         <Conteudo
-          aba={primeiro(sp.aba) === "acessos" ? "acessos" : "falta"}
+          aba={primeiro(sp.aba) === "acessos" ? "acessos" : primeiro(sp.aba) === "confirmaram" ? "confirmaram" : "falta"}
           todas={primeiro(sp.ver) === "todas"}
           conta={primeiro(sp.conta) ?? ""}
           ip={primeiro(sp.ip) ?? ""}
@@ -97,7 +107,7 @@ const diaDeBrasilia = (dia: string, fim: boolean) =>
   /^\d{4}-\d{2}-\d{2}$/.test(dia) ? `${dia}T${fim ? "23:59:59" : "00:00:00"}-03:00` : undefined;
 
 /** As duas abas, como pílulas. */
-function Abas({ ativa, faltam }: { ativa: Aba; faltam: number | null }) {
+function Abas({ ativa, faltam, confirmaram }: { ativa: Aba; faltam: number | null; confirmaram: number | null }) {
   const aba = (id: Aba, nome: string, href: string, n?: number | null) => (
     <Link
       href={href}
@@ -113,6 +123,7 @@ function Abas({ ativa, faltam }: { ativa: Aba; faltam: number | null }) {
   return (
     <nav aria-label="CPF e acessos" className="flex flex-wrap gap-2">
       {aba("falta", "Quem falta confirmar", "/admin/cpf", faltam)}
+      {aba("confirmaram", "Já confirmaram", "/admin/cpf?aba=confirmaram", confirmaram)}
       {aba("acessos", "Registros de acesso", "/admin/cpf?aba=acessos")}
     </nav>
   );
@@ -162,11 +173,13 @@ async function Conteudo({
             {k.ligado ? `Ligado · ${nomeDoEscopo}` : "Desligado"}
           </span>
         </div>
-        <Abas ativa={aba} faltam={p ? faltam.length : null} />
+        <Abas ativa={aba} faltam={p ? faltam.length : null} confirmaram={p?.confirmaram ? p.confirmaram.length : null} />
       </header>
 
       {aba === "falta" ? (
         <QuemFalta k={k} p={p} todas={todas} agora={agora} />
+      ) : aba === "confirmaram" ? (
+        <JaConfirmaram lista={p?.confirmaram ?? []} agora={agora} />
       ) : (
         <Acessos c={c} pedida={pedida} ip={ip} desde={desde} ate={ate} />
       )}
@@ -303,6 +316,56 @@ function QuemFalta({ k, p, todas, agora }: { k: Config; p: Pendentes | null; tod
         {k.ligado_em && <p className="mt-4 text-caption text-ink-muted">Ligado em {horaDeBrasilia(k.ligado_em)}.</p>}
       </details>
     </div>
+  );
+}
+
+/** Quem já confirmou o CPF (29/11/2026, Marcelo: "QUERO VER QUEM JÁ CONFIRMOU NA TELA"), da mais nova para a mais velha. */
+function JaConfirmaram({ lista, agora }: { lista: Confirmou[]; agora: number }) {
+  if (!lista.length)
+    return <p className="text-body text-ink-muted">Ninguém confirmou o CPF ainda.</p>;
+  return (
+    <section className="flex flex-col gap-3">
+      <p className="text-body-sm text-ink-muted">
+        Como o nome aparece nas vagas (“Publicado por”) e o final do CPF. O número inteiro abre na página da conta, e fica
+        anotado quando abriu.
+      </p>
+      <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface-200">
+        {lista.map((x) => (
+          <li key={x.id} className="flex flex-col gap-1 p-4 sm:flex-row sm:items-center sm:gap-4">
+            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-pill bg-tom-servico text-cerrado-text">
+              ✓
+            </span>
+            <div className="min-w-0 flex-1">
+              <Link href={`/admin/usuarios/${x.id}`} className="text-label underline-offset-2 hover:underline">
+                {x.nome ?? x.id.slice(0, 8)}
+              </Link>
+              <p className="text-body-sm">
+                {x.nome_curto ? (
+                  <>
+                    Publicado por <strong>{x.nome_curto}</strong>
+                  </>
+                ) : (
+                  "Sem o nome curto"
+                )}
+                {x.final ? <span className="text-ink-muted"> · CPF final {x.final}</span> : null}
+              </p>
+              <p className="text-caption text-ink-muted">
+                {[
+                  x.tipo ? (NOME_DO_TIPO[x.tipo] ?? x.tipo) : null,
+                  x.vagas === 1 ? "1 vaga no ar" : `${x.vagas} vagas no ar`,
+                  x.desde_que_ligou ? "confirmou depois do pedido" : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            </div>
+            <span className="shrink-0 text-body-sm text-ink-muted" title={horaDeBrasilia(x.quando)}>
+              {haQuanto(x.quando, agora)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
