@@ -4000,6 +4000,8 @@ export type Database = {
       admin_mudar_config_cpf: { Args: { p_ligado: boolean; p_escopo: string }; Returns: Json };
       admin_cpf_da_conta: { Args: { p_conta: string }; Returns: Json };
       admin_cpf_cifrado: { Args: { p_conta: string }; Returns: string };
+      // migração 20271103120000 (quem falta confirmar o CPF)
+      admin_cpf_pendentes: { Args: { p_escopo?: string | null }; Returns: Json };
       // migração 20271102120000 (denunciar nas conversas; a equipe no WhatsApp)
       denunciar_conversa: {
         Args: { p_outro: string; p_motivo: string; p_detalhes?: string | null; p_anuncio?: string | null };

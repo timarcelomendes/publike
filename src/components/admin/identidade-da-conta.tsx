@@ -43,7 +43,7 @@ export const NOME_DO_RESULTADO: Record<string, string> = {
   nao_bate: "Não bateu",
   menor: "Menor de 18",
   invalido: "Dados inválidos",
-  indisponivel: "Não consultou",
+  indisponivel: "Não deu para consultar",
 };
 
 export async function IdentidadeDaConta({ c, conta }: { c: ClienteBanco; conta: string }) {

@@ -6,7 +6,36 @@ import { Botao } from "../ui/botao";
 
 // Admin › CPF e acessos (migração 20271029120000): ligar a conferência e abrir o CPF de uma conta.
 
-export function ConfigDoCpf({ ligado, escopo }: { ligado: boolean; escopo: "pessoa" | "sem_cnpj" | "todas" }) {
+type Escopo = "pessoa" | "sem_cnpj" | "todas";
+
+const OPCOES: readonly (readonly [Escopo, string, string])[] = [
+  [
+    "todas",
+    "Toda conta que contrata (com ou sem CNPJ)",
+    "A vaga mostra “Publicado por” com o nome de quem publicou. Fecha o furo do CNPJ digitado: qualquer um põe o CNPJ público de outra empresa.",
+  ],
+  [
+    "sem_cnpj",
+    "Toda conta sem CNPJ (pessoa, comércio e empresa)",
+    "Quem tem CNPJ ou foi verificado pela equipe segue sem o CPF.",
+  ],
+  ["pessoa", "Só pessoa física", "Comércio e empresa sem CNPJ seguem publicando sem o CPF."],
+];
+
+/**
+ * Para quem vale e o liga/desliga. Cada opção diz quantas contas com vaga no ar precisariam confirmar (29/11/2026,
+ * "MELHORE ESSA TELA"); ligada, a escolha fica recolhida, para a tela mostrar primeiro quem falta.
+ */
+export function ConfigDoCpf({
+  ligado,
+  escopo,
+  contas,
+}: {
+  ligado: boolean;
+  escopo: Escopo;
+  /** quantas contas com vaga no ar e sem o CPF cada opção pegaria */
+  contas: Partial<Record<Escopo, number>>;
+}) {
   const [para, setPara] = useState(escopo);
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const [pendente, iniciar] = useTransition();
@@ -15,18 +44,15 @@ export function ConfigDoCpf({ ligado, escopo }: { ligado: boolean; escopo: "pess
       const r = await mudarConferenciaDoCpf(ligar, para);
       setAviso(r.ok ? { ok: true, texto: r.mensagem ?? "Salvo." } : { ok: false, texto: r.erro });
     });
-  return (
+  const escolha = (
     <div className="flex flex-col gap-4">
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-label">Quem confirma o CPF para publicar e responder candidatos</legend>
-        {(
-          [
-            ["todas", "Toda conta que contrata (com ou sem CNPJ)", "A vaga mostra “Publicado por” com o nome de quem publicou. Fecha o furo do CNPJ digitado: qualquer um põe o CNPJ público de outra empresa."],
-            ["sem_cnpj", "Toda conta sem CNPJ (pessoa, comércio e empresa)", "Sem isso, quem quer escapar só escolhe “empresa”. Quem tem CNPJ ou foi verificado pela equipe segue sem o CPF."],
-            ["pessoa", "Só pessoa física", "Comércio e empresa sem CNPJ seguem publicando sem o CPF."],
-          ] as const
-        ).map(([valor, nome, ajuda]) => (
-          <label key={valor} className="flex cursor-pointer items-start gap-3 rounded-md border border-line p-3">
+        {OPCOES.map(([valor, nome, ajuda]) => (
+          <label
+            key={valor}
+            className="flex cursor-pointer items-start gap-3 rounded-md border border-line p-3 has-[:checked]:border-ink"
+          >
             <input
               type="radio"
               name="escopo_cpf"
@@ -35,8 +61,18 @@ export function ConfigDoCpf({ ligado, escopo }: { ligado: boolean; escopo: "pess
               onChange={() => setPara(valor)}
               className="mt-0.5 size-5 shrink-0 accent-[var(--pk-ink)]"
             />
-            <span>
-              <span className="block text-label">{nome}</span>
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <span className="text-label">
+                  {nome}
+                  {ligado && valor === escopo && <span className="font-normal text-cerrado-text"> · vale agora</span>}
+                </span>
+                {typeof contas[valor] === "number" && (
+                  <span className="text-body-sm tabular-nums text-ink-muted">
+                    {contas[valor] === 1 ? "1 conta com vaga no ar" : `${contas[valor]} contas com vaga no ar`} sem o CPF
+                  </span>
+                )}
+              </span>
               <span className="block text-body-sm text-ink-muted">{ajuda}</span>
             </span>
           </label>
@@ -48,8 +84,8 @@ export function ConfigDoCpf({ ligado, escopo }: { ligado: boolean; escopo: "pess
             <Botao variante="primario" disabled={pendente || para === escopo} onClick={() => salvar(true)}>
               Salvar para quem vale
             </Botao>
-            <Botao variante="secundario" disabled={pendente} onClick={() => salvar(false)}>
-              Desligar
+            <Botao variante="fantasma" disabled={pendente} onClick={() => salvar(false)}>
+              Desligar a conferência
             </Botao>
           </>
         ) : (
@@ -64,6 +100,13 @@ export function ConfigDoCpf({ ligado, escopo }: { ligado: boolean; escopo: "pess
         </p>
       )}
     </div>
+  );
+  if (!ligado) return escolha;
+  return (
+    <details className="rounded-md border border-line p-3 [&[open]>summary]:mb-3">
+      <summary className="cursor-pointer text-label">Mudar para quem vale, ou desligar</summary>
+      {escolha}
+    </details>
   );
 }
 

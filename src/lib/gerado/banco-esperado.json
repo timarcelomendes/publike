@@ -448,7 +448,8 @@
   "20271030120000_conferencia_cpf_motivo",
   "20271031120000_cpf_em_toda_acao_de_quem_contrata",
   "20271101120000_responsavel_da_vaga",
-  "20271102120000_denuncias_nas_conversas"
+  "20271102120000_denuncias_nas_conversas",
+  "20271103120000_cpf_quem_falta"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -3531,6 +3532,7 @@
   "f|public.admin_cortesia_plano_agencia(p_conta uuid, p_liberar boolean)": "372d612f5a",
   "f|public.admin_cpf_cifrado(p_conta uuid)": "25082517e2",
   "f|public.admin_cpf_da_conta(p_conta uuid)": "d9390e4369",
+  "f|public.admin_cpf_pendentes(p_escopo text)": "f90349cdb4",
   "f|public.admin_creditos_email()": "94df4714ba",
   "f|public.admin_criar_chave_servidor(p_nome text, p_hash text)": "dec4fa5209",
   "f|public.admin_curriculo_das_contas(p_ids uuid[])": "92c9ea80ff",

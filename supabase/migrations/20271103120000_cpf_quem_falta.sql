@@ -1,0 +1,65 @@
+-- Admin › CPF e acessos: quem falta confirmar o CPF (29/11/2026, Marcelo: "MELHORE ESSA TELA", logo depois de ligar a
+-- conferência para toda conta que contrata). Pode rodar de novo.
+--
+-- public.admin_cpf_pendentes: as contas com vaga no ar que ainda precisam do CPF no escopo de agora (ou no escolhido, para
+-- ver antes de mudar), com quantas vagas no ar, quantos candidatos esperando resposta (o que a conta não consegue
+-- responder sem o CPF), se o pedido chegou no sino e se leu, e a última tentativa; e quem confirmou desde que ligou.
+
+create or replace function public.admin_cpf_pendentes(p_escopo text default null)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  c privado.config_cpf;
+  v_escopo text;
+begin
+  perform privado.exigir_admin();
+  select * into c from privado.config_cpf x where x.id;
+  v_escopo := coalesce(p_escopo, c.escopo, 'sem_cnpj');
+  if v_escopo not in ('pessoa', 'sem_cnpj', 'todas') then
+    raise exception 'Escolha para quem vale.' using errcode = '22023';
+  end if;
+  return jsonb_build_object(
+    'escopo', v_escopo,
+    'faltam', coalesce((
+      select jsonb_agg(to_jsonb(x) order by x.esperando desc, x.vagas desc, x.nome)
+        from (select p.id, p.nome, p.tipo, p.cnpj is not null as tem_cnpj,
+                     (select count(*) from public.anuncios a
+                       where a.autor_id = p.id and a.tipo = 'vaga' and a.status = 'ativo') as vagas,
+                     (select count(*) from public.curtidas k join public.anuncios a on a.id = k.anuncio_id
+                       where a.autor_id = p.id and a.tipo = 'vaga' and a.status = 'ativo' and k.status = 'pendente') as esperando,
+                     (select max(n.criado_em) from public.notificacoes n
+                       where n.destinatario_id = p.id and n.link like '/perfil/conferir%') as avisada_em,
+                     (select bool_or(n.lida) from public.notificacoes n
+                       where n.destinatario_id = p.id and n.link like '/perfil/conferir%') as leu,
+                     (select count(*) from privado.conferencias_cpf t where t.conta_id = p.id) as tentativas,
+                     (select t.resultado from privado.conferencias_cpf t where t.conta_id = p.id
+                       order by t.criado_em desc limit 1) as ultimo_resultado,
+                     (select max(t.criado_em) from privado.conferencias_cpf t where t.conta_id = p.id) as ultima_tentativa
+                from public.perfis p
+               where exists (select 1 from public.anuncios a
+                              where a.autor_id = p.id and a.tipo = 'vaga' and a.status = 'ativo')
+                 and not exists (select 1 from privado.identidades i where i.conta_id = p.id)
+                 and (v_escopo = 'todas'
+                      or (p.cnpj is null and not coalesce(p.verificado, false)
+                          and (v_escopo = 'sem_cnpj' or p.tipo = 'pessoa')))
+               order by 6 desc, 5 desc
+               limit 200) x), '[]'::jsonb),
+    'confirmaram', coalesce((
+      select jsonb_agg(jsonb_build_object('id', i.conta_id, 'nome', p.nome, 'quando', i.conferido_em)
+                       order by i.conferido_em desc)
+        from (select * from privado.identidades y
+               where y.conferido_em >= coalesce(c.ligado_em, now() - interval '30 days')
+               order by y.conferido_em desc limit 50) i
+        left join public.perfis p on p.id = i.conta_id), '[]'::jsonb));
+end
+$$;
+revoke execute on function public.admin_cpf_pendentes(text) from public, anon;
+grant execute on function public.admin_cpf_pendentes(text) to authenticated, service_role;
+
+notify pgrst, 'reload schema';
+
+select privado.migracao_aplicada('20271103120000_cpf_quem_falta');
