@@ -146,7 +146,7 @@ async function main() {
   let texto = a.textoDoAvisoDeVaga(aviso(), "R$ 3.200 por mês", true);
   conferir(
     texto.startsWith("Oi, Cleiton! 🔔 Você procurou vaga de motorista aqui, e acabou de entrar uma nova:\n\n") &&
-      texto.includes("• *Motorista de caminhão* · R$ 3.200 por mês · Jardim Goiás\nhttps://publike.org/w/b41120a2") &&
+      texto.includes("• *Motorista de caminhão* · R$ 3.200 por mês · Jardim Goiás, Goiânia\nhttps://publike.org/w/b41120a2") &&
       texto.includes("Quer se candidatar? Toque em *Quero me candidatar*") &&
       texto.endsWith("_Para não receber estes avisos, é só escrever PARAR._"),
     "o aviso na janela: a vaga, o link, a pergunta e o PARAR",
@@ -165,7 +165,7 @@ async function main() {
   conferir(texto.includes("Entrou também mais uma de motorista"), "uma outra: mais uma", texto);
   conferir(texto.length <= 1000, "cabe na mensagem com botões", texto.length);
 
-  conferir(a.vagaDoModelo(aviso()) === "Motorista de caminhão (Jardim Goiás)", "a vaga do modelo, com o bairro", a.vagaDoModelo(aviso()));
+  conferir(a.vagaDoModelo(aviso()) === "Motorista de caminhão (Jardim Goiás, Goiânia)", "a vaga do modelo, com o bairro", a.vagaDoModelo(aviso()));
   conferir(
     a.vagaDoModelo(aviso({ bairro: null, cidade: "Senador Canedo" })) === "Motorista de caminhão (Senador Canedo)",
     "a vaga do modelo, sem bairro: a cidade",
@@ -175,9 +175,9 @@ async function main() {
     a.vagaDoModelo(aviso({ bairro: null, cidade: null, titulo: "  Motorista\n de caminhão  " })) === "Motorista de caminhão",
     "a vaga do modelo, sem lugar, sem quebra de linha",
   );
-  const daConversa = a.textoDoModeloDoAviso("Cleiton", "Motorista de caminhão (Jardim Goiás)", VAGA1);
+  const daConversa = a.textoDoModeloDoAviso("Cleiton", "Motorista de caminhão (Jardim Goiás, Goiânia)", VAGA1);
   conferir(
-    daConversa.startsWith("Oi, Cleiton! Você procurou vaga no WhatsApp do Publike, e entrou uma nova perto de você: Motorista de caminhão (Jardim Goiás).") &&
+    daConversa.startsWith("Oi, Cleiton! Você procurou vaga no WhatsApp do Publike, e entrou uma nova perto de você: Motorista de caminhão (Jardim Goiás, Goiânia).") &&
       daConversa.includes("Ver a vaga: https://publike.org/w/b41120a2") &&
       daConversa.endsWith("[Botões: Quero me candidatar · Ver a vaga]"),
     "o modelo na conversa: o texto, o link e os botões",
@@ -239,7 +239,7 @@ async function main() {
     doModelo?.type === "template" &&
       doModelo.template.name === "publike_vaga_que_procurou" &&
       corpoDoModelo?.parameters?.map((p: any) => `${p.parameter_name}=${p.text}`).join("|") ===
-        "nome=Ana|vaga=Motorista entregador (Jardim Goiás)" &&
+        "nome=Ana|vaga=Motorista entregador (Jardim Goiás, Goiânia)" &&
       quick?.index === "0" &&
       quick?.parameters?.[0]?.payload === `c:quero:${VAGA2}` &&
       link?.index === "1" &&

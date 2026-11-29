@@ -4000,6 +4000,20 @@ export type Database = {
       admin_mudar_config_cpf: { Args: { p_ligado: boolean; p_escopo: string }; Returns: Json };
       admin_cpf_da_conta: { Args: { p_conta: string }; Returns: Json };
       admin_cpf_cifrado: { Args: { p_conta: string }; Returns: string };
+      // migração 20271102120000 (denunciar nas conversas; a equipe no WhatsApp)
+      denunciar_conversa: {
+        Args: { p_outro: string; p_motivo: string; p_detalhes?: string | null; p_anuncio?: string | null };
+        Returns: Json;
+      };
+      servidor_whatsapp_denuncia: { Args: { p_chave: string; p_conversa: string; p_detalhes: string }; Returns: Json };
+      servidor_whatsapp_espera_da_equipe: { Args: { p_chave: string; p_conversa: string }; Returns: Json };
+      servidor_whatsapp_voltar_ao_automatico: { Args: { p_chave: string; p_conversa: string }; Returns: boolean };
+      admin_denuncias_conversa: { Args: { p_status?: string }; Returns: Json };
+      admin_resolver_denuncia_conversa: {
+        Args: { p_id: number; p_status: string; p_nota?: string | null };
+        Returns: undefined;
+      };
+      admin_whatsapp_contexto: { Args: { p_conversa: string }; Returns: Json };
       // migração 20271026120000 (a vaga da candidatura que acabou de sair)
       servidor_whatsapp_vaga_da_candidatura: { Args: { p_chave: string; p_conversa: string }; Returns: Json };
       // migração 20271019120000 (o mês no Publike)
@@ -5022,7 +5036,7 @@ export type Database = {
         };
         Returns: undefined;
       };
-      admin_whatsapp_conversas: { Args: { p_filtro?: string }; Returns: Json };
+      admin_whatsapp_conversas: { Args: { p_filtro?: string; p_busca?: string | null }; Returns: Json };
       admin_whatsapp_conversa: { Args: { p_conversa: string }; Returns: Json };
       admin_whatsapp_conversa_situacao: { Args: { p_conversa: string; p_situacao: string }; Returns: undefined };
       admin_whatsapp_conversa_numero: { Args: { p_conversa: string }; Returns: Json };

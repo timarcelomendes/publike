@@ -248,6 +248,13 @@ async function main() {
   let vagaDaCandidatura: any = null;
   // a vaga recusada por falta do CPF (migração 20271029120000)
   let semCpf = false;
+  // a equipe na conversa e a denúncia (migração 20271102120000)
+  let esperaMock: any = null;
+  let esperaErro = false;
+  let voltas: any[] = [];
+  let voltou = true;
+  let denuncias: any[] = [];
+  let denunciaErro = false;
   const base = (x: any) => ({
     chave: "557799255259",
     nova: false,
@@ -265,6 +272,18 @@ async function main() {
   });
   const banco: any = {
     rpc: async (nome: string, args: any) => {
+      if (nome === "servidor_whatsapp_espera_da_equipe")
+        return esperaErro ? { data: null, error: { code: "PGRST202", message: "sem a função" } } : { data: esperaMock, error: null };
+      if (nome === "servidor_whatsapp_voltar_ao_automatico") {
+        voltas.push(args);
+        return { data: voltou, error: null };
+      }
+      if (nome === "servidor_whatsapp_denuncia") {
+        denuncias.push(args);
+        return denunciaErro
+          ? { data: null, error: { code: "PGRST202", message: "sem a função" } }
+          : { data: { ok: true, id: denuncias.length, nova: denuncias.length === 1 }, error: null };
+      }
       if (nome === "servidor_whatsapp_conversa_entrada") {
         entradas.push(args);
         return { data: entrada, error: null };
@@ -446,7 +465,7 @@ async function main() {
         audio: extra.audio ?? null,
         local: extra.local ?? null,
       },
-      { espera: { texto: 0, botao: 0 }, agora: extra.agora ?? quarta14h, retomada: extra.retomada ?? false, comBotoes: extra.comBotoes ?? false },
+      { espera: { texto: 0, botao: 0 }, agora: extra.agora ?? quarta14h, retomada: extra.retomada ?? false, comBotoes: extra.comBotoes ?? false, aviso: extra.aviso },
     );
     return { msgs: enviados.filter((e) => e.type), lidas: enviados.filter((e) => e.status === "read") };
   };
@@ -2571,7 +2590,9 @@ async function main() {
     conferir(
       candidaturas.length === 1 && candidaturas[0].p_nome === "Maria da Silva" &&
         JSON.stringify(candidaturas[0].respostas) === JSON.stringify({ p1: "sim", p2: "Tarde" }) &&
-        corpo(r.msgs[0]).startsWith("Pronto! ✅ Mandei a sua candidatura para *Cozinheira*") && corpo(r.msgs[0]).includes("PARAR"),
+        corpo(r.msgs[0]).startsWith("Pronto! ✅ Mandei a sua candidatura para *Cozinheira*") && corpo(r.msgs[0]).includes("PARAR") &&
+        // o lembrete do golpe, com o caminho da denúncia (migração 20271102120000)
+        corpo(r.msgs[0]).includes("nunca cobra nada") && corpo(r.msgs[0]).includes("escreva *denunciar*"),
       "o nome: a candidatura sai, com as respostas",
       { candidaturas, msg: corpo(r.msgs[0]) },
     );
@@ -2979,6 +3000,222 @@ async function main() {
       r.msgs.map(corpo),
     );
     conviteDeFora = null;
+  }
+
+
+  // --- A equipe na conversa e a denúncia (29/11/2026, migração 20271102120000; Marcelo: "quando o publike assumir uma
+  // conversa com a equipe, o usuario precisa saber" e "deixar um botão, opção para denunciar, mas precisa deixar claro
+  // que deve ser usado para situações reais") ----------------------------------------------------------------------
+  {
+    const botoesDe = (x: any) => (x?.interactive?.action?.buttons ?? []).map((b: any) => b.reply.title);
+    const daSaida = () => saidas.filter((x) => x.nome === "servidor_whatsapp_conversa_saida");
+    // "Atendente" e "Atendimento" respondendo a uma pergunta são a função, não a equipe (a Ju e a Gabs, 29/11)
+    const passo1 = "📝 *Currículo 1 de 3:* vamos montar o seu currículo aqui mesmo. *Que trabalho você procura e onde você já trabalhou?*";
+    const meioPeriodo = "Que tipo de trabalho de meio período você procura? 😊 Me diz a função, como garçom, atendente, auxiliar de cozinha, diarista…";
+    conferir(!a.pedeAEquipe("Atendente", passo1), "Atendente no passo 1 do currículo é a função");
+    conferir(!a.pedeAEquipe("Atendimento", meioPeriodo), "Atendimento depois de \"Me diz a função\" é a função");
+    conferir(!a.pedeAEquipe("atendente", "Oi, Ju! *Me conta o que você faz e o bairro onde mora.*"), "atendente depois do \"Me conta\" é a função");
+    conferir(a.pedeAEquipe("Atendente", "Pronto! ✅ Mandei a sua candidatura."), "Atendente sem pergunta antes: a equipe");
+    conferir(a.pedeAEquipe("falar com atendente", meioPeriodo), "falar com atendente é sempre a equipe");
+    conferir(a.pedeAEquipe("equipe", passo1), "equipe é sempre a equipe");
+    respostaIA = ia("Olha as vagas:", {
+      perfil: "trabalho",
+      acao: "buscar_vagas",
+      busca: { texto: "atendente", funcoes: ["atendente"], parecidas: [], jeito: [], categoria: "todas", cidade: "Goiânia", bairro: "", fora: "" },
+    });
+    r = await rodar("Atendimento", {
+      perfil: "trabalho",
+      historico: [...procurando, { de: "pessoa", texto: "Meio período, Goiânia" }, { de: "robo", texto: meioPeriodo }, { de: "pessoa", texto: "Atendimento" }],
+    });
+    conferir(!daSaida().some((x) => x.p_equipe) && buscas.length > 0, "Atendimento como resposta: a busca, sem passar para a equipe", daSaida());
+
+    // quem pede a equipe: quando ela responde e os botões de voltar ao automático e de denunciar
+    r = await rodar("Falar com a equipe", { pediu_equipe: true, perfil: "trabalho", historico: [...procurando, { de: "pessoa", texto: "Falar com a equipe" }] }, { payload: "a:equipe" });
+    conferir(
+      daSaida()[0]?.p_equipe === true &&
+        corpo(r.msgs[0]).startsWith("Certo! Vou pedir para alguém da equipe") &&
+        corpo(r.msgs[0]).includes("toque em *Voltar ao automático*") &&
+        JSON.stringify(botoesDe(r.msgs[0])) === JSON.stringify(["Voltar ao automático", "Denunciar"]),
+      "Falar com a equipe: a passagem com Voltar ao automático e Denunciar",
+      r.msgs[0],
+    );
+
+    // com a equipe: quem escreve esperando recebe o recado uma vez, sem "lida" nem "digitando…"
+    const passagem = { de: "robo", texto: `${a.pedidoDaEquipe(quarta14h)}\n\n[Botões: Voltar ao automático · Denunciar]` };
+    const naEquipe = (texto: string, extra: any = {}) =>
+      rodar(texto, { situacao: "equipe", perfil: "trabalho", historico: [...procurando, { de: "pessoa", texto: "Falar com a equipe" }, passagem, { de: "pessoa", texto }], ...extra });
+    esperaMock = { mensagens: [{ de: "robo", texto: passagem.texto }] };
+    r = await naEquipe("tenho 19 anos e procuro emprego de atendente no Centro");
+    conferir(
+      r.msgs.length === 1 &&
+        corpo(r.msgs[0]).startsWith(a.MARCA_DA_ESPERA) &&
+        corpo(r.msgs[0]).includes("Em breve alguém fala com você") &&
+        JSON.stringify(botoesDe(r.msgs[0])) === JSON.stringify(["Voltar ao automático"]) &&
+        r.lidas.length === 0 &&
+        !daSaida().some((x) => x.p_equipe) &&
+        pedidosIA.length + pedidosClaude.length === 0,
+      "esperando a equipe: o recado com Voltar ao automático, sem IA e sem lida",
+      r.msgs.map(corpo),
+    );
+    esperaMock = { mensagens: [{ de: "robo", texto: passagem.texto }, { de: "robo", texto: a.esperaDaEquipe(quarta14h) }] };
+    r = await naEquipe("alguém aí?");
+    conferir(r.msgs.length === 0, "esperando a equipe: o recado só uma vez", r.msgs.map(corpo));
+    esperaMock = { mensagens: [{ de: "robo", texto: passagem.texto }, { de: "equipe", texto: "*Equipe do Publike:* Oi! Me conta." }] };
+    r = await naEquipe("sou atendente");
+    conferir(r.msgs.length === 0, "com a equipe respondendo: silêncio", r.msgs.map(corpo));
+    esperaMock = { mensagens: [{ de: "robo", texto: passagem.texto }] };
+    r = await naEquipe("Obrigada!");
+    conferir(r.msgs.length === 0, "esperando a equipe: o obrigada não ganha recado");
+    esperaMock = { mensagens: [] };
+    r = await naEquipe("oi, ainda tem a vaga?", { historico: [...procurando, { de: "pessoa", texto: "oi, ainda tem a vaga?" }] });
+    conferir(
+      r.msgs.length === 1 && corpo(r.msgs[0]).includes("quem te responde por aqui é uma pessoa da equipe") && corpo(r.msgs[0]).includes(a.MARCA_DA_ESPERA) && botoesDe(r.msgs[0]).length === 0,
+      "a equipe assumiu sem conseguir avisar: o aviso, sem o botão de voltar",
+      r.msgs.map(corpo),
+    );
+    esperaMock = { mensagens: [{ de: "robo", texto: a.passarParaEquipe("Para continuar,", quarta14h) }] };
+    r = await naEquipe("quero publicar outra vaga");
+    conferir(
+      r.msgs.length === 1 && corpo(r.msgs[0]).startsWith(a.MARCA_DA_ESPERA) && botoesDe(r.msgs[0]).length === 0,
+      "esperando pelo limite do dia: o recado sem o Voltar ao automático",
+      r.msgs.map((x: any) => JSON.stringify(x).slice(0, 200)),
+    );
+    esperaErro = true;
+    r = await naEquipe("oi?");
+    conferir(r.msgs.length === 0, "sem a migração: com a equipe, silêncio como antes");
+    esperaErro = false;
+    // o "Voltar ao automático"
+    voltas = [];
+    r = await naEquipe("Voltar ao automático", {}, );
+    conferir(voltas.length === 0, "Voltar ao automático escrito não é o toque");
+    r = await rodar("Voltar ao automático", { situacao: "equipe", perfil: "trabalho", historico: [...procurando, passagem, { de: "pessoa", texto: "Voltar ao automático" }] }, { payload: "a:automatico" });
+    conferir(
+      voltas.length === 1 && corpo(r.msgs[0]) === a.voltouAoAutomatico("trabalho") && corpo(r.msgs[0]).includes("o que você faz e o bairro"),
+      "Voltar ao automático: a conversa volta e a pergunta da busca",
+      r.msgs.map(corpo),
+    );
+    voltou = false;
+    r = await rodar("Voltar ao automático", { situacao: "equipe", perfil: "trabalho", historico: [...procurando, passagem] }, { payload: "a:automatico" });
+    conferir(r.msgs.length === 0, "Voltar ao automático que não voltou (a equipe já tinha devolvido): sem resposta repetida");
+    voltou = true;
+    r = await rodar("Voltar ao automático", { perfil: null, historico: [...comeco, passagem] }, { payload: "a:automatico" });
+    conferir(
+      corpo(r.msgs[0]) === a.voltouAoAutomatico(null) && botoesDe(r.msgs[0]).length === 3,
+      "Voltar ao automático com a conversa já no automático: a resposta e os botões do começo",
+      r.msgs[0],
+    );
+
+    // a denúncia: o botão, o aviso de situação real, o relato e a equipe
+    r = await rodar("Denunciar", { perfil: "trabalho", historico: [...procurando, { de: "pessoa", texto: "Denunciar" }] }, { payload: "a:denunciar" });
+    conferir(
+      corpo(r.msgs[0]).includes("*A denúncia é para situações reais*") &&
+        corpo(r.msgs[0]).includes("Denúncia falsa atrapalha") &&
+        JSON.stringify(botoesDe(r.msgs[0])) === JSON.stringify(["Sim, é real", "Não, voltar"]),
+      "Denunciar: o aviso de que é para situações reais, com Sim e Não",
+      corpo(r.msgs[0]),
+    );
+    r = await rodar("quero denunciar uma empresa", { perfil: "trabalho", historico: [...procurando, { de: "pessoa", texto: "quero denunciar uma empresa" }] });
+    conferir(corpo(r.msgs[0]).includes("situações reais") && pedidosIA.length + pedidosClaude.length === 0, "quero denunciar escrito: o mesmo aviso, sem IA");
+    for (const t of ["denunciar", "Quero fazer uma denúncia", "como denuncio?", "denúncia"]) conferir(a.querDenunciar(t), `quer denunciar: ${t}`);
+    for (const t of ["fui denunciado?", "a vaga de auxiliar de denúncias", "não quero denunciar ninguém, só saber da vaga de motorista no setor bueno amanhã cedo"])
+      conferir(!a.querDenunciar(t), `não é pedido de denúncia: ${t}`);
+    const aviso = { de: "robo", texto: `${a.AVISO_DA_DENUNCIA}\n\n[Botões: Sim, é real · Não, voltar]` };
+    r = await rodar("Não, voltar", { perfil: "trabalho", historico: [...procurando, aviso, { de: "pessoa", texto: "Não, voltar" }] }, { payload: "a:denuncia-nao" });
+    conferir(corpo(r.msgs[0]) === a.DENUNCIA_NAO, "Não, voltar: sem denúncia");
+    r = await rodar("Sim, é real", { perfil: "trabalho", historico: [...procurando, aviso, { de: "pessoa", texto: "Sim, é real" }] }, { payload: "a:denuncia-sim" });
+    conferir(corpo(r.msgs[0]) === a.PEDIR_O_RELATO && corpo(r.msgs[0]).includes("não pague nada"), "Sim, é real: o pedido do relato");
+    const pedido = { de: "robo", texto: a.PEDIR_O_RELATO };
+    denuncias = [];
+    const relato = "A empresa Padaria X pediu R$ 80 de uniforme no Pix antes da entrevista de auxiliar de cozinha";
+    r = await rodar(relato, { perfil: "trabalho", historico: [...procurando, aviso, { de: "pessoa", texto: "Sim, é real" }, pedido, { de: "pessoa", texto: relato }] });
+    conferir(
+      denuncias.length === 1 &&
+        denuncias[0].p_detalhes === relato &&
+        corpo(r.msgs[0]).startsWith(a.MARCA_DA_DENUNCIA) &&
+        corpo(r.msgs[0]).includes("em breve") &&
+        pedidosIA.length + pedidosClaude.length === 0 &&
+        buscas.length === 0,
+      "o relato vira a denúncia e a resposta diz quando a equipe fala",
+      { denuncias, msgs: r.msgs.map(corpo) },
+    );
+    denuncias = [];
+    r = await rodar("oi", { perfil: "trabalho", historico: [...procurando, pedido, { de: "pessoa", texto: "oi" }] });
+    conferir(denuncias.length === 0 && corpo(r.msgs[0]) === a.PEDIR_O_RELATO_DE_NOVO, "relato curto demais: pede mais uma vez");
+    r = await rodar("pix 80", { perfil: "trabalho", historico: [...procurando, pedido, { de: "pessoa", texto: "oi" }, { de: "robo", texto: a.PEDIR_O_RELATO_DE_NOVO }, { de: "pessoa", texto: "pix 80" }] });
+    conferir(denuncias.length === 1 && denuncias[0].p_detalhes === "pix 80", "depois do pedido de mais detalhe, o que vier é o relato", denuncias);
+    denuncias = [];
+    r = await rodar("não", { perfil: "trabalho", historico: [...procurando, pedido, { de: "pessoa", texto: "não" }] });
+    conferir(denuncias.length === 0 && corpo(r.msgs[0]) === a.DENUNCIA_CANCELADA, "não, depois do pedido: desistiu, sem denúncia");
+    r = await rodar("[a pessoa mandou uma foto]", { perfil: "trabalho", historico: [...procurando, pedido, { de: "pessoa", texto: "[a pessoa mandou uma foto]" }] });
+    conferir(
+      denuncias.length === 1 && denuncias[0].p_detalhes === "(a pessoa mandou uma foto)" && corpo(r.msgs[0]).includes("conte também por escrito"),
+      "o print no lugar do relato: a denúncia e o pedido de contar por escrito",
+      { denuncias, msgs: r.msgs.map(corpo) },
+    );
+    // com a equipe, depois da denúncia: o resto entra nela (o primeiro ganha o Anotei)
+    denuncias = [];
+    const recebida = { de: "robo", texto: a.denunciaRecebida(quarta14h) };
+    esperaMock = { mensagens: [recebida] };
+    r = await rodar("o nome dela é Maria", { situacao: "equipe", perfil: "trabalho", historico: [...procurando, pedido, { de: "pessoa", texto: relato }, recebida, { de: "pessoa", texto: "o nome dela é Maria" }] });
+    conferir(denuncias.length === 1 && corpo(r.msgs[0]) === a.ANOTEI_NA_DENUNCIA, "depois da denúncia: entra nela, com o Anotei", { denuncias, msgs: r.msgs.map(corpo) });
+    // depois do Anotei, o que vier é de quem espera a equipe: o recado, uma vez, e fora da denúncia
+    esperaMock = { mensagens: [recebida, { de: "robo", texto: a.ANOTEI_NA_DENUNCIA }] };
+    r = await rodar("tem vaga de vendedora no Centro?", { situacao: "equipe", perfil: "trabalho", historico: [...procurando, recebida, { de: "pessoa", texto: "x" }, { de: "robo", texto: a.ANOTEI_NA_DENUNCIA }, { de: "pessoa", texto: "tem vaga de vendedora no Centro?" }] });
+    conferir(
+      denuncias.length === 1 && corpo(r.msgs[0]).startsWith(a.MARCA_DA_ESPERA) && JSON.stringify(botoesDe(r.msgs[0])) === JSON.stringify(["Voltar ao automático"]),
+      "depois do Anotei: o recado de quem espera a equipe, fora da denúncia",
+      { denuncias, msgs: r.msgs.map(corpo) },
+    );
+    esperaMock = { mensagens: [recebida] };
+    r = await rodar("obrigada", { situacao: "equipe", perfil: "trabalho", historico: [...procurando, recebida, { de: "pessoa", texto: "obrigada" }] });
+    conferir(denuncias.length === 1 && r.msgs.length === 0, "o obrigada depois da denúncia: nada");
+    // a equipe já conversando: "denunciar" escrito é com ela
+    esperaMock = { mensagens: [{ de: "equipe", texto: "*Equipe do Publike:* Oi!" }] };
+    r = await rodar("quero denunciar", { situacao: "equipe", perfil: "trabalho", historico: [...procurando, { de: "equipe", texto: "*Equipe do Publike:* Oi!" }, { de: "pessoa", texto: "quero denunciar" }] });
+    conferir(r.msgs.length === 0, "com a equipe conversando, o denunciar escrito fica para ela");
+    // mas o toque no botão vale
+    r = await rodar("Denunciar", { situacao: "equipe", perfil: "trabalho", historico: [...procurando, passagem, { de: "pessoa", texto: "Denunciar" }] }, { payload: "a:denunciar" });
+    conferir(corpo(r.msgs[0]).includes("situações reais"), "com a equipe, o toque em Denunciar vale");
+    // sem a migração: a equipe, do jeito de sempre
+    denunciaErro = true;
+    r = await rodar(relato, { perfil: "trabalho", historico: [...procurando, pedido, { de: "pessoa", texto: relato }] });
+    conferir(daSaida()[0]?.p_equipe === true && corpo(r.msgs[0]).startsWith("Para te ajudar direitinho"), "a denúncia sem a migração: a equipe pelo e-mail de sempre");
+    denunciaErro = false;
+    esperaMock = null;
+
+    // a IA passa para a equipe por golpe: com o botão Denunciar
+    respostaIA = ia("O Publike nunca cobra de quem procura trabalho: não pague nada. Vou pedir para alguém da equipe te responder por aqui.", { perfil: "trabalho", acao: "equipe" });
+    r = await rodar("me pediram um pix de 50 reais para o uniforme, é golpe?", { perfil: "trabalho", historico: [...procurando, { de: "pessoa", texto: "me pediram um pix de 50 reais para o uniforme, é golpe?" }] });
+    conferir(daSaida()[0]?.p_equipe === true && JSON.stringify(botoesDe(r.msgs[0])) === JSON.stringify(["Denunciar"]), "golpe: a IA passa para a equipe com o Denunciar", r.msgs[0]);
+    respostaIA = ia("Vou pedir para alguém da equipe te ajudar com a sua conta.", { perfil: "trabalho", acao: "equipe" });
+    r = await rodar("não consigo entrar na minha conta", { perfil: "trabalho", historico: [...procurando, { de: "pessoa", texto: "não consigo entrar na minha conta" }] });
+    conferir(botoesDe(r.msgs[0]).length === 0, "a conta: a equipe sem o Denunciar");
+
+    // o código de entrar digitado na conversa
+    r = await rodar("562958", { perfil: "trabalho", historico: [...procurando, { de: "robo", texto: "[Código de acesso enviado]" }, { de: "pessoa", texto: "562958" }] });
+    conferir(corpo(r.msgs[0]) === a.CODIGO_NA_CONVERSA && pedidosIA.length + pedidosClaude.length === 0, "o código digitado aqui: vai no site, e é só da pessoa");
+    r = await rodar("1950", { perfil: "contratar", historico: [{ de: "robo", texto: "Qual é o salário?" }, { de: "pessoa", texto: "1950" }] });
+    conferir(corpo(r.msgs[0]) !== a.CODIGO_NA_CONVERSA, "um número que não vem depois do código não é o código");
+
+    // a assinatura e os avisos da equipe
+    conferir(a.assinadaPelaEquipe("Oi, tudo bem?") === "*Equipe do Publike:* Oi, tudo bem?", "a resposta da equipe vai assinada");
+    conferir(a.assinadaPelaEquipe("*Equipe do Publike:* Oi") === "*Equipe do Publike:* Oi", "a assinatura não vai duas vezes");
+    conferir(a.equipeAssumiu("~Raphael").startsWith("*Equipe do Publike:* Oi, Raphael! Agora quem fala com você por aqui é uma pessoa da equipe"), "o aviso de que a equipe assumiu, pelo nome");
+    conferir(a.equipeAssumiu("Loja do Zé").startsWith("*Equipe do Publike:* Oi! Agora"), "o aviso sem nome de gente");
+    conferir(a.VOLTEI_COM_BOTOES.includes("atendimento automático") && a.AVISO_DA_VOLTA.includes("escrever *equipe*"), "a volta diz que é o automático e como chamar a equipe");
+
+    // a equipe devolveu: o aviso da volta antes da resposta (e marca que saiu)
+    const avisoDaVolta = { texto: a.AVISO_DA_VOLTA, enviado: false };
+    respostaIA = ia("O Publike é grátis para quem procura trabalho.", { perfil: "trabalho" });
+    r = await rodar("é pago?", { perfil: "trabalho", historico: [...procurando, { de: "equipe", texto: "*Equipe do Publike:* Oi!" }, { de: "pessoa", texto: "é pago?" }] }, { retomada: true, aviso: avisoDaVolta });
+    conferir(
+      avisoDaVolta.enviado && corpo(r.msgs[0]) === a.AVISO_DA_VOLTA && corpo(r.msgs[1]).includes("grátis") && daSaida()[0]?.p_texto === a.AVISO_DA_VOLTA,
+      "devolver: o aviso da volta e depois a resposta",
+      r.msgs.map(corpo),
+    );
+    const semResposta = { texto: a.AVISO_DA_VOLTA, enviado: false };
+    r = await rodar("ok", { perfil: "trabalho", historico: [...procurando, { de: "equipe", texto: "*Equipe do Publike:* Resolvido!" }, { de: "pessoa", texto: "ok" }] }, { retomada: true, aviso: semResposta });
+    conferir(!semResposta.enviado && r.msgs.length === 0, "devolver com um ok: sem resposta, o aviso fica para quem chamou", r.msgs.map(corpo));
   }
 
   console.log(falhas ? `\n${falhas} de ${total} conferências falharam.` : `${total} conferências, todas certas.`);

@@ -2,7 +2,7 @@
 
 import { after } from "next/server";
 import { refresh, updateTag } from "next/cache";
-import { retomarConversa } from "@/lib/servidor/atendimento-whatsapp";
+import { assinadaPelaEquipe, equipeAssumiu, retomarConversa } from "@/lib/servidor/atendimento-whatsapp";
 import { TAG_CONTATO_DAS_VAGAS } from "@/lib/servidor/numero-do-publike";
 import { possoVerTela } from "@/lib/servidor/telas-do-admin";
 import {
@@ -290,7 +290,31 @@ export async function salvarAtendimentoWhatsapp(ligado: boolean, porDia: number 
   };
 }
 
-/** A equipe pega a conversa (a IA fica quieta) ou devolve para a IA. */
+type NumeroDaConversa = { numero: string; janela_aberta: boolean; nome?: string | null; situacao?: "robo" | "equipe" };
+
+/**
+ * A pessoa fica sabendo que agora é a equipe (29/11/2026; Marcelo: "quando o publike assumir uma conversa com a equipe,
+ * o usuario precisa saber"): o aviso sai pelo número do Publike e fica na conversa. Fora da janela de 24 horas, o
+ * automático avisa quando ela escrever (migração 20271102120000). false: não saiu.
+ */
+async function avisarQueAEquipeAssumiu(c: ClienteBanco, conversa: string, d: NumeroDaConversa) {
+  const cfg = configMeta();
+  if (!cfg || !d.numero || !d.janela_aberta) return false;
+  const texto = equipeAssumiu(d.nome ?? null);
+  const r = await enviarTexto(cfg, d.numero, texto);
+  if (!r.ok) {
+    console.error("Publike: o aviso de que a equipe assumiu não saiu:", r.erro);
+    return false;
+  }
+  const { error } = await c.rpc("admin_whatsapp_conversa_registrar", { p_conversa: conversa, p_texto: texto, p_wamid: r.wamid ?? "" });
+  if (error) console.error("Publike: o aviso de que a equipe assumiu não ficou na conversa:", error.message);
+  return true;
+}
+
+/**
+ * A equipe pega a conversa (o automático fica quieto e a pessoa é avisada) ou devolve para o automático (que avisa que
+ * voltou e responde a última mensagem que ficou sem resposta).
+ */
 export async function mudarConversaWhatsapp(
   conversa: string,
   situacao: "robo" | "equipe",
@@ -301,51 +325,64 @@ export async function mudarConversaWhatsapp(
   if (!c) return { ok: false, erro: "Só a equipe do Publike." };
   const { error } = await c.rpc("admin_whatsapp_conversa_situacao", { p_conversa: conversa, p_situacao: situacao });
   if (error) return { ok: false, erro: error.message || "Não deu para mudar agora." };
-  // devolveu: a última mensagem da pessoa, se ficou sem resposta, é respondida agora (na janela de 24 horas)
+  const { data } = await c.rpc("admin_whatsapp_conversa_numero", { p_conversa: conversa });
+  const d = data as NumeroDaConversa | null;
+  if (situacao === "equipe") {
+    const avisou = d ? await avisarQueAEquipeAssumiu(c, conversa, d) : false;
+    refresh();
+    return {
+      ok: true,
+      mensagem: avisou
+        ? "A conversa é sua: a pessoa recebeu o aviso de que agora fala com a equipe. O automático fica quieto até você devolver."
+        : d?.janela_aberta
+          ? "A conversa é sua, mas o aviso para a pessoa não saiu. Comece a resposta dizendo que é a equipe."
+          : "A conversa é sua. Passaram 24 horas desde a última mensagem da pessoa: quando ela escrever, o automático avisa que a equipe vai responder.",
+    };
+  }
+  // devolveu: o aviso de que o automático voltou e, se a última mensagem da pessoa ficou sem resposta, a resposta (na
+  // janela de 24 horas)
   let respondendo = false;
-  if (situacao === "robo") {
-    const { data } = await c.rpc("admin_whatsapp_conversa_numero", { p_conversa: conversa });
-    const d = data as { numero: string; janela_aberta: boolean } | null;
-    if (d?.numero && d.janela_aberta) {
-      respondendo = true;
-      after(async () => {
-        await retomarConversa(conversa, d.numero, { comBotoes: comBotoes === true }).catch((e) =>
-          console.error("Publike: não deu para retomar a conversa do WhatsApp:", e instanceof Error ? e.message : e),
-        );
-      });
-    }
+  if (d?.numero && d.janela_aberta) {
+    respondendo = true;
+    after(async () => {
+      await retomarConversa(conversa, d.numero, { comBotoes: comBotoes === true }).catch((e) =>
+        console.error("Publike: não deu para retomar a conversa do WhatsApp:", e instanceof Error ? e.message : e),
+      );
+    });
   }
   refresh();
   return {
     ok: true,
-    mensagem:
-      situacao === "robo"
-        ? respondendo
-          ? comBotoes === true
-            ? "O atendimento automático volta e manda os botões do começo. Atualize em uns segundos."
-            : "O atendimento automático volta e já responde a última mensagem, se ficou sem resposta. Atualize em uns segundos."
-          : "O atendimento automático volta a responder."
-        : "O atendimento automático fica quieto nesta conversa.",
+    mensagem: respondendo
+      ? comBotoes === true
+        ? "O automático volta: a pessoa recebe o aviso com os botões do começo. Atualize em uns segundos."
+        : "O automático volta: a pessoa recebe o aviso e a resposta da última mensagem, se ficou sem resposta. Atualize em uns segundos."
+      : "O atendimento automático volta a responder quando a pessoa escrever.",
   };
 }
 
-/** A equipe responde pelo número do Publike (só na janela de 24 horas depois da última mensagem da pessoa). */
+/**
+ * A equipe responde pelo número do Publike (só na janela de 24 horas depois da última mensagem da pessoa), com a
+ * assinatura "*Equipe do Publike:*". Na conversa que estava com o automático, o aviso de que agora é a equipe vai antes.
+ */
 export async function responderConversaWhatsapp(conversa: string, texto: string): Promise<Resultado> {
   const c = await banco();
   if (!c) return { ok: false, erro: "Só a equipe do Publike." };
-  const t = String(texto ?? "").trim();
-  if (!t) return { ok: false, erro: "Escreva a resposta." };
+  const escrito = String(texto ?? "").trim();
+  if (!escrito) return { ok: false, erro: "Escreva a resposta." };
+  const t = assinadaPelaEquipe(escrito);
   if (t.length > 4000) return { ok: false, erro: "A resposta passa de 4.000 letras." };
   const cfg = configMeta();
   if (!cfg) return { ok: false, erro: "Faltam o WHATSAPP_TOKEN e o WHATSAPP_PHONE_ID na Vercel." };
   const { data, error } = await c.rpc("admin_whatsapp_conversa_numero", { p_conversa: conversa });
   if (error || !data) return { ok: false, erro: error?.message || "Não achamos essa conversa." };
-  const d = data as { numero: string; janela_aberta: boolean };
+  const d = data as NumeroDaConversa;
   if (!d.janela_aberta)
     return {
       ok: false,
       erro: "Passaram 24 horas desde a última mensagem da pessoa: a Meta só deixa responder com modelo aprovado.",
     };
+  if (d.situacao === "robo") await avisarQueAEquipeAssumiu(c, conversa, d);
   const r = await enviarTexto(cfg, d.numero, t);
   if (!r.ok) return { ok: false, erro: `A Meta recusou: ${r.erro}` };
   const { error: erroGravar } = await c.rpc("admin_whatsapp_conversa_registrar", {

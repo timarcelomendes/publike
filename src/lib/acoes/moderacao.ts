@@ -5,6 +5,7 @@ import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { MENSAGEM_DEMO, MODO_DEMO } from "@/lib/config";
+import { MOTIVOS_DENUNCIA_CONVERSA } from "@/lib/constantes";
 import { obterUsuario } from "@/lib/dados";
 import { mensagemDeErro } from "@/lib/erros";
 import { processarFilas } from "@/lib/servidor/filas";
@@ -41,6 +42,86 @@ export async function denunciarAnuncio(_anterior: EstadoForm, formData: FormData
   }
   after(processarFilas);
   return { ok: true, mensagem: "Denúncia enviada. Obrigado por cuidar da comunidade." };
+}
+
+/**
+ * A denúncia de uma pessoa pela conversa do site (migração 20271102120000; 29/11/2026, Marcelo: "deixar um botão, opção
+ * para denunciar, mas precisa deixar claro que deve ser usado para situações reais"). Quando a pessoa denunciada publicou
+ * a vaga da conversa, a vaga recebe a denúncia também (é o que a tira do ar quando várias pessoas denunciam). Com
+ * `bloquear`, quem denunciou também não quer mais negociar com ela.
+ */
+export async function denunciarConversa(dados: {
+  outroId: string;
+  motivo: string;
+  detalhes?: string;
+  anuncioId?: string | null;
+  bloquear?: boolean;
+}): Promise<Resultado> {
+  if (MODO_DEMO) return { ok: false, erro: MENSAGEM_DEMO };
+  const outro = String(dados?.outroId ?? "");
+  if (!UUID.test(outro)) return { ok: false, erro: "Não achamos essa conversa." };
+  if (!MOTIVOS_DENUNCIA_CONVERSA.some((m) => m.valor === dados.motivo)) return { ok: false, erro: "Escolha o que aconteceu." };
+  const detalhes = String(dados.detalhes ?? "").trim().slice(0, 2000);
+  if (dados.motivo === "outro" && detalhes.length < 10)
+    return { ok: false, erro: "Conte o que aconteceu, em poucas palavras." };
+  const usuario = await obterUsuario();
+  if (!usuario) return { ok: false, erro: "Entre na sua conta para denunciar.", ir: `/entrar?next=/painel/conversas/${outro}` };
+  const anuncio = dados.anuncioId && UUID.test(dados.anuncioId) ? dados.anuncioId : null;
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("denunciar_conversa", {
+    p_outro: outro,
+    p_motivo: dados.motivo,
+    p_detalhes: detalhes || null,
+    p_anuncio: anuncio,
+  });
+  if (error) {
+    if (error.code === "PGRST202")
+      return { ok: false, erro: "A denúncia pela conversa ainda não está no ar. Tente de novo daqui a pouco." };
+    return { ok: false, erro: mensagemDeErro(error) };
+  }
+  let bloqueio = "";
+  if (dados.bloquear) {
+    const b = await supabase.rpc("bloquear_pessoa", { p_outro: outro, p_bloquear: true });
+    bloqueio = b.error
+      ? " Não deu para bloquear agora: tente de novo daqui a pouco."
+      : " Essa pessoa não consegue mais curtir seus anúncios nem dar match com você.";
+  }
+  after(processarFilas);
+  refresh();
+  const naVaga = (data as { na_vaga?: boolean } | null)?.na_vaga === true;
+  return {
+    ok: true,
+    mensagem: `Denúncia enviada. A equipe do Publike vai analisar${naVaga ? ", e a vaga também recebeu a denúncia" : ""}.${bloqueio}`,
+  };
+}
+
+/** Admin › Denúncias › Conversas: a equipe decide a denúncia (procede, não procede, ou reabre), com uma nota. */
+export async function resolverDenunciaConversa(
+  id: number,
+  status: "procedente" | "improcedente" | "aberta",
+  nota?: string,
+): Promise<Resultado> {
+  if (MODO_DEMO) return { ok: false, erro: MENSAGEM_DEMO };
+  if (!Number.isSafeInteger(id) || id <= 0 || !["procedente", "improcedente", "aberta"].includes(status))
+    return { ok: false, erro: "Pedido inválido." };
+  const acesso = await acessoDaEquipe(["/admin/denuncias"]);
+  if (!acesso) return { ok: false, erro: "Só a moderação pode fazer isso.", ir: "/entrar?next=/admin/denuncias" };
+  const { error } = await acesso.cliente.rpc("admin_resolver_denuncia_conversa", {
+    p_id: id,
+    p_status: status,
+    p_nota: (nota ?? "").trim().slice(0, 500) || null,
+  });
+  if (error) return { ok: false, erro: mensagemDeErro(error) };
+  refresh();
+  return {
+    ok: true,
+    mensagem:
+      status === "procedente"
+        ? "Marcada como procedente. Tire a vaga do ar ou suspenda a conta pela página dela, se ainda não fez."
+        : status === "improcedente"
+          ? "Marcada como não procedente."
+          : "Denúncia reaberta.",
+  };
 }
 
 /** Admin (no computador dele) ou moderador: remover (com motivo para quem publicou) ou liberar. */

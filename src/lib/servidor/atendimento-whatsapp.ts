@@ -200,11 +200,19 @@ const BOTOES_DE_ANTES = [
   { id: "a:contratar", titulo: "Quero contratar" },
   BOTAO_DA_EQUIPE,
 ];
-/** Quem escreve só "equipe", "atendente", "falar com alguém"...: a equipe, sem passar pela IA. */
-export function pedeAEquipe(texto: string) {
+/**
+ * Quem escreve só "equipe", "atendente", "falar com alguém"...: a equipe, sem passar pela IA. "Atendente" e
+ * "atendimento" sozinhos também são funções: logo depois de uma pergunta do Publike ("Me diz a função", o passo 1 do
+ * currículo), são a resposta (29/11/2026: a Ju respondeu "Atendimento" e a Gabs "Atendente", e as duas conversas foram
+ * para a equipe no meio da busca e do currículo).
+ */
+export function pedeAEquipe(texto: string, minhaUltima = "") {
   const t = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+  if (/^(atendente|atendimento)$/.test(t) && perguntouAlgo(minhaUltima)) return false;
   return /^(quero |queria |posso |pode |preciso )?(falar|conversar)? ?(com )?(a |o |uma |um |alguem da )?(equipe|atendente|atendimento|pessoa|humano|alguem)( do publike| de verdade)?( por favor)?$/.test(t);
 }
+/** A mensagem do Publike pede uma resposta ("?", "Me conta", "Me diz"). */
+const perguntouAlgo = (t: string) => /\?|\b(me conta|me diz|me fala|conte|escreva)\b/i.test(semBotoes(t));
 /** O lembrete da equipe nas mensagens com o botão do site (que não pode ter outro botão junto). */
 const EQUIPE_POR_ESCRITO = "Se quiser falar com a equipe, é só escrever *equipe*.";
 
@@ -436,6 +444,9 @@ export function soAgradecimento(t: string) {
 
 /** Só emoji ("👍", "🙏"): depois de conversar, não pede resposta. */
 export const soEmoji = (t: string) => t.trim() !== "" && simples(t) === "" && t.trim().length <= 12;
+/** "ok", "obrigada", "👍" ou figurinha: não traz nada para responder. */
+export const semConteudo = (t: string) =>
+  soConfirmacao(t) || soEmoji(t) || soAgradecimento(t) || midiaDaMensagem(t) === "figurinha";
 
 /** O pedido geral, como o texto pronto do anúncio: "Olá! Posso ter mais informações sobre isso?". */
 export function pedidoGeral(t: string) {
@@ -528,12 +539,115 @@ export function passarParaEquipe(
 ) {
   const quando = quandoAEquipeResponde(agora);
   const vou = comeco.endsWith(",") ? "vou" : "Vou";
-  return `${comeco} ${vou} pedir para alguém da equipe do Publike te responder por aqui. ${
-    quando === "em breve"
-      ? "Em breve alguém fala com você."
-      : `Agora a equipe está fora do horário: alguém fala com você ${quando}.`
+  return `${comeco} ${vou} pedir para alguém da equipe do Publike te responder por aqui. ${quandoAlguemFala(quando)}`;
+}
+const quandoAlguemFala = (quando: string) =>
+  quando === "em breve"
+    ? "Em breve alguém fala com você."
+    : `Agora a equipe está fora do horário: alguém fala com você ${quando}.`;
+
+// --- A equipe na conversa (29/11/2026; Marcelo: "quando o publike assumir uma conversa com a equipe, o usuario
+// precisa saber") -----------------------------------------------------------------------------------------------------
+// Nos 30 dias antes, 19 de 23 pessoas que ouviram "vou pedir para alguém da equipe te responder" não tiveram resposta,
+// 9 delas quem procura emprego e tocou em "Falar com a equipe" logo na primeira pergunta. Agora:
+//   * quem pede a equipe pode voltar ao automático com um toque (e denunciar, se foi para isso);
+//   * quem escreve esperando a equipe recebe, uma vez, o recado de que a mensagem ficou para a equipe;
+//   * a equipe que assume avisa ("Agora quem fala com você é uma pessoa da equipe"), assina cada mensagem e, ao
+//     devolver, o automático avisa que voltou.
+
+/** O começo de toda mensagem da equipe (o automático fala como o Marcelo; a equipe, como a equipe). */
+export const ASSINATURA_DA_EQUIPE = "*Equipe do Publike:*";
+/** A mensagem da equipe, com a assinatura no começo (a que já começa com ela fica como está). */
+export const assinadaPelaEquipe = (texto: string) =>
+  /^\*?equipe do publike/i.test(texto.trim()) ? texto.trim() : `${ASSINATURA_DA_EQUIPE} ${texto.trim()}`;
+/** O aviso de quando a equipe pega a conversa (e da primeira resposta da equipe numa conversa do automático). */
+export function equipeAssumiu(nome: string | null) {
+  const n = primeiroNome(nome);
+  return `${ASSINATURA_DA_EQUIPE} Oi${n ? `, ${n}` : ""}! Agora quem fala com você por aqui é uma pessoa da equipe do Publike, e não mais o atendimento automático. 🙂`;
+}
+/** O aviso de quando a equipe devolve a conversa (com a janela de 24 horas aberta). */
+export const AVISO_DA_VOLTA =
+  "A partir de agora, quem te responde por aqui é de novo o atendimento automático do Publike, a qualquer hora. 😊 Se precisar falar com a equipe, é só escrever *equipe*.";
+
+/** Quem pediu a equipe e prefere seguir com o automático (o toque volta como `a:automatico`). */
+export const BOTAO_VOLTAR_AO_AUTOMATICO = { id: "a:automatico", titulo: "Voltar ao automático" };
+/** O que vai junto do "Certo! Vou pedir para alguém da equipe…" quando a pessoa pede a equipe. */
+export const ENQUANTO_ISSO =
+  "Enquanto isso, se for sobre vagas ou currículo, eu resolvo agora: toque em *Voltar ao automático*. Se aconteceu algo grave, como pedirem dinheiro para contratar, toque em *Denunciar*.";
+/** A resposta a quem pede a equipe: quando ela responde, e os botões de voltar ao automático e de denunciar. */
+export const pedidoDaEquipe = (agora = new Date()) => `${passarParaEquipe("Certo!", agora)}\n\n${ENQUANTO_ISSO}`;
+
+/** O recado, uma vez, a quem escreve com a conversa na equipe e sem resposta dela (a marca é o começo). */
+export const MARCA_DA_ESPERA = "Sua mensagem ficou aqui para a equipe";
+export function esperaDaEquipe(agora = new Date(), comVolta = true) {
+  return `${MARCA_DA_ESPERA} do Publike. ⏳ ${quandoAlguemFala(quandoAEquipeResponde(agora))}${
+    comVolta ? "\n\nSe for sobre vagas ou currículo, eu resolvo agora: toque em *Voltar ao automático*." : ""
   }`;
 }
+/** A equipe assumiu sem conseguir avisar (a janela de 24 horas estava fechada): o recado a quem escreve depois. */
+export function equipeAssumiuSemAviso(agora = new Date()) {
+  return `Oi! 😊 ${MARCA_DA_ESPERA} do Publike: daqui em diante, quem te responde por aqui é uma pessoa da equipe, e não o atendimento automático. ${quandoAlguemFala(quandoAEquipeResponde(agora))}`;
+}
+/** A volta ao automático pelo botão. */
+export function voltouAoAutomatico(perfil: "trabalho" | "contratar" | null) {
+  return perfil === "trabalho"
+    ? "Combinado! 😊 Voltei a te atender por aqui. *Me conta o que você faz e o bairro onde mora*, que eu te mando as vagas."
+    : "Combinado! 😊 Voltei a te atender por aqui. Me conta como posso te ajudar.";
+}
+
+// --- A denúncia (29/11/2026; Marcelo: "deixar um botão, opção para denunciar, mas precisa deixar claro que deve ser
+// usado para situações reais") --------------------------------------------------------------------------------------
+// O botão "Denunciar" (ou escrever "denunciar"), o aviso de que é para situações reais, o relato e a denúncia para a
+// equipe (migração 20271102120000): a conversa passa para a equipe e o aviso sai na hora.
+
+export const BOTAO_DENUNCIAR = { id: "a:denunciar", titulo: "Denunciar" };
+export const BOTOES_DA_DENUNCIA = [
+  { id: "a:denuncia-sim", titulo: "Sim, é real" },
+  { id: "a:denuncia-nao", titulo: "Não, voltar" },
+];
+export const AVISO_DA_DENUNCIA = [
+  "⚠️ *A denúncia é para situações reais*, como:",
+  "• pediram dinheiro, Pix ou pagamento para contratar;\n• pediram senha, código ou foto de documento;\n• a vaga ou a empresa parece falsa;\n• houve assédio, ofensa ou ameaça.",
+  "A equipe do Publike lê cada denúncia e pode tirar a vaga do ar e bloquear a conta. Denúncia falsa atrapalha quem precisa de ajuda.",
+  "É uma situação real?",
+].join("\n\n");
+export const MARCA_DO_RELATO = "Me conta numa mensagem o que aconteceu";
+export const PEDIR_O_RELATO = `Obrigado por avisar. *${MARCA_DO_RELATO}:* quem foi (o nome da empresa ou da pessoa), qual era a vaga e o que pediram ou fizeram.\n\n🔒 Enquanto isso, não pague nada e não mande documento, senha ou código para ninguém.`;
+export const MARCA_DO_RELATO_DE_NOVO = "Pode contar com um pouco mais de detalhe";
+export const PEDIR_O_RELATO_DE_NOVO = `${MARCA_DO_RELATO_DE_NOVO}? Quem foi, qual era a vaga e o que pediram ou fizeram.`;
+export const MARCA_DA_DENUNCIA = "Recebemos a sua denúncia";
+export function denunciaRecebida(agora = new Date(), soFoto = false) {
+  const quando = quandoAEquipeResponde(agora);
+  return `${MARCA_DA_DENUNCIA}. ✅ Alguém da equipe do Publike vai olhar com cuidado e falar com você por aqui ${quando}.${
+    soFoto
+      ? " Se puder, conte também por escrito o que aconteceu: a equipe não consegue abrir fotos por aqui."
+      : " Se lembrar de mais alguma coisa, pode mandar aqui mesmo."
+  }\n\nAté lá, não pague nada e não mande documento, senha ou código para ninguém.`;
+}
+export const ANOTEI_NA_DENUNCIA = "Anotei junto da sua denúncia. ✅";
+export const DENUNCIA_CANCELADA = "Tudo bem, não mandei nada para a equipe. 😊 Se precisar, é só escrever *denunciar*.";
+export const DENUNCIA_NAO = "Tudo bem! 😊 Se precisar de outra coisa, é só me contar por aqui.";
+
+/** "denunciar", "quero denunciar", "fazer uma denúncia", "como denuncio?" */
+export function querDenunciar(texto: string) {
+  const t = simples(texto);
+  return (
+    t.length <= 80 &&
+    /^(eu )?(quero |queria |vou |preciso |gostaria de |posso |como |onde )?(fazer |registrar |abrir )?(uma )?(denunciar|denuncia|denuncio|reportar)\b/.test(t)
+  );
+}
+/** Desistiu do relato: "não", "cancelar", "deixa pra lá". */
+const desistiuDoRelato = (t: string) =>
+  /^(nao|n|cancela|cancelar|desisto|deixa|deixa pra la|deixa para la|esquece|nada nao|nao quero|nao precisa)$/.test(simples(t));
+/** Fala de golpe ou de dinheiro: a resposta da IA que passa para a equipe vai com o botão "Denunciar". */
+export const falaDeGolpe = (t: string) =>
+  /\b(golpe|golpista|pix|cobr(ou|aram|ando|am|a)|pediu dinheiro|pediram dinheiro|pagar|pague|paguei|taxa|deposit|fake|falsa|falso|enganad|assedi|ameac)/i.test(
+    simples(t),
+  );
+
+/** O código de entrar digitado na conversa, logo depois de o Publike mandar (o código vai no site, e é só da pessoa). */
+export const CODIGO_NA_CONVERSA =
+  "Esse código é para digitar no site, na tela em que você pediu para entrar. 🔒 Ele é só seu: ninguém do Publike pede esse código, nem por aqui nem por telefone.";
 
 // --- Onde procurar as vagas -------------------------------------------------------------------------------------
 
@@ -1885,7 +1999,31 @@ export const ECONOMICO_SEM_PERFIL =
  * A equipe devolveu com os botões (19/11/2026; Marcelo: "dar uma opção pra voltar pra IA com botões novamente"): no lugar
  * de responder a última mensagem, o atendimento manda os botões do começo de novo.
  */
-export const VOLTEI_COM_BOTOES = "Pronto! 😊 Para continuar, é só tocar numa das opções abaixo.";
+/**
+ * Com o aviso de que o automático voltou (29/11/2026; Marcelo: "o usuario precisa saber"): a conversa com a equipe
+ * terminou, e quem fala agora é o automático.
+ */
+export const VOLTEI_COM_BOTOES =
+  "Pronto! 😊 A partir de agora, quem te responde por aqui é de novo o atendimento automático do Publike. Para continuar, é só tocar numa das opções abaixo. Se precisar falar com a equipe, é só escrever *equipe*.";
+
+/** Uma mensagem do automático fora da resposta (o aviso da volta): sai e fica na conversa. */
+async function avisarSozinho(cfg: ConfigMeta, banco: ClienteBanco, chave: string, conversa: string, numero: string, texto: string) {
+  const r = await enviarTexto(cfg, numero, texto);
+  if (!r.ok) {
+    console.error("Publike: o aviso da conversa não saiu:", r.erro);
+    return false;
+  }
+  await banco.rpc("servidor_whatsapp_conversa_saida", {
+    p_chave: chave,
+    p_conversa: conversa,
+    p_texto: texto,
+    p_wamid: r.wamid ?? null,
+    p_perfil: null,
+    p_equipe: false,
+    p_motivo: null,
+  });
+  return true;
+}
 
 export async function retomarConversa(conversa: string, numero: string, opcoes: { comBotoes?: boolean } = {}) {
   const cfg = configMeta();
@@ -1897,6 +2035,7 @@ export async function retomarConversa(conversa: string, numero: string, opcoes: 
   const u = data as unknown as { wamid: string | null; situacao: "robo" | "equipe"; historico: Mensagem[] };
   const ultima = u.historico.at(-1);
   if (u.situacao !== "robo" || !ultima) return;
+  // os botões do começo, com o aviso da volta no texto
   if (opcoes.comBotoes) {
     await atenderConversa(
       cfg,
@@ -1907,16 +2046,18 @@ export async function retomarConversa(conversa: string, numero: string, opcoes: 
     );
     return;
   }
-  if (!u.wamid || ultima.de !== "pessoa") return;
+  // a pessoa avisada de que o automático voltou: antes da resposta à última mensagem dela, ou sozinho
+  const aviso = { texto: AVISO_DA_VOLTA, enviado: false };
   const botao = [...MENU, ...BOTOES_DE_ANTES, ...BOTOES_DA_VAGA].find((b) => b.titulo === ultima.texto.trim());
-  if (botao?.id === "a:equipe") return;
-  await atenderConversa(
-    cfg,
-    banco,
-    chave,
-    { wamid: u.wamid, numero, texto: ultima.texto, payload: botao?.id ?? null, nome: null, origem: null },
-    { retomada: true, espera: { texto: 0, botao: 0 } },
-  );
+  if (u.wamid && ultima.de === "pessoa" && botao?.id !== "a:equipe")
+    await atenderConversa(
+      cfg,
+      banco,
+      chave,
+      { wamid: u.wamid, numero, texto: ultima.texto, payload: botao?.id ?? null, nome: null, origem: null },
+      { retomada: true, espera: { texto: 0, botao: 0 }, aviso },
+    );
+  if (!aviso.enviado) await avisarSozinho(cfg, banco, chave, conversa, numero, AVISO_DA_VOLTA);
 }
 
 /**
@@ -2207,6 +2348,11 @@ export async function atenderConversa(
     retomada?: boolean;
     /** com `retomada`: no lugar da resposta, os botões do começo de novo */
     comBotoes?: boolean;
+    /**
+     * com `retomada` (a equipe devolveu): o aviso de que o automático voltou, antes da primeira resposta. `enviado`
+     * diz se saiu (sem resposta, quem chamou manda sozinho)
+     */
+    aviso?: { texto: string; enviado: boolean };
   } = {},
 ) {
   // o áudio vira texto antes de entrar na conversa (sem a transcrição, fica o "[a pessoa mandou um áudio]")
@@ -2228,7 +2374,10 @@ export async function atenderConversa(
     return;
   }
   const e = data as unknown as Entrada;
-  if (!e.ligado || e.situacao === "equipe") return;
+  if (!e.ligado) return;
+  // a conversa com a equipe (migração 20271102120000): o automático só cuida da denúncia, do "Voltar ao automático" e
+  // do recado, uma vez, a quem escreve esperando a equipe (sem "lida" nem "digitando…": quem responde é a equipe)
+  let comEquipe = e.situacao === "equipe";
   // o código que a Meta manda ao ligar o número no Instagram fica guardado na conversa, sem resposta
   if (codigoDaMeta(m.texto)) return;
 
@@ -2240,7 +2389,7 @@ export async function atenderConversa(
     conversando &&
     !(pediuFuncao && soConfirmacao(m.texto)) &&
     (soEmoji(m.texto) || midiaDaMensagem(m.texto) === "figurinha" || (semPergunta && soConfirmacao(m.texto)));
-  if (m.wamid) await marcarLidaDigitando(cfg, m.wamid, !soReacao).catch(() => undefined);
+  if (m.wamid && !comEquipe) await marcarLidaDigitando(cfg, m.wamid, !soReacao).catch(() => undefined);
 
   // espera um pouco: se chegou outra mensagem da pessoa, ela é que responde, com a conversa toda
   const espera = opcoes.espera ?? ESPERA;
@@ -2257,7 +2406,10 @@ export async function atenderConversa(
       historico: Mensagem[];
     };
     // com os botões da equipe, não há mensagem nova da pessoa para conferir
-    if ((!opcoes.comBotoes && u.wamid !== m.wamid) || u.situacao === "equipe") return;
+    if (!opcoes.comBotoes && u.wamid !== m.wamid) return;
+    // a equipe pegou a conversa durante a espera: é dela
+    if (u.situacao === "equipe" && !comEquipe) return;
+    comEquipe = u.situacao === "equipe";
     e.historico = u.historico;
     e.perfil = u.perfil ?? e.perfil;
   }
@@ -2280,6 +2432,11 @@ export async function atenderConversa(
       lista?: { botao: string; secao?: string; linhas: { id: string; titulo: string; descricao?: string }[] };
     } = {},
   ) => {
+    // a equipe devolveu: o aviso de que o automático voltou vem antes
+    if (opcoes.aviso && !opcoes.aviso.enviado) {
+      opcoes.aviso.enviado = true;
+      await avisarSozinho(cfg, banco, chave, e.chave, m.numero, opcoes.aviso.texto);
+    }
     const texto = comCampanhaDoAnuncio(textoDaResposta, campanha);
     const url = extra.botao ? comCampanhaDoAnuncio(link(extra.botao.caminho), campanha) : null;
     if (extra.lista?.linhas.length) {
@@ -2384,19 +2541,7 @@ export async function atenderConversa(
     if (r.paraEncaminhar) await saida(r.paraEncaminhar, { perfil: "contratar" });
   };
 
-  // a oferta depois de publicar pelo WhatsApp: o "Sim, quero receber" é o aceite dos avisos (migração 20270806120000)
-  const daOferta = await respostaDaOferta(banco, chave, e.chave, m.payload);
-  if (daOferta) return saida(daOferta, { perfil: "contratar" });
-
-  // o botão "Falar com a equipe" ou quem escreveu só "equipe"
-  if (e.pediu_equipe || (!m.payload && pedeAEquipe(m.texto)))
-    return saida(passarParaEquipe("Certo!", agora), {
-      equipe: true,
-      motivo: "a pessoa pediu",
-    });
-  const nome = primeiroNome(e.nome);
   const respostas = e.historico.filter((x) => x.de !== "pessoa");
-  const jaFalou = respostas.length > 0;
   // a última do Publike que conta para a conversa: o convite do Instagram e a dica das 24 horas saem de lado e não mudam
   // o passo (25/11/2026: o convite do Instagram chegou no meio do currículo da Arlete, e o PDF que ela mandou em
   // resposta ao passo 1 caiu fora do currículo)
@@ -2404,6 +2549,123 @@ export async function atenderConversa(
   const novas = semResposta(e.historico);
   const textos = novas.length ? novas.map((x) => x.texto) : [m.texto];
   const midias = textos.map(midiaDaMensagem);
+
+  // --- a denúncia e a conversa com a equipe (migração 20271102120000) ---
+  // o que a conversa recebeu desde que foi para a equipe (uma vez por mensagem; null sem a migração)
+  let daEquipe: { mensagens: { de: string; texto: string }[] } | null | undefined;
+  const esperaAgora = async () => {
+    if (daEquipe !== undefined) return daEquipe;
+    const { data, error } = await banco.rpc("servidor_whatsapp_espera_da_equipe", { p_chave: chave, p_conversa: e.chave });
+    daEquipe = error || !data ? null : (data as unknown as { mensagens: { de: string; texto: string }[] });
+    return daEquipe;
+  };
+  const equipeRespondeu = async () => Boolean((await esperaAgora())?.mensagens.some((x) => x.de === "equipe"));
+  // o relato como vai para a equipe ("[a pessoa mandou uma foto]" vira "(a pessoa mandou uma foto)")
+  const relato = () =>
+    textos
+      .map((t) => (midiaDaMensagem(t) ? `(${t.slice(1, -1)})` : t))
+      .join("\n")
+      .trim();
+  const passoDaDenuncia = async (): Promise<boolean> => {
+    // o toque em "Denunciar", ou "denunciar" escrito (com a equipe já conversando, o escrito é com ela)
+    if (
+      m.payload === BOTAO_DENUNCIAR.id ||
+      (!m.payload && textos.length === 1 && querDenunciar(textos[0]) && !(comEquipe && (await equipeRespondeu())))
+    ) {
+      await saida(AVISO_DA_DENUNCIA, { botoes: BOTOES_DA_DENUNCIA });
+      return true;
+    }
+    if (m.payload === BOTOES_DA_DENUNCIA[1].id) {
+      await saida(DENUNCIA_NAO, { menu: !comEquipe && !e.perfil });
+      return true;
+    }
+    if (m.payload === BOTOES_DA_DENUNCIA[0].id) {
+      await saida(PEDIR_O_RELATO);
+      return true;
+    }
+    if (m.payload) return false;
+    const soMidia = midias.every(Boolean);
+    // o relato, depois do pedido: desistir, contar pouco demais (uma vez pede mais) ou a denúncia
+    if (minhaUltima.includes(MARCA_DO_RELATO) || minhaUltima.startsWith(MARCA_DO_RELATO_DE_NOVO)) {
+      if (!soMidia && textos.length === 1 && desistiuDoRelato(textos[0])) {
+        await saida(DENUNCIA_CANCELADA);
+        return true;
+      }
+      if (!soMidia && minhaUltima.includes(MARCA_DO_RELATO) && relato().length < 15) {
+        await saida(PEDIR_O_RELATO_DE_NOVO);
+        return true;
+      }
+      const { error } = await banco.rpc("servidor_whatsapp_denuncia", {
+        p_chave: chave,
+        p_conversa: e.chave,
+        p_detalhes: relato(),
+      });
+      if (error) {
+        // sem a migração ou com erro: a equipe, do jeito de sempre (o e-mail com as últimas mensagens)
+        console.error("Publike: a denúncia do WhatsApp não entrou:", error.message);
+        await saida(passarParaEquipe("Para te ajudar direitinho,", agora), { equipe: true, motivo: "a pessoa quis denunciar" });
+        return true;
+      }
+      await saida(denunciaRecebida(agora, soMidia));
+      return true;
+    }
+    // a mensagem logo depois da denúncia, com a equipe: entra nela, com o "Anotei" (o "obrigada", silêncio). As
+    // seguintes seguem como qualquer mensagem de quem espera a equipe (o recado, uma vez, com o "Voltar ao automático")
+    if (comEquipe && minhaUltima.startsWith(MARCA_DA_DENUNCIA)) {
+      if (textos.every(semConteudo)) return true;
+      const { error } = await banco.rpc("servidor_whatsapp_denuncia", {
+        p_chave: chave,
+        p_conversa: e.chave,
+        p_detalhes: relato(),
+      });
+      if (error) console.error("Publike: o resto da denúncia do WhatsApp não entrou:", error.message);
+      await saida(ANOTEI_NA_DENUNCIA);
+      return true;
+    }
+    return false;
+  };
+  // com a equipe: o "Voltar ao automático" e, uma vez, o recado a quem escreve esperando (com a equipe conversando, ou
+  // sem a migração, silêncio, como antes)
+  const esperandoAEquipe = async () => {
+    if (m.payload === BOTAO_VOLTAR_AO_AUTOMATICO.id) {
+      const { data, error } = await banco.rpc("servidor_whatsapp_voltar_ao_automatico", {
+        p_chave: chave,
+        p_conversa: e.chave,
+      });
+      if (error) console.error("Publike: a volta ao automático não entrou:", error.message);
+      if (error || data !== true) return;
+      return saida(voltouAoAutomatico(e.perfil), { perfil: e.perfil, menu: !e.perfil });
+    }
+    const d = await esperaAgora();
+    if (!d || d.mensagens.some((x) => x.de === "equipe") || textos.every(semConteudo)) return;
+    if (d.mensagens.some((x) => x.texto.includes(MARCA_DA_ESPERA))) return;
+    // a equipe assumiu sem conseguir avisar (a janela de 24 horas estava fechada)
+    if (!d.mensagens.length) return saida(equipeAssumiuSemAviso(agora));
+    // a passagem pelo limite do dia: voltar ao automático não adianta
+    const doLimite = d.mensagens.some((x) => x.texto.startsWith("Para continuar,"));
+    return saida(esperaDaEquipe(agora, !doLimite), doLimite ? {} : { botoes: [BOTAO_VOLTAR_AO_AUTOMATICO] });
+  };
+  // a equipe devolveu com os botões (o aviso da volta vai no texto)
+  if (opcoes.retomada && opcoes.comBotoes) return saida(VOLTEI_COM_BOTOES, { menu: true });
+  if (await passoDaDenuncia()) return;
+  if (comEquipe) return esperandoAEquipe();
+  // o "Voltar ao automático" depois que a conversa já voltou (a equipe devolveu, ou passaram 24 horas)
+  if (m.payload === BOTAO_VOLTAR_AO_AUTOMATICO.id) return saida(voltouAoAutomatico(e.perfil), { perfil: e.perfil, menu: !e.perfil });
+
+  // a oferta depois de publicar pelo WhatsApp: o "Sim, quero receber" é o aceite dos avisos (migração 20270806120000)
+  const daOferta = await respostaDaOferta(banco, chave, e.chave, m.payload);
+  if (daOferta) return saida(daOferta, { perfil: "contratar" });
+
+  // o botão "Falar com a equipe" ou quem escreveu só "equipe" (e não "Atendente" respondendo a uma pergunta): quando a
+  // equipe responde, e os botões de voltar ao automático e de denunciar
+  if (e.pediu_equipe || (!m.payload && pedeAEquipe(m.texto, minhaUltima)))
+    return saida(pedidoDaEquipe(agora), {
+      equipe: true,
+      motivo: "a pessoa pediu",
+      botoes: [BOTAO_VOLTAR_AO_AUTOMATICO, BOTAO_DENUNCIAR],
+    });
+  const nome = primeiroNome(e.nome);
+  const jaFalou = respostas.length > 0;
   // a entrevista marcada pelo WhatsApp (migração 20271013120000): os botões do convite, a lista dos horários e os
   // lembretes. Depois da lista, a resposta escrita ganha a dica de tocar nela (uma vez: a dica não tem a marca)
   {
@@ -2511,9 +2773,6 @@ export async function atenderConversa(
       montar ? { perfil: "trabalho", botoes: [BOTAO_MONTAR_CURRICULO, BOTAO_AGORA_NAO] } : { perfil: "trabalho", botao: LINKS.curriculo },
     );
   };
-
-  // a equipe devolveu com os botões
-  if (opcoes.retomada && opcoes.comBotoes) return saida(VOLTEI_COM_BOTOES, { menu: true });
 
   // o aceite da IA (migração 20271001120000): a resposta ao "Posso ler?" (o toque, ou o "sim"/"não" escrito) e o "sem IA"
   {
@@ -2767,6 +3026,16 @@ export async function atenderConversa(
       );
   }
 
+  // o código de entrar digitado aqui, logo depois de o Publike mandar (29/11/2026: duas pessoas em 30 dias; uma ouviu
+  // sobre as vagas de cozinha): o código vai no site, e é só da pessoa
+  if (
+    !m.payload &&
+    textos.length === 1 &&
+    /^\d{4,8}$/.test(textos[0].replace(/[\s.-]/g, "")) &&
+    (respostas.at(-1)?.texto ?? "").startsWith("[Código")
+  )
+    return saida(CODIGO_NA_CONVERSA, { perfil: e.perfil ?? null });
+
   // responder a um passo do currículo depois do aviso (o passo 1 traz) é o aceite da IA (migração 20271001120000)
   {
     const passoAgora = passoDoCurriculo(minhaUltima);
@@ -2812,7 +3081,7 @@ export async function atenderConversa(
       payload: m.payload,
       textos,
       midias,
-      semConteudo: (t) => soConfirmacao(t) || soEmoji(t) || soAgradecimento(t) || midiaDaMensagem(t) === "figurinha",
+      semConteudo,
       modelo: modeloDoLer,
       saida,
       ola,
@@ -3279,6 +3548,8 @@ export async function atenderConversa(
       perfil,
       equipe: true,
       motivo: "a IA passou a conversa",
+      // golpe, Pix, cobrança: o caminho da denúncia, num toque (migração 20271102120000)
+      ...(falaDeGolpe(`${textos.join(" ")} ${resposta}`) ? { botoes: [BOTAO_DENUNCIAR] } : {}),
     });
 
   if (plano.acao === "buscar_vagas") {

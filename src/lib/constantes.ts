@@ -445,6 +445,27 @@ export const MOTIVOS_DENUNCIA = [
 ] as const;
 export type MotivoDenuncia = (typeof MOTIVOS_DENUNCIA)[number]["valor"];
 
+/**
+ * O que aconteceu numa conversa (a denúncia pela conversa do site, migração 20271102120000): só situações reais, como a
+ * janela da denúncia diz.
+ */
+export const MOTIVOS_DENUNCIA_CONVERSA = [
+  { valor: "cobra_dinheiro", nome: "Pediu dinheiro", ajuda: "Pix, taxa, curso, uniforme ou exame pago para contratar." },
+  {
+    valor: "pede_dados",
+    nome: "Pediu dados ou documentos",
+    ajuda: "Senha, código, dados do banco ou foto de documento sem motivo.",
+  },
+  { valor: "golpe", nome: "Vaga falsa ou golpe", ajuda: "A vaga ou a empresa não existe, ou a proposta engana." },
+  {
+    valor: "assedio",
+    nome: "Assédio, ofensa ou ameaça",
+    ajuda: "Mensagens desrespeitosas, de cunho sexual, ofensas ou ameaças.",
+  },
+  { valor: "outro", nome: "Outra situação grave", ajuda: "Conte nos detalhes o que aconteceu." },
+] as const;
+export type MotivoDenunciaConversa = (typeof MOTIVOS_DENUNCIA_CONVERSA)[number]["valor"];
+
 /** "a, b e c" */
 export function emLista(itens: readonly string[]) {
   if (itens.length <= 1) return itens[0] ?? "";

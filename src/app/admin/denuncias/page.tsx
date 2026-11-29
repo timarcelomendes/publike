@@ -1,9 +1,20 @@
-import { Clock, History, MessageCircleQuestion, MessageSquareText, ShieldCheck, Sparkles, Star, Tag } from "lucide-react";
+import {
+  Clock,
+  History,
+  MessageCircleQuestion,
+  MessageSquareText,
+  MessagesSquare,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Tag,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AcoesModeracaoAnuncio, AgendarRemocao, ReabrirDenuncias, type RemocaoAgendada } from "@/components/admin/acoes-anuncio";
+import { AcoesDenunciaConversa } from "@/components/admin/acoes-denuncia-conversa";
 import { ConversaModeracao } from "@/components/conversa-moderacao";
 import { conversasDaModeracao, explicacoesPendentes } from "@/lib/servidor/conversa-moderacao";
 import { AcoesModeracaoAvaliacao } from "@/components/admin/acoes-avaliacao";
@@ -26,6 +37,8 @@ const NOME_MOTIVO: Record<string, string> = Object.fromEntries(MOTIVOS_DENUNCIA.
 // sub-abas: o que cada fila tem para uma pessoa olhar; "Esperando a IA" junta o que a revisão não pegou
 const ABAS = [
   { id: "anuncios", nome: "Anúncios", icone: Tag },
+  // a denúncia de uma pessoa pela conversa do site ou pelo WhatsApp do Publike (migração 20271102120000)
+  { id: "conversas", nome: "Conversas", icone: MessagesSquare },
   { id: "avaliacoes", nome: "Avaliações", icone: Star },
   { id: "recados", nome: "Recados", icone: MessageSquareText },
   { id: "comentarios", nome: "Comentários", icone: MessageCircleQuestion },
@@ -95,12 +108,16 @@ function SubAbas({ ativa, numeros }: { ativa: Aba; numeros: Record<Aba, number> 
 async function Conteudo({ pedida }: { pedida: Aba | null }) {
   const acesso = await acessoDaEquipe("/admin/denuncias");
   if (!acesso) notFound();
-  const [fila, todasAvaliacoes, todosRecados, comentarios, agora] = await Promise.all([
+  const [fila, todasAvaliacoes, todosRecados, comentarios, agora, denunciasConversa] = await Promise.all([
     filaDaModeracao(acesso.cliente),
     filaDeAvaliacoes(acesso.cliente),
     filaDeRecados(acesso.cliente),
     filaDeComentarios(acesso.cliente),
     agoraDaRequisicao(),
+    // sem a migração 20271102120000, a aba fica vazia
+    acesso.cliente
+      .rpc("admin_denuncias_conversa", { p_status: "todas" })
+      .then(({ data, error }) => (error || !Array.isArray(data) ? [] : (data as unknown as DenunciaConversa[]))),
   ]);
   // a conversa com quem publicou (migração 20270405120000): a dos anúncios da fila e os removidos que pedem resposta
   const [conversas, pendentes, agendadas] = await Promise.all([
@@ -122,8 +139,10 @@ async function Conteudo({ pedida }: { pedida: Aba | null }) {
   const recados = todosRecados.filter((r) => !esperando(r.situacao));
   const avaliacoesEsperando = todasAvaliacoes.filter((a) => esperando(a.situacao));
   const recadosEsperando = todosRecados.filter((r) => esperando(r.situacao));
+  const conversasAbertas = denunciasConversa.filter((d) => d.status === "aberta");
   const numeros: Record<Aba, number> = {
     anuncios: fila.length + pendentes.length,
+    conversas: conversasAbertas.length,
     avaliacoes: avaliacoes.length,
     recados: recados.length,
     comentarios: comentarios.length,
@@ -135,7 +154,7 @@ async function Conteudo({ pedida }: { pedida: Aba | null }) {
     pedida ??
     (numeros.esperando
       ? "esperando"
-      : ((["anuncios", "avaliacoes", "recados", "comentarios"] as const).find((a) => numeros[a] > 0) ?? "anuncios"));
+      : ((["anuncios", "conversas", "avaliacoes", "recados", "comentarios"] as const).find((a) => numeros[a] > 0) ?? "anuncios"));
 
   return (
     <div className="flex flex-col gap-6">
@@ -304,6 +323,15 @@ async function Conteudo({ pedida }: { pedida: Aba | null }) {
             </ul>
           )}
         </section>
+      )}
+
+      {aba === "conversas" && (
+        <DenunciasDasConversas
+          abertas={conversasAbertas}
+          decididas={denunciasConversa.filter((d) => d.status !== "aberta").slice(0, 15)}
+          admin={acesso.admin}
+          agora={agora}
+        />
       )}
 
       {aba === "esperando" && (
@@ -767,6 +795,121 @@ async function Historico({
       )}
       {eventos.length >= 200 && (
         <p className="text-body-sm text-ink-muted">Mostrando os 200 mais recentes ({tempoRelativo(eventos.at(-1)!.em, agora)}).</p>
+      )}
+    </section>
+  );
+}
+
+// --- Conversas (migração 20271102120000) ------------------------------------------------------------------------------
+
+type DenunciaConversa = {
+  id: number;
+  canal: "site" | "whatsapp";
+  motivo: string;
+  motivo_nome: string;
+  detalhes: string | null;
+  status: "aberta" | "procedente" | "improcedente";
+  nota: string | null;
+  criado_em: string;
+  analisada_em: string | null;
+  denunciante: string | null;
+  denunciante_nome: string | null;
+  denunciado: string | null;
+  denunciado_nome: string | null;
+  anuncio_id: string | null;
+  anuncio_titulo: string | null;
+  whatsapp_conversa: string | null;
+  whatsapp_nome: string | null;
+  outras: number;
+};
+
+/** A pessoa, com o link para a conta (só no Admin com acesso aos usuários). */
+function Pessoa({ id, nome, admin }: { id: string | null; nome: string | null; admin: boolean }) {
+  if (!id) return <>{nome ?? "alguém sem conta"}</>;
+  return admin ? (
+    <Link href={`/admin/usuarios/${id}`} className="underline">
+      {nome ?? "sem nome"}
+    </Link>
+  ) : (
+    <>{nome ?? "sem nome"}</>
+  );
+}
+
+function DenunciasDasConversas({
+  abertas,
+  decididas,
+  admin,
+  agora,
+}: {
+  abertas: DenunciaConversa[];
+  decididas: DenunciaConversa[];
+  admin: boolean;
+  agora: number;
+}) {
+  const item = (d: DenunciaConversa) => (
+    <li key={d.id} className="flex flex-col gap-3 rounded-lg border border-line bg-surface-200 p-4 shadow-card sm:p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <Selo variante={d.status === "aberta" ? "aviso" : d.status === "procedente" ? "perigo" : "contorno"}>
+          {d.status === "aberta" ? "Aberta" : d.status === "procedente" ? "Procede" : "Não procede"}
+        </Selo>
+        <Selo variante="contorno">{d.canal === "whatsapp" ? "WhatsApp do Publike" : "Conversa do site"}</Selo>
+        {d.motivo !== "outro" && <Selo variante="contorno">{d.motivo_nome}</Selo>}
+        {d.outras > 0 && (
+          <Selo variante="perigo">
+            {d.outras === 1 ? "Mais 1 denúncia contra a mesma pessoa" : `Mais ${d.outras} denúncias contra a mesma pessoa`}
+          </Selo>
+        )}
+      </div>
+      <p className="text-body-sm">
+        <Pessoa id={d.denunciante} nome={d.denunciante_nome ?? d.whatsapp_nome} admin={admin} /> denunciou{" "}
+        {d.denunciado ? <Pessoa id={d.denunciado} nome={d.denunciado_nome} admin={admin} /> : "pelo WhatsApp (quem, está no relato)"}
+        {" · "}
+        <span className="text-ink-muted">{tempoRelativo(d.criado_em, agora)}</span>
+      </p>
+      {d.anuncio_id && (
+        <p className="text-body-sm">
+          Vaga:{" "}
+          <Link href={`/admin/anuncios/${d.anuncio_id}`} className="underline">
+            {d.anuncio_titulo ?? "a vaga"}
+          </Link>
+        </p>
+      )}
+      {d.detalhes && <p className="rounded-md bg-surface-300 p-3 text-body-sm whitespace-pre-line">“{d.detalhes}”</p>}
+      {d.whatsapp_conversa && (
+        <p className="text-body-sm">
+          <Link href={`/admin/whatsapp?aba=conversas&c=${d.whatsapp_conversa}`} className="underline">
+            Abrir a conversa no WhatsApp
+          </Link>
+        </p>
+      )}
+      {d.nota && <p className="text-body-sm text-ink-muted">Nota da equipe: {d.nota}</p>}
+      <div className="border-t border-line pt-3">
+        <AcoesDenunciaConversa id={d.id} status={d.status} />
+      </div>
+    </li>
+  );
+  return (
+    <section className="flex flex-col gap-4">
+      <div>
+        <h2 className="text-h3">Conversas</h2>
+        <p className="mt-1 max-w-3xl text-body-sm text-ink-muted">
+          Denúncias de uma pessoa feitas na conversa do site ou pelo WhatsApp do Publike. A do WhatsApp passa a conversa
+          para a equipe: responda em Admin › WhatsApp › Conversas. Quando a pessoa denunciada publicou a vaga da
+          conversa, a vaga recebe a denúncia também, na aba Anúncios.
+        </p>
+      </div>
+      {abertas.length === 0 ? (
+        <Vazio icone={ShieldCheck} titulo="Nenhuma denúncia aberta nas conversas">
+          Tudo em ordem por aqui.
+        </Vazio>
+      ) : (
+        <ul className="flex flex-col gap-4">{abertas.map(item)}</ul>
+      )}
+      {decididas.length > 0 && (
+        <details className="flex flex-col gap-3">
+          <summary className="cursor-pointer text-label">As últimas decididas</summary>
+          <ul className="mt-3 flex flex-col gap-4">{decididas.map(item)}</ul>
+        </details>
       )}
     </section>
   );

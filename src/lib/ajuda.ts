@@ -25,7 +25,7 @@ export const TEMAS_AJUDA: TemaAjuda[] = [
       },
       {
         p: "Posso falar com o Publike pelo WhatsApp?",
-        r: "Pode. Escreva ou mande um áudio para o WhatsApp oficial do Publike, (62) 98477-1907: a resposta chega na hora, com o que é o Publike, como se candidatar e como publicar uma vaga. Conte o que você faz e o bairro onde mora (ou mande a sua localização), que chegam as vagas no ar perto de você. Para falar com uma pessoa da equipe, toque em “Falar com a equipe” ou peça na conversa: alguém responde por ali no horário comercial, nos dias úteis. O Publike nunca pede documento, senha, código de SMS nem dinheiro pelo WhatsApp.",
+        r: "Pode. Escreva ou mande um áudio para o WhatsApp oficial do Publike, (62) 98477-1907: a resposta chega na hora, com o que é o Publike, como se candidatar e como publicar uma vaga. Conte o que você faz e o bairro onde mora (ou mande a sua localização), que chegam as vagas no ar perto de você. Para falar com uma pessoa da equipe, toque em “Falar com a equipe” ou peça na conversa: alguém responde por ali no horário comercial, nos dias úteis. Quando a equipe assume a conversa, você recebe o aviso, e cada mensagem dela começa com “Equipe do Publike”; quando ela devolve, o aviso diz que o atendimento automático voltou. Para denunciar uma vaga, uma empresa ou uma pessoa, escreva “denunciar”. O Publike nunca pede documento, senha, código de SMS nem dinheiro pelo WhatsApp.",
       },
       {
         p: "Funciona em quais cidades?",
@@ -423,6 +423,10 @@ export const TEMAS_AJUDA: TemaAjuda[] = [
       {
         p: "Como denuncio um anúncio?",
         r: "Abra o anúncio e toque em “Denunciar anúncio”. Quem publicou não fica sabendo quem denunciou. Algumas denúncias de pessoas diferentes tiram o anúncio do ar até a moderação analisar.",
+      },
+      {
+        p: "Como denuncio alguém numa conversa?",
+        r: "Na conversa, toque em “Denunciar”, no alto. No WhatsApp do Publike, (62) 98477-1907, escreva “denunciar”. A denúncia é para situações reais: pediram dinheiro, Pix ou pagamento para contratar; pediram senha, código ou foto de documento; a vaga ou a empresa parece falsa; ou houve assédio, ofensa ou ameaça. A equipe do Publike analisa cada denúncia e pode tirar a vaga do ar e suspender a conta. Quando a pessoa denunciada publicou a vaga da conversa, a vaga recebe a denúncia também. A equipe não conta a ninguém quem denunciou. Para uma dúvida ou um desentendimento, converse com a pessoa ou fale com a equipe.",
       },
       {
         p: "Posso procurar trabalho e contratar na mesma conta?",

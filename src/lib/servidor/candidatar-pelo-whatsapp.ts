@@ -217,6 +217,10 @@ export function pedidoDoCurriculo(pede: boolean, comBotoes: boolean) {
     : `${abertura} Já tem o seu pronto? Mande aqui o PDF ou uma foto de cada página, que ele vai junto com a sua candidatura. Não tem? Escreva *currículo* que a gente faz junto, aqui mesmo, por áudio.`;
 }
 
+/** O lembrete do golpe na candidatura: a empresa pode chamar, e o Publike nunca cobra. */
+export const SEGURANCA_DA_CANDIDATURA =
+  "🔒 O Publike nunca cobra nada. Se alguém pedir dinheiro em nome da vaga, não pague e escreva *denunciar* aqui.";
+
 /** Os dois botões do pedido: fazer (o mesmo começo do currículo conversando) ou mandar o pronto. */
 export const BOTOES_DO_CURRICULO = [
   { id: BOTAO_MONTAR_CURRICULO.id, titulo: "Fazer meu currículo" },
@@ -253,6 +257,9 @@ async function candidatar(ctx: Contexto, nome: string | null): Promise<Resposta>
   }
   const titulo = r.titulo ? `*${r.titulo}*` : "a vaga";
   const avisos = "Eu te aviso aqui no WhatsApp quando a empresa responder (para parar os avisos, é só escrever *PARAR*).";
+  // a hora em que a empresa pode chamar: o lembrete do golpe e o caminho da denúncia (29/11/2026, migração
+  // 20271102120000)
+  const seguranca = SEGURANCA_DA_CANDIDATURA;
   // sem currículo: o pedido claro (a vaga que pede diz que pede), com os dois caminhos, mandar o pronto ou fazer junto
   // (27/11/2026; Marcelo: "deixar claro que a vaga exige o currículo, já pedindo que envie... ou a gente faz junto")
   const semCurriculo = !r.tem_curriculo;
@@ -264,7 +271,7 @@ async function candidatar(ctx: Contexto, nome: string | null): Promise<Resposta>
     const destino = `/anuncio/${r.anuncio_id}`;
     const caminho = (await caminhoDeEntrar(ctx.numero, destino).catch(() => null)) ?? destino;
     return {
-      texto: `Pronto! ✅ Você se candidatou a ${titulo}. Essa vaga é de contato direto: a empresa já recebeu o seu WhatsApp e pode te chamar. Toque em *Ver o contato* para falar com ela também.${semCurriculo ? `\n\n${pedidoDoCurriculo(pede, false)}` : ""}`,
+      texto: `Pronto! ✅ Você se candidatou a ${titulo}. Essa vaga é de contato direto: a empresa já recebeu o seu WhatsApp e pode te chamar. Toque em *Ver o contato* para falar com ela também.\n\n${seguranca}${semCurriculo ? `\n\n${pedidoDoCurriculo(pede, false)}` : ""}`,
       botao: { titulo: "Ver o contato", caminho },
     };
   }
@@ -277,7 +284,7 @@ async function candidatar(ctx: Contexto, nome: string | null): Promise<Resposta>
     };
   }
   return {
-    texto: `Pronto! ✅ Mandei a sua candidatura para ${titulo}. ${avisos}${semCurriculo ? `\n\n${pedidoDoCurriculo(pede, comBotoes)}` : ""}`,
+    texto: `Pronto! ✅ Mandei a sua candidatura para ${titulo}. ${avisos}\n\n${seguranca}${semCurriculo ? `\n\n${pedidoDoCurriculo(pede, comBotoes)}` : ""}`,
     ...(comBotoes ? { botoes: BOTOES_DO_CURRICULO } : {}),
   };
 }

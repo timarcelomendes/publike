@@ -56,7 +56,7 @@ export default function Privacidade() {
             "Se você mandar para o WhatsApp oficial do Publike a foto, o PDF ou o texto de uma vaga, a IA do Publike lê para preparar a vaga e manda o link para você conferir e publicar. A foto e o PDF não ficam guardados: o que foi lido (o cargo, o salário, o horário, o lugar e o resto da vaga) fica 30 dias, o tempo do link, e depois só o nome do cargo, para o Publike contar quantas vagas chegaram por ali; em 180 dias, sai tudo, como as mensagens. Nada vai ao ar sem você tocar em Publicar.",
             "Recomendações que escrevem para você só aparecem no seu perfil depois que você aprova, e você pode esconder qualquer uma depois.",
             "O CNPJ de agência, comércio ou empresa aparece no perfil e nos anúncios, para quem usa o site conferir na Receita.",
-            "Denúncias só a moderação vê. Quem publicou não sabe quem denunciou.",
+            "Denúncias só a moderação vê. Quem publicou não sabe quem denunciou. Na denúncia de uma pessoa (pela conversa do site ou pelo WhatsApp do Publike), ficam guardados quem denunciou, quem foi denunciado, a vaga da conversa e o que você contou, para a equipe analisar; a pessoa denunciada não fica sabendo quem denunciou.",
             "Seu CEP de casa ninguém vê: nem quem publica, nem a moderação pelo site.",
             "Para achar o CEP no mapa, o site consulta a BrasilAPI, o ViaCEP e o OpenStreetMap só com o CEP e o número, sem seu nome.",
             "Não vendemos seus dados.",

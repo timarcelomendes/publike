@@ -900,7 +900,10 @@ export function AtendimentoWhatsapp({ ligado, porDia }: { ligado: boolean; porDi
   );
 }
 
-/** Pegar a conversa (a IA fica quieta) ou devolver para a IA. */
+/**
+ * Pegar a conversa (o automático fica quieto e a pessoa recebe o aviso de que agora é a equipe) ou devolver para o
+ * automático (que avisa que voltou). Os avisos saem só na janela de 24 horas.
+ */
 export function SituacaoDaConversa({ conversa, situacao }: { conversa: string; situacao: "robo" | "equipe" }) {
   const [pendente, iniciar] = useTransition();
   const [resposta, setResposta] = useState<{ ok: boolean; texto: string } | null>(null);
@@ -919,8 +922,10 @@ export function SituacaoDaConversa({ conversa, situacao }: { conversa: string; s
             className={classesBotao("secundario", "sm")}
             title={
               o.comBotoes
-                ? "O automático volta e manda de novo os botões do começo (Procuro trabalho, Quero contratar, Falar com a equipe)"
-                : undefined
+                ? "A pessoa recebe o aviso de que o automático voltou, com os botões do começo (Procuro emprego, Tenho currículo, Quero contratar)"
+                : para === "robo"
+                  ? "A pessoa recebe o aviso de que o automático voltou, e a resposta da última mensagem, se ficou sem resposta"
+                  : "A pessoa recebe o aviso: “Agora quem fala com você por aqui é uma pessoa da equipe do Publike”"
             }
             onClick={() =>
               iniciar(async () => {
@@ -938,8 +943,27 @@ export function SituacaoDaConversa({ conversa, situacao }: { conversa: string; s
   );
 }
 
-/** A equipe responde pelo número do Publike (texto livre, na janela de 24 horas). */
-export function ResponderConversa({ conversa, aberta }: { conversa: string; aberta: boolean }) {
+/** As respostas prontas da equipe (um toque põe na caixa, para mudar antes de enviar). */
+const RESPOSTAS_PRONTAS = (nome: string | null) => [
+  { rotulo: "Já estou vendo", texto: `Oi${nome ? `, ${nome}` : ""}! Já estou vendo a sua mensagem e te respondo em seguida.` },
+  {
+    rotulo: "Segurança",
+    texto:
+      "Para a sua segurança: o Publike nunca cobra nada de quem procura trabalho. Não pague e não mande documento, senha ou código para ninguém, nem para quem diz ser da empresa.",
+  },
+  { rotulo: "Pedir detalhes", texto: "Pode me contar mais? O nome da empresa ou da pessoa, a vaga e o que pediram ou fizeram." },
+  {
+    rotulo: "Vagas no site",
+    texto: "Todas as vagas no ar, perto de você, estão em publike.org. Para se candidatar, é só tocar em Curtir na vaga.",
+  },
+  { rotulo: "Encerrar", texto: "Obrigado pela conversa! Qualquer coisa, é só chamar por aqui." },
+];
+
+/**
+ * A equipe responde pelo número do Publike (texto livre, na janela de 24 horas), com a assinatura "*Equipe do
+ * Publike:*" no começo e as respostas prontas. Ctrl+Enter (ou ⌘+Enter) envia.
+ */
+export function ResponderConversa({ conversa, aberta, nome }: { conversa: string; aberta: boolean; nome?: string | null }) {
   const [pendente, iniciar] = useTransition();
   const [texto, setTexto] = useState("");
   const [resposta, setResposta] = useState<{ ok: boolean; texto: string } | null>(null);
@@ -950,28 +974,53 @@ export function ResponderConversa({ conversa, aberta }: { conversa: string; aber
         escrever de novo, a caixa de resposta volta.
       </p>
     );
+  const enviar = () =>
+    iniciar(async () => {
+      const r = await responderConversaWhatsapp(conversa, texto);
+      setResposta(r.ok ? { ok: true, texto: r.mensagem ?? "Enviada." } : { ok: false, texto: r.erro });
+      if (r.ok) setTexto("");
+    });
+  const primeiro = nome?.replace(/^[^A-Za-zÀ-ÿ]+/, "").split(/\s+/)[0] || null;
   return (
     <form
       className="flex flex-col gap-2"
       onSubmit={(ev) => {
         ev.preventDefault();
-        iniciar(async () => {
-          const r = await responderConversaWhatsapp(conversa, texto);
-          setResposta(r.ok ? { ok: true, texto: r.mensagem ?? "Enviada." } : { ok: false, texto: r.erro });
-          if (r.ok) setTexto("");
-        });
+        if (texto.trim()) enviar();
       }}
     >
+      <div className="flex flex-wrap gap-1.5" aria-label="Respostas prontas">
+        {RESPOSTAS_PRONTAS(primeiro).map((p) => (
+          <button
+            key={p.rotulo}
+            type="button"
+            title={p.texto}
+            onClick={() => setTexto((t) => (t.trim() ? `${t.trimEnd()}\n\n${p.texto}` : p.texto))}
+            className="rounded-pill border border-line bg-surface-200 px-3 py-1 text-caption text-ink hover:border-line-strong"
+          >
+            {p.rotulo}
+          </button>
+        ))}
+      </div>
       <label className="flex flex-col gap-1 text-body-sm">
         <span className="text-label">Responder como equipe do Publike</span>
         <textarea
           rows={3}
-          maxLength={4000}
+          maxLength={3970}
           className={classesEntrada}
           value={texto}
           onChange={(ev) => setTexto(ev.target.value)}
+          onKeyDown={(ev) => {
+            if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey) && texto.trim() && !pendente) {
+              ev.preventDefault();
+              enviar();
+            }
+          }}
           placeholder="Escreva a resposta…"
         />
+        <span className="text-caption text-ink-muted">
+          Vai com “<strong>Equipe do Publike:</strong>” no começo, para a pessoa saber que é a equipe. Ctrl+Enter envia.
+        </span>
       </label>
       <div>
         <button type="submit" disabled={pendente || !texto.trim()} className={classesBotao("primario", "sm")}>

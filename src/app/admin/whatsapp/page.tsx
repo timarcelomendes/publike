@@ -16,7 +16,7 @@ import {
 } from "@/components/admin/conversa-whatsapp-visual";
 import { EsqueletoAdmin } from "@/components/admin/esqueleto";
 import { Barras } from "@/components/admin/grafico";
-import { Filtros, linkCom, Numero, Secao, Situacao } from "@/components/admin/ui";
+import { Busca, Filtros, linkCom, Numero, Secao, Situacao } from "@/components/admin/ui";
 import {
   AtendimentoWhatsapp,
   ConferirModelos,
@@ -209,12 +209,15 @@ type Vista = { periodo: Periodo; numeros: Numeros };
 const FILTROS_CONVERSA = [
   { valor: "todas", nome: "Todas" },
   { valor: "equipe", nome: "Com a equipe" },
+  // migração 20271102120000: com a equipe e sem resposta dela depois da última mensagem da pessoa; e as denúncias
+  { valor: "esperando", nome: "Esperando a equipe" },
+  { valor: "denuncia", nome: "Denúncias" },
   { valor: "anuncio", nome: "Vieram do anúncio" },
   { valor: "trabalho", nome: "Procuram trabalho" },
   { valor: "contratar", nome: "Querem contratar" },
 ] as const;
 type FiltroConversa = (typeof FILTROS_CONVERSA)[number]["valor"];
-type NaConversa = { filtro: FiltroConversa; aberta: string | null };
+type NaConversa = { filtro: FiltroConversa; aberta: string | null; busca: string | null };
 
 const STATUS: Record<string, { nome: string; variante: VarianteSelo; grave: boolean }> = {
   APPROVED: { nome: "Aprovado", variante: "match", grave: false },
@@ -254,7 +257,9 @@ export default function WhatsappAdmin({ searchParams }: PageProps<"/admin/whatsa
         const filtro: FiltroConversa = FILTROS_CONVERSA.some((x) => x.valor === f) ? (f as FiltroConversa) : "todas";
         const c = primeiro(sp.c);
         const aberta = c && /^[0-9]{8,15}$/.test(c) ? c : null;
-        return <Conteudo aba={aba} vista={{ periodo, numeros }} conversa={{ filtro, aberta }} />;
+        // a busca das conversas, pelo nome ou pelo número (migração 20271102120000)
+        const busca = (primeiro(sp.q) ?? "").trim().slice(0, 60) || null;
+        return <Conteudo aba={aba} vista={{ periodo, numeros }} conversa={{ filtro, aberta, busca }} />;
       })}
     </Suspense>
   );
@@ -518,18 +523,31 @@ async function Conteudo({ aba, vista, conversa }: { aba: Aba; vista: Vista; conv
       c.rpc("admin_whatsapp_cobradas_por_modelo", comFiltro ? { p_dias: dias, p_numeros: vista.numeros } : { p_dias: dias }),
     ]);
   // o pedido do aceite a quem contrata (migração 20270726120000): só na aba dele
-  const [lidas, agora, dPedidos, dConversas, dAberta, dSemEntrega] = await Promise.all([
+  const [lidas, agora, dPedidos, dConversas, dAberta, dSemEntrega, dContexto] = await Promise.all([
     ler(true),
     agoraDaRequisicao(),
     aba === "aceite" ? c.rpc("admin_whatsapp_pedidos") : Promise.resolve(null),
-    // as conversas (migração 20270801120000): a lista na aba e, nas outras, só para o número da aba
-    c.rpc("admin_whatsapp_conversas", { p_filtro: aba === "conversas" ? conversa.filtro : "equipe" }),
+    // as conversas (migração 20270801120000): a lista na aba e, nas outras, só para o número da aba; a busca só vai
+    // quando há (sem a migração 20271102120000, a lista continua sem ela)
+    c.rpc(
+      "admin_whatsapp_conversas",
+      aba === "conversas"
+        ? { p_filtro: conversa.filtro, ...(conversa.busca ? { p_busca: conversa.busca } : {}) }
+        : { p_filtro: "equipe" },
+    ),
     aba === "conversas" && conversa.aberta
       ? c.rpc("admin_whatsapp_conversa", { p_conversa: conversa.aberta })
       : Promise.resolve(null),
     // as que saíram sem a entrega, separadas (migração 20270815120000; sem ela, o aviso de antes)
     c.rpc("admin_whatsapp_sem_entrega", { p_dias: dias, p_numeros: vista.numeros }),
+    // a pessoa da conversa aberta: a conta, as candidaturas, as entrevistas, as vagas e as denúncias (migração
+    // 20271102120000; sem ela, nada)
+    aba === "conversas" && conversa.aberta
+      ? c.rpc("admin_whatsapp_contexto", { p_conversa: conversa.aberta })
+      : Promise.resolve(null),
   ]);
+  const contexto =
+    dContexto && !dContexto.error && dContexto.data ? (dContexto.data as unknown as ContextoDaConversa) : null;
   const semEntrega = dSemEntrega.error || !dSemEntrega.data ? null : (dSemEntrega.data as unknown as SemEntrega);
   const conversas = dConversas.error || !dConversas.data ? null : (dConversas.data as unknown as Conversas);
   const aberta = dAberta && !dAberta.error && dAberta.data ? (dAberta.data as unknown as ConversaAberta) : null;
@@ -677,7 +695,7 @@ async function Conteudo({ aba, vista, conversa }: { aba: Aba; vista: Vista; conv
             />
           )}
           {aba === "conversas" && r && (
-            <AbaConversas d={conversas} aberta={aberta} na={conversa} agora={agora} />
+            <AbaConversas d={conversas} aberta={aberta} contexto={contexto} na={conversa} agora={agora} />
           )}
           {aba === "aceite" && r && <AbaAceite d={pedidos} agora={agora} />}
           {aba === "erros" && r && <AbaErros erros={erros} r={r} res={res} vista={vista} numeros={numeros} />}
@@ -1530,6 +1548,9 @@ type Conversas = {
     /** migração 20270805120000: as contas criadas pelos links do atendimento */
     contas_7_dias?: number;
     contas_30_dias?: number;
+    /** migração 20271102120000: com a equipe e sem resposta dela; as denúncias abertas do WhatsApp */
+    esperando?: number;
+    denuncias?: number;
   };
   lista: {
     chave: string;
@@ -1544,7 +1565,19 @@ type Conversas = {
     nao_vista: boolean;
     conta: ContaDaConversa;
     ultima: { de: "pessoa" | "robo" | "equipe"; texto: string } | null;
+    /** migração 20271102120000: a primeira mensagem da pessoa sem resposta da equipe; a denúncia aberta */
+    esperando_desde?: string | null;
+    denuncia?: boolean;
   }[];
+};
+
+/** A pessoa da conversa aberta (migração 20271102120000). */
+type ContextoDaConversa = {
+  conta: { id: string; nome: string | null; tipo: string; criado_em: string; curriculo: boolean } | null;
+  candidaturas: { anuncio_id: string; titulo: string; status: string; vaga_status: string; quem: string | null; em: string }[];
+  entrevistas: { anuncio_id: string; titulo: string; quando: string; situacao: string; formato: string; sou: "candidato" | "empresa" }[];
+  vagas: { anuncio_id: string; titulo: string; status: string; candidatos: number }[];
+  denuncias: { id: number; canal: string; status: string; em: string; motivo: string; contra: boolean }[];
 };
 
 type ConversaAberta = {
@@ -1564,23 +1597,73 @@ type ConversaAberta = {
 };
 
 const PERFIL_DA_CONVERSA = { trabalho: "Procura trabalho", contratar: "Quer contratar" } as const;
-const QUEM_FALOU = { pessoa: "Pessoa", robo: "Publike (automático)", equipe: "Equipe" } as const;
+const QUEM_FALOU = { pessoa: "Pessoa", robo: "Publike (automático)", equipe: "Equipe do Publike" } as const;
+/** A etapa da candidatura e da entrevista, como a equipe fala. */
+const ETAPA_DA_CANDIDATURA: Record<string, string> = {
+  pendente: "esperando a empresa",
+  match: "aceita",
+  dispensada: "não seguiu",
+  desfeito: "desfeita",
+  reserva: "banco de reserva",
+};
+/** A situação da vaga, como a equipe fala ("vaga pausada"). */
+const SITUACAO_DA_VAGA: Record<string, string> = {
+  pausado: "pausada",
+  encerrado: "encerrada",
+  expirado: "expirada",
+  em_analise: "em análise",
+  removido: "removida",
+};
+const SITUACAO_DA_ENTREVISTA: Record<string, string> = {
+  marcada: "marcada",
+  confirmada: "confirmada",
+  remarcar: "pediu para remarcar",
+  escolher: "escolhendo o horário",
+};
 
 const linkDaConversa = (na: NaConversa, mudanca: Record<string, string | null>) =>
   linkCom(
     "/admin/whatsapp",
-    { aba: "conversas", filtro: na.filtro === "todas" ? null : na.filtro, c: na.aberta },
+    { aba: "conversas", filtro: na.filtro === "todas" ? null : na.filtro, c: na.aberta, q: na.busca },
     mudanca,
   );
+
+/** "há 25 min", "há 3 h", "há 2 dias". */
+function haQuanto(iso: string, agora: number) {
+  const min = Math.max(0, Math.round((agora - new Date(iso).getTime()) / 60_000));
+  if (min < 60) return `há ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 48) return `há ${h} h`;
+  return `há ${Math.round(h / 24)} dias`;
+}
+
+/**
+ * Desde quando a pessoa espera a equipe, pelas mensagens da conversa aberta (a mesma conta da migração 20271102120000):
+ * a primeira mensagem dela sem resposta da equipe depois. Fora da equipe, ou com a equipe respondendo, null.
+ */
+function esperandoDesde(c: { situacao: string; equipe_desde: string | null; mensagens: { de: string; em: string }[] }) {
+  if (c.situacao !== "equipe") return null;
+  const daEquipe = c.mensagens.filter((m) => m.de === "equipe").at(-1)?.em;
+  const corte = Math.max(
+    daEquipe ? new Date(daEquipe).getTime() : -Infinity,
+    (c.equipe_desde ? new Date(c.equipe_desde).getTime() : Date.now()) - 10 * 60_000,
+  );
+  return c.mensagens.find((m) => m.de === "pessoa" && new Date(m.em).getTime() > corte)?.em ?? null;
+}
+
+/** A mensagem da equipe sem a assinatura do começo (o balão já diz que é a equipe). */
+const semAssinatura = (texto: string) => texto.replace(/^\*Equipe do Publike:\*\s*/, "");
 
 function AbaConversas({
   d,
   aberta,
+  contexto,
   na,
   agora,
 }: {
   d: Conversas | null;
   aberta: ConversaAberta | null;
+  contexto: ContextoDaConversa | null;
   na: NaConversa;
   agora: number;
 }) {
@@ -1625,7 +1708,12 @@ function AbaConversas({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <Numero rotulo="Conversas em 7 dias" valor={r.conversas_7_dias} />
         <Numero rotulo="Vieram do anúncio" valor={r.de_anuncio_7_dias} detalhe="em 7 dias" />
-        <Numero rotulo="Com a equipe" valor={r.com_a_equipe} alerta={r.com_a_equipe > 0} />
+        <Numero
+          rotulo="Com a equipe"
+          valor={r.com_a_equipe}
+          alerta={(r.esperando ?? r.com_a_equipe) > 0}
+          detalhe={typeof r.esperando === "number" ? `${plural(r.esperando, "esperando resposta", "esperando resposta")}` : undefined}
+        />
         <Numero
           rotulo="Respostas do Publike"
           valor={r.respostas_robo_7_dias}
@@ -1640,24 +1728,60 @@ function AbaConversas({
         )}
       </div>
 
-      <Filtros
-        rotulo="Conversas"
-        opcoes={FILTROS_CONVERSA.map((f) => ({
-          valor: f.valor,
-          nome: f.nome,
-          numero: f.valor === "equipe" ? r.com_a_equipe : f.valor === "trabalho" ? r.trabalho : f.valor === "contratar" ? r.contratar : undefined,
-        }))}
-        atual={na.filtro}
-        link={(v) => linkDaConversa(na, { filtro: v === "todas" ? null : v, c: null })}
-      />
+      <div className="flex flex-col gap-3">
+        {/* a busca pelo nome ou pelo número (migração 20271102120000); o filtro e a aba vão junto */}
+        <div className="max-w-md">
+          <Busca
+            acao="/admin/whatsapp"
+            valor={na.busca ?? ""}
+            placeholder="Buscar pelo nome ou pelo número"
+            ocultos={{ aba: "conversas", filtro: na.filtro === "todas" ? null : na.filtro }}
+            discreto
+          />
+        </div>
+        <Filtros
+          rotulo="Conversas"
+          opcoes={FILTROS_CONVERSA.filter(
+            // sem a migração 20271102120000, os filtros novos não aparecem
+            (f) => (f.valor !== "esperando" && f.valor !== "denuncia") || typeof r.esperando === "number",
+          ).map((f) => ({
+            valor: f.valor,
+            nome: f.nome,
+            numero:
+              f.valor === "equipe"
+                ? r.com_a_equipe
+                : f.valor === "esperando"
+                  ? r.esperando
+                  : f.valor === "denuncia"
+                    ? r.denuncias
+                    : f.valor === "trabalho"
+                      ? r.trabalho
+                      : f.valor === "contratar"
+                        ? r.contratar
+                        : undefined,
+          }))}
+          atual={na.filtro}
+          link={(v) => linkDaConversa(na, { filtro: v === "todas" ? null : v, c: null })}
+        />
+        {na.busca && (
+          <p className="text-body-sm text-ink-muted">
+            {plural(d.lista.length, "conversa", "conversas")} com “{na.busca}”.{" "}
+            <Link href={linkDaConversa(na, { q: null, c: null })} scroll={false} className="text-ink underline">
+              Limpar a busca
+            </Link>
+          </p>
+        )}
+      </div>
 
       {/* minmax(0, 1fr) também no celular: um link comprido numa mensagem não alarga a página. No celular, com uma
           conversa aberta, a lista sai da frente (o "Todas as conversas" volta). */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-6">
         <div className={`flex-col gap-2 ${aberta ? "hidden lg:flex" : "flex"}`}>
           {d.lista.length === 0 ? (
-            <Vazio titulo="Nenhuma conversa ainda" icone={MessageCircle}>
-              Quando alguém escrever para o número do Publike, a conversa aparece aqui.
+            <Vazio titulo={na.busca || na.filtro !== "todas" ? "Nenhuma conversa aqui" : "Nenhuma conversa ainda"} icone={MessageCircle}>
+              {na.busca || na.filtro !== "todas"
+                ? "Nenhuma conversa com essa busca ou nesse filtro."
+                : "Quando alguém escrever para o número do Publike, a conversa aparece aqui."}
             </Vazio>
           ) : (
             <ul className="flex flex-col overflow-hidden rounded-lg border border-line bg-surface-200 lg:max-h-[78vh] lg:overflow-y-auto">
@@ -1694,8 +1818,13 @@ function AbaConversas({
                             {x.nao_vista && <span aria-label="nova" className="size-2.5 shrink-0 rounded-full bg-cerrado" />}
                           </span>
                         )}
-                        <span className="flex items-center gap-2 text-caption text-ink-muted">
-                          {x.situacao === "equipe" && <span className="font-semibold text-terra-text">Com a equipe</span>}
+                        <span className="flex flex-wrap items-center gap-x-2 text-caption text-ink-muted">
+                          {x.esperando_desde ? (
+                            <span className="font-semibold text-danger">Esperando a equipe {haQuanto(x.esperando_desde, agora)}</span>
+                          ) : (
+                            x.situacao === "equipe" && <span className="font-semibold text-terra-text">Com a equipe</span>
+                          )}
+                          {x.denuncia && <span className="font-semibold text-danger">Denúncia</span>}
                           {etiquetas && <span className="truncate">{etiquetas}</span>}
                         </span>
                       </span>
@@ -1709,7 +1838,7 @@ function AbaConversas({
 
         <div>
           {aberta ? (
-            <ConversaDoWhatsapp c={aberta} agora={agora} voltar={linkDaConversa(na, { c: null })} />
+            <ConversaDoWhatsapp c={aberta} contexto={contexto} agora={agora} voltar={linkDaConversa(na, { c: null })} />
           ) : (
             d.lista.length > 0 && <p className="text-body-sm text-ink-muted">Escolha uma conversa para ler e responder.</p>
           )}
@@ -1719,10 +1848,99 @@ function AbaConversas({
   );
 }
 
-function ConversaDoWhatsapp({ c, agora, voltar }: { c: ConversaAberta; agora: number; voltar: string }) {
+/**
+ * A pessoa da conversa, para responder sem procurar (migração 20271102120000): as candidaturas com a etapa, as
+ * próximas entrevistas, as vagas no ar de quem contrata e as denúncias. Só as linhas que têm alguma coisa.
+ */
+function PessoaDaConversa({ x, agora }: { x: ContextoDaConversa; agora: number }) {
+  const linhas: { rotulo: string; conteudo: ReactNode }[] = [];
+  if (x.conta && !x.conta.curriculo && x.conta.tipo === "pessoa")
+    linhas.push({ rotulo: "Currículo", conteudo: <span className="text-terra-text">ainda não tem</span> });
+  if (x.entrevistas.length)
+    linhas.push({
+      rotulo: x.entrevistas.length === 1 ? "Entrevista" : "Entrevistas",
+      conteudo: x.entrevistas.map((e, i) => (
+        <span key={`${e.anuncio_id}-${e.quando}`}>
+          {i > 0 && " · "}
+          <Link href={`/admin/anuncios/${e.anuncio_id}`} className="underline">
+            {e.titulo}
+          </Link>{" "}
+          {quandoFoi(e.quando, agora)} ({SITUACAO_DA_ENTREVISTA[e.situacao] ?? e.situacao}
+          {e.sou === "empresa" ? ", como quem contrata" : ""})
+        </span>
+      )),
+    });
+  if (x.candidaturas.length)
+    linhas.push({
+      rotulo: "Candidaturas",
+      conteudo: x.candidaturas.map((k, i) => (
+        <span key={k.anuncio_id}>
+          {i > 0 && " · "}
+          <Link href={`/admin/anuncios/${k.anuncio_id}`} className="underline">
+            {k.titulo}
+          </Link>{" "}
+          <span className="text-ink-muted">
+            ({ETAPA_DA_CANDIDATURA[k.status] ?? k.status}
+            {k.vaga_status !== "ativo" ? `, vaga ${SITUACAO_DA_VAGA[k.vaga_status] ?? k.vaga_status}` : ""})
+          </span>
+        </span>
+      )),
+    });
+  if (x.vagas.length)
+    linhas.push({
+      rotulo: "Vagas",
+      conteudo: x.vagas.map((v, i) => (
+        <span key={v.anuncio_id}>
+          {i > 0 && " · "}
+          <Link href={`/admin/anuncios/${v.anuncio_id}`} className="underline">
+            {v.titulo}
+          </Link>{" "}
+          <span className="text-ink-muted">
+            ({plural(v.candidatos, "candidato", "candidatos")}
+            {v.status !== "ativo" ? `, ${SITUACAO_DA_VAGA[v.status] ?? v.status}` : ""})
+          </span>
+        </span>
+      )),
+    });
+  if (x.denuncias.length)
+    linhas.push({
+      rotulo: "Denúncias",
+      conteudo: (
+        <Link href="/admin/denuncias?aba=conversas" className="text-danger underline">
+          {x.denuncias
+            .map((d) => `${d.contra ? "contra a pessoa" : "da pessoa"}: ${d.motivo}${d.status === "aberta" ? " (aberta)" : ""}`)
+            .join(" · ")}
+        </Link>
+      ),
+    });
+  if (!linhas.length) return null;
+  return (
+    <dl className="flex flex-col gap-1 rounded-md bg-surface-100 px-3 py-2 text-body-sm">
+      {linhas.map((l) => (
+        <div key={l.rotulo} className="flex flex-wrap gap-x-2">
+          <dt className="text-label">{l.rotulo}</dt>
+          <dd className="min-w-0 [overflow-wrap:anywhere]">{l.conteudo}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function ConversaDoWhatsapp({
+  c,
+  contexto,
+  agora,
+  voltar,
+}: {
+  c: ConversaAberta;
+  contexto: ContextoDaConversa | null;
+  agora: number;
+  voltar: string;
+}) {
   const janelaAberta = Boolean(c.janela_ate && new Date(c.janela_ate).getTime() > agora);
   const gratis = c.gratis_ate && new Date(c.gratis_ate).getTime() > agora;
   const equipe = c.situacao === "equipe";
+  const esperando = esperandoDesde(c);
   return (
     <section
       aria-label={`Conversa com ${c.nome ?? "a pessoa"}`}
@@ -1769,16 +1987,23 @@ function ConversaDoWhatsapp({ c, agora, voltar }: { c: ConversaAberta; agora: nu
             </p>
           </div>
         </div>
+        {contexto && <PessoaDaConversa x={contexto} agora={agora} />}
         {/* quem responde agora, e o botão para trocar, numa faixa só */}
         <div
           className={`flex flex-wrap items-center justify-between gap-2 rounded-md px-3 py-2 ${equipe ? "bg-terra-soft" : "bg-tom-servico"}`}
         >
           <p className="text-body-sm">
-            <span className="text-label">{equipe ? "A equipe está respondendo" : "O Publike responde sozinho"}</span>
+            <span className="text-label">
+              {equipe
+                ? esperando
+                  ? `Esperando a equipe ${haQuanto(esperando, agora)}`
+                  : "A equipe está respondendo"
+                : "O Publike responde sozinho"}
+            </span>
             <span className="text-ink-muted">
               {equipe
-                ? " · a IA fica quieta até você devolver"
-                : " · pegue a conversa para responder você mesmo"}
+                ? " · o automático fica quieto até você devolver (ou 24 horas sem resposta da equipe)"
+                : " · pegue a conversa para responder você mesmo: a pessoa recebe o aviso"}
             </span>
           </p>
           <SituacaoDaConversa conversa={c.chave} situacao={c.situacao} />
@@ -1813,7 +2038,7 @@ function ConversaDoWhatsapp({ c, agora, voltar }: { c: ConversaAberta; agora: nu
                   {!daPessoa && (
                     <span className="text-caption font-semibold text-ink-muted">{QUEM_FALOU[m.de]}</span>
                   )}
-                  <TextoDoWhatsapp texto={texto} />
+                  <TextoDoWhatsapp texto={m.de === "equipe" ? semAssinatura(texto) : texto} />
                   {botoes.length > 0 && (
                     <span className="mt-1 flex flex-col gap-1 border-t border-line pt-1.5" aria-label="Botões que foram junto">
                       {botoes.map((b) => (
@@ -1832,7 +2057,7 @@ function ConversaDoWhatsapp({ c, agora, voltar }: { c: ConversaAberta; agora: nu
       </div>
 
       <div className="border-t border-line p-3 sm:p-4">
-        <ResponderConversa conversa={c.chave} aberta={janelaAberta} />
+        <ResponderConversa conversa={c.chave} aberta={janelaAberta} nome={c.nome} />
       </div>
     </section>
   );

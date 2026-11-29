@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Conversa } from "@/components/conversa/conversa";
+import { DenunciarConversa } from "@/components/conversa/denunciar-conversa";
 import { LinkVoltar } from "@/components/painel/cabecalho-da-pagina";
 import { EsqueletoLista } from "@/components/painel/esqueleto";
 import { SemLinhaDoPainel } from "@/components/painel/sem-linha-do-painel";
@@ -89,8 +90,15 @@ async function Conteudo({ params }: { params: PageProps<"/painel/conversas/[outr
   }
 
   const { conversa: c, conversaId, mensagens } = dados;
-  // denunciar: o anúncio da outra pessoa (quem curtiu denuncia a vaga); sem ele, avisar a equipe
+  // denunciar (migração 20271102120000): a pessoa, e a vaga dela quando quem denuncia se candidatou; com vaga em comum,
+  // dá para parar de negociar junto
   const daOutra = c.vagas.find((v) => v.papel === "curti");
+  const denunciar = {
+    outroId: c.outro_id,
+    outroNome: c.outro_nome,
+    anuncioId: daOutra?.anuncio_id ?? null,
+    podeBloquear: c.vagas.length > 0,
+  };
 
   return (
     <div className="flex max-w-3xl flex-col gap-4">
@@ -134,6 +142,7 @@ async function Conteudo({ params }: { params: PageProps<"/painel/conversas/[outr
             )}
           </ul>
         </div>
+        <DenunciarConversa {...denunciar} />
       </div>
       <Conversa
         outroId={c.outro_id}
@@ -145,17 +154,11 @@ async function Conteudo({ params }: { params: PageProps<"/painel/conversas/[outr
         conexao={c.vagas.length === 0}
         verLida={dados.verLida}
       />
-      <p className="text-body-sm text-ink-muted">
+      {/* div, e não p: o quadro da denúncia (com o formulário) vem junto do link */}
+      <div className="text-body-sm text-ink-muted">
         Só vocês dois leem esta conversa. Nunca pague para conseguir trabalho e não mande senha nem foto de documento
-        por aqui. Algo estranho?{" "}
-        <Link
-          href={daOutra ? `/anuncio/${daOutra.anuncio_id}/denunciar` : "/sugerir"}
-          className="underline underline-offset-2 hover:text-ink"
-        >
-          {daOutra ? "Denuncie" : "Avise a equipe"}
-        </Link>
-        .
-      </p>
+        por aqui. Pediram dinheiro, dados ou houve assédio? <DenunciarConversa {...denunciar} comoLink />.
+      </div>
     </div>
   );
 }
