@@ -51,3 +51,4 @@ end
 $$;
 revoke execute on function public.servidor_whatsapp_vaga_da_candidatura(text, text) from public;
 grant execute on function public.servidor_whatsapp_vaga_da_candidatura(text, text) to anon, authenticated, service_role;
+select privado.migracao_aplicada('20271026120000_vaga_da_candidatura');
