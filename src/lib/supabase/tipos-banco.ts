@@ -3956,6 +3956,8 @@ export type Database = {
       servidor_whatsapp_candidatar: { Args: { p_chave: string; p_conversa: string; p_nome?: string | null }; Returns: Json };
       // migração 20271024120000 (o convite do currículo encaminhado pelo WhatsApp)
       servidor_whatsapp_convite_pelo_codigo: { Args: { p_chave: string; p_codigo: string }; Returns: Json };
+      // migração 20271026120000 (a vaga da candidatura que acabou de sair)
+      servidor_whatsapp_vaga_da_candidatura: { Args: { p_chave: string; p_conversa: string }; Returns: Json };
       // migração 20271019120000 (o mês no Publike)
       servidor_avisar_mes_no_publike: {
         Args: { p_chave: string; p_limite?: number; p_agora?: boolean };

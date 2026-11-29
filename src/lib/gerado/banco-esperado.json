@@ -440,7 +440,8 @@
   "20271022120000_perguntas_espacadas",
   "20271023120000_mes_no_publike_aceitos",
   "20271024120000_convite_pelo_whatsapp",
-  "20271025120000_novidade_encaminhar"
+  "20271025120000_novidade_encaminhar",
+  "20271026120000_vaga_da_candidatura"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -4457,6 +4458,7 @@
   "f|public.servidor_whatsapp_status(p_chave text, p_wamid text, p_status text, p_erro text, p_cobrada boolean)": "92ee8b08f7",
   "f|public.servidor_whatsapp_teto(p_chave text, p_conversa text)": "69a384183e",
   "f|public.servidor_whatsapp_tokens_do_lote(p_chave text, p_conversa text, p_token text)": "2b22650440",
+  "f|public.servidor_whatsapp_vaga_da_candidatura(p_chave text, p_conversa text)": "a844b9c08b",
   "f|public.servidor_whatsapp_vaga_para_candidatar(p_chave text, p_conversa text, p_anuncio uuid)": "6410164b19",
   "f|public.servidor_whatsapp_vaga_para_publicar(p_chave text, p_conversa text, p_token text)": "2302775611",
   "f|public.servidor_whatsapp_vaga_publicada(p_chave text, p_token text)": "b67c91fc4b",

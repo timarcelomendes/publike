@@ -1443,7 +1443,7 @@ async function mensagemDaBusca(
     if (funcoes[0]) q.set("q", funcoes[0]);
     return {
       abertura: [
-        `Essas que te mandei são todas as vagas de ${listaE(funcoes)} no ar${local ? " perto de você e nas cidades em volta" : ""} agora. ${
+        `${ABERTURA_DAS_QUE_JA_FORAM} as vagas de ${listaE(funcoes)} no ar${local ? " perto de você e nas cidades em volta" : ""} agora. ${
           avisa && funcoes.length
             ? `Quando entrar vaga nova de ${listaE(funcoes)}, eu te aviso aqui.`
             : "Entram vagas novas todo dia: é só me chamar de novo."
@@ -1532,6 +1532,53 @@ export const CONVITE_CURRICULO_FALANDO =
  */
 export const CONVITE_CURRICULO_PDF =
   "Tem o seu currículo em *PDF*? Mande aqui mesmo: eu leio e monto o seu perfil no Publike, para os escritórios e as empresas da região acharem você. Não tem o arquivo? Toque em *Montar meu currículo* e eu monto com você, conversando.";
+
+/**
+ * O currículo que acabou de ser lido do arquivo e ainda espera o *Conferir e salvar* (29/11/2026; Warley mandou o PDF,
+ * recebeu a prévia e, na mensagem seguinte, ouviu "Ainda não tem currículo? Eu monto com você"). Em vez do convite de
+ * montar, o lembrete de salvar.
+ */
+export const previaDoCurriculoPendente = (historico: { de: string; texto: string }[]) => {
+  const i = historico.findLastIndex((x) => x.de !== "pessoa" && x.texto.includes("Li o seu currículo!"));
+  return i >= 0 && historico.length - i <= 12;
+};
+export const ABERTURA_DAS_QUE_JA_FORAM = "Essas que te mandei são todas";
+export const NAO_ENTENDI_DEPOIS_DAS_QUE_JA_FORAM =
+  "Desculpe, acho que não entendi o que você precisa. 🙏 Se for sobre uma vaga, me diga o nome dela que eu te explico. Se quiser vagas de outra função, me conta qual. E se preferir falar com uma pessoa da equipe, é só escrever *equipe*.";
+export const LEMBRETE_DE_SALVAR =
+  "📄 O seu currículo já está lido: falta só tocar em *Conferir e salvar*, na mensagem em que eu mostrei o que entendi. Aí as empresas da região já te acham.";
+
+/**
+ * A pergunta sobre a vaga da candidatura que acabou de sair: "Qual o endereço", "Que vaga", "Qual a empresa" (29/11/2026;
+ * Warley, depois de se candidatar pelo aviso, perguntou isso e ouviu duas vezes "Essas que te mandei são todas as
+ * vagas…"; saiu dizendo que as vagas eram falsas). Só vale logo depois da candidatura e para mensagem curta.
+ */
+export const PERGUNTA_DA_VAGA =
+  /(?<!\p{L})(endere[cç]o|localiza[cç][aã]o|onde (fica|é|e|que fica|vai ser|ela fica)|fica onde|que vaga|qual (é |e )?(a )?vaga|qual (é |e )?(a |o )?(empresa|lugar|local)|que empresa|nome da empresa|onde é a vaga)(?!\p{L})/iu;
+export const MARCA_DA_CANDIDATURA = "Mandei a sua candidatura para";
+export const perguntaDaVagaDaCandidatura = (texto: string, historico: { de: string; texto: string }[]) =>
+  texto.trim().length <= 120 &&
+  PERGUNTA_DA_VAGA.test(texto) &&
+  historico.slice(-12).some((x) => x.de !== "pessoa" && x.texto.includes(MARCA_DA_CANDIDATURA));
+
+export type VagaDaCandidatura = {
+  id: string;
+  titulo: string;
+  bairro: string | null;
+  cidade: string | null;
+  aberta: boolean;
+  status: string | null;
+};
+/** A resposta pronta sobre a vaga: o título, o lugar, e o endereço exato só com o aceite da empresa. */
+export function respostaSobreAVaga(v: VagaDaCandidatura, link: string) {
+  const lugar = [v.bairro?.trim(), v.cidade?.trim()].filter(Boolean).join(", ");
+  const qual = `A vaga em que você se candidatou é *${v.titulo.trim()}*${lugar ? `, em ${lugar}` : ""}.`;
+  if (!v.aberta)
+    return `${qual} Essa vaga já fechou. Se quiser, me conta o que você faz e o bairro que eu te mando outras perto de você.`;
+  if (v.status === "match")
+    return `${qual} A empresa já aceitou a sua candidatura! 🎉 O contato dela está no Publike, no seu *Painel*: entre com este WhatsApp e combine o endereço com ela por lá.`;
+  return `${qual} O endereço certinho e o contato da empresa chegam quando ela aceitar a sua candidatura: eu te aviso aqui no WhatsApp. Por enquanto, tudo o que a empresa contou está na vaga: ${link}`;
+}
 
 // --- Os textos prontos ------------------------------------------------------------------------------------------
 
@@ -2301,7 +2348,10 @@ export async function atenderConversa(
   const daAreaContabil = () =>
     e.historico.some((x) => x.de === "pessoa" && vagaDaAreaContabil(x.texto)) || [m.texto].some(vagaDaAreaContabil);
   const comCurriculoFalando = async (texto: string, botao: Botao | null) =>
-    botao === LINKS.curriculo && PARAGRAFO_DO_CURRICULO.test(texto) && (await curriculoPeloWhatsappLigado(banco, chave, m.numero))
+    // o currículo acabou de ser lido e espera o salvar: o lembrete, e não o convite de montar
+    botao === LINKS.curriculo && PARAGRAFO_DO_CURRICULO.test(texto) && previaDoCurriculoPendente(e.historico)
+      ? { texto: texto.replace(PARAGRAFO_DO_CURRICULO, LEMBRETE_DE_SALVAR), extra: { botao: null } }
+      : botao === LINKS.curriculo && PARAGRAFO_DO_CURRICULO.test(texto) && (await curriculoPeloWhatsappLigado(banco, chave, m.numero))
       ? {
           texto: texto.replace(PARAGRAFO_DO_CURRICULO, daAreaContabil() ? CONVITE_CURRICULO_PDF : CONVITE_CURRICULO_FALANDO),
           extra: { botoes: [BOTAO_MONTAR_CURRICULO] },
@@ -3087,6 +3137,22 @@ export async function atenderConversa(
     );
   }
 
+  // "Qual o endereço", "Que vaga" logo depois da candidatura: a vaga dela, sem passar pela IA (migração 20271026120000)
+  if (!m.payload && e.perfil !== "contratar" && perguntaDaVagaDaCandidatura(textos.join(" "), e.historico)) {
+    const { data, error } = await banco.rpc("servidor_whatsapp_vaga_da_candidatura", {
+      p_chave: chave,
+      p_conversa: e.chave,
+    });
+    if (error) console.error("Publike: a vaga da candidatura não veio:", error.message);
+    const v = !error && data && typeof data === "object" ? (data as unknown as VagaDaCandidatura) : null;
+    if (v?.id && v.titulo) {
+      const resposta = respostaSobreAVaga(v, linkDaVaga(v.id));
+      return saida(previaDoCurriculoPendente(e.historico) ? `${resposta}\n\n${LEMBRETE_DE_SALVAR}` : resposta, {
+        perfil: "trabalho",
+      });
+    }
+  }
+
   // passou das respostas do dia: vale só para a IA, depois dos caminhos prontos (o currículo pelo WhatsApp, as perguntas
   // da vaga, os botões), que não são cortados no meio (23/11/2026: uma pessoa parou no meio do currículo). Quem procura
   // trabalho não vai para a equipe (Marcelo: "ela quer vaga, não falar com a equipe"): o botão das vagas do site, uma
@@ -3219,6 +3285,10 @@ export async function atenderConversa(
       relatoDaPessoa(e.historico),
       await avisoDeVagaLigado(banco, chave, e.chave),
     );
+    // o "Essas que te mandei são todas…" duas vezes seguidas: a pessoa não está pedindo vaga, e repetir soa como robô
+    // quebrado (29/11/2026; Warley, depois de perguntar do endereço e da vaga, escreveu "Essas vagas são Fake")
+    if (r.abertura?.startsWith(ABERTURA_DAS_QUE_JA_FORAM) && minhaUltima.startsWith(ABERTURA_DAS_QUE_JA_FORAM))
+      return saida(NAO_ENTENDI_DEPOIS_DAS_QUE_JA_FORAM, { perfil: perfil ?? "trabalho" });
     // a frase da IA só quando as vagas são da função, perto; senão, a nossa (com a apresentação, na primeira mensagem)
     const c = await comCurriculoFalando(
       r.abertura === null ? `${resposta || r.aberturaPadrao}\n\n${r.texto}` : `${ola}${r.abertura}${r.texto ? `\n\n${r.texto}` : ""}`,

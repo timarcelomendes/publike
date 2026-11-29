@@ -244,6 +244,8 @@ async function main() {
   let conviteDeFora: any = null;
   let conviteDoCodigo: any = null;
   let pedidosDeFora: any[] = [];
+  // a vaga da candidatura que acabou de sair (migração 20271026120000)
+  let vagaDaCandidatura: any = null;
   const base = (x: any) => ({
     chave: "557799255259",
     nova: false,
@@ -365,6 +367,7 @@ async function main() {
       if (nome === "servidor_whatsapp_convite_pelo_codigo") {
         return { data: args.p_codigo === "cccccccccc" ? conviteDoCodigo : null, error: null };
       }
+      if (nome === "servidor_whatsapp_vaga_da_candidatura") return { data: vagaDaCandidatura, error: null };
       if (nome === "servidor_whatsapp_convite_de_fora") {
         pedidosDeFora.push(args);
         return { data: conviteDeFora, error: null };
@@ -2655,6 +2658,77 @@ async function main() {
         corpo(r.msgs[0]).includes("Entram vagas novas todo dia: é só me chamar de novo."),
       "a vaga que já foi (pelo banco) não volta, e a resposta diz que já foram",
       r.msgs.map(corpo),
+    );
+    // o Warley (29/11/2026): o "Essas que te mandei são todas…" não sai duas vezes seguidas
+    respostaIA = buscaCozinheira();
+    r = await rodar("que vaga", {
+      perfil: "trabalho",
+      historico: [
+        ...procurando3,
+        { de: "pessoa", texto: "tem mais vaga de cozinheira?" },
+        { de: "robo", texto: "Essas que te mandei são todas as vagas de cozinheira no ar agora." },
+        { de: "pessoa", texto: "que vaga" },
+      ],
+    });
+    conferir(
+      r.msgs.length === 1 && corpo(r.msgs[0]) === a.NAO_ENTENDI_DEPOIS_DAS_QUE_JA_FORAM,
+      "o “Essas que te mandei são todas” não se repete: a pergunta do que ela precisa",
+      r.msgs.map(corpo),
+    );
+    // a prévia do currículo esperando o salvar: o lembrete, e não o “Ainda não tem currículo?”
+    respostaIA = buscaCozinheira();
+    r = await rodar("tem mais vaga de cozinheira?", {
+      perfil: "trabalho",
+      historico: [
+        ...procurando3,
+        { de: "robo", texto: "Li o seu currículo! 📄 Olha o que eu entendi:\n\nCozinheira\n\n[Botão: Conferir e salvar]" },
+        { de: "pessoa", texto: "tem mais vaga de cozinheira?" },
+      ],
+    });
+    conferir(
+      !r.msgs.some((x) => /Ainda não tem currículo|deixou o seu \*currículo\*/.test(corpo(x))) &&
+        corpo(r.msgs[0]).includes(a.LEMBRETE_DE_SALVAR) &&
+        !botao(r.msgs[0]),
+      "com a prévia do currículo esperando: o lembrete de salvar, sem o convite de montar",
+      r.msgs.map(corpo),
+    );
+    // "Qual o endereço" e "Que vaga" logo depois da candidatura: a vaga dela, sem a IA
+    const candidatou = [
+      ...procurando3,
+      { de: "robo", texto: "Pronto! ✅ Mandei a sua candidatura para Porteiro. Eu te aviso aqui no WhatsApp quando a empresa responder." },
+      { de: "robo", texto: "Li o seu currículo! 📄 Olha o que eu entendi:\n\nVigia\n\n[Botão: Conferir e salvar]" },
+    ];
+    vagaDaCandidatura = { id: "c89b8692-0000-4000-8000-000000000000", titulo: "Porteiro", bairro: "Morada do Sol", cidade: "Goiânia", aberta: true, status: "pendente" };
+    respostaIA = buscaCozinheira();
+    r = await rodar("Qual o endereço", { perfil: "trabalho", historico: [...candidatou, { de: "pessoa", texto: "Qual o endereço" }] });
+    conferir(
+      r.msgs.length === 1 &&
+        corpo(r.msgs[0]).startsWith("A vaga em que você se candidatou é *Porteiro*, em Morada do Sol, Goiânia.") &&
+        corpo(r.msgs[0]).includes("/w/c89b8692") &&
+        corpo(r.msgs[0]).includes("quando ela aceitar") &&
+        corpo(r.msgs[0]).includes(a.LEMBRETE_DE_SALVAR),
+      "“Qual o endereço” depois da candidatura: a vaga, o lugar e o lembrete de salvar",
+      r.msgs.map(corpo),
+    );
+    r = await rodar("Que vaga", { perfil: "trabalho", historico: [...candidatou, { de: "pessoa", texto: "Que vaga" }] });
+    conferir(corpo(r.msgs[0]).startsWith("A vaga em que você se candidatou é *Porteiro*"), "“Que vaga” depois da candidatura: a vaga", r.msgs.map(corpo));
+    vagaDaCandidatura = { ...vagaDaCandidatura, status: "match" };
+    r = await rodar("onde fica?", { perfil: "trabalho", historico: [...candidatou, { de: "pessoa", texto: "onde fica?" }] });
+    conferir(corpo(r.msgs[0]).includes("A empresa já aceitou"), "com o aceite da empresa: diz que aceitou e onde está o contato", r.msgs.map(corpo));
+    vagaDaCandidatura = { ...vagaDaCandidatura, aberta: false, status: "pendente" };
+    r = await rodar("qual a empresa", { perfil: "trabalho", historico: [...candidatou, { de: "pessoa", texto: "qual a empresa" }] });
+    conferir(corpo(r.msgs[0]).includes("Essa vaga já fechou"), "a vaga fechada: diz que fechou", r.msgs.map(corpo));
+    // sem candidatura na conversa: a pergunta segue para a IA
+    vagaDaCandidatura = null;
+    respostaIA = ia("Você quer saber o endereço de qual vaga?", { perfil: "trabalho", acao: "responder" });
+    r = await rodar("Qual o endereço", { perfil: "trabalho", historico: [...procurando3, { de: "pessoa", texto: "Qual o endereço" }] });
+    conferir(corpo(r.msgs[0]).includes("de qual vaga"), "sem candidatura: a pergunta do endereço vai para a IA", r.msgs.map(corpo));
+    conferir(
+      a.perguntaDaVagaDaCandidatura("Eu não sei o endereço", candidatou) &&
+        a.perguntaDaVagaDaCandidatura("onde é?", candidatou) &&
+        !a.perguntaDaVagaDaCandidatura("moro no Setor Bueno", candidatou) &&
+        !a.perguntaDaVagaDaCandidatura("Qual o endereço", procurando3),
+      "a pergunta da vaga: só as perguntas do lugar e da vaga, só logo depois da candidatura",
     );
     // a IA escolhe e as da função já foram: diz isso, e as outras vêm como as que combinam com a experiência
     jaForamNoBanco = ["22222222"];
