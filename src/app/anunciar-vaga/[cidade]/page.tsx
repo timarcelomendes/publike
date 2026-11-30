@@ -7,7 +7,7 @@ import { Container } from "@/components/ui/basicos";
 import { BotaoLink } from "@/components/ui/botao";
 import { SITE_URL } from "@/lib/config";
 import { LIMITES_CONTA } from "@/lib/constantes";
-import { formatarMoeda, formatarNumero } from "@/lib/formato";
+import { formatarMoeda } from "@/lib/formato";
 import {
   caminhoDaBusca,
   caminhoDeAnunciar,
@@ -80,7 +80,7 @@ function perguntas(cidade: string, contato: { exibicao: string } | null, r: Resu
     },
     {
       p: `Quanto pagar para a função em ${cidade}?`,
-      r: `Ao publicar, o Publike mostra quanto o mercado paga para a função com carteira na sua região, pelos dados do Ministério do Trabalho (Novo Caged).${r.salarioMensal ? ` Hoje, nas ${formatarNumero(r.salarioMensal.vagas)} vagas do Publike em ${cidade} com salário por mês, o salário do meio é ${formatarMoeda(r.salarioMensal.mediana)}.` : ""}`,
+      r: `Ao publicar, o Publike mostra quanto o mercado paga para a função com carteira na sua região, pelos dados do Ministério do Trabalho (Novo Caged).${r.salarioMensal ? ` Hoje, nas vagas do Publike em ${cidade} com salário por mês, o salário do meio é ${formatarMoeda(r.salarioMensal.mediana)}.` : ""}`,
     },
   ];
   return lista.filter((x): x is { p: string; r: string } => Boolean(x));
@@ -212,18 +212,19 @@ export default async function AnunciarVaga({ params }: PageProps<"/anunciar-vaga
             <h2 id="mercado" className="text-h2">
               Quem está contratando em {cidade} hoje
             </h2>
-            <p className="mt-2 text-body text-ink-muted">
-              Hoje o Publike tem {formatarNumero(r.total)}
-              {r.noLimite ? " ou mais" : ""} {r.total === 1 ? "vaga aberta" : "vagas abertas"} em {cidade}
-              {r.novas7d > 0 ? `, ${formatarNumero(r.novas7d)} publicadas nos últimos 7 dias` : ""}
-              {r.salarioMensal ? `. O salário do meio das vagas com salário por mês é ${formatarMoeda(r.salarioMensal.mediana)}` : ""}.
-            </p>
+            {/* sem o número de vagas (30/11/2026, Marcelo: "como não é uma quantidade incrível, acho melhor não mostrar") */}
+            {r.salarioMensal && (
+              <p className="mt-2 text-body text-ink-muted">
+                O salário do meio das vagas do Publike em {cidade} com salário por mês é{" "}
+                {formatarMoeda(r.salarioMensal.mediana)}.
+              </p>
+            )}
             {funcoes.length > 0 && (
               <>
-                <h3 className="mt-5 text-h3">As funções com mais vagas</h3>
+                <h3 className="mt-5 text-h3">As funções que mais contratam</h3>
                 <ol className="mt-2 grid gap-x-8 gap-y-2 text-body sm:grid-cols-2">
                   {funcoes.map((f) => (
-                    <li key={f.nome} className="flex items-baseline justify-between gap-3 border-b border-line pb-2">
+                    <li key={f.nome} className="border-b border-line pb-2">
                       {f.caminho ? (
                         <Link href={f.caminho} className="underline underline-offset-2 hover:text-terra-text">
                           {f.nome}
@@ -231,9 +232,6 @@ export default async function AnunciarVaga({ params }: PageProps<"/anunciar-vaga
                       ) : (
                         <span>{f.nome}</span>
                       )}
-                      <span className="shrink-0 text-body-sm text-ink-muted tabular-nums">
-                        {f.n === 1 ? "1 vaga" : `${formatarNumero(f.n)} vagas`}
-                      </span>
                     </li>
                   ))}
                 </ol>

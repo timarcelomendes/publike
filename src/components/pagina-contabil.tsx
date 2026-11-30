@@ -193,7 +193,7 @@ async function Vagas({ cidade }: { cidade: string }) {
         <span>
           {vagas.length === 0
             ? `Nenhuma vaga da área no ar em ${cidade} agora.`
-            : `${vagas.length === 1 ? "1 vaga no ar" : `${vagas.length} vagas no ar`}, de auxiliar a analista. Curtir é se candidatar, de graça.`}
+            : "De auxiliar a analista. Curtir é se candidatar, de graça."}
         </span>
         <AvisarBusca caminho="/?tipo=vaga&categoria=financeiro" salvaId={null} logado={false} />
       </div>

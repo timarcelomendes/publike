@@ -263,7 +263,8 @@ async function Conteudo({ tipo, cidade, area }: Busca) {
       {listaPrimeiro ? (
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-ink-muted">
           <span>
-            {itens.length === 1 ? "1 vaga no ar" : `${itens.length} vagas no ar`}. Curtir é se candidatar, de graça.
+            {/* sem o número de vagas (30/11/2026, Marcelo: "como não é uma quantidade incrível, acho melhor não mostrar") */}
+            Curtir é se candidatar, de graça.
           </span>
           <AvisarBusca caminho={verNoMapa} salvaId={null} logado={false} />
         </div>

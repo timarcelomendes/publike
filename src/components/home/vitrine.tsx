@@ -17,17 +17,6 @@ import { GiroDoHero } from "./giro-do-hero";
 // de sempre vem logo abaixo.
 
 /**
- * Quantas vagas estão no ar na praça, só com 20 ou mais (número pequeno passa a ideia de vazio). Os serviços
- * saíram da conta (02/11/2026, claude/plano-home-visitante.md, item 5): "e 6 serviços" diminuía a frase.
- */
-async function NoAr({ cidade }: { cidade: string }) {
-  const vagas = await anunciosNoAr("vaga", cidade);
-  if (vagas.length < 20) return null;
-  // a leitura traz até 200
-  return <span className="hidden lg:inline">{vagas.length >= 200 ? "200+" : vagas.length} vagas no ar. </span>;
-}
-
-/**
  * A faixa do topo: selo, título, a linha de apoio e a busca (num cartão claro). No
  * celular, baixa, para os anúncios aparecerem logo; os destaques só no computador.
  * O título diz a cidade de quem está vendo (onde mora, pelo endereço de internet ou a
@@ -51,9 +40,6 @@ export async function HeroVitrine({ busca }: { busca: ReactNode }) {
           <p className="hidden text-body text-ink-muted sm:block sm:text-body-lg">
             Vagas com carteira, diárias, freelances e profissionais do bairro. Curtir é se candidatar: deu match, vocês
             conversam.{" "}
-            <Suspense fallback={null}>
-              <NoAr cidade={cidade} />
-            </Suspense>
             <a
               href="#entenda"
               className="whitespace-nowrap text-ink underline underline-offset-2 hover:text-terra-text"
