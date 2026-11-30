@@ -353,10 +353,12 @@ export const MODELOS: Modelo[] = [
       { tipo: "resposta", texto: "Sim, continua", valor: "sim" },
       { tipo: "resposta", texto: "Já preenchi", valor: "preenchi" },
     ],
+    // a Meta o pôs em marketing; o Marcelo aceitou o custo (30/11/2026: "ok"), umas poucas por mês
+    categoria: "MARKETING",
   },
   {
     // "Quem você contratou?" (migração 20271006120000): o botão abre a página do link, com o nome de cada aceito (sem
-    // entrar no Publike). Fala só da vaga da conta (utilidade, como o publike_confirma_inicio)
+    // entrar no Publike). Fala só da vaga da conta
     nome: "publike_quem_contratou",
     aviso: "quem_contratou",
     para: "Quem contrata",
@@ -365,6 +367,8 @@ export const MODELOS: Modelo[] = [
       "Oi, {{nome}}! Atualize a sua vaga de {{vaga}} no Publike: você já contratou alguém que se candidatou por lá? Toque em Responder para escolher quem foi contratado.",
     exemplo: { nome: "Padaria Pão de Ouro", vaga: "Atendente de padaria" },
     botoes: [{ tipo: "link", texto: "Responder", exemplo: "quem-contratou/3f9a" }],
+    // a Meta o pôs em marketing; o Marcelo aceitou o custo (30/11/2026: "ok"), umas poucas por mês
+    categoria: "MARKETING",
   },
   {
     // "Procuraram e não acharam vaga" (migração 20271105120000; 30/11/2026, Marcelo: "Acho que vale"): o mesmo aviso do
