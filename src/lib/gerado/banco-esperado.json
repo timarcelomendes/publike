@@ -452,7 +452,8 @@
   "20271103120000_cpf_quem_falta",
   "20271104120000_convite_dos_prontos",
   "20271105120000_whatsapp_procuradas",
-  "20271106120000_avisos_gratis_e_pagos"
+  "20271106120000_avisos_gratis_e_pagos",
+  "20271107120000_lugar_na_conversa"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -4533,7 +4534,7 @@
   "f|public.servidor_whatsapp_ligacao_pedir(p_chave text, p_usuario uuid, p_numero text, p_hash text)": "8c05c8df68",
   "f|public.servidor_whatsapp_login_desligar(p_chave text, p_usuario uuid)": "31151202e3",
   "f|public.servidor_whatsapp_login_pela_vaga(p_chave text, p_conversa text, p_vaga uuid)": "f9a1b2772c",
-  "f|public.servidor_whatsapp_lugar_das_vagas(p_chave text, p_conversa text, p_bairro text, p_cidade text, p_fora text, p_trocar boolean)": "9459135297",
+  "f|public.servidor_whatsapp_lugar_das_vagas(p_chave text, p_conversa text, p_bairro text, p_cidade text, p_fora text, p_trocar boolean)": "a11ee67467",
   "f|public.servidor_whatsapp_marcar(p_chave text, p_id bigint, p_situacao text, p_modelo text, p_wamid text, p_motivo text, p_tentar_em_minutos integer)": "47d933ec31",
   "f|public.servidor_whatsapp_midia(p_chave text, p_wamid text, p_numero text, p_tipo text, p_midia text, p_mime text, p_legenda text)": "5b01e3f257",
   "f|public.servidor_whatsapp_midias_da_vez(p_chave text, p_conversa text)": "d223c24efa",

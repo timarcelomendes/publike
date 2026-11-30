@@ -2269,11 +2269,28 @@ async function main() {
     // "Conferir no site": o link de antes, já preenchido
     r = await rodar("Conferir no site", { perfil: "contratar", historico: [...antes, { de: "pessoa", texto: "Conferir no site" }] }, { payload: `a:conferir:${token}` });
     conferir(String(r.msgs[0]?.interactive?.action?.parameters?.url ?? "").includes(`/publicar?whatsapp=${token}`), "Conferir no site: o link do publicar", r.msgs[0]);
-    // sem bairro nas regras do site: vai para o site, com o link
+    // sem bairro (30/11/2026, Marcelo: "deveria na conversa"): a pergunta do bairro aqui mesmo, com o site de opção
     paraPublicar = { ...paraPublicar, rascunho: { ...rascunho, bairro: "" } };
     publicados = [];
     r = await rodar("Sim, publicar", { perfil: "contratar", historico: [...antes, { de: "pessoa", texto: "Sim, publicar" }] }, { payload: `a:publicar:${token}` });
-    conferir(publicados.length === 0 && corpo(r.msgs[0]).startsWith("Para publicar, falta acertar") && botao(r.msgs[0]) === "Conferir e publicar", "sem bairro: completa no site", r.msgs[0]);
+    conferir(
+      publicados.length === 0 &&
+        corpo(r.msgs[0]).startsWith("Para publicar aqui mesmo, só falta o bairro") &&
+        (r.msgs[0]?.interactive?.action?.buttons ?? []).map((b: any) => b?.reply?.id).join() === `a:conferir:${token}`,
+      "sem bairro: a pergunta do bairro na conversa",
+      r.msgs[0],
+    );
+    // sem bairro e sem o tipo de contratação: primeiro o tipo, com os botões, dizendo que depois vem o bairro
+    paraPublicar = { ...paraPublicar, rascunho: { ...rascunho, bairro: "", regime: undefined } };
+    r = await rodar("Sim, publicar", { perfil: "contratar", historico: [...antes, { de: "pessoa", texto: "Sim, publicar" }] }, { payload: `a:publicar:${token}` });
+    conferir(
+      publicados.length === 0 &&
+        corpo(r.msgs[0]).startsWith("Para publicar aqui mesmo, faltam 2 coisas, e você responde por aqui. Primeiro, o tipo de contratação") &&
+        corpo(r.msgs[0]).includes("Depois eu pergunto o bairro") &&
+        (r.msgs[0]?.interactive?.action?.buttons ?? []).some((b: any) => b?.reply?.id === `a:regime:clt:${token}`),
+      "sem bairro e sem o tipo: o tipo primeiro, na conversa",
+      r.msgs[0],
+    );
     // desligado no Admin: o botão leva ao site
     paraPublicar = { ligado: false };
     r = await rodar("Sim, publicar", { perfil: "contratar", historico: [...antes, { de: "pessoa", texto: "Sim, publicar" }] }, { payload: `a:publicar:${token}` });

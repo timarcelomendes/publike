@@ -105,7 +105,7 @@ import {
   type VagaDoLugar,
   type VagaSemPublicar,
 } from "./vaga-pelo-whatsapp";
-import { caminhoDaVagaDoWhatsapp, MARCA_DO_LUGAR } from "@/lib/vagas-pelo-whatsapp";
+import { caminhoDaVagaDoWhatsapp, MARCA_DO_LUGAR, perguntaDoLugar } from "@/lib/vagas-pelo-whatsapp";
 import { textoForaDaRegiao } from "@/lib/fora-da-regiao";
 import {
   comecarCandidatura,
@@ -126,9 +126,11 @@ import {
   PAYLOAD_PUBLICAR,
   PAYLOAD_REGIME,
   MARCA_DO_REGIME,
+  MARCA_DO_REGIME_E_LUGAR,
   PERGUNTA_DO_NOME,
   PERGUNTA_DO_OUTRO_REGIME,
   PERGUNTA_DO_REGIME,
+  PERGUNTA_DO_REGIME_E_LUGAR,
   botoesDoRegime,
   ehRegime,
   guardarRegime,
@@ -2859,7 +2861,11 @@ export async function atenderConversa(
     // do anúncio, a vaga é publicada em seguida (o "Sim, publicar" que tinha parado nele); "Outro tipo" e o "não"
     // perguntam qual
     const botaoDoRegime = PAYLOAD_REGIME.exec(m.payload ?? "");
-    const respondeuORegime = !m.payload && minhaUltima.includes(MARCA_DO_REGIME) && Boolean(escrito) && !midias.some(Boolean);
+    const respondeuORegime =
+      !m.payload &&
+      (minhaUltima.includes(MARCA_DO_REGIME) || minhaUltima.includes(MARCA_DO_REGIME_E_LUGAR)) &&
+      Boolean(escrito) &&
+      !midias.some(Boolean);
     const regimeEscrito = respondeuORegime ? regimeDaResposta(escrito) : null;
     if (botaoDoRegime?.[1] === "outro") return saida(PERGUNTA_DO_OUTRO_REGIME, { perfil: "contratar" });
     if ((botaoDoRegime && ehRegime(botaoDoRegime[1])) || regimeEscrito) {
@@ -2972,7 +2978,18 @@ export async function atenderConversa(
         );
       if (r.tipo === "pedir_nome") return saida(PERGUNTA_DO_NOME, { perfil: "contratar" });
       // só falta o tipo de contratação: a pergunta, com os botões
-      if (r.tipo === "regime") return saida(PERGUNTA_DO_REGIME, { perfil: "contratar", botoes: botoesDoRegime(r.token) });
+      if (r.tipo === "regime")
+        return saida(r.tambemLugar ? PERGUNTA_DO_REGIME_E_LUGAR : PERGUNTA_DO_REGIME, {
+          perfil: "contratar",
+          botoes: botoesDoRegime(r.token),
+        });
+      // só falta o lugar (30/11/2026, Marcelo: "deveria na conversa"): a pergunta do lugar, que a resposta seguinte completa
+      // (lugarRespondido) e volta com o "Sim, publicar"
+      if (r.tipo === "lugar")
+        return saida(perguntaDoLugar([r.rascunho]), {
+          perfil: "contratar",
+          botoes: [{ id: `a:conferir:${r.token}`, titulo: "Conferir no site" }],
+        });
       // a vaga de fora de onde o Publike funciona: a explicação (a resposta seguinte é lida como o lugar)
       if (r.tipo === "fora") return saida(textoForaDaRegiao(r.lugar), { perfil: "contratar" });
       if (r.tipo === "nome_ruim")

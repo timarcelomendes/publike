@@ -7,6 +7,7 @@ import type { ClienteBanco } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/tipos-banco";
 import type { Regime } from "@/lib/tipos";
 import { lerAnuncio, registroDoAnuncio } from "@/lib/validacao";
+import { semLugar } from "@/lib/vagas-pelo-whatsapp";
 import { ajustarErros, completarAnuncio } from "./completar-anuncio";
 
 // Publicar a vaga dentro do WhatsApp (23/11/2026, migração 20270914120000; Marcelo: "pode"). De 19 a 22/11, nenhuma
@@ -45,6 +46,12 @@ export const PAYLOAD_CONFERIR = /^a:conferir:([0-9a-f]{64})$/;
 export const MARCA_DO_REGIME = "só falta o tipo de contratação";
 /** A pergunta é de sim ou não ("sim" é CLT); o "não" e o "Outro tipo" levam à lista. */
 export const PERGUNTA_DO_REGIME = `Para publicar, ${MARCA_DO_REGIME}. É com carteira assinada (CLT)? Se for outro, toque em *Outro tipo* ou escreva qual é: estágio, temporário, freelance, jovem aprendiz, PJ…`;
+/**
+ * Faltando também o lugar (30/11/2026): as duas perguntas, uma de cada vez, na conversa. A marca é outra (não é "só
+ * falta"), e a resposta escrita é lida do mesmo jeito.
+ */
+export const MARCA_DO_REGIME_E_LUGAR = "primeiro, o tipo de contratação";
+export const PERGUNTA_DO_REGIME_E_LUGAR = `Para publicar aqui mesmo, faltam 2 coisas, e você responde por aqui. ${MARCA_DO_REGIME_E_LUGAR.charAt(0).toUpperCase()}${MARCA_DO_REGIME_E_LUGAR.slice(1)}: é com carteira assinada (CLT)? Se for outro, toque em *Outro tipo* ou escreva qual é: estágio, temporário, freelance, jovem aprendiz, PJ… Depois eu pergunto o bairro.`;
 export const PERGUNTA_DO_OUTRO_REGIME = `Certo! Para publicar, ${MARCA_DO_REGIME}: qual é? Escreva um destes: estágio, jovem aprendiz, trainee, temporário, intermitente, diária, freelance, comissão, autônomo ou PJ.`;
 export const botoesDoRegime = (token: string) => [
   { id: `a:regime:clt:${token}`, titulo: "Com carteira (CLT)" },
@@ -217,7 +224,9 @@ export type ResultadoPublicar =
   /** as regras do site não passaram: o link para completar lá */
   | { tipo: "site"; token: string; erros: string[]; titulo?: string }
   /** só falta o tipo de contratação: a pergunta, com os botões (migração 20270926120000) */
-  | { tipo: "regime"; token: string; titulo?: string }
+  | { tipo: "regime"; token: string; titulo?: string; tambemLugar?: boolean }
+  /** só falta o lugar (o bairro ou a cidade): a pergunta na conversa (30/11/2026, migração 20271107120000) */
+  | { tipo: "lugar"; token: string; titulo?: string; rascunho: RascunhoConvite }
   /** quem publica sem CNPJ ainda não confirmou o CPF (migração 20271029120000): o site, um passo, uma vez só */
   | { tipo: "cpf"; token: string; titulo?: string }
   /** a vaga é de fora de onde o Publike funciona: não publica */
@@ -274,10 +283,16 @@ export async function publicarPeloWhatsapp(p: {
   // as regras do site antes do nome: o que falta e se responde aqui (o tipo de contratação) vem antes da pergunta do
   // nome, que não fica guardada (a resposta do nome publica na hora)
   const conferida = await registroDaVagaLida(v.rascunho);
-  if (!conferida.ok)
-    return soFaltaORegime(conferida) && !v.rascunho.regime
-      ? { tipo: "regime", token: v.token, titulo }
-      : { tipo: "site", token: v.token, erros: conferida.erros, titulo };
+  // o que falta e se responde na conversa: o tipo de contratação (primeiro, com os botões) e o lugar (depois, escrito).
+  // 30/11/2026, Marcelo, sobre o "Escolha o tipo de contratação… Escreva o bairro. Toque em Conferir e publicar":
+  // "o usuário digita na conversa ou no site, deveria na conversa"
+  if (!conferida.ok) {
+    const naConversa = conferida.campos.every((c) => c === "regime" || c === "bairro" || c === "cidade");
+    if (naConversa && conferida.campos.includes("regime") && !v.rascunho.regime)
+      return { tipo: "regime", token: v.token, titulo, tambemLugar: semLugar(v.rascunho) };
+    if (naConversa && semLugar(v.rascunho)) return { tipo: "lugar", token: v.token, titulo, rascunho: v.rascunho };
+    return { tipo: "site", token: v.token, erros: conferida.erros, titulo };
+  }
 
   // o nome só importa sem o perfil: o que ela respondeu ou, sem resposta, o lido no anúncio
   const precisaNome = !v.tem_perfil;
@@ -350,6 +365,7 @@ export async function tokensDoLote(banco: ClienteBanco, chave: string, conversa:
 export function motivoDoAcerto(r: ResultadoPublicar): string | null {
   const nome = "titulo" in r && r.titulo ? `*${r.titulo}*` : "Uma vaga";
   if (r.tipo === "regime") return `${nome}: falta dizer o tipo de contratação (CLT, PJ, freelancer…).`;
+  if (r.tipo === "lugar") return `${nome}: falta dizer o bairro e a cidade do trabalho.`;
   if (r.tipo === "fora") return `${nome}: é de ${r.lugar}, fora de onde o Publike funciona (Goiânia e região).`;
   if (r.tipo === "cpf") return `${nome}: falta confirmar o seu CPF (uma vez só, no site).`;
   if (r.tipo === "site") {
