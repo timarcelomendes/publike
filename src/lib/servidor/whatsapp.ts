@@ -86,6 +86,11 @@ export type Modelo = {
    * saem pelo de um aceite, com o primeiro (18/11/2026).
    */
   reserva?: string;
+  /**
+   * O tamanho de cada variável, quando passa das 120 letras de sempre (a frase dos números do convite, migração
+   * 20271110120000). O corpo inteiro, já com as variáveis, cabe nas 1.024 letras da Meta.
+   */
+  limites?: Record<string, number>;
 };
 
 export const RODAPE_WHATSAPP = "Responda PARAR para não receber mais";
@@ -439,6 +444,31 @@ export const MODELOS: Modelo[] = [
     ],
     categoria: "MARKETING",
   },
+  {
+    // o convite com os números de quem procura (migração 20271110120000; 30/11/2026, Marcelo: "esse contato não convida
+    // apenas para publicar, ele deve mostrar quantas pessoas já curtiram a mesma vaga ou semelhante nos últimos 7
+    // dias..."): metade das empresas recebe este, a outra metade o de cima (o teste em Admin › Convites). Vale para o
+    // convite novo e para o novo contato
+    nome: "publike_convite_com_numeros",
+    aviso: "convite_vaga_pronta",
+    para: "Empresa sem conta",
+    quando: "Convite e novo contato com a vaga pronta e os números de quem procura (metade das empresas, o teste)",
+    corpo:
+      "Oi, {{empresa}}! Vi que vocês estão contratando. No Publike, o site grátis de vagas de Goiânia e região, {{numeros}}. Deixei a vaga de vocês pronta: {{vaga}}. Se estiver certo, toque em *Publicar a vaga*: ela entra no ar na hora, sem custo, numa conta do Publike criada com este WhatsApp, e os candidatos chegam por aqui. Para mudar algo antes, toque em *Conferir no site*.",
+    exemplo: {
+      empresa: "Padaria Pão de Ouro",
+      numeros:
+        "28 pessoas se candidataram a vagas parecidas com a de vocês em Goiânia nos últimos 7 dias e 6 já têm experiência na função",
+      vaga: "Atendente de padaria · Salário: R$ 1.800 por mês · CLT · Local: Setor Bueno, Goiânia",
+    },
+    // a frase dos números passa das 120 letras (com os três números, umas 160)
+    limites: { numeros: 220 },
+    botoes: [
+      { tipo: "resposta", texto: "Publicar a vaga", valor: "publicar" },
+      { tipo: "link", texto: "Conferir no site", exemplo: "publicar?convite=3f9a" },
+    ],
+    categoria: "MARKETING",
+  },
 ];
 
 const POR_NOME = new Map(MODELOS.map((m) => [m.nome, m]));
@@ -618,7 +648,11 @@ export async function enviarModelo(
   const components: unknown[] = [
     {
       type: "body",
-      parameters: variaveisDoModelo(modelo).map((v) => ({ type: "text", parameter_name: v, text: limpar(params[v]) })),
+      parameters: variaveisDoModelo(modelo).map((v) => ({
+        type: "text",
+        parameter_name: v,
+        text: limpar(params[v], modelo.limites?.[v]),
+      })),
     },
   ];
   modelo.botoes.forEach((b, i) => {

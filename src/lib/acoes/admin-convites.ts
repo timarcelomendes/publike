@@ -20,12 +20,14 @@ import {
   type StatusConvite,
 } from "@/lib/convites";
 import { CIDADES } from "@/lib/constantes";
+import { vagaNovaNoConvite, type ConviteNaLista } from "@/lib/convite-vaga-nova";
 import { paginaDeVagasDaGupy } from "@/lib/gupy";
 import { urlDosEmails } from "@/lib/servidor/ambiente";
 import { mensagemDeErro } from "@/lib/erros";
 import { ErroIA, iaConfigurada } from "@/lib/ia/openai";
 import { lerVagas } from "@/lib/ia/ler-vagas";
 import { clienteAdminOuNulo } from "@/lib/supabase/admin";
+import type { Database, Json } from "@/lib/supabase/tipos-banco";
 import type { EstadoForm, Resultado } from "@/lib/tipos";
 import { errosPorCampo, lerAnuncio, lerPerfil, lerServicos, registroDoAnuncio, UUID } from "@/lib/validacao";
 import { centroDoBairro } from "@/lib/servidor/cep";
@@ -98,10 +100,14 @@ export async function importarConvites(itens: NovoConvite[]): Promise<Resultado>
 
   // o link das vagas só existe depois da migração 20270724120000: sem ela, lê só o nome
   let comColuna = true;
-  let leitura = await c.from("convites").select("id, nome, link_vagas");
+  let leitura = await c
+    .from("convites")
+    .select("id, nome, link_vagas, status, usuario_id, whatsapp, vagas, rascunho");
   if (semColuna(leitura.error)) {
     comColuna = false;
-    leitura = (await c.from("convites").select("id, nome")) as typeof leitura;
+    leitura = (await c
+      .from("convites")
+      .select("id, nome, status, usuario_id, whatsapp, vagas, rascunho")) as typeof leitura;
   }
   const { data: atuais, error: erroLer } = leitura;
   if (erroLer)
@@ -160,20 +166,84 @@ export async function importarConvites(itens: NovoConvite[]): Promise<Resultado>
       if (!error) linksNovos++;
     }
   }
+  // quem já estava e veio com uma vaga lida (30/11/2026, Marcelo: "subo uma imagem de uma nova vaga, o sistema
+  // informa que importou mas não exibe para falar"): a vaga do convite passa a ser a nova, os números se juntam, e o
+  // convite já enviado volta pelo WhatsApp do Publike (o novo contato, migração 20271110120000). A empresa que já tem
+  // conta ou recusou fica como estava (src/lib/convite-vaga-nova.ts)
+  const vagasNovas = { trocadas: 0, novoContato: 0, naFila: 0, semWhatsapp: 0, comConta: 0, recusou: 0 };
+  const jaVistos = new Set<string>();
+  const agoraDaImportacao = new Date();
+  for (const n of limpos) {
+    const atual = existentes.get(chave(n.nome));
+    if (!atual || jaVistos.has(atual.id)) continue;
+    const o = vagaNovaNoConvite(atual as unknown as ConviteNaLista, n, agoraDaImportacao);
+    if (!o) continue;
+    jaVistos.add(atual.id);
+    if (o.tipo === "com_conta") vagasNovas.comConta++;
+    if (o.tipo !== "trocar") {
+      if (o.tipo === "recusou") vagasNovas.recusou++;
+      continue;
+    }
+    const mudanca: Database["public"]["Tables"]["convites"]["Update"] = {
+      ...o.mudanca,
+      rascunho: o.mudanca.rascunho as unknown as Json,
+    };
+    let { error } = await c.from("convites").update(mudanca).eq("id", atual.id);
+    // sem a migração 20271110120000 (a coluna vaga_nova_em): a vaga troca do mesmo jeito
+    if (semColuna(error)) {
+      delete mudanca.vaga_nova_em;
+      ({ error } = await c.from("convites").update(mudanca).eq("id", atual.id));
+    }
+    if (error) continue;
+    if (o.novoContato) vagasNovas.novoContato++;
+    else if (o.naFila) vagasNovas.naFila++;
+    else if (o.semWhatsapp) vagasNovas.semWhatsapp++;
+    if (o.novoContato || o.naFila || o.semWhatsapp) vagasNovas.trocadas++;
+  }
   refresh();
   const entraram = novos.length - jaNaLista;
   const repetidas = limpos.filter((n) => existentes.has(chave(n.nome))).length + jaNaLista;
+  const comoEstavam = repetidas - vagasNovas.trocadas;
   // a mesma empresa mais de uma vez no lote: virou um convite só
   const juntadas = limpos.length - entraram - repetidas;
+  /** "1 já publica" ou "3 já publicam" */
+  const quantas = (q: number, uma: string, varias: string) => (q === 1 ? `1 ${uma}` : `${q} ${varias}`);
+  const porQueFicaram = [
+    vagasNovas.comConta ? `${quantas(vagasNovas.comConta, "já publica", "já publicam")} no Publike` : "",
+    vagasNovas.recusou ? quantas(vagasNovas.recusou, "recusou", "recusaram") : "",
+  ].filter(Boolean);
   return {
     ok: true,
     mensagem:
       `${entraram === 1 ? "1 convite entrou" : `${entraram} convites entraram`} na lista.` +
       (juntadas > 0 ? ` ${juntadas === 1 ? "1 empresa repetida no lote foi juntada" : `${juntadas} empresas repetidas no lote foram juntadas`}.` : "") +
-      (repetidas
-        ? ` ${repetidas === 1 ? "1 já estava e ficou como estava" : `${repetidas} já estavam e ficaram como estavam`}`
+      (vagasNovas.novoContato
+        ? ` ${quantas(
+            vagasNovas.novoContato,
+            "já tinha sido convidada e ganhou",
+            "já tinham sido convidadas e ganharam",
+          )} a vaga nova: o novo contato sai pelo WhatsApp do Publike passados 7 dias do último contato.`
         : "") +
-      (repetidas && linksNovos ? `, ${linksNovos === 1 ? "1 ganhou" : `${linksNovos} ganharam`} o link das vagas.` : repetidas ? "." : "") +
+      (vagasNovas.naFila
+        ? ` ${quantas(
+            vagasNovas.naFila,
+            "já estava na lista e o convite dela",
+            "já estavam na lista e o convite delas",
+          )} sai com a vaga nova.`
+        : "") +
+      (vagasNovas.semWhatsapp
+        ? ` ${quantas(vagasNovas.semWhatsapp, "ganhou", "ganharam")} a vaga nova, mas sem WhatsApp na lista: o novo` +
+          " contato não sai."
+        : "") +
+      (comoEstavam > 0
+        ? ` ${quantas(comoEstavam, "já estava e ficou como estava", "já estavam e ficaram como estavam")}` +
+          (porQueFicaram.length ? ` (${porQueFicaram.join(", ")})` : "")
+        : "") +
+      (comoEstavam > 0 && linksNovos
+        ? `, ${linksNovos === 1 ? "1 ganhou" : `${linksNovos} ganharam`} o link das vagas.`
+        : comoEstavam > 0
+          ? "."
+          : "") +
       (semLink
         ? ` O link das vagas ficou de fora: rode a migração ${MIGRACAO_SITE} no Supabase e importe o arquivo de novo (nos que já estão na lista, entra só o link).`
         : ""),
@@ -270,19 +340,56 @@ export async function ajustarContatoDoConvite(
  * O envio do convite pelo WhatsApp oficial (migração 20271011120000): ligar, desligar e o teto por dia. Nasce
  * desligado (26/11/2026, Marcelo: "o 2 inicialmente desligado").
  */
-export async function configurarConvitesWhatsapp(mudanca: { ligado?: boolean; porDia?: number }): Promise<Resultado> {
+export async function configurarConvitesWhatsapp(mudanca: {
+  ligado?: boolean;
+  porDia?: number;
+  /** o novo contato com quem já foi convidado (migração 20271110120000) */
+  novoContato?: boolean;
+  novoContatoPorDia?: number;
+}): Promise<Resultado> {
   const c = await clienteAdminOuNulo();
   if (!c) return { ok: false, erro: FORA };
   const porDia = mudanca.porDia === undefined ? null : Math.round(Number(mudanca.porDia));
   if (porDia !== null && (!Number.isFinite(porDia) || porDia < 1 || porDia > 2000))
     return { ok: false, erro: "O teto por dia vai de 1 a 2.000." };
-  const { error } = await c.rpc("admin_convites_whatsapp", { p_ligado: mudanca.ligado ?? null, p_por_dia: porDia });
-  if (error) return { ok: false, erro: mensagemDeErro(error) };
+  const novoPorDia = mudanca.novoContatoPorDia === undefined ? null : Math.round(Number(mudanca.novoContatoPorDia));
+  if (novoPorDia !== null && (!Number.isFinite(novoPorDia) || novoPorDia < 0 || novoPorDia > 2000))
+    return { ok: false, erro: "O teto do novo contato vai de 0 a 2.000." };
+  const novo = mudanca.novoContato !== undefined || novoPorDia !== null;
+  const { error } = await c.rpc(
+    "admin_convites_whatsapp",
+    novo
+      ? {
+          p_ligado: mudanca.ligado ?? null,
+          p_por_dia: porDia,
+          p_novo_contato: mudanca.novoContato ?? null,
+          p_novo_contato_por_dia: novoPorDia,
+        }
+      : { p_ligado: mudanca.ligado ?? null, p_por_dia: porDia },
+  );
+  if (error)
+    return {
+      ok: false,
+      erro:
+        novo && error.code === "PGRST202"
+          ? "Rode antes a migração 20271110120000_novo_contato_com_numeros.sql no Supabase."
+          : mensagemDeErro(error),
+    };
   refresh();
   return {
     ok: true,
     mensagem:
-      mudanca.ligado === true ? "Envio ligado." : mudanca.ligado === false ? "Envio desligado." : "Teto por dia salvo.",
+      mudanca.novoContato === true
+        ? "Novo contato ligado."
+        : mudanca.novoContato === false
+          ? "Novo contato desligado."
+          : novoPorDia !== null
+            ? "Teto do novo contato salvo."
+            : mudanca.ligado === true
+              ? "Envio ligado."
+              : mudanca.ligado === false
+                ? "Envio desligado."
+                : "Teto por dia salvo.",
   };
 }
 

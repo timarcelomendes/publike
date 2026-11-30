@@ -995,6 +995,8 @@ export type Database = {
           /** o último contato e o motivo que a empresa deu (migração 20270810120000) */
           contato_em: string | null;
           contato_motivo: string | null;
+          /** a vaga nova da empresa que já estava na lista (migração 20271110120000) */
+          vaga_nova_em?: string | null;
         };
         Insert: {
           nome: string;
@@ -1028,6 +1030,10 @@ export type Database = {
           mensagem?: string | null;
           contato_em?: string | null;
           contato_motivo?: string | null;
+          // a vaga nova da empresa que já estava na lista (migração 20271110120000)
+          rascunho?: Json | null;
+          vagas?: string[];
+          vaga_nova_em?: string | null;
         };
         Relationships: [];
       };
@@ -2973,7 +2979,16 @@ export type Database = {
       servidor_vaga_indicada: { Args: { p_chave: string; p_conversa: string; p_empresa: Json; p_vagas: Json }; Returns: Json };
       servidor_convites_para_whatsapp: {
         Args: { p_chave: string; p_limite?: number; p_agora?: boolean };
-        Returns: { id: string; nome: string; vaga: string; numero: string; token: string }[];
+        // motivo e grupo: migração 20271110120000 (o novo contato e o teste com os números)
+        Returns: {
+          id: string;
+          nome: string;
+          vaga: string;
+          numero: string;
+          token: string;
+          motivo: string;
+          grupo: string;
+        }[];
       };
       servidor_convite_whatsapp_mandado: {
         Args: {
@@ -2984,8 +2999,16 @@ export type Database = {
           p_falhou: string | null;
           p_texto: string | null;
           p_vaga?: string | null;
+          p_motivo?: string;
+          p_com_numeros?: boolean | null;
+          p_numeros?: Json | null;
         };
         Returns: undefined;
+      };
+      // os números de quem procura para a vaga do convite (migração 20271110120000)
+      servidor_numeros_do_convite: {
+        Args: { p_chave: string; p_convite: string; p_cbo?: string | null };
+        Returns: Json;
       };
       // O convite publica com um toque e o e-mail da conta do WhatsApp (migração 20271012120000)
       servidor_convite_vaga_whatsapp: { Args: { p_chave: string; p_convite: string; p_numero: string }; Returns: Json };
@@ -3071,7 +3094,15 @@ export type Database = {
         };
         Returns: Json;
       };
-      admin_convites_whatsapp: { Args: { p_ligado?: boolean | null; p_por_dia?: number | null }; Returns: Json };
+      admin_convites_whatsapp: {
+        Args: {
+          p_ligado?: boolean | null;
+          p_por_dia?: number | null;
+          p_novo_contato?: boolean | null;
+          p_novo_contato_por_dia?: number | null;
+        };
+        Returns: Json;
+      };
       // O vencimento com um toque (migração 20271010120000)
       vencimento_pelo_link: { Args: { p_token: string }; Returns: Json };
       responder_vencimento_pelo_link: { Args: { p_token: string; p_resposta: string }; Returns: Json };

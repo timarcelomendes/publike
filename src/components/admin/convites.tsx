@@ -1522,7 +1522,11 @@ export type SituacaoConvitesWhatsapp = {
   /** migração 20271016120000: o modelo na Meta, o horário, as mudanças e os últimos envios */
   modelo?: string | null;
   no_horario?: boolean;
-  mudancas?: { em: string; acao: string | null; dados: { ligado?: boolean | null; por_dia?: number | null } }[];
+  mudancas?: {
+    em: string;
+    acao: string | null;
+    dados: { ligado?: boolean | null; por_dia?: number | null; novo_contato_por_dia?: number | null };
+  }[];
   ultimos?: {
     em: string;
     convite: string;
@@ -1533,7 +1537,24 @@ export type SituacaoConvitesWhatsapp = {
     status: string | null;
     status_erro: string | null;
     virou_conta: boolean;
+    /** migração 20271110120000: convite, reenvio ou novo_contato; e se foi com os números */
+    motivo?: string | null;
+    com_numeros?: boolean | null;
+    frase?: string | null;
   }[];
+  /** o novo contato com quem já foi convidado e o teste com e sem os números (migração 20271110120000) */
+  novo_contato?: {
+    ligado: boolean;
+    por_dia: number;
+    dias: number;
+    dias_vaga_nova: number;
+    maximo: number;
+    hoje: number;
+    prontos: number;
+    com_vaga_nova: number;
+    modelo: string | null;
+    teste: { grupo: string; enviados: number; responderam: number; viraram_conta: number }[];
+  };
 };
 
 const STATUS_DA_META: Record<string, { nome: string; tom: "neutro" | "match" | "perigo" | "contorno" }> = {
@@ -1566,6 +1587,142 @@ function porQueNaoSai(s: SituacaoConvitesWhatsapp) {
   if (s.no_horario === false) return "Fora do horário: os convites saem das 9h às 18h, de segunda a sábado.";
   if (s.hoje >= s.por_dia) return "O teto do dia foi atingido: os próximos saem amanhã.";
   return null;
+}
+
+/** A mudança do envio, numa palavra (o envio, o teto, o novo contato). */
+function nomeDaMudanca(m: NonNullable<SituacaoConvitesWhatsapp["mudancas"]>[number]) {
+  if (m.acao === "ligou") return "ligado";
+  if (m.acao === "desligou") return "desligado";
+  if (m.acao === "ligou o novo contato") return "novo contato ligado";
+  if (m.acao === "desligou o novo contato") return "novo contato desligado";
+  if (m.acao === "teto do novo contato") return `teto do novo contato ${m.dados?.novo_contato_por_dia ?? ""}`;
+  return `teto ${m.dados?.por_dia ?? ""}`;
+}
+
+const GRUPOS_DO_TESTE: Record<string, { nome: string; ajuda: string }> = {
+  com_numeros: { nome: "Com os números", ajuda: "receberam a mensagem com os números" },
+  sem_numeros: { nome: "Sem os números", ajuda: "tinham números para mostrar, mas são do outro grupo" },
+  sem_numeros_para_mostrar: { nome: "Sem números para mostrar", ajuda: "os números ficaram abaixo do mínimo" },
+};
+
+const pctDe = (parte: number, todo: number) => (todo ? `${Math.round((parte / todo) * 100)}%` : "—");
+
+/**
+ * O novo contato com quem já foi convidado (migração 20271110120000; 30/11/2026, Marcelo: "gostaria de enviar
+ * novamente mensagens, com as vagas novas que eu ver ou as mesmas"), o teto dele e o teste com e sem os números.
+ */
+function NovoContato({ n }: { n: NonNullable<SituacaoConvitesWhatsapp["novo_contato"]> }) {
+  const { rodar, pendente, mensagem } = useAcao();
+  const [teto, setTeto] = useState(String(n.por_dia));
+  const th = "py-1.5 pr-3 font-medium";
+  return (
+    <div className="flex flex-col gap-3 border-t border-line pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col gap-0.5">
+          <h4 className="text-label">Novo contato com quem já foi convidado: {n.ligado ? "ligado" : "desligado"}</h4>
+          <p className="max-w-2xl text-body-sm text-ink-muted">
+            A empresa convidada (pelo seu celular, por e-mail ou pelo WhatsApp do Publike) que ainda não tem conta
+            recebe o convite de novo {n.dias} dias depois do último contato, ou {n.dias_vaga_nova} se chegou vaga nova
+            dela, até {n.maximo} vezes sem vaga nova. Nunca para quem respondeu, pediu PARAR ou já tem conta.{" "}
+            {n.por_dia > 0
+              ? `Até ${n.por_dia} por dia, fora do teto dos convites novos.`
+              : "Com o teto em 0, nenhum sai."}
+          </p>
+        </div>
+        <Botao
+          variante={n.ligado ? "secundario" : "primario"}
+          disabled={pendente}
+          onClick={() => rodar(() => configurarConvitesWhatsapp({ novoContato: !n.ligado }))}
+        >
+          {n.ligado ? "Desligar o novo contato" : "Ligar o novo contato"}
+        </Botao>
+      </div>
+      <p className="text-body-sm">
+        Prontos para o novo contato: <strong>{n.prontos}</strong>
+        {n.com_vaga_nova > 0 && <> ({n.com_vaga_nova} com vaga nova)</>} · enviados hoje: <strong>{n.hoje}</strong>
+      </p>
+      {n.modelo !== "APPROVED" && (
+        <Aviso tipo="info" titulo="A mensagem com os números ainda não foi aprovada">
+          <p>
+            O modelo <span className="break-all">publike_convite_com_numeros</span> está{" "}
+            {n.modelo === "PENDING" || !n.modelo ? "em análise na Meta" : `na situação ${n.modelo}`}. Até ele ser
+            aprovado, todas as empresas recebem a mensagem de sempre (nada fica esperando).
+          </p>
+        </Aviso>
+      )}
+      <form
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          rodar(() => configurarConvitesWhatsapp({ novoContatoPorDia: Number(teto) }));
+        }}
+      >
+        <label className="flex flex-col gap-1">
+          <span className="text-caption text-ink-muted">Teto do novo contato por dia</span>
+          <input
+            type="number"
+            min={0}
+            max={2000}
+            value={teto}
+            onChange={(e) => setTeto(e.target.value)}
+            className={`${classesEntrada} w-28`}
+          />
+        </label>
+        <Botao type="submit" variante="secundario" tamanho="sm" disabled={pendente}>
+          Salvar o teto
+        </Botao>
+      </form>
+      {mensagem}
+      <div className="flex flex-col gap-1.5">
+        <h4 className="text-label">O teste: com e sem os números</h4>
+        <p className="max-w-2xl text-caption text-ink-muted">
+          Metade das empresas, sorteada uma vez, recebe a mensagem com quantas pessoas se candidataram a vagas parecidas
+          e quantas têm experiência; a outra metade, a de sempre. Compare as duas primeiras linhas.
+        </p>
+        {n.teste.length === 0 ? (
+          <p className="text-body-sm text-ink-muted">Nenhum envio do teste ainda.</p>
+        ) : (
+          <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <table className="w-full min-w-[30rem] text-left text-body-sm">
+              <thead className="text-ink-muted">
+                <tr className="border-b border-line">
+                  <th scope="col" className={th}>
+                    Grupo
+                  </th>
+                  <th scope="col" className={`${th} text-right`}>
+                    Enviados
+                  </th>
+                  <th scope="col" className={`${th} text-right`}>
+                    Responderam
+                  </th>
+                  <th scope="col" className="py-1.5 text-right font-medium">
+                    Viraram conta
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {n.teste.map((t) => (
+                  <tr key={t.grupo}>
+                    <td className="py-1.5 pr-3">
+                      {GRUPOS_DO_TESTE[t.grupo]?.nome ?? t.grupo}
+                      <span className="block text-caption text-ink-muted">{GRUPOS_DO_TESTE[t.grupo]?.ajuda}</span>
+                    </td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums">{t.enviados}</td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums">
+                      {t.responderam} <span className="text-ink-muted">({pctDe(t.responderam, t.enviados)})</span>
+                    </td>
+                    <td className="py-1.5 text-right tabular-nums">
+                      {t.viraram_conta} <span className="text-ink-muted">({pctDe(t.viraram_conta, t.enviados)})</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -1628,6 +1785,7 @@ export function EnvioPeloWhatsappOficial({ s }: { s: SituacaoConvitesWhatsapp })
         </Botao>
       </form>
       {mensagem}
+      {s.novo_contato && <NovoContato n={s.novo_contato} />}
       {s.ultimos && (
         <details className="rounded-md border border-line bg-surface-100 p-3" open={s.ultimos.length > 0}>
           <summary className="cursor-pointer text-label">
@@ -1655,6 +1813,13 @@ export function EnvioPeloWhatsappOficial({ s }: { s: SituacaoConvitesWhatsapp })
                       <Selo variante="contorno">Saiu</Selo>
                     )}
                     {u.status_erro && <span className="text-danger">{u.status_erro}</span>}
+                    {u.motivo === "novo_contato" && <Selo variante="contorno">Novo contato</Selo>}
+                    {u.motivo === "reenvio" && <Selo variante="contorno">Reenvio</Selo>}
+                    {u.com_numeros && (
+                      <Selo variante="neutro" title={u.frase ?? undefined}>
+                        Com os números
+                      </Selo>
+                    )}
                     {u.virou_conta && <Selo variante="match">Virou conta</Selo>}
                   </li>
                 );
@@ -1668,10 +1833,7 @@ export function EnvioPeloWhatsappOficial({ s }: { s: SituacaoConvitesWhatsapp })
           Mudanças:{" "}
           {s.mudancas
             .slice(0, 5)
-            .map(
-              (m) =>
-                `${quandoCurto(m.em)} ${m.acao === "ligou" ? "ligado" : m.acao === "desligou" ? "desligado" : `teto ${m.dados?.por_dia ?? ""}`}`,
-            )
+            .map((m) => `${quandoCurto(m.em)} ${nomeDaMudanca(m)}`)
             .join(" · ")}
         </p>
       )}
