@@ -1623,7 +1623,8 @@ function NovoContato({ n }: { n: NonNullable<SituacaoConvitesWhatsapp["novo_cont
           <p className="max-w-2xl text-body-sm text-ink-muted">
             A empresa convidada (pelo seu celular, por e-mail ou pelo WhatsApp do Publike) que ainda não tem conta
             recebe o convite de novo {n.dias} dias depois do último contato, ou {n.dias_vaga_nova} se chegou vaga nova
-            dela, até {n.maximo} vezes sem vaga nova. Nunca para quem respondeu, pediu PARAR ou já tem conta.{" "}
+            dela, até {n.maximo} vezes sem vaga nova. Nunca para quem respondeu, pediu PARAR ou já tem conta, e para
+            sozinho se a nota do número na Meta sair do verde.{" "}
             {n.por_dia > 0
               ? `Até ${n.por_dia} por dia, fora do teto dos convites novos.`
               : "Com o teto em 0, nenhum sai."}

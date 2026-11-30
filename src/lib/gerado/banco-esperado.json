@@ -456,7 +456,8 @@
   "20271107120000_lugar_na_conversa",
   "20271108120000_convites_espacados",
   "20271109120000_quem_chama_primeiro",
-  "20271110120000_novo_contato_com_numeros"
+  "20271110120000_novo_contato_com_numeros",
+  "20271111120000_novo_contato_so_no_verde"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -3183,7 +3184,7 @@
   "f|privado.convites_atualizado()": "67c08784fe",
   "f|privado.convites_prontos_da_vez()": "951cf9c3db",
   "f|privado.convites_que_faltam(p_conta uuid)": "5130bf976d",
-  "f|privado.convites_whatsapp_elegiveis()": "2e39f162f0",
+  "f|privado.convites_whatsapp_elegiveis()": "3f9dabac02",
   "f|privado.copiloto_conferir_criterios(p_criterios jsonb)": "a1c58eb01d",
   "f|privado.copiloto_criterio_proibido(p_texto text)": "72b91cd64f",
   "f|privado.copiloto_liberado(p_conta uuid)": "d93d7e6803",
