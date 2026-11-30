@@ -451,7 +451,8 @@
   "20271102120000_denuncias_nas_conversas",
   "20271103120000_cpf_quem_falta",
   "20271104120000_convite_dos_prontos",
-  "20271105120000_whatsapp_procuradas"
+  "20271105120000_whatsapp_procuradas",
+  "20271106120000_avisos_gratis_e_pagos"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -3507,7 +3508,7 @@
   "f|public.admin_aviso_gratis()": "573cd1f6eb",
   "f|public.admin_avisos_csp(p_limite integer)": "218678a4bd",
   "f|public.admin_avisos_de_convite()": "91be753a6a",
-  "f|public.admin_avisos_de_vaga_whatsapp()": "34939a9524",
+  "f|public.admin_avisos_de_vaga_whatsapp()": "47006b0b96",
   "f|public.admin_boas_vindas_pendentes()": "b6f5f05b32",
   "f|public.admin_chat_das_curtidas(p_anuncios uuid[])": "30b315c503",
   "f|public.admin_comunicados(p_limite integer)": "1506e7b629",
@@ -4276,7 +4277,7 @@
   "f|public.servidor_avisar_vencimentos(p_chave text, p_limite integer)": "85631ae88c",
   "f|public.servidor_aviso_de_vaga_mandado(p_chave text, p_conversa text, p_anuncio uuid, p_pelo_modelo boolean, p_wamid text, p_falhou text)": "53e26fcab4",
   "f|public.servidor_avisos_de_vaga_ligado(p_chave text, p_conversa text)": "d63c45759d",
-  "f|public.servidor_avisos_de_vaga_para_mandar(p_chave text, p_limite integer, p_agora boolean)": "c627432fa0",
+  "f|public.servidor_avisos_de_vaga_para_mandar(p_chave text, p_limite integer, p_agora boolean)": "e213d243da",
   "f|public.servidor_calcular_selos(p_chave text, p_agora boolean)": "b620e12c74",
   "f|public.servidor_campanha_criada(p_chave text, p_id uuid, p_ids jsonb)": "e87466988c",
   "f|public.servidor_campanha_encerrada(p_chave text, p_id uuid)": "54f286a48c",
@@ -5488,6 +5489,7 @@
   "f|public.admin_convite_prontos_config(p_ligado boolean, p_por_dia integer)": "cb75948dfc",
   "f|public.servidor_convidar_prontos(p_chave text, p_limite integer, p_agora boolean)": "68054ae216",
   "f|privado.texto_do_convite_pronto(p_titulo text, p_bairro text, p_cidade text, p_km numeric)": "5dccb757c9",
-  "f|public.servidor_convite_pronto_mandado(p_chave text, p_perfil uuid, p_anuncio uuid, p_ok boolean, p_wamid text)": "c31e119556"
+  "f|public.servidor_convite_pronto_mandado(p_chave text, p_perfil uuid, p_anuncio uuid, p_ok boolean, p_wamid text)": "d75051f1ab",
+  "c|privado.whatsapp_avisos_de_vaga.origem": "0d83f26402"
  }
 }

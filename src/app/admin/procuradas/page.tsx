@@ -41,6 +41,10 @@ type DadosAviso = {
   por_dia: number;
   whatsapp_ativo: boolean;
   hoje: number;
+  /** os pagos de hoje (pelo modelo) e os convites para quem está pronto (migração 20271106120000; sem ela, não vêm) */
+  hoje_modelo?: number;
+  convites_hoje?: number;
+  convites_semana?: number;
   semana: number;
   semana_modelo: number;
   semana_falhas: number;
@@ -509,16 +513,34 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/proc
               )}
               <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {[
-                  { nome: "Hoje", valor: `${formatarNumero(av.hoje)} de ${formatarNumero(av.por_dia)}` },
+                  // grátis (dentro das 24 horas) e pagos (pelo modelo), separados (30/11/2026, Marcelo: "deixar claro no
+                  // indicador, o que foi gratuito e o que foi pago")
+                  {
+                    nome: "Hoje",
+                    valor: `${formatarNumero(av.hoje)} de ${formatarNumero(av.por_dia)}`,
+                    nota:
+                      av.hoje_modelo === undefined
+                        ? undefined
+                        : `${formatarNumero(av.hoje - av.hoje_modelo)} grátis · ${formatarNumero(av.hoje_modelo)} pagos (${emDolares(av.hoje_modelo * TARIFA_MARKETING_USD)})`,
+                  },
                   {
                     nome: "Últimos 7 dias",
                     valor: formatarNumero(av.semana),
-                    nota: `${formatarNumero(av.semana_modelo)} pelo modelo (${emDolares(av.semana_modelo * TARIFA_MARKETING_USD)})`,
+                    nota: `${formatarNumero(av.semana - av.semana_modelo)} grátis · ${formatarNumero(av.semana_modelo)} pagos (${emDolares(av.semana_modelo * TARIFA_MARKETING_USD)})`,
                   },
                   { nome: "Candidaturas depois do aviso", valor: formatarNumero(av.semana_candidaturas), nota: "7 dias, na vaga do aviso" },
                   { nome: "Pessoas com busca guardada", valor: formatarNumero(av.pessoas), nota: "procuraram nos últimos 30 dias" },
                   { nome: "Responderam PARAR", valor: formatarNumero(av.pararam) },
                   { nome: "Não saíram", valor: formatarNumero(av.semana_falhas), nota: "7 dias: a Meta recusou o número" },
+                  ...(av.convites_semana
+                    ? [
+                        {
+                          nome: "Convites para quem está pronto",
+                          valor: formatarNumero(av.convites_semana),
+                          nota: `7 dias pela conversa, todos grátis (${formatarNumero(av.convites_hoje ?? 0)} hoje). Não contam no teto.`,
+                        },
+                      ]
+                    : []),
                 ].map((x) => (
                   <div key={x.nome} className="flex flex-col gap-0.5 rounded-md border border-line p-3">
                     <dt className="text-caption text-ink-muted">{x.nome}</dt>
@@ -554,9 +576,10 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/proc
                 )}
                 <BotaoSalvar variante="secundario" feito={salvo === "aviso" ? "Salvo" : null} />
                 <p className="basis-full text-caption text-ink-muted">
-                  Os avisos de todas as pessoas, somados, por dia (0 para de mandar). Se todos saírem pelo modelo, o teto de{" "}
-                  {formatarNumero(av.por_dia)} custa até {emDolares(av.por_dia * TARIFA_MARKETING_USD)} por dia; os de dentro
-                  das 24 horas são de graça.
+                  Os avisos de todas as pessoas, somados, por dia (0 para de mandar), grátis e pagos juntos. Grátis: dentro
+                  das 24 horas da última mensagem da pessoa. Pagos: pelo modelo, {emDolares(TARIFA_MARKETING_USD)} cada; se todos
+                  saírem assim, o teto de {formatarNumero(av.por_dia)} custa até{" "}
+                  {emDolares(av.por_dia * TARIFA_MARKETING_USD)} por dia.
                 </p>
               </form>
             </div>
@@ -595,7 +618,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/proc
                   {
                     nome: "Convites em 7 dias",
                     valor: formatarNumero(pr.semana.convites),
-                    nota: `${formatarNumero(pr.semana.pela_conversa)} pela conversa, ${plural(pr.semana.vagas, "vaga", "vagas")}`,
+                    nota: `${formatarNumero(pr.semana.pela_conversa)} pelo WhatsApp e ${formatarNumero(pr.semana.convites - pr.semana.pela_conversa)} pelo sino e e-mail, todos grátis · ${plural(pr.semana.vagas, "vaga", "vagas")}`,
                   },
                   {
                     nome: "Curtiram a vaga do convite",
