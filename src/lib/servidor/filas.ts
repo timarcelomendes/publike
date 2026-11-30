@@ -727,6 +727,26 @@ export async function perguntarSeRespondeu(limite = 100): Promise<{ perguntas: n
 }
 
 /**
+ * Quem deu match numa vaga de contato direto e não chamou (migração 20271109120000; 30/11/2026, Marcelo: "a empresa
+ * fica esperando e o candidato também"): 3 horas depois, das 9h às 19h, o aviso 'chamar_empresa' com o link de um toque
+ * (sino, celular, e-mail e WhatsApp). Sem a migração, nada (e sem `motivo`).
+ */
+export async function lembrarDeChamar(limite = 50): Promise<{ lembretes: number; motivo?: string }> {
+  const acesso = acessoFila();
+  if (!acesso) return { lembretes: 0 };
+  const { data, error } = await acesso.cliente.rpc("servidor_lembrar_de_chamar", {
+    p_chave: acesso.chave,
+    p_limite: limite,
+  });
+  if (error) {
+    if (error.code === "PGRST202") return { lembretes: 0 };
+    console.error("Publike: falha ao lembrar quem deu match de chamar a empresa:", error.message);
+    return { lembretes: 0, motivo: "Não foi possível lembrar quem deu match de chamar a empresa." };
+  }
+  return { lembretes: Number(data ?? 0) };
+}
+
+/**
  * O retorno a quem não seguiu (migração 20261230120000): as dispensas de 15 minutos atrás viram o aviso
  * `dispensada`, das 8h às 20h. Sem a migração, nada (e sem `motivo`, para a tarefa não responder 500).
  */

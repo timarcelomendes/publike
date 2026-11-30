@@ -3169,6 +3169,15 @@ export type Database = {
       };
       admin_convite_prontos: { Args: Record<string, never>; Returns: Json };
       admin_convite_prontos_config: { Args: { p_ligado: boolean | null; p_por_dia: number | null }; Returns: undefined };
+      // quem chama primeiro depois do match (migração 20271109120000): o link de um toque, o lembrete e o Admin
+      servidor_link_de_chamar: {
+        Args: { p_chave: string; p_codigo: string; p_tocar?: boolean; p_agente?: string | null };
+        Returns: Json;
+      };
+      servidor_lembrar_de_chamar: { Args: { p_chave: string; p_limite?: number; p_agora?: boolean }; Returns: number };
+      meu_link_de_chamar: { Args: { p_anuncio: string }; Returns: string | null };
+      equipe_quem_chamou: { Args: { p_semanas?: number }; Returns: Json };
+      equipe_lembrete_chamar: { Args: { p_ligado: boolean | null; p_por_dia?: number | null }; Returns: undefined };
       admin_avisos_de_vaga_whatsapp: { Args: Record<string, never>; Returns: Json };
       admin_salvar_avisos_de_vaga_whatsapp: { Args: { p_por_dia: number; p_freio_pct?: number }; Returns: undefined };
       // o freio do aviso de vaga nova e a nota do número (migração 20271006120000)

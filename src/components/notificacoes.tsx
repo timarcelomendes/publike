@@ -151,6 +151,8 @@ const ICONES: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   procura_na_regiao: UserSearch,
   curriculo_semana: FileText,
   vaga_combina: BadgeCheck,
+  // deu match e não chamou: o link de um toque abre o WhatsApp de quem publicou (migração 20271109120000)
+  chamar_empresa: Send,
   // o mês no Publike (migração 20271019120000)
   mes_no_publike: CalendarClock,
   // quem atende a vaga e ainda não curtiu (migração 20270908120000)
@@ -343,23 +345,43 @@ export function Notificacoes({
             <ul className="flex max-h-96 flex-col overflow-y-auto">
               {itens.map((n) => {
                 const Icone = ICONES[n.tipo] ?? ShieldCheck;
+                const destino = destinoDoAviso(n, usuarioId);
+                const linha = (
+                  <>
+                    <Icone
+                      aria-hidden
+                      className={`mt-0.5 size-[18px] shrink-0 ${n.tipo === "curtida" ? "text-like" : n.tipo === "match" || n.tipo === "curriculo_recebido" ? "text-cerrado-text" : n.tipo === "aceite_curriculo" ? "text-terra-text" : "text-ink-muted"}`}
+                      fill={n.tipo === "curtida" ? "currentColor" : "none"}
+                    />
+                    <span className="flex flex-col">
+                      <span className="text-body-sm text-ink">{n.texto}</span>
+                      <span className="text-[13px] text-ink-muted">{tempoRelativo(n.criado_em, agora)}</span>
+                    </span>
+                  </>
+                );
                 return (
                   <li key={n.id}>
-                    <Link
-                      href={destinoDoAviso(n, usuarioId)}
-                      onClick={() => setAberto(false)}
-                      className="flex gap-3 rounded-sm px-3 py-2.5 hover:bg-surface-300"
-                    >
-                      <Icone
-                        aria-hidden
-                        className={`mt-0.5 size-[18px] shrink-0 ${n.tipo === "curtida" ? "text-like" : n.tipo === "match" || n.tipo === "curriculo_recebido" ? "text-cerrado-text" : n.tipo === "aceite_curriculo" ? "text-terra-text" : "text-ink-muted"}`}
-                        fill={n.tipo === "curtida" ? "currentColor" : "none"}
-                      />
-                      <span className="flex flex-col">
-                        <span className="text-body-sm text-ink">{n.texto}</span>
-                        <span className="text-[13px] text-ink-muted">{tempoRelativo(n.criado_em, agora)}</span>
-                      </span>
-                    </Link>
+                    {/* o link de um toque (migração 20271109120000) abre o WhatsApp: um link comum, numa aba nova,
+                        sem o pré-carregamento do Link (que contaria um toque que ninguém deu) */}
+                    {destino.startsWith("/ir/") ? (
+                      <a
+                        href={destino}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setAberto(false)}
+                        className="flex gap-3 rounded-sm px-3 py-2.5 hover:bg-surface-300"
+                      >
+                        {linha}
+                      </a>
+                    ) : (
+                      <Link
+                        href={destino}
+                        onClick={() => setAberto(false)}
+                        className="flex gap-3 rounded-sm px-3 py-2.5 hover:bg-surface-300"
+                      >
+                        {linha}
+                      </Link>
+                    )}
                     {n.tipo === "convite" && (
                       <PararConvites
                         saiu={talento !== "lendo" && talento.saiu}

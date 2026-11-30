@@ -20,6 +20,7 @@ import {
   lembrarCurriculos,
   perguntarConquistas,
   perguntarSeRespondeu,
+  lembrarDeChamar,
   avisarVencimentos,
   perguntarSeContinua,
   perguntarQuemContratou,
@@ -105,6 +106,8 @@ export async function GET(request: Request) {
   const lembretes = await comTempo(() => lembrarRespostas());
   // 2 dias depois do contato numa vaga: "A empresa te respondeu?" (sai junto com os e-mails abaixo)
   const respondeu = await comTempo(() => perguntarSeRespondeu());
+  // deu match numa vaga de contato direto e não chamou: o lembrete com o link de um toque, 3 horas depois (9h às 19h)
+  const chamar = await comTempo(() => lembrarDeChamar());
   // a vaga que vai sair do ar (2 dias antes), saiu (no dia) e continua fora (7 dias depois): o lembrete de renovar
   const vencimentos = await comTempo(() => avisarVencimentos());
   // a vaga antiga com muitas curtidas, ou que alguém perguntou: "Sua vaga ainda está aberta?" para quem publicou
@@ -279,6 +282,7 @@ export async function GET(request: Request) {
     agendadas.motivo,
     lembretes.motivo,
     respondeu.motivo,
+    chamar.motivo,
     vencimentos.motivo,
     continua.motivo,
     contratou.motivo,
@@ -342,6 +346,7 @@ export async function GET(request: Request) {
       documentos: { lembrados: documentos.lembrados, apagados: documentosVencidos.apagados },
       lembretes: { empresa: lembretes.empresa, pessoa: lembretes.pessoa },
       te_respondeu: respondeu.perguntas,
+      lembretes_de_chamar: chamar.lembretes,
       vencimentos: vencimentos.avisos,
       vaga_continua: continua.perguntas,
       quem_contratou: contratou.perguntas,

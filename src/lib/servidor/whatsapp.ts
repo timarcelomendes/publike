@@ -228,6 +228,19 @@ export const MODELOS: Modelo[] = [
     ],
   },
   {
+    // quem deu match numa vaga de contato direto e não chamou (migração 20271109120000; 30/11/2026, Marcelo: "a empresa
+    // fica esperando e o candidato também"): o botão é o link de um toque (/ir/…), que abre o WhatsApp de quem publicou
+    // com a mensagem pronta
+    nome: "publike_chame_a_empresa",
+    aviso: "chamar_empresa",
+    para: "Candidato",
+    quando: "Deu match numa vaga de contato direto e não chamou (3 horas depois, uma vez)",
+    corpo:
+      "Oi, {{nome}}! Sobre a sua candidatura para a vaga de {{vaga}}: {{empresa}} recebe os candidatos direto no WhatsApp, e o contato já está liberado para você. Toque em Chamar no WhatsApp para se apresentar: a mensagem já vai pronta.",
+    exemplo: { nome: "Ana", vaga: "Atendente de padaria", empresa: "Padaria Pão de Ouro" },
+    botoes: [{ tipo: "link", texto: "Chamar no WhatsApp", exemplo: "ir/3f9a1c0b7e4d2a8f6b1c0d2e" }],
+  },
+  {
     nome: "publike_deu_certo_v2",
     aviso: "conquista_pergunta",
     para: "Candidato",
@@ -1172,6 +1185,12 @@ export function montarMensagem(item: ItemWhatsapp): Montada {
       };
     case "dispensada":
       return { modelo: "publike_retorno", params: { nome, empresa, vaga } };
+    case "chamar_empresa":
+      // deu match e não chamou (migração 20271109120000): o botão é o link de um toque do aviso
+      if (!pessoa) return { pular: "o lembrete de chamar é só para o candidato" };
+      if (!vaga) return { pular: "a vaga não existe mais" };
+      if (!item.aviso?.link?.startsWith("/ir/")) return { pular: "sem o link de chamar" };
+      return { modelo: "publike_chame_a_empresa", params: { nome, vaga, empresa } };
     case "curtida":
       if (d.anuncio_tipo === "servico")
         return { modelo: "publike_pedido_servico", params: { nome, servico: vaga, clientes: emais(d.ator, item.quantos) } };
@@ -1392,8 +1411,13 @@ export async function enviarWhatsappPendentes(limite = 30): Promise<ResultadoWha
     const temLink = def.botoes.some((b) => b.tipo === "link");
     const fim = temLink ? linkDoBotao(item) : undefined;
     // a conta cujo login é este número: o botão já entra, com um toque (migração 20271002120000; a Super Box publicou
-    // pelo WhatsApp e o "Ver a candidatura" caía no entrar do site)
-    const link = fim ? ((await linkDoAvisoComEntrar({ cliente, chave }, item, fim)) ?? fim) : undefined;
+    // pelo WhatsApp e o "Ver a candidatura" caía no entrar do site). O link de um toque (/ir/…) não precisa entrar:
+    // abre o WhatsApp do outro lado
+    const link = fim
+      ? fim.startsWith("ir/")
+        ? fim
+        : ((await linkDoAvisoComEntrar({ cliente, chave }, item, fim)) ?? fim)
+      : undefined;
     const envio = await enviarModelo(cfg, item.numero, def, m.params, { link, respostas: m.respostas });
     if (envio.ok) {
       resultado.enviadas++;

@@ -70,6 +70,11 @@ export function destinoDoAviso(n: AvisoComDestino, usuarioId: string) {
   // o vencimento com um toque (migração 20271010120000): o link sem entrar; os avisos de antes, a renovação
   if ((n.tipo === "vaga_vence" || n.tipo === "vaga_venceu") && n.link?.startsWith("/vaga-vence/")) return n.link;
   if ((n.tipo === "vaga_vence" || n.tipo === "vaga_venceu") && n.anuncio_id) return `/painel/anuncio/${n.anuncio_id}/renovar`;
+  // o link de um toque (migração 20271109120000): abre o WhatsApp do outro lado da candidatura com a mensagem pronta (o
+  // "ainda espera" de quem publicou; o lembrete para quem deu match e não chamou)
+  if ((n.tipo === "ainda_espera" || n.tipo === "chamar_empresa") && /^\/ir\/[0-9a-f]{24}$/.test(n.link ?? ""))
+    return n.link!;
+  if (n.tipo === "chamar_empresa") return n.anuncio_id ? `/anuncio/${n.anuncio_id}` : "/painel/curtidas";
   if (n.tipo === "ainda_espera" && n.anuncio_id)
     return n.ator_id ? `/painel/anuncio/${n.anuncio_id}/quadro?candidato=${n.ator_id}` : `/painel/anuncio/${n.anuncio_id}/quadro`;
   // os testes Publike: quem curtiu abre os seus testes; quem publicou, os testes da vaga

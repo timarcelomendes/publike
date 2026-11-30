@@ -35,6 +35,14 @@ export const TIPOS_WHATSAPP: { tipo: string; nome: string; curto: string; para: 
     para: "Candidato",
     economico: true,
   },
+  // deu match numa vaga de contato direto e não chamou (migração 20271109120000): o link de um toque, uma vez
+  {
+    tipo: "chamar_empresa",
+    nome: "Deu match e não chamou: chame a empresa no WhatsApp",
+    curto: "Chame a empresa",
+    para: "Candidato",
+    economico: true,
+  },
   { tipo: "dispensada", nome: "Retorno de quem não seguiu", curto: "Retorno", para: "Candidato", economico: false },
   {
     tipo: "curtida",
@@ -158,6 +166,7 @@ const ROTULO_PARA_QUEM_RECEBE: Record<string, string> = {
   entrevista_lembrete: "Lembrete na véspera da entrevista",
   te_respondeu: "“A empresa te respondeu?”, para contar com um toque",
   conquista_pergunta: "“Deu certo? Você começou?”, para contar com um toque",
+  chamar_empresa: "Lembrete para chamar a empresa no WhatsApp depois do match",
   dispensada: "O retorno de quem não seguiu com você",
   curtida: "Candidatura nova nas suas vagas (juntas por vaga)",
   lembrete_curtida: "Candidatos esperando a sua resposta",

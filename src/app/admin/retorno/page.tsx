@@ -6,6 +6,7 @@ import { EsqueletoAdmin } from "@/components/admin/esqueleto";
 import { PerguntarNosMatches } from "@/components/admin/matches-sem-contato";
 import { Filtros, linkCom, Secao } from "@/components/admin/ui";
 import { Aviso, Selo, Vazio } from "@/components/ui/basicos";
+import { salvarLembreteChamar } from "@/lib/acoes/admin-quem-chamou";
 import { formatarNumero, plural, primeiro, rotuloConta, tempoRelativo } from "@/lib/formato";
 import { notFound } from "next/navigation";
 import { possoVerTela } from "@/lib/servidor/telas-do-admin";
@@ -113,6 +114,9 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/reto
     tres: Tres | null;
     lista: RespostaDoCandidato[] | null;
   };
+  // quem chamou depois do match (migração 20271109120000; sem ela, a seção não aparece)
+  const quemChamou = (await c.rpc("equipe_quem_chamou", { p_semanas: 6 })).data as unknown as QuemChamouDados | null;
+  const avisoDoLembrete = primeiro(sp.lembrete);
   const { total, empresas } = tudo.empresas;
   const escolhida = conta ? empresas.find((e) => e.conta_id === conta) : null;
   const linhas = conta ? (tudo.da_empresa ?? []) : [];
@@ -129,6 +133,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/reto
 
   return (
     <div className="flex flex-col gap-6">
+      {quemChamou?.semanas && <QuemChamou q={quemChamou} aviso={avisoDoLembrete} />}
       {respostas && (
         <EmpresaRespondeu
           linhas={respostas}
@@ -332,6 +337,184 @@ function MatchesSemContato({ s, agora }: { s: SemContato; agora: number }) {
             ))}
           </ul>
         </>
+      )}
+    </Secao>
+  );
+}
+
+// Quem chamou depois do match (migração 20271109120000; 30/11/2026, Marcelo: "a empresa fica esperando e o candidato
+// também"): nas vagas de contato direto, por semana, quem tocou para chamar o outro lado, o lembrete para quem não
+// chamou e os toques no link de um toque.
+
+type QuemChamouDados = {
+  semanas: {
+    semana: string;
+    matches: number;
+    pessoa: number;
+    na_hora: number;
+    empresa: number;
+    ninguem: number;
+    agora_nao: number;
+    lembretes: number;
+    chamou_depois: number;
+    respondeu_sim: number;
+    ainda_nao: number;
+  }[];
+  links: { origem: string; links: number; tocados: number; toques: number }[];
+  lembrete: { ligado: boolean; por_dia: number; horas_depois: number; hoje: number } | null;
+};
+
+const ORIGENS_DO_LINK: Record<string, string> = {
+  lembrete: "No lembrete (a pessoa chama quem publicou)",
+  ainda_nao: "No “Ainda não” (a pessoa chama de novo)",
+  ainda_espera: "No “ainda espera” (quem publicou responde)",
+};
+
+const AVISOS_DO_LEMBRETE: Record<string, { tom: "sucesso" | "alerta"; texto: string }> = {
+  salvo: { tom: "sucesso", texto: "Lembrete salvo." },
+  teto: { tom: "alerta", texto: "O teto do dia vai de 0 a 2000." },
+  fora: { tom: "alerta", texto: "Só a equipe muda o lembrete." },
+  erro: { tom: "alerta", texto: "Não deu para salvar agora. Tente de novo." },
+};
+
+function QuemChamou({ q, aviso }: { q: QuemChamouDados; aviso?: string }) {
+  const th = "whitespace-nowrap py-2 pr-3 font-medium";
+  const semana = (d: string) => {
+    const [, mes, dia] = d.split("-");
+    return `${dia}/${mes}`;
+  };
+  const l = q.lembrete;
+  const avisoLembrete = aviso ? AVISOS_DO_LEMBRETE[aviso] : undefined;
+  return (
+    <Secao
+      id="quem-chamou"
+      titulo="Quem chamou depois do match"
+      descricao="Vagas de contato direto: curtir já é o match e o WhatsApp dos dois lados fica liberado. Chamou = tocou no WhatsApp, no telefone ou no e-mail do outro lado, no site ou no link de um toque. O que acontece dentro do WhatsApp o Publike não vê."
+    >
+      {q.semanas.length === 0 ? (
+        <p className="text-body-sm text-ink-muted">Nenhum match de contato direto nas últimas 6 semanas.</p>
+      ) : (
+        <div className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+          <table className="w-full min-w-[46rem] text-left text-body-sm">
+            <thead className="text-label text-ink-muted">
+              <tr className="border-b border-line">
+                <th scope="col" className={th}>
+                  Semana
+                </th>
+                <th scope="col" className={`${th} text-right`}>
+                  Matches
+                </th>
+                <th scope="col" className={`${th} text-right`}>
+                  A pessoa chamou
+                </th>
+                <th scope="col" className={`${th} text-right`}>
+                  A empresa chamou
+                </th>
+                <th scope="col" className={`${th} text-right`}>
+                  Ninguém chamou
+                </th>
+                <th scope="col" className={`${th} text-right`}>
+                  Lembretes
+                </th>
+                <th scope="col" className="whitespace-nowrap py-2 text-right font-medium">
+                  A empresa respondeu?
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {q.semanas.map((s) => (
+                <tr key={s.semana} className="align-top">
+                  <td className="whitespace-nowrap py-2 pr-3 tabular-nums">de {semana(s.semana)}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">{formatarNumero(s.matches)}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">
+                    {pct(s.pessoa, s.matches)}
+                    <span className="block text-caption text-ink-muted">{pct(s.na_hora, s.matches)} na hora</span>
+                  </td>
+                  <td className="py-2 pr-3 text-right tabular-nums">{pct(s.empresa, s.matches)}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">
+                    {pct(s.ninguem, s.matches)}
+                    {s.agora_nao > 0 && (
+                      <span className="block text-caption text-ink-muted">{s.agora_nao} disseram “agora não”</span>
+                    )}
+                  </td>
+                  <td className="py-2 pr-3 text-right tabular-nums">
+                    {formatarNumero(s.lembretes)}
+                    {s.lembretes > 0 && (
+                      <span className="block text-caption text-ink-muted">
+                        {s.chamou_depois === 1 ? "1 chamou depois" : `${formatarNumero(s.chamou_depois)} chamaram depois`}
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-2 text-right tabular-nums">
+                    {s.respondeu_sim + s.ainda_nao === 0 ? (
+                      <span className="text-ink-muted">—</span>
+                    ) : (
+                      <>
+                        {s.ainda_nao} ainda não
+                        <span className="block text-caption text-ink-muted">{s.respondeu_sim} sim</span>
+                      </>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {q.links.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <h3 className="text-label">Link de um toque, nas últimas 6 semanas</h3>
+          <ul className="flex flex-col gap-1 text-body-sm">
+            {q.links.map((k) => (
+              <li key={k.origem} className="flex flex-wrap justify-between gap-x-4">
+                <span>{ORIGENS_DO_LINK[k.origem] ?? k.origem}</span>
+                <span className="tabular-nums text-ink-muted">
+                  {formatarNumero(k.tocados)} de {formatarNumero(k.links)} tocados ({pct(k.tocados, k.links)})
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {l && (
+        <form action={salvarLembreteChamar} className="flex flex-col gap-2 border-t border-line pt-4">
+          <h3 className="text-label">Lembrete para quem deu match e não chamou</h3>
+          <p className="text-body-sm text-ink-muted">
+            Sai uma vez por candidatura, {l.horas_depois} horas depois do match, das 9h às 19h de segunda a sábado: no
+            sino, no celular, por e-mail e no WhatsApp de quem aceitou, com o link de um toque. Hoje:{" "}
+            {formatarNumero(l.hoje)} de {formatarNumero(l.por_dia)}.
+          </p>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex min-h-10 items-center gap-2 text-body-sm">
+              <input type="checkbox" name="ligado" defaultChecked={l.ligado} className="size-4 accent-cerrado" />
+              Ligado
+            </label>
+            <label className="flex flex-col gap-1 text-body-sm">
+              Teto do dia
+              <input
+                type="number"
+                name="por_dia"
+                min={0}
+                max={2000}
+                defaultValue={l.por_dia}
+                className="h-10 w-28 rounded-md border border-line-strong bg-surface-100 px-3 tabular-nums"
+              />
+            </label>
+            <button
+              type="submit"
+              className="inline-flex min-h-10 items-center rounded-pill border border-line-strong bg-surface-100 px-4 text-label hover:bg-surface-300"
+            >
+              Salvar
+            </button>
+          </div>
+          {avisoLembrete && (
+            <p role="status" className={`text-body-sm ${avisoLembrete.tom === "alerta" ? "text-danger" : "text-cerrado-text"}`}>
+              {avisoLembrete.texto}
+            </p>
+          )}
+        </form>
       )}
     </Secao>
   );

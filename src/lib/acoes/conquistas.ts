@@ -95,24 +95,38 @@ export async function chamariaDeNovo(anuncioId: string, perfilId: string, sim: b
 const RESPOSTAS_DO_RETORNO = ["sim", "ainda_nao", "desisti"] as const;
 
 /** "A empresa te respondeu?": Sim, Ainda não (a empresa recebe o aviso) ou Desisti (migração 20270526120000). */
-export async function responderSeRespondeu(anuncioId: string, resposta: string): Promise<Resultado> {
+export async function responderSeRespondeu(
+  anuncioId: string,
+  resposta: string,
+): Promise<Resultado & { chamar?: string | null }> {
   if (MODO_DEMO) return { ok: false, erro: MENSAGEM_DEMO };
   if (!UUID.test(anuncioId) || !(RESPOSTAS_DO_RETORNO as readonly string[]).includes(resposta))
     return { ok: false, erro: "Pedido inválido." };
   if (!(await obterUsuario())) return { ok: false, erro: "Entre na sua conta.", ir: "/entrar?next=/" };
-  const { error } = await (await criarClienteServidor()).rpc("responder_se_respondeu", {
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("responder_se_respondeu", {
     p_anuncio: anuncioId,
     p_resposta: resposta,
   });
   if (error) return { ok: false, erro: error.code === "PGRST202" ? "Ainda não dá para responder. Tente mais tarde." : mensagemDeErro(error) };
+  // "Ainda não": o link de um toque para chamar de novo, com a mensagem pronta (migração 20271109120000; sem ela, ou
+  // na vaga só pelo chat, não vem)
+  let chamar: string | null = null;
+  if (resposta === "ainda_nao") {
+    const { data } = await supabase.rpc("meu_link_de_chamar", { p_anuncio: anuncioId });
+    chamar = typeof data === "string" && /^\/ir\/[0-9a-f]{24}$/.test(data) ? data : null;
+  }
   refresh();
   return {
     ok: true,
+    chamar,
     mensagem:
       resposta === "sim"
         ? "Que bom! Obrigado por contar."
         : resposta === "ainda_nao"
-          ? "A gente avisou a empresa que você ainda espera. Enquanto isso, veja vagas parecidas."
+          ? chamar
+            ? "A gente avisou a empresa que você ainda espera. Às vezes a mensagem se perde: vale chamar de novo."
+            : "A gente avisou a empresa que você ainda espera. Enquanto isso, veja vagas parecidas."
           : "Combinado. Tem mais vagas perto de você esperando.",
   };
 }

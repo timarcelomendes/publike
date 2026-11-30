@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageCircleQuestion } from "lucide-react";
+import { MessageCircle, MessageCircleQuestion } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
@@ -8,7 +8,8 @@ import { responderSeRespondeu } from "@/lib/acoes/conquistas";
 import type { PerguntaDeResposta } from "@/lib/conquistas";
 
 // No alto do feed, 2 dias depois do contato numa vaga: "A empresa te respondeu?" (migração 20270526120000). O "Ainda
-// não" avisa quem publicou e mostra as vagas parecidas.
+// não" avisa quem publicou, mostra as vagas parecidas e, com o WhatsApp de quem publicou liberado, o link de um toque
+// para chamar de novo (migração 20271109120000).
 
 const BOTAO =
   "inline-flex min-h-10 items-center justify-center rounded-pill border px-4 text-label transition-colors disabled:opacity-60";
@@ -16,6 +17,7 @@ const BOTAO =
 export function PerguntaDeRespostaNoFeed({ pergunta }: { pergunta: PerguntaDeResposta }) {
   const [resposta, setResposta] = useState<string | null>(null);
   const [pronto, setPronto] = useState<string | null>(null);
+  const [chamar, setChamar] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, iniciar] = useTransition();
 
@@ -25,6 +27,7 @@ export function PerguntaDeRespostaNoFeed({ pergunta }: { pergunta: PerguntaDeRes
       const x = await chamarAcao(() => responderSeRespondeu(pergunta.anuncio_id, r));
       if (!x.ok) return setErro("erro" in x && x.erro ? x.erro : "Não foi possível agora. Tente de novo.");
       setResposta(r);
+      setChamar("chamar" in x && typeof x.chamar === "string" ? x.chamar : null);
       setPronto("mensagem" in x && x.mensagem ? x.mensagem : "Obrigado por contar.");
     });
   }
@@ -33,6 +36,18 @@ export function PerguntaDeRespostaNoFeed({ pergunta }: { pergunta: PerguntaDeRes
     return (
       <div role="status" className="flex flex-col gap-2 rounded-lg border border-line bg-surface-200 px-4 py-3 text-body-sm text-ink">
         <p>{pronto}</p>
+        {resposta === "ainda_nao" && chamar && (
+          // um link comum, numa aba nova: abre o WhatsApp de quem publicou com a mensagem pronta
+          <a
+            href={chamar}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-pill bg-cerrado px-4 text-label text-on-cerrado hover:opacity-90"
+          >
+            <MessageCircle aria-hidden className="size-[18px]" />
+            Chamar de novo no WhatsApp
+          </a>
+        )}
         {resposta !== "sim" && (
           <Link
             href={`/anuncio/${pergunta.anuncio_id}/parecidas`}
