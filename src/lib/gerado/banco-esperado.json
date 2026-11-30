@@ -453,7 +453,8 @@
   "20271104120000_convite_dos_prontos",
   "20271105120000_whatsapp_procuradas",
   "20271106120000_avisos_gratis_e_pagos",
-  "20271107120000_lugar_na_conversa"
+  "20271107120000_lugar_na_conversa",
+  "20271108120000_convites_espacados"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -4308,7 +4309,7 @@
   "f|public.servidor_convite_auto_contas(p_chave text)": "98b3789057",
   "f|public.servidor_convite_vaga_whatsapp(p_chave text, p_convite uuid, p_numero text)": "31f43f5703",
   "f|public.servidor_convite_whatsapp_mandado(p_chave text, p_convite uuid, p_numero text, p_wamid text, p_falhou text, p_texto text, p_vaga text)": "6fa1462bc3",
-  "f|public.servidor_convites_para_whatsapp(p_chave text, p_limite integer, p_agora boolean)": "9080f9a278",
+  "f|public.servidor_convites_para_whatsapp(p_chave text, p_limite integer, p_agora boolean)": "9e831bdd8d",
   "f|public.servidor_copiloto_candidatos_da_vaga(p_chave text, p_anuncio uuid)": "5eb9683a82",
   "f|public.servidor_copiloto_criterios_automaticos(p_chave text, p_anuncio uuid, p_criterios jsonb)": "e0b54ece18",
   "f|public.servidor_copiloto_fila(p_chave text, p_limite integer)": "17998fcb0d",

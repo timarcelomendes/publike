@@ -1541,6 +1541,12 @@ const STATUS_DA_META: Record<string, { nome: string; tom: "neutro" | "match" | "
   delivered: { nome: "Entregue", tom: "neutro" },
   read: { nome: "Lida", tom: "match" },
   failed: { nome: "Erro na Meta", tom: "perigo" },
+  // o banco guarda em português (whatsapp_conversa_mensagens.status); antes, a lista mostrava "Saiu" para a recusada
+  // (30/11/2026)
+  enviada: { nome: "Enviada", tom: "contorno" },
+  entregue: { nome: "Entregue", tom: "neutro" },
+  lida: { nome: "Lida", tom: "match" },
+  falhou: { nome: "Falhou na Meta", tom: "perigo" },
 };
 
 /** "27/11 14h05" (Brasília) */
@@ -1641,6 +1647,8 @@ export function EnvioPeloWhatsappOficial({ s }: { s: SituacaoConvitesWhatsapp })
                     <span className="text-ink-muted">· final {u.final}</span>
                     {u.falhou ? (
                       <Selo variante="perigo">Não saiu: {u.falhou}</Selo>
+                    ) : u.status_erro && !meta ? (
+                      <Selo variante="perigo">Falhou na Meta</Selo>
                     ) : meta ? (
                       <Selo variante={meta.tom}>{meta.nome}</Selo>
                     ) : (
