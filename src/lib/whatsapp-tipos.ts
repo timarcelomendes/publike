@@ -95,6 +95,15 @@ export const TIPOS_WHATSAPP: { tipo: string; nome: string; curto: string; para: 
     para: "Quem contrata",
     economico: true,
   },
+  // "Procuraram e não acharam vaga" (migração 20271105120000; 30/11/2026, Marcelo: "Acho que vale"): para quem já
+  // anunciou a função e para as agências. Modelo de marketing
+  {
+    tipo: "procura_na_regiao",
+    nome: "Procuraram e não acharam vaga (função que a conta já anunciou)",
+    curto: "Procuraram e não acharam",
+    para: "Quem contrata",
+    economico: false,
+  },
   // o aviso de vaga nova (migração 20271005120000): para quem procurou pela conversa, sem conta; o robô das filas manda
   // (não é escolha das Preferências: "Conversa" não aparece lá). Modelo de marketing
   {
@@ -158,6 +167,7 @@ const ROTULO_PARA_QUEM_RECEBE: Record<string, string> = {
   mensagem: "Mensagem nova no chat",
   convite: "Vagas perto de você que combinam com o seu currículo",
   quem_contratou: "“Quem você contratou?”, para contar com um toque",
+  procura_na_regiao: "Gente procurando vaga que vocês já anunciaram",
 };
 
 export function avisosParaEscolher(conta: {

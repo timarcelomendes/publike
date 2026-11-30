@@ -367,6 +367,20 @@ export const MODELOS: Modelo[] = [
     botoes: [{ tipo: "link", texto: "Responder", exemplo: "quem-contratou/3f9a" }],
   },
   {
+    // "Procuraram e não acharam vaga" (migração 20271105120000; 30/11/2026, Marcelo: "Acho que vale"): o mesmo aviso do
+    // sino e do e-mail, para a empresa que já anunciou a função e para as agências. O botão abre a vaga de antes já
+    // preenchida para publicar de novo. Marketing: pede para publicar
+    nome: "publike_procuraram_sem_vaga",
+    aviso: "procura_na_regiao",
+    para: "Quem contrata",
+    quando: "A função que a conta já anunciou junta 3 pessoas procurando sem vaga no ar (no máximo um por dia)",
+    corpo:
+      "Oi, {{nome}}! Nos últimos dias, {{procura}} no WhatsApp do Publike, e não havia vaga dessa função no ar. Se estiverem contratando, publiquem de novo: a vaga de antes já vem preenchida.",
+    exemplo: { nome: "Padaria Pão de Ouro", procura: "9 pessoas procuraram vaga de padeiro" },
+    botoes: [{ tipo: "link", texto: "Publicar a vaga", exemplo: "publicar?copiar=123" }],
+    categoria: "MARKETING",
+  },
+  {
     // o aviso de vaga nova para quem procurou pela conversa (migração 20271005120000; Marcelo: "preciso avisar todos os
     // usuários pelo whatsapp, quando entrar uma vaga que ele já procurou"), fora das 24 horas: o "Quero me candidatar"
     // começa a candidatura na conversa ("c:quero:<id>", como o "Quer se candidatar?") e o link abre a vaga. Não sai pela
@@ -1191,6 +1205,12 @@ export function montarMensagem(item: ItemWhatsapp): Montada {
         params: { nome, vaga },
         respostas: ["sim", "preenchi"].map((r) => `v:${item.id}:${r}`),
       };
+    case "procura_na_regiao": {
+      // o que foi procurado, tirado do texto do aviso (as três formas de privado.procuradas_destinatarios)
+      const procura = procuraDoAviso(item.aviso?.texto ?? "");
+      if (!procura) return { pular: "o aviso não diz o que foi procurado" };
+      return { modelo: "publike_procuraram_sem_vaga", params: { nome, procura } };
+    }
     case "quem_contratou":
       // o botão leva à página do link (o link do aviso), onde estão os nomes
       if (!vaga) return { pular: "a vaga não existe mais" };
@@ -1199,6 +1219,19 @@ export function montarMensagem(item: ItemWhatsapp): Montada {
     default:
       return { pular: `sem modelo para ${item.tipo}` };
   }
+}
+
+/**
+ * "9 pessoas procuraram vaga de porteiro" ou "pessoas procuraram vagas de porteiro (9 pessoas) e garçom (5 pessoas)",
+ * do texto do aviso "Procuraram e não acharam vaga" (migração 20270906120000). Vazio se o texto mudou.
+ */
+export function procuraDoAviso(texto: string) {
+  const uma = /dias, (\d+ pessoas? procur(?:ou|aram) vaga de .+?) no Publike/.exec(texto);
+  if (uma) return uma[1].slice(0, 200);
+  const varias = /(?:no ar|vaga no ar): (.+?)\. (?:Se )/.exec(texto);
+  if (!varias) return "";
+  const lista = varias[1].length > 180 ? `${varias[1].slice(0, 180).replace(/[, ][^,]*$/, "")} e outras` : varias[1];
+  return `pessoas procuraram vagas de ${lista}`;
 }
 
 /** O fim do link do botão ("painel/caixa?c=…"), com a origem do WhatsApp. */

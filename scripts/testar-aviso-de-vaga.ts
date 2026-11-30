@@ -184,6 +184,44 @@ async function main() {
     daConversa,
   );
 
+  // "Procuraram e não acharam vaga" pelo WhatsApp (migração 20271105120000): o que foi procurado sai do texto do aviso
+  const umaFuncao =
+    "Nos últimos 10 dias, 9 pessoas procuraram vaga de porteiro no Publike, e não havia vaga de porteiro no ar. Vocês já anunciaram essa vaga aqui: se estiverem contratando, publiquem de novo, com a vaga de antes já preenchida.";
+  conferir(w.procuraDoAviso(umaFuncao) === "9 pessoas procuraram vaga de porteiro", "procura: uma função", w.procuraDoAviso(umaFuncao));
+  const umaPessoa =
+    "Nos últimos 10 dias, 1 pessoa procurou vaga de garçom no Publike, em Goiânia, e não havia vaga de garçom no ar. Vocês já anunciaram essa vaga aqui.";
+  conferir(w.procuraDoAviso(umaPessoa) === "1 pessoa procurou vaga de garçom", "procura: uma pessoa", w.procuraDoAviso(umaPessoa));
+  const varias =
+    "Nos últimos 10 dias, pessoas procuraram no Publike vagas que vocês já anunciaram aqui, e não havia nenhuma no ar: porteiro (9 pessoas), garçom (5 pessoas) e vigia (3 pessoas). Se estiverem contratando, publiquem de novo.";
+  conferir(
+    w.procuraDoAviso(varias) === "pessoas procuraram vagas de porteiro (9 pessoas), garçom (5 pessoas) e vigia (3 pessoas)",
+    "procura: várias funções",
+    w.procuraDoAviso(varias),
+  );
+  const agencia =
+    "Nos últimos 10 dias, estas funções foram procuradas no Publike e não tinham vaga no ar: auxiliar de departamento pessoal (36 pessoas), diarista (18 pessoas), auxiliar contábil (13 pessoas), garçom (11 pessoas) e porteiro (9 pessoas). Se vocês têm vagas assim, publiquem aqui.";
+  const pa = w.procuraDoAviso(agencia);
+  conferir(pa.startsWith("pessoas procuraram vagas de auxiliar de departamento pessoal (36 pessoas)") && pa.length <= 230, "procura: agência, cortada", pa);
+  conferir(w.procuraDoAviso("outro texto") === "", "procura: texto que mudou");
+  const montada = w.montarMensagem({
+    id: 1,
+    tipo: "procura_na_regiao",
+    conta_id: "x",
+    numero: "5562999990000",
+    quantos: 1,
+    anuncio_id: null,
+    ator_id: null,
+    tentativas: 0,
+    aviso: { tipo: "procura_na_regiao", link: "/publicar?copiar=1", recado_id: null, texto: umaFuncao },
+    dados: { nome: "Padaria X", conta_tipo: "comercio", vaga: null, anuncio_tipo: null, empresa: null, ator: null, esperando: null, entrevista: null },
+  } as any);
+  conferir(
+    "modelo" in montada && montada.modelo === "publike_procuraram_sem_vaga" && montada.params.procura === "9 pessoas procuraram vaga de porteiro",
+    "procura: o modelo e o parâmetro",
+    montada,
+  );
+  conferir(t.TIPOS_WHATSAPP.some((x) => x.tipo === "procura_na_regiao" && x.para === "Quem contrata"), "procura: nas Preferências de quem contrata");
+
   // o convite para quem está pronto (migração 20271104120000)
   const convite = {
     perfil_id: "b0000000-0000-0000-0000-000000000001",

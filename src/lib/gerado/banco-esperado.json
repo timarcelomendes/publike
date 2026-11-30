@@ -450,7 +450,8 @@
   "20271101120000_responsavel_da_vaga",
   "20271102120000_denuncias_nas_conversas",
   "20271103120000_cpf_quem_falta",
-  "20271104120000_convite_dos_prontos"
+  "20271104120000_convite_dos_prontos",
+  "20271105120000_whatsapp_procuradas"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -4091,7 +4092,7 @@
   "f|public.mudar_papel_equipe(p_membro uuid, p_papel text)": "f036b87adb",
   "f|public.mudar_receber_emails(p_ligado boolean)": "9124886ebb",
   "f|public.mudar_whatsapp(p_aceito boolean, p_origem text)": "6c89e08bec",
-  "f|public.mudar_whatsapp_avisos(p_desligados text[])": "1eb3fa2952",
+  "f|public.mudar_whatsapp_avisos(p_desligados text[])": "a09941ed5c",
   "f|public.mutirao_do_dia(p_mutirao uuid)": "54722848c7",
   "f|public.mutirao_situacao()": "e754dd4f42",
   "f|public.nao_posso_ir_mutirao(p_entrevista uuid)": "73bef7bcfd",
@@ -5452,7 +5453,7 @@
   "t|public.mutiroes.mutiroes_zz_conferir_cpf": "99389e7a11",
   "t|public.noticias.noticias_atualizado": "0195a049d8",
   "t|public.notificacoes.notificacoes_para_celular": "74003a4728",
-  "t|public.notificacoes.notificacoes_para_whatsapp": "2daea87bc2",
+  "t|public.notificacoes.notificacoes_para_whatsapp": "88ebf661f3",
   "t|public.notificacoes.notificacoes_por_email": "70b3197e54",
   "t|public.perfis.perfis_antes_de_salvar": "aaacff786d",
   "t|public.perfis.perfis_avisar_equipe": "58aafb4723",
