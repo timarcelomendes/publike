@@ -66,7 +66,8 @@ export async function metadadosDaFuncao({ cidade, funcao }: PaginaFuncao): Promi
   ]);
   const caminho = caminhoDaFuncao(cidade, funcao.slug);
   const titulo = `${tituloDaFuncao(funcao.nome, cidade)}: salário e vagas abertas`;
-  const quantas = vagas.length === 0 ? "Vagas" : vagas.length === 1 ? "1 vaga" : `${vagas.length} vagas`;
+  // sem o número de vagas (30/11/2026)
+  const quantas = "Vagas";
   const descricao = `${quantas} de ${funcao.nome} em ${cidade} (GO)${
     faixa ? ` e quanto se paga na região: ${faixaEmTexto(faixa)} por mês, pelo Novo Caged` : ""
   }.${textoDaFuncao(funcao.slug) ? " O que faz e o que as vagas pedem." : ""} Candidate-se grátis pelo Publike, perto de casa.`;
@@ -252,7 +253,7 @@ async function Conteudo({ cidade, funcao }: PaginaFuncao) {
           </p>
         </div>
       )}
-      <ListaLeveDeAnuncios anuncios={vagas.slice(CARTOES_INTEIROS)} agora={agora} titulo={`Mais ${vagas.length - CARTOES_INTEIROS} vagas`} />
+      <ListaLeveDeAnuncios anuncios={vagas.slice(CARTOES_INTEIROS)} agora={agora} titulo="Mais vagas" />
 
       {faixa && (
         <section aria-labelledby="quanto-ganha" className="mt-10 max-w-3xl">

@@ -49,7 +49,8 @@ function titulo(cidade: string) {
 export async function metadadosDosProgramas(cidade: string): Promise<Metadata> {
   const vagas = await vagasDosProgramas(cidade);
   const caminho = caminhoDosProgramas(cidade);
-  const quantas = vagas.length === 0 ? "Vagas" : vagas.length === 1 ? "1 vaga" : `${vagas.length} vagas`;
+  // sem o número de vagas (30/11/2026)
+  const quantas = "Vagas";
   const descricao = `${quantas} de estágio e jovem aprendiz em ${cidade} (GO), a diferença entre os dois e como se candidatar de graça. Para empresas: publique a vaga grátis no Publike.`;
   return {
     title: `${titulo(cidade)}: vagas abertas`,
@@ -228,7 +229,7 @@ async function Vagas({ cidade }: { cidade: string }) {
           .
         </p>
       )}
-      <ListaLeveDeAnuncios anuncios={vagas.slice(CARTOES_INTEIROS)} agora={agora} titulo={`Mais ${vagas.length - CARTOES_INTEIROS} vagas`} />
+      <ListaLeveDeAnuncios anuncios={vagas.slice(CARTOES_INTEIROS)} agora={agora} titulo="Mais vagas" />
     </>
   );
 }

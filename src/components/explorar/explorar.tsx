@@ -465,10 +465,9 @@ export async function Explorar({
       ? `Nenhum resultado`
       : filtros.meus
         ? `${n} ${n === 1 ? "anúncio seu" : "anúncios seus"}`
-        : n > 20
-          ? `${n >= LIMITE ? `${LIMITE}+` : n} ${nome[1]}`
-          : // com poucas, o número não ajuda: só o que é ("Vagas perto de você")
-            `${nome[1][0].toUpperCase()}${nome[1].slice(1)} perto de você`;
+        : // sem o número (30/11/2026, Marcelo: "como não é uma quantidade incrível, acho melhor não mostrar"): só o
+          // que é ("Vagas perto de você")
+          `${nome[1][0].toUpperCase()}${nome[1].slice(1)} perto de você`;
   // na busca por palavra: "Resultados para “mecânico”", com quantos são embaixo
   const tituloDaLista = busca
     ? n === 0

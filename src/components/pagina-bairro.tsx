@@ -61,7 +61,8 @@ export async function metadadosDoBairro(slugCidade: string, slugBairro: string):
   if (!nome) return { title: `Vagas em ${b.cidade}`, robots: { index: false, follow: true } };
   const total = doBairro.length;
   const titulo = `Vagas de emprego no ${nome}, ${b.cidade}`;
-  const descricao = `${total > 0 ? `${total === 1 ? "1 vaga" : `${total} vagas`} no ${nome}` : `Vagas perto do ${nome}`}, ${b.cidade} (GO): carteira assinada, diárias e freelances perto de casa. Candidate-se grátis pelo Publike.`;
+  // sem o número de vagas (30/11/2026)
+  const descricao = `Vagas no ${nome} e perto, ${b.cidade} (GO): carteira assinada, diárias e freelances perto de casa. Candidate-se grátis pelo Publike.`;
   const caminho = caminhoDoBairro(b.cidade, nome);
   return {
     title: titulo,
@@ -150,7 +151,7 @@ async function PaginaDoBairro({ params }: { params: Promise<{ cidade: string; ba
       <p className="mt-2 max-w-3xl text-body text-ink-muted">
         {total === 0
           ? `Ainda não há vaga no ar no ${nome}.`
-          : `${total === 1 ? "1 vaga" : `${total} vagas`} no ar no ${nome} agora.`}{" "}
+          : `Vagas no ar no ${nome} agora.`}{" "}
         Curtir é se candidatar, de graça. Se quem publicou aceitar, o WhatsApp dos dois aparece.
       </p>
       {total > 0 && (

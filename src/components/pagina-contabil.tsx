@@ -48,7 +48,8 @@ function titulo(cidade: string) {
 export async function metadadosDaAreaContabil(cidade: string): Promise<Metadata> {
   const vagas = await vagasDaArea(cidade);
   const caminho = caminhoDaAreaContabil(cidade);
-  const quantas = vagas.length === 0 ? "Vagas" : vagas.length === 1 ? "1 vaga" : `${vagas.length} vagas`;
+  // sem o número de vagas (30/11/2026)
+  const quantas = "Vagas";
   const descricao = `${quantas} de auxiliar e analista contábil, fiscal, de departamento pessoal e financeiro em ${cidade} (GO) e região, com o salário. Candidate-se de graça, com o seu currículo em PDF.`;
   return {
     title: `${titulo(cidade)}: vagas abertas`,
@@ -217,7 +218,7 @@ async function Vagas({ cidade }: { cidade: string }) {
       <ListaLeveDeAnuncios
         anuncios={vagas.slice(CARTOES_INTEIROS)}
         agora={agora}
-        titulo={`Mais ${vagas.length - CARTOES_INTEIROS} vagas da área`}
+        titulo="Mais vagas da área"
       />
     </>
   );

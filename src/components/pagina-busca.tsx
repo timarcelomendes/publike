@@ -358,7 +358,7 @@ async function Conteudo({ tipo, cidade, area }: Busca) {
       <ListaLeveDeAnuncios
         anuncios={itens.slice(CARTOES_INTEIROS)}
         agora={agora}
-        titulo={`Mais ${itens.length - CARTOES_INTEIROS} ${vaga ? "vagas" : "anúncios"}${area ? ` de ${area.nome.toLowerCase()}` : ""} em ${cidade}`}
+        titulo={`Mais ${vaga ? "vagas" : "anúncios"}${area ? ` de ${area.nome.toLowerCase()}` : ""} em ${cidade}`}
       />
 
       {listaPrimeiro && (
