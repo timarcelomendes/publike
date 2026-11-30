@@ -3148,6 +3148,27 @@ export type Database = {
         };
         Returns: undefined;
       };
+      // o convite para quem está pronto (migração 20271104120000)
+      servidor_convidar_prontos: {
+        Args: { p_chave: string; p_limite?: number; p_agora?: boolean };
+        Returns: {
+          perfil_id: string;
+          nome: string | null;
+          anuncio_id: string;
+          titulo: string;
+          bairro: string | null;
+          cidade: string | null;
+          km: number | null;
+          conversa: string;
+          numero: string;
+        }[];
+      };
+      servidor_convite_pronto_mandado: {
+        Args: { p_chave: string; p_perfil: string; p_anuncio: string; p_ok: boolean; p_wamid?: string | null };
+        Returns: undefined;
+      };
+      admin_convite_prontos: { Args: Record<string, never>; Returns: Json };
+      admin_convite_prontos_config: { Args: { p_ligado: boolean | null; p_por_dia: number | null }; Returns: undefined };
       admin_avisos_de_vaga_whatsapp: { Args: Record<string, never>; Returns: Json };
       admin_salvar_avisos_de_vaga_whatsapp: { Args: { p_por_dia: number; p_freio_pct?: number }; Returns: undefined };
       // o freio do aviso de vaga nova e a nota do número (migração 20271006120000)

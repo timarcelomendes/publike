@@ -184,6 +184,37 @@ async function main() {
     daConversa,
   );
 
+  // o convite para quem está pronto (migração 20271104120000)
+  const convite = {
+    perfil_id: "b0000000-0000-0000-0000-000000000001",
+    nome: "Ana Paula Souza",
+    anuncio_id: VAGA1,
+    titulo: "Operador de caixa",
+    bairro: "Jardim Goiás",
+    cidade: "Goiânia",
+    km: 3.6,
+    conversa: "556299110001",
+    numero: "5562999110001",
+  };
+  texto = a.textoDoConvitePronto(convite, "R$ 1.800 por mês", true);
+  conferir(
+    texto.startsWith(`Oi, Ana! 🔔 Pelo seu currículo no Publike, ${a.MARCA_DO_CONVITE_PRONTO}:\n\n`) &&
+      texto.includes("• *Operador de caixa* · R$ 1.800 por mês · Jardim Goiás, Goiânia (a 4 km de você)\nhttps://publike.org/w/b41120a2") &&
+      texto.includes("Toque em *Quero me candidatar*") &&
+      texto.endsWith("_Para não receber estes avisos, é só escrever PARAR._"),
+    "o convite: a vaga, a distância, o link, a pergunta e o PARAR",
+    texto,
+  );
+  texto = a.textoDoConvitePronto({ ...convite, km: 0.4, nome: null }, null, false);
+  conferir(
+    texto.startsWith("Oi! 🔔") && texto.includes("(perto de você)") && texto.includes("abra a vaga e curta") && !texto.includes("Toque em"),
+    "o convite sem nome, perto e sem a candidatura pela conversa",
+    texto,
+  );
+  texto = a.textoDoConvitePronto({ ...convite, km: null }, null, true);
+  conferir(!texto.includes("km") && !texto.includes("perto de você"), "o convite sem a distância", texto);
+  conferir(texto.length <= 1000, "o convite cabe na mensagem com botões", texto.length);
+
   // o "sim" escrito depois do aviso
   for (const s of ["sim", "Sim!", "quero", "Quero sim", "tenho interesse", "Quero me candidatar", "pode mandar"])
     conferir(a.querAVagaDoAviso(s), `"${s}" quer a vaga do aviso`);

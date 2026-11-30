@@ -69,6 +69,8 @@ const QUEM: Record<string, QuemRecebe[]> = {
   procura_na_regiao: ["contrata"],
   // o currículo na semana (migração 20270904120000)
   curriculo_semana: ["procura"],
+  // a vaga que combina com quem está pronto (migração 20271104120000)
+  vaga_combina: ["procura"],
   // o mês no Publike (migração 20271019120000)
   mes_no_publike: ["contrata"],
   // a novidade para quem contrata, uma vez (migração 20271025120000)

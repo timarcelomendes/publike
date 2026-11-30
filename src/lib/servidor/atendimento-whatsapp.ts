@@ -2810,9 +2810,13 @@ export async function atenderConversa(
   // respostas das perguntas da vaga (escritas ou faladas) e o nome. Sem a migração ou desligada, segue como antes
   {
     const ctx = { banco, chave, conversa: e.chave, numero: m.numero, nomeDoWhatsapp: e.nome };
-    // o "sim" ou o "quero" escrito depois do aviso de vaga nova (migração 20271005120000) vale o botão
+    // o "sim" ou o "quero" escrito depois do aviso de vaga nova (migração 20271005120000) ou do convite para quem está
+    // pronto (20271104120000) vale o botão
     const doAviso =
-      !m.payload && minhaUltima.includes(MARCA_DO_AVISO_DE_VAGA) && textos.length === 1 && querAVagaDoAviso(textos[0])
+      !m.payload &&
+      (minhaUltima.includes(MARCA_DO_AVISO_DE_VAGA) || minhaUltima.includes(MARCA_DO_CONVITE_PRONTO)) &&
+      textos.length === 1 &&
+      querAVagaDoAviso(textos[0])
         ? await vagaDoAviso(minhaUltima)
         : null;
     const quero = PAYLOAD_QUERO.exec(m.payload ?? "")?.[1] ?? doAviso;
@@ -4262,6 +4266,95 @@ export async function enviarAvisosDeVagaNova(limite = 30): Promise<AvisosDeVagaN
       await anotar(a, true, null, envio.erro.slice(0, 300));
       r.falhas++;
     }
+  }
+  return r;
+}
+
+// --- O convite para quem está pronto (29/11/2026; migração 20271104120000) ---------------------------------------------
+//
+// Marcelo: "Quero atrair mais pessoas qualificadas a entrar e curtir as vagas" (e "Só dentro das 24 h, grátis"). O banco
+// escolhe, a cada 5 minutos, a vaga da função de quem a leitura do currículo marcou como pronto (a até 30 km, uma por
+// dia por pessoa) e já manda pelo sino, pelo celular e pelo e-mail quem está fora da janela. Aqui saem só os da
+// conversa com a janela grátis aberta, com o botão "Quero me candidatar"; se não sair, o banco manda pelo sino.
+
+/** O começo do convite: o "sim" ou o "quero" escrito depois dele começa a candidatura, como no aviso de vaga nova. */
+export const MARCA_DO_CONVITE_PRONTO = "você tem a experiência que esta vaga pede";
+
+export type ConvitePronto = {
+  perfil_id: string;
+  nome: string | null;
+  anuncio_id: string;
+  titulo: string;
+  bairro: string | null;
+  cidade: string | null;
+  km: number | null;
+  conversa: string;
+  numero: string;
+};
+
+/** A mensagem do convite na conversa: a vaga, o lugar, o link e, com a candidatura ligada, a pergunta do botão. */
+export function textoDoConvitePronto(c: ConvitePronto, valor: string | null, comBotao: boolean) {
+  const nome = primeiroNome(c.nome);
+  const lugar = c.cidade ? formatarLugar(c.bairro ?? "", c.cidade) : (c.bairro ?? "");
+  const perto = c.km == null ? "" : c.km < 1 ? " (perto de você)" : ` (a ${Math.round(c.km)} km de você)`;
+  const linha = `• *${c.titulo}*${valor ? ` · ${valor}` : ""}${lugar ? ` · ${lugar}${perto}` : ""}\n${linkDaVaga(c.anuncio_id)}`;
+  const quer = comBotao
+    ? "\n\nQuer se candidatar? Toque em *Quero me candidatar* que eu mando a sua candidatura daqui mesmo. 😊"
+    : "\n\nSe tiver interesse, abra a vaga e curta: quem contrata vê o seu currículo na hora.";
+  return `${nome ? `Oi, ${nome}!` : "Oi!"} 🔔 Pelo seu currículo no Publike, ${MARCA_DO_CONVITE_PRONTO}:\n\n${linha}${quer}\n\n_Para não receber estes avisos, é só escrever PARAR._`;
+}
+
+export type ConvitesProntos = { pela_conversa: number; falhas: number; motivo?: string };
+
+/** O /api/filas: a rodada do convite para quem está pronto (o banco faz uma a cada 5 minutos, das 8h às 20h). */
+export async function enviarConvitesProntos(limite = 40): Promise<ConvitesProntos> {
+  const r: ConvitesProntos = { pela_conversa: 0, falhas: 0 };
+  const acesso = acessoFila();
+  if (!acesso) return r;
+  const { cliente: banco, chave } = acesso;
+  const { data, error } = await banco.rpc("servidor_convidar_prontos", { p_chave: chave, p_limite: limite });
+  if (error) {
+    if (error.code !== "PGRST202") r.motivo = `Não deu para fazer os convites de quem está pronto: ${error.message}`;
+    return r;
+  }
+  const convites = (data ?? []) as unknown as ConvitePronto[];
+  if (!convites.length) return r;
+  const cfg = configMeta();
+  const anotar = (c: ConvitePronto, ok: boolean) =>
+    banco.rpc("servidor_convite_pronto_mandado", {
+      p_chave: chave,
+      p_perfil: c.perfil_id,
+      p_anuncio: c.anuncio_id,
+      p_ok: ok,
+    });
+  if (!cfg) {
+    // sem a Meta: todos vão pelo sino
+    for (const c of convites) await anotar(c, false);
+    return r;
+  }
+  const [{ data: pagamentos }, comBotao] = await Promise.all([
+    criarClientePublico()
+      .from("anuncios")
+      .select("id, tipo, pagamento_valor, pagamento_unidade, beneficios, pagamento_ate, comissao, ganhos_extras")
+      .in("id", [...new Set(convites.map((c) => c.anuncio_id))]),
+    candidatarLigado(banco, chave),
+  ]);
+  type Pagamento = Parameters<typeof valorDoAnuncio>[0] & { id: string };
+  const valores = new Map(((pagamentos ?? []) as unknown as Pagamento[]).map((p) => [p.id, valorDoAnuncio(p)]));
+  for (const c of convites) {
+    const s = await mandarDoRobo(
+      cfg,
+      banco,
+      chave,
+      c.conversa,
+      c.numero,
+      textoDoConvitePronto(c, valores.get(c.anuncio_id) || null, comBotao),
+      comBotao ? null : { titulo: "Ver a vaga", caminho: `/w/${codigoDaVaga(c.anuncio_id)}` },
+      comBotao ? [{ id: `c:quero:${c.anuncio_id}`, titulo: "Quero me candidatar" }] : undefined,
+    );
+    await anotar(c, s.ok);
+    if (s.ok) r.pela_conversa++;
+    else r.falhas++;
   }
   return r;
 }

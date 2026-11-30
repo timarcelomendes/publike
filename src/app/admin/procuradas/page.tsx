@@ -1,4 +1,4 @@
-import { BellRing, ChartNoAxesColumn, SearchX, UserCheck } from "lucide-react";
+import { BadgeCheck, BellRing, ChartNoAxesColumn, SearchX, UserCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -15,6 +15,7 @@ import {
   salvarAvisosDeVaga,
   salvarConfigAtendem,
   salvarConfigProcuradas,
+  salvarConvitePronto,
 } from "@/lib/acoes/admin-procuradas";
 import { formatarDataCurta, formatarDataHora, formatarNumero, plural, primeiro } from "@/lib/formato";
 import { emDolares, TARIFA_MARKETING_USD } from "@/lib/whatsapp-tipos";
@@ -61,6 +62,22 @@ type DadosAviso = {
   };
 };
 
+/** O convite para quem está pronto (migração 20271104120000). */
+type DadosProntos = {
+  ligado: boolean;
+  por_dia: number;
+  hoje: number;
+  agora: {
+    pessoas: number;
+    vagas: number;
+    pela_conversa: number;
+    sem_pronto: number;
+    exemplos: { titulo: string; cidade: string; pessoas: number; sem_pronto: boolean }[];
+  };
+  semana: { convites: number; pela_conversa: number; pessoas: number; vagas: number; curtiram: number };
+  por_vaga: { anuncio_id: string; titulo: string; convites: number; curtiram: number }[];
+};
+
 /** A nota do número na Meta, em palavras. */
 const NOTA_DO_NUMERO: Record<string, string> = {
   GREEN: "verde (boa)",
@@ -83,6 +100,7 @@ const ABAS = [
   { id: "procura", nome: "Muita procura, pouca vaga", icone: ChartNoAxesColumn },
   { id: "atendem", nome: "Quem atende e não curtiu", icone: UserCheck },
   { id: "aviso", nome: "Aviso de vaga nova", icone: BellRing },
+  { id: "prontos", nome: "Convite para quem está pronto", icone: BadgeCheck },
 ] as const;
 
 const ERROS: Record<string, string> = {
@@ -91,6 +109,7 @@ const ERROS: Record<string, string> = {
   mandar: "Não deu para mandar agora. Tente de novo em instantes.",
   teto: "O teto do dia vai de 0 a 5.000 avisos.",
   freio: "O freio vai de 1% a 50% de quem pede para parar.",
+  teto_prontos: "O teto do dia vai de 0 a 2.000 convites.",
 };
 
 export default function Procuradas({ searchParams }: PageProps<"/admin/procuradas">) {
@@ -104,13 +123,15 @@ export default function Procuradas({ searchParams }: PageProps<"/admin/procurada
 async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/procuradas">["searchParams"] }) {
   const c = await exigirAdminLocal();
   const sp = await searchParams;
-  const [{ data, error }, oferta, atendem, aviso] = await Promise.all([
+  const [{ data, error }, oferta, atendem, aviso, prontos] = await Promise.all([
     c.rpc("admin_procuradas", { p_dias: null }),
     // muita procura e pouca vaga (migração 20270909120000), quem atende e não curtiu (20270908120000) e o aviso de vaga
     // nova (20271005120000): sem a migração, a parte fica com o aviso de rodar
     c.rpc("admin_procura_e_oferta", { p_dias: 14, p_minimo: 3 }),
     c.rpc("admin_atendem"),
     c.rpc("admin_avisos_de_vaga_whatsapp"),
+    // o convite para quem está pronto (20271104120000): só na aba dele (a conta das pessoas leva 2 segundos)
+    primeiro(sp.aba) === "prontos" ? c.rpc("admin_convite_prontos") : Promise.resolve({ data: null, error: null }),
   ]);
   if (error)
     return (
@@ -128,6 +149,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/proc
   const aba = abaPedida(ABAS, primeiro(sp.aba));
   const salvo = primeiro(sp.salvo);
   const av = aviso.data as unknown as DadosAviso | null;
+  const pr = prontos.data as unknown as DadosProntos | null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -537,6 +559,105 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/proc
                   das 24 horas são de graça.
                 </p>
               </form>
+            </div>
+          )}
+        </Secao>
+      )}
+
+      {aba === "prontos" && (
+        <Secao
+          titulo="Convite para quem está pronto"
+          descricao="Quem a leitura do currículo marcou como pronto para uma função recebe a vaga dessa função a até 30 km de casa (ou na mesma cidade) que ainda não curtiu: uma por dia e até 4 por semana, das 8h às 20h. Vêm primeiro a mesma ocupação, as vagas com menos candidatos prontos e as mais perto; cada vaga recebe até 15 convites. Quem conversou com o WhatsApp do Publike nas últimas 24 horas recebe pela conversa, de graça, com o botão “Quero me candidatar”; os outros, no sino, no celular e por e-mail (o grupo “Vagas novas”, que a pessoa desliga em Preferências). Nunca pelo modelo pago."
+        >
+          {!pr ? (
+            <p className="text-body-sm text-ink-muted">
+              {prontos.error?.code === "PGRST202"
+                ? "Rode a migração 20271104120000_convite_dos_prontos.sql primeiro."
+                : (prontos.error?.message ?? "Sem os dados.")}
+            </p>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {!pr.ligado && (
+                <Aviso tipo="alerta" titulo="Desligado">
+                  Nada sai até marcar “Mandar sozinho”. Ligado agora, a próxima rodada convida{" "}
+                  {plural(pr.agora.pessoas, "pessoa", "pessoas")} para {plural(pr.agora.vagas, "vaga", "vagas")}
+                  {pr.agora.pela_conversa ? ` (${formatarNumero(pr.agora.pela_conversa)} pela conversa)` : ""}.
+                </Aviso>
+              )}
+              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {[
+                  { nome: "Hoje", valor: `${formatarNumero(pr.hoje)} de ${formatarNumero(pr.por_dia)}` },
+                  {
+                    nome: "Para convidar agora",
+                    valor: formatarNumero(pr.agora.pessoas),
+                    nota: `${plural(pr.agora.vagas, "vaga", "vagas")}, ${formatarNumero(pr.agora.sem_pronto)} sem nenhum candidato pronto`,
+                  },
+                  {
+                    nome: "Convites em 7 dias",
+                    valor: formatarNumero(pr.semana.convites),
+                    nota: `${formatarNumero(pr.semana.pela_conversa)} pela conversa, ${plural(pr.semana.vagas, "vaga", "vagas")}`,
+                  },
+                  {
+                    nome: "Curtiram a vaga do convite",
+                    valor: formatarNumero(pr.semana.curtiram),
+                    nota: pr.semana.convites
+                      ? `${Math.round((pr.semana.curtiram * 100) / pr.semana.convites)}% dos convites de 7 dias`
+                      : "7 dias",
+                  },
+                ].map((x) => (
+                  <div key={x.nome} className="flex flex-col gap-0.5 rounded-md border border-line p-3">
+                    <dt className="text-caption text-ink-muted">{x.nome}</dt>
+                    <dd className="text-h3 tabular-nums">{x.valor}</dd>
+                    {x.nota && <dd className="text-caption text-ink-muted">{x.nota}</dd>}
+                  </div>
+                ))}
+              </dl>
+              <form action={salvarConvitePronto} className="flex flex-wrap items-end gap-4 rounded-md border border-line p-4">
+                <label className="flex items-center gap-2 text-label">
+                  <input type="checkbox" name="ligado" defaultChecked={pr.ligado} className="size-5" />
+                  Mandar sozinho
+                </label>
+                <label className="flex flex-col gap-1 text-body-sm">
+                  Teto do dia
+                  <input
+                    type="number"
+                    name="por_dia"
+                    min={0}
+                    max={2000}
+                    defaultValue={pr.por_dia}
+                    className="w-28 rounded-md border border-line bg-surface-100 px-3 py-2"
+                  />
+                </label>
+                <BotaoSalvar variante="secundario" feito={salvo === "prontos" ? "Salvo" : null} />
+              </form>
+              {pr.agora.exemplos.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-label">Na próxima rodada</h3>
+                  <ul className="flex flex-col gap-1 text-body-sm">
+                    {pr.agora.exemplos.map((e) => (
+                      <li key={`${e.titulo}-${e.cidade}`}>
+                        {e.titulo} ({e.cidade}): {plural(e.pessoas, "pessoa pronta", "pessoas prontas")}
+                        {e.sem_pronto && <Selo className="ml-2">sem candidato pronto</Selo>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {pr.por_vaga.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-label">Convites dos últimos 7 dias, por vaga</h3>
+                  <ul className="flex flex-col gap-1 text-body-sm">
+                    {pr.por_vaga.map((v) => (
+                      <li key={v.anuncio_id}>
+                        <Link href={`/admin/anuncios/${v.anuncio_id}`} className="underline-offset-2 hover:underline">
+                          {v.titulo}
+                        </Link>
+                        : {plural(v.convites, "convite", "convites")}, {formatarNumero(v.curtiram)} curtiram
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           )}
         </Secao>

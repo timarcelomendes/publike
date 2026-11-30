@@ -79,3 +79,17 @@ export async function religarAvisosDeVaga() {
   const { error } = await c.rpc("admin_religar_avisos_de_vaga_whatsapp");
   redirect(`${AQUI}?aba=aviso&${error ? "erro=salvar" : "salvo=religado"}`);
 }
+
+// O convite para quem está pronto (migração 20271104120000): ligar e o teto do dia.
+
+export async function salvarConvitePronto(formData: FormData) {
+  const c = await clienteAdminOuNulo();
+  if (!c) redirect(`${AQUI}?aba=prontos&erro=fora`);
+  const v = Math.floor(Number(formData.get("por_dia")));
+  if (!Number.isFinite(v) || v < 0 || v > 2000) redirect(`${AQUI}?aba=prontos&erro=teto_prontos`);
+  const { error } = await c.rpc("admin_convite_prontos_config", {
+    p_ligado: formData.get("ligado") === "on",
+    p_por_dia: v,
+  });
+  redirect(`${AQUI}?aba=prontos&${error ? "erro=salvar" : "salvo=prontos"}`);
+}

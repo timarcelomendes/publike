@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BadgeCheck,
   Bell,
   BellRing,
   BicepsFlexed,
@@ -149,6 +150,7 @@ const ICONES: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   interesse_local: Store,
   procura_na_regiao: UserSearch,
   curriculo_semana: FileText,
+  vaga_combina: BadgeCheck,
   // o mês no Publike (migração 20271019120000)
   mes_no_publike: CalendarClock,
   // quem atende a vaga e ainda não curtiu (migração 20270908120000)

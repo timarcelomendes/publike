@@ -47,6 +47,8 @@ export function destinoDoAviso(n: AvisoComDestino, usuarioId: string) {
   // procuraram e não acharam vaga: publicar de novo a vaga de antes, ou publicar (migração 20270822120000)
   // o currículo na semana (migração 20270904120000): Meu currículo
   if (n.tipo === "curriculo_semana") return n.link ?? "/perfil/curriculo";
+  // a vaga que combina com o currículo de quem está pronto (migração 20271104120000)
+  if (n.tipo === "vaga_combina") return n.link ?? (n.anuncio_id ? `/anuncio/${n.anuncio_id}` : "/?tipo=vaga");
   // o mês no Publike (migração 20271019120000): as vagas, para marcar quem foi contratado
   if (n.tipo === "mes_no_publike") return n.link ?? "/painel/anuncios";
   // quem atende a vaga e ainda não curtiu (migração 20270908120000): o "Para a sua vaga" de Talentos
