@@ -389,7 +389,7 @@ function QuemChamou({ q, aviso }: { q: QuemChamouDados; aviso?: string }) {
     <Secao
       id="quem-chamou"
       titulo="Quem chamou depois do match"
-      descricao="Vagas de contato direto: curtir já é o match e o WhatsApp dos dois lados fica liberado. Chamou = tocou no WhatsApp, no telefone ou no e-mail do outro lado, no site ou no link de um toque. O que acontece dentro do WhatsApp o Publike não vê."
+      descricao="Vagas de contato direto: curtir já é o match e o WhatsApp dos dois lados fica liberado. Chamou = tocou no WhatsApp, no telefone ou no e-mail do outro lado, no site ou no link de um toque. O que acontece dentro do WhatsApp o Publike não vê. O toque de quem se candidatou é contado desde 05/11/2026."
     >
       {q.semanas.length === 0 ? (
         <p className="text-body-sm text-ink-muted">Nenhum match de contato direto nas últimas 6 semanas.</p>
