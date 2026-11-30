@@ -1601,7 +1601,7 @@ function nomeDaMudanca(m: NonNullable<SituacaoConvitesWhatsapp["mudancas"]>[numb
 
 const GRUPOS_DO_TESTE: Record<string, { nome: string; ajuda: string }> = {
   com_numeros: { nome: "Com os números", ajuda: "receberam a mensagem com os números" },
-  sem_numeros: { nome: "Sem os números", ajuda: "tinham números para mostrar, mas são do outro grupo" },
+  sem_numeros: { nome: "Sem os números", ajuda: "receberam a de sempre, mas tinham números para mostrar" },
   sem_numeros_para_mostrar: { nome: "Sem números para mostrar", ajuda: "os números ficaram abaixo do mínimo" },
 };
 
@@ -1646,7 +1646,8 @@ function NovoContato({ n }: { n: NonNullable<SituacaoConvitesWhatsapp["novo_cont
           <p>
             O modelo <span className="break-all">publike_convite_com_numeros</span> está{" "}
             {n.modelo === "PENDING" || !n.modelo ? "em análise na Meta" : `na situação ${n.modelo}`}. Até ele ser
-            aprovado, todas as empresas recebem a mensagem de sempre (nada fica esperando).
+            aprovado, o novo contato espera (os dois grupos do teste começam juntos); os convites novos continuam
+            saindo com a mensagem de sempre.
           </p>
         </Aviso>
       )}

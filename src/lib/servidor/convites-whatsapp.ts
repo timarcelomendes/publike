@@ -152,6 +152,13 @@ export async function enviarConvitesPeloWhatsapp(
   ).replace(/\/+$/, "");
   for (const c of convites) {
     const motivoDoEnvio = c.motivo === "reenvio" || c.motivo === "novo_contato" ? c.motivo : "convite";
+    // o novo contato existe para mostrar os números (30/11/2026, Marcelo: "esse contato não convida apenas para
+    // publicar, ele deve mostrar quantas pessoas..."): espera a Meta aprovar o modelo com os números, e os dois grupos
+    // do teste começam juntos. O convite novo e o reenvio não esperam
+    if (motivoDoEnvio === "novo_contato" && !podeSair(modelos, MODELO_COM_NUMEROS)) {
+      r.esperando++;
+      continue;
+    }
     const empresa = c.nome.replace(/\s+/g, " ").trim().slice(0, 60);
     // a vaga preparada da conversa: o token do "Publicar a vaga" e a vaga escrita na mensagem
     const { data: preparada, error: erroVaga } = await banco.rpc(

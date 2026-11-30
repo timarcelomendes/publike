@@ -3,8 +3,8 @@
 // últimos 7 dias..."; o canal: "Número oficial"), sem banco e sem a Meta: o `fetch` é trocado por respostas prontas.
 // Confere a frase dos números (o mínimo de cada um, a função e a área), o modelo novo, a escolha da mensagem pelo
 // grupo do teste e o robô das filas: o grupo com números sai pelo modelo novo; o outro, pelo de sempre, com os números
-// guardados; sem o modelo novo aprovado, ninguém espera. As regras do banco (quem volta e quando) ficam no teste SQL
-// da migração. Roda com `npx tsx scripts/testar-novo-contato.ts`.
+// guardados; sem o modelo novo aprovado, o convite novo sai pelo de sempre e o novo contato espera. As regras do banco
+// (quem volta e quando) ficam no teste SQL da migração. Roda com `npx tsx scripts/testar-novo-contato.ts`.
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -41,6 +41,7 @@ let numerosDoBanco: any = null;
 let enviados: any[] = [];
 let mandados: any[] = [];
 let pedidosDeNumeros: any[] = [];
+let vagasPreparadas = 0;
 
 const json = (x: unknown, status = 200) =>
   new Response(JSON.stringify(x), { status, headers: { "content-type": "application/json" } });
@@ -55,7 +56,7 @@ globalThis.fetch = (async (url: any, init: any) => {
   if (u.includes("/rpc/servidor_convites_para_whatsapp")) return json(fila);
   if (u.includes("/rpc/servidor_whatsapp_config"))
     return json({ ativo: true, para_todos: true, conferidos_em: new Date().toISOString(), modelos });
-  if (u.includes("/rpc/servidor_convite_vaga_whatsapp"))
+  if (u.includes("/rpc/servidor_convite_vaga_whatsapp") && ++vagasPreparadas)
     return json({
       token: "f".repeat(32),
       rascunho: {
@@ -88,6 +89,7 @@ function limpar() {
   enviados = [];
   mandados = [];
   pedidosDeNumeros = [];
+  vagasPreparadas = 0;
 }
 
 const APROVADO = { status: "APPROVED", categoria: "MARKETING" };
@@ -199,11 +201,24 @@ async function main() {
     "3h os números ficam guardados para comparar", mandados[0]);
 
   modelos = { [cw.MODELO_DO_CONVITE]: APROVADO };
-  fila = [daFila()];
+  fila = [daFila({ motivo: "convite" })];
   limpar();
   r = await cw.enviarConvitesPeloWhatsapp(20);
   conferir(r.enviados === 1 && enviados[0]?.template?.name === cw.MODELO_DO_CONVITE && mandados[0]?.p_com_numeros === false,
-    "3i o modelo novo ainda na Meta: sai a de sempre, sem esperar");
+    "3i o modelo novo ainda na Meta: o convite novo sai pelo de sempre, sem esperar");
+  fila = [daFila()];
+  limpar();
+  r = await cw.enviarConvitesPeloWhatsapp(20);
+  conferir(r.enviados === 0 && r.esperando === 1 && !enviados.length && !mandados.length && !vagasPreparadas,
+    "3l o modelo novo ainda na Meta: o novo contato espera (nem prepara a vaga)", r);
+  fila = [daFila({ grupo: "sem_numeros" })];
+  limpar();
+  r = await cw.enviarConvitesPeloWhatsapp(20);
+  conferir(r.enviados === 0 && r.esperando === 1, "3m e o outro grupo do teste espera junto", r);
+  fila = [daFila({ motivo: "reenvio" })];
+  limpar();
+  r = await cw.enviarConvitesPeloWhatsapp(20);
+  conferir(r.enviados === 1 && mandados[0]?.p_motivo === "reenvio", "3n o reenvio não espera", mandados[0]);
 
   modelos = todos;
   numerosDoBanco = { ...base, curtiram_funcao: 3, curtiram_area: 4 };
