@@ -1238,6 +1238,46 @@ export function procuraDoAviso(texto: string) {
   return `pessoas procuraram vagas de ${lista}`;
 }
 
+/** Uma linha do gasto na Meta: categoria (MARKETING, UTILITY, …), tipo (REGULAR é cobrada; FREE_… é grátis). */
+export type GastoMeta = { categoria: string; tipo: string; mensagens: number; custo: number };
+
+/**
+ * O gasto de verdade no WhatsApp, como a Meta cobra (30/11/2026, Marcelo: "saber se o que gastei efetivamente é muito
+ * importante pra mim, gestão de custos"): o pricing_analytics da conta do WhatsApp Business, por categoria e por tipo
+ * (cobrada ou grátis), de `desde` até agora, na moeda da conta. Inclui tudo o que sai do número: os avisos da fila, o
+ * aviso de vaga nova, o atendimento e os testes. A Meta leva algumas horas para fechar os números do dia.
+ */
+export async function gastoNaMeta(
+  desde: Date,
+): Promise<{ ok: true; moeda: string; linhas: GastoMeta[] } | { ok: false; erro: string }> {
+  const cfg = configMeta();
+  if (!cfg) return { ok: false, erro: "Falta a ligação com a Meta." };
+  if (!cfg.wabaId) return { ok: false, erro: "Falta o WHATSAPP_WABA_ID." };
+  const inicio = Math.floor(desde.getTime() / 1000);
+  const fim = Math.floor(Date.now() / 1000);
+  const campos =
+    `pricing_analytics.start(${inicio}).end(${fim}).granularity(DAILY)` +
+    `.dimensions(${encodeURIComponent('["PRICING_CATEGORY","PRICING_TYPE"]')}),currency`;
+  type Ponto = { volume?: number; cost?: number; pricing_category?: string; pricing_type?: string };
+  const r = await graph<{ currency?: string; pricing_analytics?: { data?: { data_points?: Ponto[] }[] } }>(
+    cfg,
+    `${cfg.wabaId}?fields=${campos}`,
+  );
+  if (!r.ok) return { ok: false, erro: r.texto };
+  const soma = new Map<string, GastoMeta>();
+  for (const bloco of r.dados.pricing_analytics?.data ?? [])
+    for (const p of bloco.data_points ?? []) {
+      const categoria = p.pricing_category ?? "?";
+      const tipo = p.pricing_type ?? "?";
+      const k = `${categoria}|${tipo}`;
+      const atual = soma.get(k) ?? { categoria, tipo, mensagens: 0, custo: 0 };
+      atual.mensagens += Number(p.volume) || 0;
+      atual.custo += Number(p.cost) || 0;
+      soma.set(k, atual);
+    }
+  return { ok: true, moeda: r.dados.currency ?? "USD", linhas: [...soma.values()].sort((a, b) => b.custo - a.custo) };
+}
+
 /** O fim do link do botão ("painel/caixa?c=…"), com a origem do WhatsApp. */
 export function linkDoBotao(item: ItemWhatsapp) {
   // várias candidaturas juntas: a lista dos novos da vaga (não a ficha da primeira)

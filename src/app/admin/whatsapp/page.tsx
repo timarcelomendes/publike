@@ -37,6 +37,7 @@ import {
   categoriaBloqueia,
   erroPassageiro,
   explicarErro,
+  gastoNaMeta,
   MODELOS,
   MODELO_DO_CODIGO,
   RODAPE_WHATSAPP,
@@ -821,6 +822,16 @@ function AbaResultados({
         </Aviso>
       )}
 
+      <Suspense
+        fallback={
+          <Secao titulo="Gasto de verdade na Meta">
+            <p className="text-body-sm text-ink-muted">Buscando na Meta…</p>
+          </Secao>
+        }
+      >
+        <GastoDeVerdade dias={n} />
+      </Suspense>
+
       <Secao titulo="O caminho dos avisos" descricao="Cada aviso entra na fila, sai pela Meta, é entregue, lido e, nos que têm botões, respondido.">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Numero
@@ -841,7 +852,7 @@ function AbaResultados({
           />
           <Numero rotulo="Não saíram" valor={f.descartadas} detalhe="pelas regras (abaixo)" />
           <div className="flex flex-col gap-1 rounded-lg border border-line bg-surface-200 p-4">
-            <span className="text-label text-ink-muted">Custo estimado</span>
+            <span className="text-label text-ink-muted">Custo estimado dos avisos da fila</span>
             <span className="font-display text-h1 text-ink">
               {custo ? emDolares(custo.usd) : dolares(f.cobradas)}
             </span>
@@ -2060,5 +2071,95 @@ function ConversaDoWhatsapp({
         <ResponderConversa conversa={c.chave} aberta={janelaAberta} nome={c.nome} />
       </div>
     </section>
+  );
+}
+
+/** O nome da categoria da Meta em palavras. */
+const CATEGORIA_META: Record<string, string> = {
+  MARKETING: "Marketing",
+  MARKETING_LITE: "Marketing",
+  UTILITY: "Utilidade",
+  AUTHENTICATION: "Autenticação",
+  AUTHENTICATION_INTERNATIONAL: "Autenticação",
+  SERVICE: "Atendimento",
+};
+
+/**
+ * O gasto de verdade no WhatsApp, lido da Meta (o pricing_analytics da conta): no período da tela e no mês, o total,
+ * as cobradas e as grátis, e o valor por categoria (30/11/2026, Marcelo: "saber se o que gastei efetivamente é muito
+ * importante pra mim, gestão de custos").
+ */
+async function GastoDeVerdade({ dias }: { dias: number }) {
+  const agora = new Date();
+  const inicioDoMes = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), 1, 3));
+  const desde = new Date(agora.getTime() - dias * 86_400_000);
+  const [periodo, mes] = await Promise.all([gastoNaMeta(desde), gastoNaMeta(inicioDoMes)]);
+  const dinheiro = (v: number, moeda: string) =>
+    v.toLocaleString("pt-BR", { style: "currency", currency: moeda, minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const resumo = (g: Awaited<ReturnType<typeof gastoNaMeta>>) => {
+    if (!g.ok) return null;
+    const cobradas = g.linhas.filter((l) => l.tipo === "REGULAR");
+    const gratis = g.linhas.filter((l) => l.tipo !== "REGULAR");
+    const porCategoria = new Map<string, { mensagens: number; custo: number }>();
+    for (const l of cobradas) {
+      const nome = CATEGORIA_META[l.categoria] ?? l.categoria;
+      const atual = porCategoria.get(nome) ?? { mensagens: 0, custo: 0 };
+      atual.mensagens += l.mensagens;
+      atual.custo += l.custo;
+      porCategoria.set(nome, atual);
+    }
+    return {
+      moeda: g.moeda,
+      total: g.linhas.reduce((t, l) => t + l.custo, 0),
+      cobradas: cobradas.reduce((t, l) => t + l.mensagens, 0),
+      gratis: gratis.reduce((t, l) => t + l.mensagens, 0),
+      porCategoria: [...porCategoria.entries()].sort((a, b) => b[1].custo - a[1].custo),
+    };
+  };
+  const p = resumo(periodo);
+  const m = resumo(mes);
+  return (
+    <Secao
+      titulo="Gasto de verdade na Meta"
+      descricao="O que a Meta cobra do número do Publike, lido dela: tudo o que sai do número (os avisos da fila, o aviso de vaga nova, o atendimento e os testes). Grátis são as mensagens dentro das 24 horas da conversa e as que vêm de anúncio. A Meta leva algumas horas para fechar o dia; a fatura sai no Gerenciador de Negócios."
+    >
+      {!p || !m ? (
+        <Aviso tipo="alerta" titulo="Não deu para ler o gasto na Meta">
+          {!periodo.ok ? periodo.erro : !mes.ok ? mes.erro : ""}
+        </Aviso>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[
+              { rotulo: dias === 1 ? "Gasto hoje" : `Gasto em ${dias} dias`, g: p },
+              { rotulo: "Gasto no mês", g: m },
+            ].map(({ rotulo, g }) => (
+              <div key={rotulo} className="flex flex-col gap-1 rounded-lg border border-line bg-surface-200 p-4">
+                <span className="text-label text-ink-muted">{rotulo}</span>
+                <span className="font-display text-h1 text-ink">{dinheiro(g.total, g.moeda)}</span>
+                <span className="text-body-sm text-ink-muted">
+                  {formatarNumero(g.cobradas)} cobradas · {formatarNumero(g.gratis)} grátis
+                </span>
+              </div>
+            ))}
+          </div>
+          {p.porCategoria.length > 0 && (
+            <div>
+              <h3 className="text-label">{dias === 1 ? "Hoje" : `Em ${dias} dias`}, por tipo de mensagem cobrada</h3>
+              <ul className="mt-2 flex flex-col gap-1 text-body-sm">
+                {p.porCategoria.map(([nome, v]) => (
+                  <li key={nome} className="flex justify-between gap-4 border-b border-line pb-1 tabular-nums">
+                    <span>
+                      {nome}: {plural(v.mensagens, "mensagem", "mensagens")}
+                    </span>
+                    <span>{dinheiro(v.custo, p.moeda)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </Secao>
   );
 }
