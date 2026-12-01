@@ -747,6 +747,22 @@ export async function lembrarDeChamar(limite = 50): Promise<{ lembretes: number;
 }
 
 /**
+ * O aviso crítico (entrevista, lembrete, match, convite) que não saiu pelo WhatsApp por um motivo fora da regra
+ * (migração 20271113120000): um e-mail para a equipe com a lista, uma vez por aviso.
+ */
+export async function alertarAvisosCriticos(): Promise<{ alertados: number; motivo?: string }> {
+  const acesso = acessoFila();
+  if (!acesso) return { alertados: 0 };
+  const { data, error } = await acesso.cliente.rpc("servidor_alertar_avisos_criticos", { p_chave: acesso.chave });
+  if (error) {
+    if (error.code === "PGRST202") return { alertados: 0 };
+    console.error("Publike: falha ao alertar os avisos críticos do WhatsApp:", error.message);
+    return { alertados: 0, motivo: "Não foi possível alertar os avisos críticos do WhatsApp." };
+  }
+  return { alertados: Number(data ?? 0) };
+}
+
+/**
  * A conversa com a equipe sem resposta e a janela de 24 horas perto de fechar (migração 20271112120000): a equipe
  * recebe o aviso de novo, uma vez, faltando 4 horas.
  */

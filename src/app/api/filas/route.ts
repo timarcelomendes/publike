@@ -22,6 +22,7 @@ import {
   perguntarSeRespondeu,
   lembrarDeChamar,
   lembrarEquipeDaJanela,
+  alertarAvisosCriticos,
   avisarVencimentos,
   perguntarSeContinua,
   perguntarQuemContratou,
@@ -111,6 +112,8 @@ export async function GET(request: Request) {
   const chamar = await comTempo(() => lembrarDeChamar());
   // a conversa com a equipe sem resposta, faltando 4 horas para a janela de 24 horas fechar: o aviso de novo
   const janelaDaEquipe = await comTempo(() => lembrarEquipeDaJanela());
+  // o aviso de entrevista ou de match que não saiu pelo WhatsApp: o e-mail para a equipe (nada some calado)
+  const criticos = await comTempo(() => alertarAvisosCriticos());
   // a vaga que vai sair do ar (2 dias antes), saiu (no dia) e continua fora (7 dias depois): o lembrete de renovar
   const vencimentos = await comTempo(() => avisarVencimentos());
   // a vaga antiga com muitas curtidas, ou que alguém perguntou: "Sua vaga ainda está aberta?" para quem publicou
@@ -287,6 +290,7 @@ export async function GET(request: Request) {
     respondeu.motivo,
     chamar.motivo,
     janelaDaEquipe.motivo,
+    criticos.motivo,
     vencimentos.motivo,
     continua.motivo,
     contratou.motivo,
@@ -352,6 +356,7 @@ export async function GET(request: Request) {
       te_respondeu: respondeu.perguntas,
       lembretes_de_chamar: chamar.lembretes,
       equipe_avisada_da_janela: janelaDaEquipe.avisos,
+      avisos_criticos_alertados: criticos.alertados,
       vencimentos: vencimentos.avisos,
       vaga_continua: continua.perguntas,
       quem_contratou: contratou.perguntas,

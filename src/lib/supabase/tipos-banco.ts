@@ -3208,6 +3208,7 @@ export type Database = {
       servidor_lembrar_de_chamar: { Args: { p_chave: string; p_limite?: number; p_agora?: boolean }; Returns: number };
       meu_link_de_chamar: { Args: { p_anuncio: string }; Returns: string | null };
       servidor_lembrar_equipe_janela: { Args: { p_chave: string }; Returns: number };
+      servidor_alertar_avisos_criticos: { Args: { p_chave: string }; Returns: number };
       admin_whatsapp_resposta_guardar: { Args: { p_conversa: string; p_texto: string }; Returns: number };
       servidor_whatsapp_respostas_guardadas: {
         Args: { p_chave: string; p_conversa: string };

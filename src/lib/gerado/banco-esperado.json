@@ -458,7 +458,8 @@
   "20271109120000_quem_chama_primeiro",
   "20271110120000_novo_contato_com_numeros",
   "20271111120000_novo_contato_so_no_verde",
-  "20271112120000_equipe_depois_das_24_horas"
+  "20271112120000_equipe_depois_das_24_horas",
+  "20271113120000_avisos_criticos_sem_silencio"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -1342,6 +1343,7 @@
   "c|privado.fila_push.tentativas": "a7ea0bef69",
   "c|privado.fila_push.texto": "0d83f26402",
   "c|privado.fila_push.tipo": "0d83f26402",
+  "c|privado.fila_whatsapp.alerta_em": "de599dc94b",
   "c|privado.fila_whatsapp.anuncio_id": "4516c61a19",
   "c|privado.fila_whatsapp.ator_id": "4516c61a19",
   "c|privado.fila_whatsapp.cobrada": "93a2715b32",
@@ -4322,6 +4324,7 @@
   "f|public.servidor_ajustes_para_fazer(p_chave text)": "662955233c",
   "f|public.servidor_alerta(p_chave text, p_alerta text, p_titulo text, p_detalhe text)": "d6f1e2acf9",
   "f|public.servidor_alerta_resolvido(p_chave text, p_alerta text)": "5d15cf96dc",
+  "f|public.servidor_alertar_avisos_criticos(p_chave text)": "2b92b14bae",
   "f|public.servidor_anotar_cpf(p_chave text, p_resultado text, p_fonte text, p_pedido text, p_cpf_hash text, p_motivo text)": "f918108ebe",
   "f|public.servidor_anuncios_avisados_ao_indexnow(p_chave text, p_itens jsonb)": "6b5f9c625f",
   "f|public.servidor_anuncios_para_indexnow(p_chave text, p_limite integer)": "03b05fc851",
