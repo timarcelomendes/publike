@@ -13,7 +13,7 @@ import {
   type UsoDoWhatsapp,
 } from "@/lib/acoes/whatsapp";
 import { formatarNumero, formatarTelefone } from "@/lib/formato";
-import { Selo } from "../ui/basicos";
+import { Aviso, Selo } from "../ui/basicos";
 
 /**
  * "Quero receber pelo WhatsApp": o aceite que a Meta exige antes da primeira mensagem (migração 20261231120000).
@@ -138,10 +138,10 @@ export function AceiteWhatsapp({
                 const no = estado.numero ? ` no ${formatarTelefone(estado.numero)}` : "";
                 setFeito(
                   !aceito
-                    ? "WhatsApp desativado. Os avisos continuam no sino e no e-mail."
+                    ? "Os avisos continuam no sino e no e-mail."
                     : estado.ligado
-                      ? `Pronto! WhatsApp ativado: os avisos chegam${no}, pelo WhatsApp oficial do Publike.`
-                      : `Pronto! Você recebe pelo WhatsApp${no} assim que os avisos começarem.`,
+                      ? `Os avisos chegam${no}, pelo WhatsApp oficial do Publike. Salve o número para reconhecer a mensagem.`
+                      : `Você recebe pelo WhatsApp${no} assim que os avisos começarem.`,
                 );
                 return;
               }
@@ -163,9 +163,11 @@ export function AceiteWhatsapp({
         </p>
       )}
       {feito && (
-        <p role="status" className="pl-7 text-body-sm font-medium text-cerrado-text">
-          {feito}
-        </p>
+        <div className="mt-1 sm:ml-7">
+          <Aviso tipo={estado.aceito ? "sucesso" : "info"} titulo={estado.aceito ? "WhatsApp ativado" : "WhatsApp desativado"}>
+            {feito}
+          </Aviso>
+        </div>
       )}
       {escolher && estado.aceito && estado.avisos.length > 0 && (
         <fieldset className="mt-2 flex flex-col pl-7">
