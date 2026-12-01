@@ -1183,6 +1183,8 @@ export type CurtidaAdmin = {
     acesso: string | null;
     criado_em?: string | null;
     loginWhatsapp?: boolean;
+    /** com `loginWhatsapp`: o último login pelo link ou a última mensagem no WhatsApp do Publike */
+    acessoWhatsapp?: string | null;
   } | null;
   /** com o que a linha do tempo precisa para o fim da vaga e o total de curtidas dela (todas, de sempre) */
   anuncio: {
@@ -1203,6 +1205,8 @@ export type CurtidaAdmin = {
     acesso: string | null;
     criado_em?: string | null;
     loginWhatsapp?: boolean;
+    /** com `loginWhatsapp`: o último login pelo link ou a última mensagem no WhatsApp do Publike */
+    acessoWhatsapp?: string | null;
     resposta: Resposta | null;
   } | null;
   /**
@@ -1366,7 +1370,12 @@ export async function curtidasRecentes(c: ClienteBanco, desde: string | null): P
   const porPerfil = new Map(
     (perfis ?? []).map((p) => [
       p.id,
-      { ...p, acesso: acessoDe.get(p.id) ?? null, loginWhatsapp: peloWhatsapp.has(p.id) },
+      {
+        ...p,
+        acesso: acessoDe.get(p.id) ?? null,
+        loginWhatsapp: peloWhatsapp.has(p.id),
+        acessoWhatsapp: peloWhatsapp.get(p.id) ?? null,
+      },
     ]),
   );
   // os toques nos botões de contato (sem a migração 20270219120000, nenhum)
@@ -1414,6 +1423,7 @@ export async function curtidasRecentes(c: ClienteBanco, desde: string | null): P
             tipo: autor.tipo,
             acesso: autor.acesso,
             loginWhatsapp: autor.loginWhatsapp,
+            acessoWhatsapp: autor.acessoWhatsapp,
             resposta: respostas.get(autor.id) ?? null,
           }
         : null,
@@ -1468,7 +1478,13 @@ export async function curtidasDaModeracao(c: ClienteBanco, desde: string | null)
     respondida_por: l.respondida_por ?? null,
     situacao:
       l.status === "pendente" ? (l.aceita_em ? "aceita" : "pendente") : (l.status as CurtidaAdmin["situacao"]),
-    curtiu: l.curtiu ? { ...l.curtiu, loginWhatsapp: peloWhatsapp.has(l.curtiu.id) } : null,
+    curtiu: l.curtiu
+      ? {
+          ...l.curtiu,
+          loginWhatsapp: peloWhatsapp.has(l.curtiu.id),
+          acessoWhatsapp: peloWhatsapp.get(l.curtiu.id) ?? null,
+        }
+      : null,
     anuncio: l.anuncio
       ? {
           id: l.anuncio.id,
@@ -1482,7 +1498,12 @@ export async function curtidasDaModeracao(c: ClienteBanco, desde: string | null)
         }
       : null,
     publicou: l.publicou
-      ? { ...l.publicou, loginWhatsapp: peloWhatsapp.has(l.publicou.id), resposta: respostas.get(l.publicou.id) ?? null }
+      ? {
+          ...l.publicou,
+          loginWhatsapp: peloWhatsapp.has(l.publicou.id),
+          acessoWhatsapp: peloWhatsapp.get(l.publicou.id) ?? null,
+          resposta: respostas.get(l.publicou.id) ?? null,
+        }
       : null,
     contatos: { empresa: l.contato_empresa, pessoa: l.contato_pessoa },
     chat: l.curtiu && l.anuncio ? (chats.get(`${l.anuncio.id}:${l.curtiu.id}`) ?? null) : null,
@@ -1495,14 +1516,15 @@ export async function curtidasDaModeracao(c: ClienteBanco, desde: string | null)
  * no site: o Admin mostra "login feito pelo WhatsApp" no lugar de "nunca acessou" (25/11/2026; a Super Box publicou
  * pelo WhatsApp sem nunca abrir o site). Sem a migração, nenhuma.
  */
-async function loginPeloWhatsapp(c: ClienteBanco, ids: string[]): Promise<Set<string>> {
-  if (!ids.length) return new Set();
+async function loginPeloWhatsapp(c: ClienteBanco, ids: string[]): Promise<Map<string, string | null>> {
+  if (!ids.length) return new Map();
   const { data, error } = await c.rpc("admin_login_pelo_whatsapp", { p_ids: ids.slice(0, 1000) });
   if (error) {
     if (error.code !== "PGRST202") console.error("Publike: falha ao ler as contas que entram pelo WhatsApp:", error.message);
-    return new Set();
+    return new Map();
   }
-  return new Set((data ?? []).map((x) => x.id));
+  // o último acesso pelo WhatsApp (o login pelo link ou a última mensagem; migração 20271114120000)
+  return new Map((data ?? []).map((x) => [x.id, x.ultimo_acesso ?? null]));
 }
 
 /** Quantas curtidas cada anúncio tem (todas, de sempre), lidas em páginas de 1.000. */

@@ -458,7 +458,15 @@ function Conta({
   agora,
   admin,
 }: {
-  c: { id: string; nome: string; tipo: string; acesso: string | null; criado_em?: string | null; loginWhatsapp?: boolean } | null;
+  c: {
+    id: string;
+    nome: string;
+    tipo: string;
+    acesso: string | null;
+    criado_em?: string | null;
+    loginWhatsapp?: boolean;
+    acessoWhatsapp?: string | null;
+  } | null;
   agora: number;
   /** a ficha da conta só existe no admin; na moderação, o perfil público */
   admin: boolean;
@@ -481,13 +489,22 @@ function Conta({
       )}
       <span
         className="text-caption text-ink-muted"
-        title={c.acesso ? new Date(c.acesso).toLocaleString("pt-BR") : undefined}
+        title={
+          c.acesso
+            ? new Date(c.acesso).toLocaleString("pt-BR")
+            : c.acessoWhatsapp
+              ? new Date(c.acessoWhatsapp).toLocaleString("pt-BR")
+              : undefined
+        }
       >
-        {/* sem acesso no site, a conta que entra só pelo WhatsApp (publicou ou se candidatou por lá) */}
+        {/* sem acesso no site, a conta que entra só pelo WhatsApp (publicou ou se candidatou por lá): o último login
+            pelo link ou a última mensagem no WhatsApp do Publike (migração 20271114120000) */}
         {c.acesso
           ? `último acesso ${tempoRelativo(c.acesso, agora)}`
           : c.loginWhatsapp
-            ? "login feito pelo WhatsApp"
+            ? c.acessoWhatsapp
+              ? `login pelo WhatsApp, último acesso ${tempoRelativo(c.acessoWhatsapp, agora)}`
+              : "login feito pelo WhatsApp"
             : "nunca acessou"}
       </span>
     </span>

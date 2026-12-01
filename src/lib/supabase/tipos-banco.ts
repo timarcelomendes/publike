@@ -2851,7 +2851,10 @@ export type Database = {
       };
       servidor_destino_da_entrada: { Args: { p_chave: string; p_token: string }; Returns: Json };
       servidor_ultimo_destino_de_entrada: { Args: { p_chave: string; p_numero: string }; Returns: string | null };
-      admin_login_pelo_whatsapp: { Args: { p_ids: string[] }; Returns: { id: string }[] };
+      admin_login_pelo_whatsapp: {
+        Args: { p_ids: string[] };
+        Returns: { id: string; ultimo_acesso?: string | null }[];
+      };
       // migração 20270919120000 (ver como o dono)
       equipe_comecar_a_olhar: { Args: { p_conta: string }; Returns: undefined };
       parar_de_olhar: { Args: Record<PropertyKey, never>; Returns: string | null };
