@@ -3212,6 +3212,11 @@ export type Database = {
       meu_link_de_chamar: { Args: { p_anuncio: string }; Returns: string | null };
       servidor_lembrar_equipe_janela: { Args: { p_chave: string }; Returns: number };
       servidor_alertar_avisos_criticos: { Args: { p_chave: string }; Returns: number };
+      servidor_sms_da_entrevista: {
+        Args: { p_chave: string; p_limite?: number };
+        Returns: { id: number; numero: string; empresa: string; quando: string | null; link: string }[];
+      };
+      servidor_sms_resultado: { Args: { p_chave: string; p_id: number; p_erro: string }; Returns: undefined };
       admin_whatsapp_resposta_guardar: { Args: { p_conversa: string; p_texto: string }; Returns: number };
       servidor_whatsapp_respostas_guardadas: {
         Args: { p_chave: string; p_conversa: string };

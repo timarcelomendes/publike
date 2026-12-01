@@ -20,6 +20,7 @@ import { criarClientePublico } from "@/lib/supabase/servidor";
 import { destinoDoAviso } from "@/lib/destino-aviso";
 import { chaveDoServidor, chavesVapid, chaveSecretaSupabase, configSmtp, urlDosEmails } from "./ambiente";
 import { enviarPush, type InscricaoPush } from "./web-push";
+import { enviarSms, smsConfigurado, smsDaEntrevista } from "./sms";
 import { emailValido } from "@/lib/email-valido";
 
 // O banco põe os e-mails e as revisões da IA em filas. O servidor do site
@@ -744,6 +745,32 @@ export async function lembrarDeChamar(limite = 50): Promise<{ lembretes: number;
     return { lembretes: 0, motivo: "Não foi possível lembrar quem deu match de chamar a empresa." };
   }
   return { lembretes: Number(data ?? 0) };
+}
+
+/**
+ * O SMS da entrevista que não chegou pelo WhatsApp (migração 20271115120000): a empresa, o dia, a hora e o link, um por
+ * entrevista. Sem a chave da SendPulse, nem pede a lista (nada fica marcado como enviado).
+ */
+export async function enviarSmsDasEntrevistas(): Promise<{ sms: number; falhas: number; motivo?: string }> {
+  const acesso = acessoFila();
+  if (!acesso || !smsConfigurado()) return { sms: 0, falhas: 0 };
+  const { data, error } = await acesso.cliente.rpc("servidor_sms_da_entrevista", { p_chave: acesso.chave, p_limite: 10 });
+  if (error) {
+    if (error.code === "PGRST202") return { sms: 0, falhas: 0 };
+    console.error("Publike: falha ao ler os SMS das entrevistas:", error.message);
+    return { sms: 0, falhas: 0, motivo: "Não foi possível ler os SMS das entrevistas." };
+  }
+  const site = (urlDosEmails() ?? SITE_URL).replace(/^https?:\/\//, "").replace(/\/$/, "");
+  let sms = 0;
+  let falhas = 0;
+  for (const x of data ?? []) {
+    const link = `${site}${x.link.startsWith("/") ? x.link : `/${x.link}`}`;
+    const r = await enviarSms(x.numero, smsDaEntrevista(x.empresa, x.quando, link));
+    if (r.ok) sms++;
+    else falhas++;
+    await acesso.cliente.rpc("servidor_sms_resultado", { p_chave: acesso.chave, p_id: x.id, p_erro: r.ok ? "" : r.erro });
+  }
+  return { sms, falhas };
 }
 
 /**

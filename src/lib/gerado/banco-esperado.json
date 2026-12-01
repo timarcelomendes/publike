@@ -460,7 +460,8 @@
   "20271111120000_novo_contato_so_no_verde",
   "20271112120000_equipe_depois_das_24_horas",
   "20271113120000_avisos_criticos_sem_silencio",
-  "20271114120000_ultimo_acesso_pelo_whatsapp"
+  "20271114120000_ultimo_acesso_pelo_whatsapp",
+  "20271115120000_sms_da_entrevista"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -1364,6 +1365,8 @@
   "c|privado.fila_whatsapp.respondida_em": "de599dc94b",
   "c|privado.fila_whatsapp.resposta": "00bdf2fb04",
   "c|privado.fila_whatsapp.situacao": "0d83f26402",
+  "c|privado.fila_whatsapp.sms_em": "de599dc94b",
+  "c|privado.fila_whatsapp.sms_erro": "00bdf2fb04",
   "c|privado.fila_whatsapp.tentativas": "a7ea0bef69",
   "c|privado.fila_whatsapp.tipo": "0d83f26402",
   "c|privado.fila_whatsapp.wamid": "00bdf2fb04",
@@ -4561,6 +4564,8 @@
   "f|public.servidor_salarios_situacao(p_chave text)": "cfb52e596d",
   "f|public.servidor_salvar_noticias(p_chave text, p_itens jsonb, p_erro text)": "879a6b999c",
   "f|public.servidor_saude_do_banco(p_chave text)": "855dbc3a31",
+  "f|public.servidor_sms_da_entrevista(p_chave text, p_limite integer)": "61e5a7c015",
+  "f|public.servidor_sms_resultado(p_chave text, p_id bigint, p_erro text)": "ab4689c209",
   "f|public.servidor_talentos_lidos_ate(p_chave text, p_ate timestamp with time zone)": "4bdefef573",
   "f|public.servidor_talentos_mudados(p_chave text, p_limite integer)": "8884bb6018",
   "f|public.servidor_talentos_para_o_pacote(p_chave text, p_impulso uuid)": "8364e56abf",
