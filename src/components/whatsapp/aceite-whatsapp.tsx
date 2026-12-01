@@ -55,6 +55,8 @@ export function AceiteWhatsapp({
   const [aceitoAoAbrir, setAceitoAoAbrir] = useState<boolean | null>(() => inicial?.aceito ?? null);
   const [pendente, iniciar] = useTransition();
   const [erro, setErro] = useState<{ texto: string; ir?: string } | null>(null);
+  // o retorno do toque na caixa (01/12/2026, Marcelo: "adicione um feedback que o whatsapp foi ativado")
+  const [feito, setFeito] = useState<string | null>(null);
   const [salvandoAvisos, iniciarAvisos] = useTransition();
   const [erroAvisos, setErroAvisos] = useState<string | null>(null);
 
@@ -127,11 +129,22 @@ export function AceiteWhatsapp({
           onChange={(e) => {
             const aceito = e.target.checked;
             setErro(null);
+            setFeito(null);
             // marca na hora; volta se der erro
             setEstado((s) => (s ? { ...s, aceito } : s));
             iniciar(async () => {
               const r = await chamarAcao(() => mudarWhatsapp(aceito, origem));
-              if (r.ok) return;
+              if (r.ok) {
+                const no = estado.numero ? ` no ${formatarTelefone(estado.numero)}` : "";
+                setFeito(
+                  !aceito
+                    ? "WhatsApp desativado. Os avisos continuam no sino e no e-mail."
+                    : estado.ligado
+                      ? `Pronto! WhatsApp ativado: os avisos chegam${no}, pelo WhatsApp oficial do Publike.`
+                      : `Pronto! Você recebe pelo WhatsApp${no} assim que os avisos começarem.`,
+                );
+                return;
+              }
               setEstado((s) => (s ? { ...s, aceito: !aceito } : s));
               setErro({ texto: r.erro, ir: "ir" in r ? r.ir : undefined });
             });
@@ -147,6 +160,11 @@ export function AceiteWhatsapp({
         <p className="pl-7 text-body-sm text-ink-muted">
           {explicacao ?? explicacaoPadrao}
           {estado.numero && ` No ${formatarTelefone(estado.numero)}.`} Dá para desmarcar quando quiser.
+        </p>
+      )}
+      {feito && (
+        <p role="status" className="pl-7 text-body-sm font-medium text-cerrado-text">
+          {feito}
         </p>
       )}
       {escolher && estado.aceito && estado.avisos.length > 0 && (
