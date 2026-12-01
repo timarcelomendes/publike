@@ -108,6 +108,7 @@ import {
 import { caminhoDaVagaDoWhatsapp, MARCA_DO_LUGAR, perguntaDoLugar } from "@/lib/vagas-pelo-whatsapp";
 import { textoForaDaRegiao } from "@/lib/fora-da-regiao";
 import {
+  BOTOES_DO_CURRICULO,
   comecarCandidatura,
   MARCA_DA_PERGUNTA as MARCA_DA_PERGUNTA_DA_CANDIDATURA,
   MARCA_DO_NOME as MARCA_DO_NOME_DA_CANDIDATURA,
@@ -4532,4 +4533,58 @@ export async function aceitePelaConversa(
     texto: partes.join("\n\n"),
     botao: esperando > 0 ? { titulo: "Ver os candidatos", caminho: "/painel/caixa?aba=novos" } : null,
   };
+}
+
+// --- O lembrete do currículo (01/12/2026; migração 20271116120000) ----------------------------------------------------
+//
+// Marcelo: "Dá pra melhorar a conversao das campanhas?". Quem se candidata pela conversa recebe o pedido do currículo na
+// hora; 76% não manda. De 2 a 20 horas depois, um lembrete só, de graça (dentro das 24 horas), com os dois caminhos.
+
+/** O texto do lembrete: a candidatura já está com a empresa, e o currículo faz ela decidir mais rápido. */
+export function textoDoLembreteDeCurriculo(nome: string | null, vaga: string | null, comBotoes: boolean) {
+  const oi = primeiroNome(nome) ? `Oi, ${primeiroNome(nome)}! 😊` : "Oi! 😊";
+  const qual = vaga ? ` para *${vaga}*` : "";
+  const como = comBotoes
+    ? "Já tem o seu pronto? Toque em *Enviar meu currículo* e mande aqui o PDF ou uma foto. Ainda não tem? Toque em *Fazer meu currículo* que a gente faz junto, aqui mesmo, por áudio, em poucos minutos."
+    : "Já tem o seu pronto? Mande aqui o PDF ou uma foto de cada página. Ainda não tem? Toque em *Enviar meu currículo* para fazer pelo site, em poucos minutos.";
+  return `${oi} A sua candidatura${qual} já está com a empresa.\n\n📄 Quem manda o currículo tem mais chance de ser chamado: a empresa decide mais rápido quando vê a sua experiência. ${como}`;
+}
+
+export type LembretesDeCurriculo = { enviados: number; falhas: number; motivo?: string };
+
+/** O /api/filas: os lembretes do currículo que estão na hora (o banco escolhe e reserva; um por conversa, para sempre). */
+export async function enviarLembretesDeCurriculo(limite = 20): Promise<LembretesDeCurriculo> {
+  const r: LembretesDeCurriculo = { enviados: 0, falhas: 0 };
+  const cfg = configMeta();
+  const acesso = acessoFila();
+  if (!cfg || !acesso) return r;
+  const { cliente: banco, chave } = acesso;
+  const { data, error } = await banco.rpc("servidor_lembretes_de_curriculo", { p_chave: chave, p_limite: limite });
+  if (error) {
+    // sem a migração, nada
+    if (error.code !== "PGRST202") r.motivo = `Não deu para ler os lembretes do currículo: ${error.message}`;
+    return r;
+  }
+  const lembretes = (data ?? []) as { conversa: string; numero: string; nome: string | null; titulo: string | null }[];
+  for (const l of lembretes) {
+    const comBotoes = await curriculoPeloWhatsappLigado(banco, chave, l.numero).catch(() => false);
+    const s = await mandarDoRobo(
+      cfg,
+      banco,
+      chave,
+      l.conversa,
+      l.numero,
+      textoDoLembreteDeCurriculo(l.nome, l.titulo, comBotoes),
+      comBotoes ? null : LINKS.enviarCurriculo,
+      comBotoes ? BOTOES_DO_CURRICULO : undefined,
+    );
+    await banco.rpc("servidor_lembrete_de_curriculo_mandado", {
+      p_chave: chave,
+      p_conversa: l.conversa,
+      p_falhou: s.ok ? null : s.erro.slice(0, 300),
+    });
+    if (s.ok) r.enviados++;
+    else r.falhas++;
+  }
+  return r;
 }

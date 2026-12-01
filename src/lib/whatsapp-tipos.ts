@@ -121,6 +121,15 @@ export const TIPOS_WHATSAPP: { tipo: string; nome: string; curto: string; para: 
     para: "Conversa",
     economico: false,
   },
+  // o lembrete do currículo de quem se candidatou pela conversa e não mandou (migração 20271116120000): o robô das
+  // filas manda, uma vez, dentro das 24 horas (de graça)
+  {
+    tipo: "lembrete_curriculo",
+    nome: "Lembrete do currículo depois da candidatura pela conversa",
+    curto: "Lembrete do currículo",
+    para: "Conversa",
+    economico: true,
+  },
   // o convite com a vaga pronta para a empresa que está contratando (migração 20271011120000): o robô das filas manda,
   // em lote, com o teto de Admin › Convites (desligado até a equipe ligar). Modelo de marketing
   // a entrevista marcada pelo WhatsApp (migração 20271013120000): o robô das filas manda o convite e os lembretes da

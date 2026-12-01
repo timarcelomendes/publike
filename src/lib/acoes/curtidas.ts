@@ -20,6 +20,7 @@ import { lerRespostas, perguntasDoBanco, type Respostas } from "@/lib/vaga-extra
 import { salvarBusca } from "./buscas";
 import { marcarMotivoSaida } from "./processo";
 import { contarCurtidaDoImpulso } from "./impulso";
+import { avisarMetaDaCandidatura } from "@/lib/servidor/meta-conversoes";
 
 const RESPONDER = (anuncioId: string) => `/anuncio/${anuncioId}?responder=1`;
 
@@ -242,6 +243,8 @@ export async function curtirAnuncio(
   if (alvo?.tipo === "vaga") after(() => lerCandidatosNovos(3, anuncioId));
   // candidatura a vaga vale para a campanha (Google Ads)
   if (alvo?.tipo === "vaga") await marcarConversao("candidatura");
+  // e para a campanha da Meta, se a pessoa chegou por um anúncio de clique para o WhatsApp (migração 20271116120000)
+  if (alvo?.tipo === "vaga") after(() => avisarMetaDaCandidatura(anuncioId, usuario.id).catch(() => undefined));
   // chegou pelo anúncio do impulso desta vaga: a curtida entra no relatório de quem pagou
   if (alvo?.tipo === "vaga") after(() => contarCurtidaDoImpulso(anuncioId).catch(() => {}));
   refresh();

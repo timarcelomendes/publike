@@ -3263,6 +3263,24 @@ async function main() {
     conferir(!semResposta.enviado && r.msgs.length === 0, "devolver com um ok: sem resposta, o aviso fica para quem chamou", r.msgs.map(corpo));
   }
 
+  // o lembrete do currículo (migração 20271116120000)
+  {
+    const com = a.textoDoLembreteDeCurriculo("Ana Paula Souza", "Auxiliar fiscal", true);
+    conferir(
+      com.startsWith("Oi, Ana! 😊 A sua candidatura para *Auxiliar fiscal* já está com a empresa.") &&
+        com.includes("*Enviar meu currículo*") &&
+        com.includes("*Fazer meu currículo*"),
+      "lembrete do currículo: nome, vaga e os dois botões",
+      com,
+    );
+    const sem = a.textoDoLembreteDeCurriculo(null, null, false);
+    conferir(
+      sem.startsWith("Oi! 😊 A sua candidatura já está com a empresa.") && !sem.includes("Fazer meu currículo") && sem.length < 1024,
+      "lembrete do currículo: sem nome, sem vaga e sem os botões",
+      sem,
+    );
+  }
+
   console.log(falhas ? `\n${falhas} de ${total} conferências falharam.` : `${total} conferências, todas certas.`);
   process.exit(falhas ? 1 : 0);
 }

@@ -3263,6 +3263,18 @@ export type Database = {
       admin_procuradas: { Args: { p_dias?: number | null }; Returns: Json };
       admin_procuradas_config: { Args: { p_ligado: boolean | null; p_minimo: number | null; p_dias: number | null }; Returns: undefined };
       servidor_meta_conversao_da_vaga: { Args: { p_chave: string; p_anuncio: string }; Returns: Json };
+      servidor_meta_conversao_da_candidatura: {
+        Args: { p_chave: string; p_anuncio: string; p_perfil?: string | null; p_conversa?: string | null };
+        Returns: Json;
+      };
+      servidor_lembretes_de_curriculo: {
+        Args: { p_chave: string; p_limite?: number; p_agora?: boolean };
+        Returns: { conversa: string; numero: string; nome: string | null; anuncio_id: string | null; titulo: string | null }[];
+      };
+      servidor_lembrete_de_curriculo_mandado: {
+        Args: { p_chave: string; p_conversa: string; p_falhou: string | null };
+        Returns: undefined;
+      };
       servidor_meta_conversao_resultado: { Args: { p_chave: string; p_clique: string; p_resultado: string }; Returns: undefined };
       admin_meta_conversoes: { Args: Record<string, never>; Returns: Json };
       servidor_meta_dataset: { Args: { p_chave: string }; Returns: string | null };

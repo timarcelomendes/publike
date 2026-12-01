@@ -4,6 +4,7 @@ import { LIMITES_EXTRA, perguntasDoBanco, type Pergunta } from "@/lib/vaga-extra
 import { BOTAO_ENVIAR_CURRICULO, BOTAO_MONTAR_CURRICULO } from "@/lib/curriculo-pelo-whatsapp";
 import { curriculoPeloWhatsappLigado } from "./curriculo-pelo-whatsapp";
 import { caminhoDeEntrar } from "./entrar-pelo-whatsapp";
+import { avisarMetaDaCandidatura } from "./meta-conversoes";
 
 // Candidatar-se pelo WhatsApp (25/11/2026, migração 20270927120000; Marcelo, com o que o mercado já tem: a Gupy faz a
 // inscrição em um toque, sem login, com a pré-entrevista na conversa). Depois das vagas da busca vai "Quer se
@@ -255,6 +256,8 @@ async function candidatar(ctx: Contexto, nome: string | null): Promise<Resposta>
     const dica = r.erro === "preenchida" ? "preenchida_agora" : r.erro === "contato_no_texto" ? "falhou" : r.erro;
     return respostaDoErro(dica, r.titulo, r.anuncio_id ?? null, r.mensagem);
   }
+  // quem chegou pelo anúncio de clique para o WhatsApp: a candidatura volta para a Meta (migração 20271116120000)
+  if (r.anuncio_id) await avisarMetaDaCandidatura(r.anuncio_id, null, ctx.conversa).catch(() => undefined);
   const titulo = r.titulo ? `*${r.titulo}*` : "a vaga";
   const avisos = "Eu te aviso aqui no WhatsApp quando a empresa responder (para parar os avisos, é só escrever *PARAR*).";
   // a hora em que a empresa pode chamar: o lembrete do golpe e o caminho da denúncia (29/11/2026, migração

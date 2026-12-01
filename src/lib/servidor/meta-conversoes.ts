@@ -14,7 +14,7 @@ import { configMeta } from "./whatsapp";
 
 const env = (nome: string) => (process.env[nome] || "").trim();
 
-/** O evento que a Meta conhece para "virou cliente" numa conversa: a vaga publicada. */
+/** O evento que a Meta conhece para "virou cliente" numa conversa: a vaga publicada ou a candidatura. */
 const EVENTO = "LeadSubmitted";
 
 function configConversoes(datasetDoBanco: string | null) {
@@ -37,6 +37,43 @@ export function situacaoConversoes() {
  * Meta (uma vez por clique). Não lança: falha fica anotada no banco e no log.
  */
 export async function avisarMetaDaVaga(anuncioId: string) {
+  await avisarMeta(
+    (cliente, chave) => cliente.rpc("servidor_meta_conversao_da_vaga", { p_chave: chave, p_anuncio: anuncioId }),
+    `vaga-${anuncioId}`,
+    "vaga",
+  );
+}
+
+/**
+ * Depois de uma candidatura (pelo site ou pela conversa): se quem se candidatou chegou por um anúncio de clique para o
+ * WhatsApp nos últimos 7 dias, avisa a Meta (migração 20271116120000; uma vez por clique). Assim a campanha de quem
+ * procura vaga aprende qual clique virou candidato. Não lança.
+ */
+export async function avisarMetaDaCandidatura(anuncioId: string, perfilId: string | null, conversa: string | null = null) {
+  await avisarMeta(
+    (cliente, chave) =>
+      cliente.rpc("servidor_meta_conversao_da_candidatura", {
+        p_chave: chave,
+        p_anuncio: anuncioId,
+        p_perfil: perfilId,
+        p_conversa: conversa,
+      }),
+    `candidatura-${anuncioId}-${perfilId ?? conversa ?? ""}`,
+    "candidatura",
+  );
+}
+
+type Acesso = NonNullable<ReturnType<typeof acessoFila>>;
+
+/** Pede ao banco o clique (vaga ou candidatura; uma vez por clique) e manda o evento para a Meta. */
+async function avisarMeta(
+  pedir: (
+    cliente: Acesso["cliente"],
+    chave: string,
+  ) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>,
+  eventoId: string,
+  oQue: string,
+) {
   const acesso = acessoFila();
   if (!acesso || !configMeta()?.wabaId) return;
   const { cliente, chave } = acesso;
@@ -45,10 +82,10 @@ export async function avisarMetaDaVaga(anuncioId: string) {
     : await cliente.rpc("servidor_meta_dataset", { p_chave: chave }).then(({ data }) => (data as string | null) ?? null);
   const cfg = configConversoes(guardado);
   if (!cfg) return;
-  const { data, error } = await cliente.rpc("servidor_meta_conversao_da_vaga", { p_chave: chave, p_anuncio: anuncioId });
+  const { data, error } = await pedir(cliente, chave);
   if (error) {
     // sem a migração: fica como antes
-    if (error.code !== "PGRST202") console.error("Publike: a conversão da Meta não foi conferida:", error.message);
+    if (error.code !== "PGRST202") console.error(`Publike: a conversão da Meta (${oQue}) não foi conferida:`, error.message);
     return;
   }
   const clique = (data as { clique?: string } | null)?.clique;
@@ -63,7 +100,7 @@ export async function avisarMetaDaVaga(anuncioId: string) {
           {
             event_name: EVENTO,
             event_time: Math.floor(Date.now() / 1000),
-            event_id: `vaga-${anuncioId}`,
+            event_id: eventoId.slice(0, 200),
             action_source: "business_messaging",
             messaging_channel: "whatsapp",
             user_data: { whatsapp_business_account_id: cfg.wabaId, ctwa_clid: clique },
@@ -81,7 +118,7 @@ export async function avisarMetaDaVaga(anuncioId: string) {
   } catch (e) {
     resultado = (e instanceof Error ? e.message : String(e)).slice(0, 300);
   }
-  if (resultado !== "ok") console.error("Publike: a Meta recusou a conversão da vaga:", resultado);
+  if (resultado !== "ok") console.error(`Publike: a Meta recusou a conversão (${oQue}):`, resultado);
   const { error: erroResultado } = await cliente.rpc("servidor_meta_conversao_resultado", {
     p_chave: chave,
     p_clique: clique,
