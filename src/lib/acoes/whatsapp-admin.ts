@@ -2,7 +2,12 @@
 
 import { after } from "next/server";
 import { refresh, updateTag } from "next/cache";
-import { assinadaPelaEquipe, equipeAssumiu, retomarConversa } from "@/lib/servidor/atendimento-whatsapp";
+import {
+  assinadaPelaEquipe,
+  equipeAssumiu,
+  primeiroNome,
+  retomarConversa,
+} from "@/lib/servidor/atendimento-whatsapp";
 import { TAG_CONTATO_DAS_VAGAS } from "@/lib/servidor/numero-do-publike";
 import { possoVerTela } from "@/lib/servidor/telas-do-admin";
 import {
@@ -11,8 +16,10 @@ import {
   conferirNumero,
   configMeta,
   datasetDaConta,
+  enviarModelo,
   enviarTeste,
   enviarTexto,
+  MODELOS,
   ligarWebhookDaConta,
   registrarNumero,
   type SituacaoModelos,
@@ -362,6 +369,52 @@ export async function mudarConversaWhatsapp(
 }
 
 /**
+ * Depois das 24 horas (migração 20271112120000; 01/12/2026, Marcelo: "já passou 24h, não consigo responder"): a
+ * resposta fica guardada e sai o modelo "a equipe do Publike te respondeu", com o botão "Ver a resposta". Quando a
+ * pessoa toca ou escreve, a janela abre e a resposta sai na hora (atenderConversa).
+ */
+async function guardarRespostaForaDaJanela(
+  c: ClienteBanco,
+  cfg: NonNullable<ReturnType<typeof configMeta>>,
+  conversa: string,
+  d: NumeroDaConversa,
+  texto: string,
+): Promise<Resultado> {
+  const { error } = await c.rpc("admin_whatsapp_resposta_guardar", { p_conversa: conversa, p_texto: texto });
+  if (error)
+    return {
+      ok: false,
+      erro:
+        error.code === "PGRST202"
+          ? "Rode antes a migração 20271112120000_equipe_depois_das_24_horas.sql no Supabase."
+          : error.message,
+    };
+  const modelo = MODELOS.find((x) => x.nome === "publike_equipe_respondeu");
+  const r = modelo
+    ? await enviarModelo(cfg, d.numero, modelo, { nome: primeiroNome(d.nome ?? null) ?? "tudo bem" })
+    : { ok: false as const, erro: "o modelo não existe", passageiro: false, configuracao: true };
+  const registro = r.ok
+    ? `[Modelo: a equipe do Publike te respondeu · botão Ver a resposta] A resposta guardada sai quando a pessoa tocar ou escrever:\n\n${texto}`
+    : `[A resposta ficou guardada e sai quando a pessoa escrever. O aviso não saiu: ${r.ok ? "" : r.erro}]\n\n${texto}`;
+  await c.rpc("admin_whatsapp_conversa_registrar", {
+    p_conversa: conversa,
+    p_texto: registro,
+    p_wamid: r.ok ? r.wamid : "",
+  });
+  refresh();
+  return r.ok
+    ? {
+        ok: true,
+        mensagem:
+          "Passaram 24 horas: a pessoa recebeu o aviso “a equipe do Publike te respondeu”. A sua resposta sai quando ela tocar em Ver a resposta.",
+      }
+    : {
+        ok: true,
+        mensagem: `A resposta ficou guardada e sai quando a pessoa escrever. O aviso pela Meta não saiu (${r.ok ? "" : r.erro}): se o modelo ainda está em análise, tente de novo mais tarde.`,
+      };
+}
+
+/**
  * A equipe responde pelo número do Publike (só na janela de 24 horas depois da última mensagem da pessoa), com a
  * assinatura "*Equipe do Publike:*". Na conversa que estava com o automático, o aviso de que agora é a equipe vai antes.
  */
@@ -377,11 +430,7 @@ export async function responderConversaWhatsapp(conversa: string, texto: string)
   const { data, error } = await c.rpc("admin_whatsapp_conversa_numero", { p_conversa: conversa });
   if (error || !data) return { ok: false, erro: error?.message || "Não achamos essa conversa." };
   const d = data as NumeroDaConversa;
-  if (!d.janela_aberta)
-    return {
-      ok: false,
-      erro: "Passaram 24 horas desde a última mensagem da pessoa: a Meta só deixa responder com modelo aprovado.",
-    };
+  if (!d.janela_aberta) return guardarRespostaForaDaJanela(c, cfg, conversa, d, t);
   if (d.situacao === "robo") await avisarQueAEquipeAssumiu(c, conversa, d);
   const r = await enviarTexto(cfg, d.numero, t);
   if (!r.ok) return { ok: false, erro: `A Meta recusou: ${r.erro}` };

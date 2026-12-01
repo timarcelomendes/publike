@@ -557,6 +557,35 @@ const quandoAlguemFala = (quando: string) =>
 //   * a equipe que assume avisa ("Agora quem fala com você é uma pessoa da equipe"), assina cada mensagem e, ao
 //     devolver, o automático avisa que voltou.
 
+/** O botão do modelo publike_equipe_respondeu (a resposta da equipe depois das 24 horas). */
+export const PAYLOAD_VER_RESPOSTA = "a:ver_resposta";
+
+/** As respostas guardadas pela equipe saem, na ordem, e entram na conversa. true: saiu alguma. */
+export async function entregarRespostasGuardadas(
+  cfg: ConfigMeta,
+  banco: ClienteBanco,
+  chave: string,
+  conversa: string,
+  numero: string,
+) {
+  const { data, error } = await banco.rpc("servidor_whatsapp_respostas_guardadas", {
+    p_chave: chave,
+    p_conversa: conversa,
+  });
+  if (error || !Array.isArray(data) || !data.length) return false;
+  for (const r of data as { id: number; texto: string }[]) {
+    const envio = await enviarTexto(cfg, numero, r.texto);
+    if (!envio.ok) console.error("Publike: a resposta guardada da equipe não saiu:", envio.erro);
+    await banco.rpc("servidor_whatsapp_resposta_entregue", {
+      p_chave: chave,
+      p_conversa: conversa,
+      p_texto: envio.ok ? r.texto : `[Não saiu: ${envio.erro}] ${r.texto}`,
+      p_wamid: envio.ok ? (envio.wamid ?? "") : "",
+    });
+  }
+  return true;
+}
+
 /** O começo de toda mensagem da equipe (o automático fala como o Marcelo; a equipe, como a equipe). */
 export const ASSINATURA_DA_EQUIPE = "*Equipe do Publike:*";
 /** A mensagem da equipe, com a assinatura no começo (a que já começa com ela fica como está). */
@@ -578,6 +607,21 @@ export const ENQUANTO_ISSO =
   "Enquanto isso, se for sobre vagas ou currículo, eu resolvo agora: toque em *Voltar ao automático*. Se aconteceu algo grave, como pedirem dinheiro para contratar, toque em *Denunciar*.";
 /** A resposta a quem pede a equipe: quando ela responde, e os botões de voltar ao automático e de denunciar. */
 export const pedidoDaEquipe = (agora = new Date()) => `${passarParaEquipe("Certo!", agora)}\n\n${ENQUANTO_ISSO}`;
+
+/**
+ * A vaga recusada como golpe e a pessoa que explica (29/11/2026: a Priscila explicou o trabalho três vezes e ouviu três
+ * vezes a mesma recusa, até pedir "melhor passar a conversa pq já expliquei e vc não está entendendo"). Depois da
+ * recusa, a primeira explicação escrita vai para a equipe conferir, sem repetir a recusa.
+ */
+export function contestaARecusa(minhaUltima: string, textos: string[]) {
+  if (!/golpe/i.test(minhaUltima) || !/n[aã]o publica/i.test(minhaUltima)) return false;
+  const escrito = textos.filter((t) => !midiaDaMensagem(t)).join(" ").trim();
+  return escrito.split(/\s+/).filter(Boolean).length >= 4;
+}
+/** A resposta a quem explicou a vaga recusada: a equipe confere com a pessoa. */
+export const conferenciaDaEquipe = (nome: string | null, agora = new Date()) =>
+  `Obrigado por explicar${nome ? `, ${nome}` : ""}! Quem confere esse tipo de vaga é uma pessoa da equipe do Publike, ` +
+  `então passei a sua conversa para ela. ${quandoAlguemFala(quandoAEquipeResponde(agora))}`;
 
 /** O recado, uma vez, a quem escreve com a conversa na equipe e sem resposta dela (a marca é o começo). */
 export const MARCA_DA_ESPERA = "Sua mensagem ficou aqui para a equipe";
@@ -2221,7 +2265,7 @@ O que fazer (campo "acao")
 - responder: o normal.
 - buscar_vagas: a pessoa procura trabalho e disse o que faz ou que vaga quer ("sou cozinheira", "tem vaga de motorista?"), agora ou antes na conversa. ${REGRAS_DA_BUSCA} "busca.categoria" só se tiver certeza (senão "todas"); "busca.cidade" com a cidade onde ela mora ou quer trabalhar, se ela disse (uma das cidades da lista; senão vazio); e "busca.bairro" com o bairro, como ela escreveu (senão vazio). Se a cidade que ela disse não está na lista (fica fora de onde o Publike funciona), deixe "busca.cidade" vazio e ponha o nome dela em "busca.fora", como ela escreveu; senão, "busca.fora" vazio. A "resposta" é só uma frase curta que apresenta as vagas, como "Olha as vagas de motorista perto do Jardim América:"; a lista vai logo depois.
 - Sem a função: se ela procura trabalho e não disse o que faz, mas disse onde mora ou quer trabalhar, ou disse que não sabe, que topa o que tiver, perguntou que vagas tem, ou você já perguntou o que ela faz, use buscar_vagas com "busca.texto" e "busca.funcoes" vazios, "busca.jeito" com "qualquer" (mais o jeito que ela pediu), e a cidade e o bairro que ela disse: vão as vagas mais perto dela, de todas as funções, e o Publike pede a função depois, para filtrar. Só use responder para perguntar o que ela faz e onde mora quando ela ainda não disse nada disso; nunca pergunte a função duas vezes.
-- equipe: a pessoa pede para falar com alguém, reclama, fala de pagamento, cobrança ou golpe, de problema na conta, de parceria ou de imprensa, ou você não sabe a resposta. Responda o que der (no golpe: não pague nada) e diga que vai pedir para alguém da equipe responder por aqui, no prazo que está em "Sobre esta conversa".
+- equipe: a pessoa pede para falar com alguém, reclama, contesta a vaga que o Publike recusou como golpe (não repita a recusa: a equipe confere), fala de pagamento, cobrança ou golpe, de problema na conta, de parceria ou de imprensa, ou você não sabe a resposta. Responda o que der (no golpe: não pague nada) e diga que vai pedir para alguém da equipe responder por aqui, no prazo que está em "Sobre esta conversa".
 - silencio: a mensagem não pede resposta, como "ok", "beleza", "👍" ou um "obrigado" depois que você já se despediu. Deixe "resposta" vazia. Mas "ok", "sim" e "pode ser" logo depois de uma pergunta sua são resposta: se você tinha perguntado o que ela faz ou oferecido as vagas, use buscar_vagas (sem a função, se ela não disse).
 Fora de buscar_vagas, "busca" vai com texto, cidade, bairro e fora vazios, funcoes, parecidas e jeito vazios e categoria "todas".
 
@@ -2382,6 +2426,10 @@ export async function atenderConversa(
   let comEquipe = e.situacao === "equipe";
   // o código que a Meta manda ao ligar o número no Instagram fica guardado na conversa, sem resposta
   if (codigoDaMeta(m.texto)) return;
+  // a resposta que a equipe guardou depois das 24 horas (migração 20271112120000): a pessoa tocou em "Ver a resposta"
+  // ou escreveu, a janela abriu, e a resposta sai agora (o automático não responde por cima)
+  if (!opcoes.retomada && (await entregarRespostasGuardadas(cfg, banco, chave, e.chave, m.numero))) return;
+  if (m.payload === PAYLOAD_VER_RESPOSTA) return;
 
   // o "👍", o "ok" ou a figurinha depois de conversar não vão ter resposta: só "lida", sem o "digitando…"
   const conversando = e.historico.some((x) => x.de !== "pessoa");
@@ -2667,6 +2715,13 @@ export async function atenderConversa(
       botoes: [BOTAO_VOLTAR_AO_AUTOMATICO, BOTAO_DENUNCIAR],
     });
   const nome = primeiroNome(e.nome);
+  // a vaga recusada como golpe e a pessoa explicou: a equipe confere (sem repetir a recusa)
+  if (!m.payload && contestaARecusa(minhaUltima, textos))
+    return saida(conferenciaDaEquipe(nome, agora), {
+      equipe: true,
+      motivo: "vaga recusada como golpe: a pessoa explicou o trabalho",
+      perfil: "contratar",
+    });
   const jaFalou = respostas.length > 0;
   // a entrevista marcada pelo WhatsApp (migração 20271013120000): os botões do convite, a lista dos horários e os
   // lembretes. Depois da lista, a resposta escrita ganha a dica de tocar nela (uma vez: a dica não tem a marca)

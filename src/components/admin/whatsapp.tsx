@@ -967,13 +967,6 @@ export function ResponderConversa({ conversa, aberta, nome }: { conversa: string
   const [pendente, iniciar] = useTransition();
   const [texto, setTexto] = useState("");
   const [resposta, setResposta] = useState<{ ok: boolean; texto: string } | null>(null);
-  if (!aberta)
-    return (
-      <p className="text-body-sm text-ink-muted">
-        Passaram 24 horas desde a última mensagem da pessoa: a Meta só deixa responder com um modelo aprovado. Quando ela
-        escrever de novo, a caixa de resposta volta.
-      </p>
-    );
   const enviar = () =>
     iniciar(async () => {
       const r = await responderConversaWhatsapp(conversa, texto);
@@ -1021,11 +1014,17 @@ export function ResponderConversa({ conversa, aberta, nome }: { conversa: string
         <span className="text-caption text-ink-muted">
           Vai com “<strong>Equipe do Publike:</strong>” no começo, para a pessoa saber que é a equipe. Ctrl+Enter envia.
         </span>
+        {!aberta && (
+          <span className="text-caption text-ink">
+            Passaram 24 horas desde a última mensagem da pessoa. A resposta fica guardada e a pessoa recebe o aviso “a
+            equipe do Publike te respondeu”; quando ela tocar em Ver a resposta (ou escrever), a sua resposta sai.
+          </span>
+        )}
       </label>
       <div>
         <button type="submit" disabled={pendente || !texto.trim()} className={classesBotao("primario", "sm")}>
           <Send aria-hidden />
-          {pendente ? "Enviando…" : "Enviar pelo WhatsApp"}
+          {pendente ? "Enviando…" : aberta ? "Enviar pelo WhatsApp" : "Guardar e avisar a pessoa"}
         </button>
       </div>
       <Resposta r={resposta} />

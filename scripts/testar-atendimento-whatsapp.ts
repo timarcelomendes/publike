@@ -270,6 +270,8 @@ async function main() {
     historico: [],
     ...x,
   });
+  let daEquipe: { id: number; texto: string }[] = [];
+  const entregues: any[] = [];
   const banco: any = {
     rpc: async (nome: string, args: any) => {
       if (nome === "servidor_whatsapp_espera_da_equipe")
@@ -429,6 +431,16 @@ async function main() {
       }
       // as vagas do dia (migração 20270807120000): quantas já foram hoje
       if (nome === "servidor_whatsapp_vagas_enviadas") return { data: vagasJaEnviadas, error: null };
+      // as respostas que a equipe guardou depois das 24 horas (migração 20271112120000)
+      if (nome === "servidor_whatsapp_respostas_guardadas") {
+        const r = daEquipe;
+        daEquipe = [];
+        return { data: r, error: null };
+      }
+      if (nome === "servidor_whatsapp_resposta_entregue") {
+        entregues.push(args);
+        return { data: null, error: null };
+      }
       // o teto do mês (migração 20270808120000)
       if (nome === "servidor_whatsapp_teto") return { data: teto, error: null };
       // as funções sem vaga (migração 20270822120000)
@@ -3035,6 +3047,22 @@ async function main() {
     conferir(a.pedeAEquipe("Atendente", "Pronto! ✅ Mandei a sua candidatura."), "Atendente sem pergunta antes: a equipe");
     conferir(a.pedeAEquipe("falar com atendente", meioPeriodo), "falar com atendente é sempre a equipe");
     conferir(a.pedeAEquipe("equipe", passo1), "equipe é sempre a equipe");
+    // a vaga recusada como golpe e a pessoa que explica (a Priscila, 29/11): a equipe confere, sem repetir a recusa
+    const recusa =
+      "Esse anúncio pede pagamento para começar ou tem sinais de golpe, e o Publike não publica. Se a vaga é de verdade, mande os detalhes do trabalho: o cargo, o salário, o horário e o local.";
+    conferir(a.contestaARecusa(recusa, ["Não pede pagamento não. É trabalho em casa, paga por produção."]), "explicou depois da recusa: a equipe");
+    conferir(!a.contestaARecusa(recusa, ["[a pessoa mandou uma foto]"]), "outra foto depois da recusa: não é explicação");
+    conferir(!a.contestaARecusa(recusa, ["ok"]), "ok depois da recusa: não é explicação");
+    conferir(!a.contestaARecusa("Cuidado com golpe: o Publike nunca cobra. Quer ver as vagas?", ["Quero sim, de vendedora"]), "aviso de golpe a quem procura: não é recusa");
+    conferir(a.conferenciaDaEquipe("Priscila", new Date("2026-12-01T13:00:00Z")).includes("Em breve"), "a conferência diz quando a equipe responde");
+    // a resposta guardada pela equipe sai quando a pessoa toca em "Ver a resposta", e o automático não responde por cima
+    daEquipe = [{ id: 1, texto: "*Equipe do Publike:* Oi, Gabs! Já corrigi." }];
+    const verResposta = { situacao: "equipe", historico: [...procurando, { de: "pessoa", texto: "Ver a resposta" }] };
+    r = await rodar("Ver a resposta", verResposta, { payload: "a:ver_resposta" });
+    conferir(r.msgs.length === 1 && corpo(r.msgs[0]).includes("Já corrigi") && entregues.length === 1 && pedidosIA.length === 0,
+      "a resposta guardada sai, sozinha", r.msgs);
+    r = await rodar("Ver a resposta", verResposta, { payload: "a:ver_resposta" });
+    conferir(r.msgs.length === 0, "tocou de novo, já sem resposta guardada: nada", r.msgs);
     respostaIA = ia("Olha as vagas:", {
       perfil: "trabalho",
       acao: "buscar_vagas",

@@ -251,6 +251,7 @@ function Conversa({
 }) {
   const [texto, setTexto] = useState("");
   const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
   const fim = useRef<HTMLDivElement>(null);
   const quantas = c?.mensagens.length ?? 0;
@@ -340,55 +341,58 @@ function Conversa({
           {erro}
         </p>
       )}
-      {janela ? (
-        <form
-          className="flex items-end gap-2 border-t border-line p-2"
-          onSubmit={(ev) => {
-            ev.preventDefault();
-            const enviar = texto;
-            if (!enviar.trim()) return;
-            // a caixa esvazia na hora; se não for, o texto volta
-            setTexto("");
-            iniciar(async () => {
-              setErro(null);
-              const r = await responderConversaWhatsapp(c.chave, enviar);
-              if (!r.ok) {
-                setTexto(enviar);
-                return setErro(r.erro);
-              }
-              await recarregar();
-            });
-          }}
-        >
-          <textarea
-            rows={2}
-            maxLength={4000}
-            value={texto}
-            onChange={(ev) => setTexto(ev.target.value)}
-            onKeyDown={(ev) => {
-              if (ev.key === "Enter" && !ev.shiftKey) {
-                ev.preventDefault();
-                ev.currentTarget.form?.requestSubmit();
-              }
-            }}
-            placeholder="Responder como equipe…"
-            aria-label="Responder como equipe do Publike"
-            className="min-h-11 flex-1 resize-none rounded-md border border-line-strong bg-surface-200 px-3 py-2 text-body-sm"
-          />
-          <button
-            type="submit"
-            disabled={pendente || !texto.trim()}
-            aria-label="Enviar pelo WhatsApp"
-            className="grid size-11 shrink-0 place-items-center rounded-full bg-cerrado text-on-cerrado disabled:opacity-50"
-          >
-            <Send aria-hidden className="size-5" />
-          </button>
-        </form>
-      ) : (
-        <p className="border-t border-line p-3 text-caption text-ink-muted">
-          Passaram 24 horas da última mensagem da pessoa: a Meta só deixa responder quando ela escrever de novo.
+      {aviso && <p className="px-3 pt-2 text-body-sm text-ink">{aviso}</p>}
+      {!janela && (
+        <p className="border-t border-line px-3 pt-2 text-caption text-ink-muted">
+          Passaram 24 horas da última mensagem da pessoa. A resposta fica guardada e ela recebe o aviso “a equipe do
+          Publike te respondeu”: quando tocar em Ver a resposta, a sua resposta sai.
         </p>
       )}
+      <form
+        className="flex items-end gap-2 border-t border-line p-2"
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          const enviar = texto;
+          if (!enviar.trim()) return;
+          // a caixa esvazia na hora; se não for, o texto volta
+          setTexto("");
+          iniciar(async () => {
+            setErro(null);
+            setAviso(null);
+            const r = await responderConversaWhatsapp(c.chave, enviar);
+            if (!r.ok) {
+              setTexto(enviar);
+              return setErro(r.erro);
+            }
+            if (!janela) setAviso(r.mensagem ?? null);
+            await recarregar();
+          });
+        }}
+      >
+        <textarea
+          rows={2}
+          maxLength={4000}
+          value={texto}
+          onChange={(ev) => setTexto(ev.target.value)}
+          onKeyDown={(ev) => {
+            if (ev.key === "Enter" && !ev.shiftKey) {
+              ev.preventDefault();
+              ev.currentTarget.form?.requestSubmit();
+            }
+          }}
+          placeholder={janela ? "Responder como equipe…" : "Responder (sai quando a pessoa tocar no aviso)…"}
+          aria-label="Responder como equipe do Publike"
+          className="min-h-11 flex-1 resize-none rounded-md border border-line-strong bg-surface-200 px-3 py-2 text-body-sm"
+        />
+        <button
+          type="submit"
+          disabled={pendente || !texto.trim()}
+          aria-label="Enviar pelo WhatsApp"
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-cerrado text-on-cerrado disabled:opacity-50"
+        >
+          <Send aria-hidden className="size-5" />
+        </button>
+      </form>
     </>
   );
 }

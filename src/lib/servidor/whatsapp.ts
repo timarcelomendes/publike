@@ -233,6 +233,18 @@ export const MODELOS: Modelo[] = [
     ],
   },
   {
+    // a resposta da equipe depois da janela de 24 horas (migração 20271112120000; 01/12/2026, Marcelo: "já passou 24h,
+    // não consigo responder"): a resposta fica guardada e sai quando a pessoa toca em "Ver a resposta" (ou escreve)
+    nome: "publike_equipe_respondeu",
+    aviso: "equipe_respondeu",
+    para: "Todos",
+    quando: "A equipe respondeu a conversa do WhatsApp depois de 24 horas da última mensagem da pessoa",
+    corpo:
+      "Oi, {{nome}}! A equipe do Publike respondeu a sua mensagem aqui no WhatsApp. Toque em Ver a resposta para ler.",
+    exemplo: { nome: "Ana" },
+    botoes: [{ tipo: "resposta", texto: "Ver a resposta", valor: "a:ver_resposta" }],
+  },
+  {
     // quem deu match numa vaga de contato direto e não chamou (migração 20271109120000; 30/11/2026, Marcelo: "a empresa
     // fica esperando e o candidato também"): o botão é o link de um toque (/ir/…), que abre o WhatsApp de quem publicou
     // com a mensagem pronta

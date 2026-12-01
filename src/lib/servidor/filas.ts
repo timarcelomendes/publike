@@ -747,6 +747,22 @@ export async function lembrarDeChamar(limite = 50): Promise<{ lembretes: number;
 }
 
 /**
+ * A conversa com a equipe sem resposta e a janela de 24 horas perto de fechar (migração 20271112120000): a equipe
+ * recebe o aviso de novo, uma vez, faltando 4 horas.
+ */
+export async function lembrarEquipeDaJanela(): Promise<{ avisos: number; motivo?: string }> {
+  const acesso = acessoFila();
+  if (!acesso) return { avisos: 0 };
+  const { data, error } = await acesso.cliente.rpc("servidor_lembrar_equipe_janela", { p_chave: acesso.chave });
+  if (error) {
+    if (error.code === "PGRST202") return { avisos: 0 };
+    console.error("Publike: falha ao avisar a equipe da janela do WhatsApp:", error.message);
+    return { avisos: 0, motivo: "Não foi possível avisar a equipe da janela do WhatsApp." };
+  }
+  return { avisos: Number(data ?? 0) };
+}
+
+/**
  * O retorno a quem não seguiu (migração 20261230120000): as dispensas de 15 minutos atrás viram o aviso
  * `dispensada`, das 8h às 20h. Sem a migração, nada (e sem `motivo`, para a tarefa não responder 500).
  */

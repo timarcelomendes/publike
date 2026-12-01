@@ -21,6 +21,7 @@ import {
   perguntarConquistas,
   perguntarSeRespondeu,
   lembrarDeChamar,
+  lembrarEquipeDaJanela,
   avisarVencimentos,
   perguntarSeContinua,
   perguntarQuemContratou,
@@ -108,6 +109,8 @@ export async function GET(request: Request) {
   const respondeu = await comTempo(() => perguntarSeRespondeu());
   // deu match numa vaga de contato direto e não chamou: o lembrete com o link de um toque, 3 horas depois (9h às 19h)
   const chamar = await comTempo(() => lembrarDeChamar());
+  // a conversa com a equipe sem resposta, faltando 4 horas para a janela de 24 horas fechar: o aviso de novo
+  const janelaDaEquipe = await comTempo(() => lembrarEquipeDaJanela());
   // a vaga que vai sair do ar (2 dias antes), saiu (no dia) e continua fora (7 dias depois): o lembrete de renovar
   const vencimentos = await comTempo(() => avisarVencimentos());
   // a vaga antiga com muitas curtidas, ou que alguém perguntou: "Sua vaga ainda está aberta?" para quem publicou
@@ -283,6 +286,7 @@ export async function GET(request: Request) {
     lembretes.motivo,
     respondeu.motivo,
     chamar.motivo,
+    janelaDaEquipe.motivo,
     vencimentos.motivo,
     continua.motivo,
     contratou.motivo,
@@ -347,6 +351,7 @@ export async function GET(request: Request) {
       lembretes: { empresa: lembretes.empresa, pessoa: lembretes.pessoa },
       te_respondeu: respondeu.perguntas,
       lembretes_de_chamar: chamar.lembretes,
+      equipe_avisada_da_janela: janelaDaEquipe.avisos,
       vencimentos: vencimentos.avisos,
       vaga_continua: continua.perguntas,
       quem_contratou: contratou.perguntas,
