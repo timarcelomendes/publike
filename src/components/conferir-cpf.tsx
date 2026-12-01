@@ -17,6 +17,8 @@ export function ConferirCpf({
   titulo = "Confirme o seu CPF para publicar",
   textoDoBotao = "Confirmar CPF",
   semCnpj = true,
+  porque,
+  semMoldura = false,
 }: {
   /** depois de conferido: publicar a vaga de novo, ou seguir para a página de onde veio */
   aoConferir?: () => void;
@@ -24,6 +26,10 @@ export function ConferirCpf({
   textoDoBotao?: string;
   /** lembra que, com o CNPJ no perfil, não precisa do CPF (falso quando a conferência vale para toda conta) */
   semCnpj?: boolean;
+  /** o porquê, antes do resto (no quadro que abre quando uma ação parou no CPF) */
+  porque?: string;
+  /** sem a borda e o fundo (dentro de um quadro que já tem os seus) */
+  semMoldura?: boolean;
 }) {
   const id = useId();
   const [cpf, setCpf] = useState("");
@@ -62,13 +68,19 @@ export function ConferirCpf({
     );
 
   return (
-    <section aria-labelledby={`${id}-titulo`} className="flex flex-col gap-4 rounded-md border border-line-strong bg-surface-200 p-4 sm:p-5">
+    <section
+      aria-labelledby={`${id}-titulo`}
+      className={`flex flex-col gap-4 ${
+        semMoldura ? "" : "rounded-md border border-line-strong bg-surface-200 p-4 sm:p-5"
+      }`}
+    >
       <div className="flex gap-3">
         <ShieldCheck aria-hidden className="mt-0.5 size-6 shrink-0 text-cerrado-text" />
         <div className="flex flex-col gap-1">
           <h2 id={`${id}-titulo`} className="text-h3">
             {titulo}
           </h2>
+          {porque && <p className="text-body-sm font-medium text-ink">{porque}</p>}
           <p className="text-body-sm text-ink-muted">{VALOR_DO_CPF}</p>
           <p className="text-body-sm text-ink-muted">
             É uma vez só. A gente confere o nome e a data de nascimento na Receita Federal e guarda o CPF protegido:

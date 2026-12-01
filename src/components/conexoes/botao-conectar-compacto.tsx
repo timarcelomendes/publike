@@ -4,6 +4,8 @@ import { Check, Clock, Handshake, Unlock, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { TextoDoErro } from "@/components/ui/texto-do-erro";
+import { chamarAcao } from "@/lib/acao-segura";
 import { pedirConexao } from "@/lib/acoes/conexoes";
 import { caminhoConexao, type EstadoConexao } from "@/lib/conexoes";
 import { caminhoConversa } from "@/lib/conversas";
@@ -118,9 +120,9 @@ export function BotaoConectarCompacto({
         onClick={() =>
           iniciar(async () => {
             setErro(null);
-            const r = await pedirConexao(outro.id, null, voltar);
+            const r = await chamarAcao(() => pedirConexao(outro.id, null, voltar));
             if (r.ok) return setEstado(r.estado);
-            if (r.ir?.startsWith("/entrar")) return router.push(r.ir);
+            if ("ir" in r && r.ir?.startsWith("/entrar")) return router.push(r.ir);
             setErro(r.erro);
           })
         }
@@ -132,7 +134,7 @@ export function BotaoConectarCompacto({
       </button>
       {erro && (
         <span role="alert" className="mt-1 text-body-sm text-danger">
-          {erro}
+          <TextoDoErro texto={erro} />
         </span>
       )}
     </span>

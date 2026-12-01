@@ -1,4 +1,5 @@
 import { detalheDoErro, relatarFalha, type OndeFalha } from "@/lib/falhas";
+import { EVENTO_PEDIR_CPF, ehPedidoDoCpf } from "@/lib/cpf";
 import type { EstadoForm } from "@/lib/tipos";
 
 /**
@@ -50,6 +51,19 @@ export function recarregarParaVersaoNova() {
 }
 
 /**
+ * A ação parou no CPF (o erro, ou a falha de uma das pessoas no mover em massa, é o pedido de cpf.ts): abre o quadro
+ * do CPF em qualquer página (PedidoDoCpfNaAcao), com o porquê e o próprio formulário, para a pessoa não ficar só com
+ * uma linha de erro (01/12/2026).
+ */
+export function pedirCpfSePreciso(r: unknown) {
+  const res = r as { ok?: boolean; erro?: unknown; falhas?: unknown } | null;
+  const textos = [res?.ok === false ? res.erro : null];
+  if (Array.isArray(res?.falhas)) for (const f of res.falhas) textos.push((f as { erro?: unknown } | null)?.erro);
+  if (!textos.some((t) => typeof t === "string" && ehPedidoDoCpf(t))) return;
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENTO_PEDIR_CPF));
+}
+
+/**
  * Envolve a ação do formulário (para o useActionState): a falha vira um aviso na tela. Com `onde`
  * (vaga ou currículo), a falha também chega à equipe (o servidor não a viu). `aoSeguir`: o servidor salvou e
  * mandou para outra página (antes de a navegação até lá terminar).
@@ -61,7 +75,9 @@ export function protegerAcao<E extends EstadoForm>(
 ) {
   return async (anterior: E, dados: FormData): Promise<E> => {
     try {
-      return await acao(anterior, dados);
+      const r = await acao(anterior, dados);
+      pedirCpfSePreciso(r);
+      return r;
     } catch (e) {
       if (ehNavegacao(e)) {
         const destino = destinoDoRedirect(e);
@@ -89,7 +105,9 @@ export function protegerAcao<E extends EstadoForm>(
  */
 export async function chamarAcao<R extends { ok: boolean }>(acao: () => Promise<R>): Promise<R | { ok: false; erro: string }> {
   try {
-    return await acao();
+    const r = await acao();
+    pedirCpfSePreciso(r);
+    return r;
   } catch (e) {
     if (ehNavegacao(e)) throw e;
     console.error("Publike: a ação não chegou ao servidor:", e);

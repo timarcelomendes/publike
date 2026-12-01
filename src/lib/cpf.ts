@@ -6,6 +6,18 @@ export const PEDIDO_DO_CPF = "Para publicar a vaga, confirme antes o seu CPF. É
 /** O mesmo, ao salvar a vaga que já existe (migração 20271031120000: mudar, reabrir e renovar também pedem o CPF). */
 export const PEDIDO_DO_CPF_AO_MUDAR = "Para mudar a vaga, confirme antes o seu CPF. É uma vez só.";
 /**
+ * O que o site diz quando qualquer outra ação de quem contrata parou no CPF (o banco recusa com o hint `conferir_cpf`:
+ * aceitar candidato, mensagem, entrevista, convite; migração 20271031120000). Explica o porquê e leva o endereço, que
+ * vira o botão "Confirmar o CPF" (TextoDoErro) e abre o quadro do pedido (PedidoDoCpfNaAcao). 01/12/2026, Marcelo: "o
+ * usuário não sabe resolver, porque não explica".
+ */
+export const PEDIDO_DO_CPF_NA_ACAO =
+  "Falta confirmar o seu CPF. É uma vez só e libera responder candidatos, mandar mensagem, marcar entrevista e mudar vagas. Leva 1 minuto, em publike.org/perfil/conferir.";
+/** O texto do erro é o pedido do CPF (o banco ou o site pediram): abre o quadro e ganha o botão. */
+export const ehPedidoDoCpf = (texto: string | null | undefined) => Boolean(texto?.includes("/perfil/conferir"));
+/** O aviso para o quadro do pedido do CPF, em qualquer página (acao-segura.ts dispara; PedidoDoCpfNaAcao ouve). */
+export const EVENTO_PEDIR_CPF = "publike:pedir-cpf";
+/**
  * O que a pessoa ganha com o CPF conferido (migração 20271101120000: a vaga mostra "Publicado por Marcelo M."). Vai no
  * pedido do CPF e no aviso do painel; o aviso do sino diz o mesmo.
  */
