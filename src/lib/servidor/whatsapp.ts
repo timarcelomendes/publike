@@ -1302,12 +1302,13 @@ export type GastoMeta = { categoria: string; tipo: string; mensagens: number; cu
  */
 export async function gastoNaMeta(
   desde: Date,
+  ate?: Date,
 ): Promise<{ ok: true; moeda: string; linhas: GastoMeta[] } | { ok: false; erro: string }> {
   const cfg = configMeta();
   if (!cfg) return { ok: false, erro: "Falta a ligação com a Meta." };
   if (!cfg.wabaId) return { ok: false, erro: "Falta o WHATSAPP_WABA_ID." };
   const inicio = Math.floor(desde.getTime() / 1000);
-  const fim = Math.floor(Date.now() / 1000);
+  const fim = Math.floor((ate ?? new Date()).getTime() / 1000);
   const campos =
     `pricing_analytics.start(${inicio}).end(${fim}).granularity(DAILY)` +
     `.dimensions(${encodeURIComponent('["PRICING_CATEGORY","PRICING_TYPE"]')}),currency`;

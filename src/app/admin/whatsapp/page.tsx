@@ -2085,15 +2085,30 @@ const CATEGORIA_META: Record<string, string> = {
 };
 
 /**
+ * O PIS/Cofins sobre o gasto na Meta, medido na fatura de 17 a 30/11/2026 (R$ 4,57 sobre R$ 33,04). É estimado: a Meta
+ * cobra na fatura, não no pricing_analytics, e a taxa pode mudar.
+ */
+const IMPOSTO_META_ESTIMADO = 4.57 / 33.04;
+
+/**
  * O gasto de verdade no WhatsApp, lido da Meta (o pricing_analytics da conta): no período da tela e no mês, o total,
  * as cobradas e as grátis, e o valor por categoria (30/11/2026, Marcelo: "saber se o que gastei efetivamente é muito
  * importante pra mim, gestão de custos").
  */
 async function GastoDeVerdade({ dias }: { dias: number }) {
   const agora = new Date();
-  const inicioDoMes = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), 1, 3));
+  // o mês em Brasília (meia-noite = 3h UTC); o mês anterior fica como referência (01/12/2026, Marcelo: "adicione valor
+  // do mês anterior, como referência"), porque no começo do mês o gasto do mês fica perto de zero
+  const brasilia = new Date(agora.getTime() - 3 * 3_600_000);
+  const inicioDoMes = new Date(Date.UTC(brasilia.getUTCFullYear(), brasilia.getUTCMonth(), 1, 3));
+  const inicioDoMesAnterior = new Date(Date.UTC(brasilia.getUTCFullYear(), brasilia.getUTCMonth() - 1, 1, 3));
   const desde = new Date(agora.getTime() - dias * 86_400_000);
-  const [periodo, mes] = await Promise.all([gastoNaMeta(desde), gastoNaMeta(inicioDoMes)]);
+  const [periodo, mes, mesAnterior] = await Promise.all([
+    gastoNaMeta(desde),
+    gastoNaMeta(inicioDoMes),
+    gastoNaMeta(inicioDoMesAnterior, inicioDoMes),
+  ]);
+  const nomeDoMesAnterior = inicioDoMesAnterior.toLocaleString("pt-BR", { month: "long", timeZone: "America/Sao_Paulo" });
   const dinheiro = (v: number, moeda: string) =>
     v.toLocaleString("pt-BR", { style: "currency", currency: moeda, minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const resumo = (g: Awaited<ReturnType<typeof gastoNaMeta>>) => {
@@ -2118,6 +2133,7 @@ async function GastoDeVerdade({ dias }: { dias: number }) {
   };
   const p = resumo(periodo);
   const m = resumo(mes);
+  const a = resumo(mesAnterior);
   return (
     <Secao
       titulo="Gasto de verdade na Meta"
@@ -2133,16 +2149,28 @@ async function GastoDeVerdade({ dias }: { dias: number }) {
             {[
               { rotulo: dias === 1 ? "Gasto hoje" : `Gasto em ${dias} dias`, g: p },
               { rotulo: "Gasto no mês", g: m },
+              ...(a ? [{ rotulo: `Mês anterior (${nomeDoMesAnterior})`, g: a }] : []),
             ].map(({ rotulo, g }) => (
               <div key={rotulo} className="flex flex-col gap-1 rounded-lg border border-line bg-surface-200 p-4">
                 <span className="text-label text-ink-muted">{rotulo}</span>
                 <span className="font-display text-h1 text-ink">{dinheiro(g.total, g.moeda)}</span>
+                {g.moeda === "BRL" && g.total > 0 && (
+                  <span className="text-body-sm text-ink">
+                    {dinheiro(g.total * (1 + IMPOSTO_META_ESTIMADO), g.moeda)} com imposto
+                  </span>
+                )}
                 <span className="text-body-sm text-ink-muted">
                   {formatarNumero(g.cobradas)} cobradas · {formatarNumero(g.gratis)} grátis
                 </span>
               </div>
             ))}
           </div>
+          {(p.moeda === "BRL" || m.moeda === "BRL") && (
+            <p className="text-body-sm text-ink-muted">
+              &ldquo;Com imposto&rdquo; é uma estimativa: soma o PIS/Cofins que a Meta pôs na fatura de 17 a 30/11 (R$ 4,57
+              sobre R$ 33,04, cerca de 13,8%). O valor certo é o da fatura.
+            </p>
+          )}
           {p.porCategoria.length > 0 && (
             <div>
               <h3 className="text-label">{dias === 1 ? "Hoje" : `Em ${dias} dias`}, por tipo de mensagem cobrada</h3>
