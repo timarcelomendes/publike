@@ -4,7 +4,7 @@ import { Lock, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, useTransition, type KeyboardEvent } from "react";
 import { conferirMeuCpf, type CampoDoCpf } from "@/lib/acoes/identidade";
-import { CPF_TAMBEM_COM_CNPJ, formatarCpf, formatarData, POR_QUE_O_CPF, PROTECAO_DO_CPF } from "@/lib/cpf";
+import { formatarCpf, formatarData, POR_QUE_O_CPF, PROTECAO_DO_CPF } from "@/lib/cpf";
 import { Botao } from "./ui/botao";
 import { classesEntrada } from "./ui/campo";
 
@@ -17,7 +17,6 @@ export function ConferirCpf({
   titulo = "Confirme o seu CPF para publicar",
   textoDoBotao = "Confirmar CPF",
   semCnpj = true,
-  tambemComCnpj = false,
   porque,
   semMoldura = false,
 }: {
@@ -25,10 +24,8 @@ export function ConferirCpf({
   aoConferir?: () => void;
   titulo?: string;
   textoDoBotao?: string;
-  /** lembra que, com o CNPJ no perfil, não precisa do CPF (falso quando a conferência vale para toda conta) */
+  /** lembra que, com o CNPJ no perfil, não precisa do CPF (02/12/2026: empresa com CNPJ nunca confirma o CPF) */
   semCnpj?: boolean;
-  /** a conferência vale para toda conta: diz que empresa e agência com CNPJ também confirmam (e por quê) */
-  tambemComCnpj?: boolean;
   /** o porquê, antes do resto (no quadro que abre quando uma ação parou no CPF) */
   porque?: string;
   /** sem a borda e o fundo (dentro de um quadro que já tem os seus) */
@@ -91,7 +88,6 @@ export function ConferirCpf({
         <div className="flex flex-col gap-1">
           <h3 className="text-label">Por que o Publike pede o CPF</h3>
           <p className="text-ink-muted">{POR_QUE_O_CPF}</p>
-          {tambemComCnpj && <p className="text-ink-muted">{CPF_TAMBEM_COM_CNPJ}</p>}
         </div>
         <div className="flex flex-col gap-1">
           <h3 className="text-label">Como o seu CPF fica protegido</h3>

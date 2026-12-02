@@ -144,7 +144,7 @@ export default function Privacidade() {
       <Secao id="cpf" titulo="O CPF de quem contrata">
         <Lista
           itens={[
-            "Quem contrata (pessoa física ou empresa, conforme o que estiver valendo) confirma o CPF uma vez, antes de publicar, mudar a vaga ou responder os candidatos. É para quem se candidata saber que existe uma pessoa de verdade por trás da vaga e para o Publike ter a quem pedir explicação se houver golpe.",
+            "Quem contrata sem CNPJ (pessoa física, ou comércio e empresa sem o CNPJ no perfil) confirma o CPF uma vez, antes de publicar, mudar a vaga ou responder os candidatos. Empresa e agência com o CNPJ no perfil não confirmam. É para quem se candidata saber que existe uma pessoa de verdade por trás da vaga e para o Publike ter a quem pedir explicação se houver golpe.",
             "Conferimos o CPF, o nome completo e a data de nascimento na base da Receita Federal. A consulta passa pela Didit, que pergunta à Receita pelo Serpro e diz se os dados batem. A Didit guarda o registro de cada consulta, que serve de prova de que ela foi feita.",
             "Guardamos o CPF cifrado (só o servidor do Publike tem a chave), o nome que a Receita tem, os 2 últimos números do CPF e quando e por onde foi conferido. A data de nascimento serve só para a consulta e não fica guardada.",
             "A vaga mostra “Publicado por” com o primeiro nome e uma inicial de quem confirmou o CPF, do nome que a Receita tem (por exemplo, “Ana S.”), e “CPF conferido”. Ninguém vê o número, a data nem o nome completo. A equipe do Publike abre o CPF só quando precisa (uma denúncia de golpe ou um pedido da Justiça), e fica anotado quando abriu.",

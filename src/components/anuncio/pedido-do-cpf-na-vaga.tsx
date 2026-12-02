@@ -16,17 +16,14 @@ export function PedidoDoCpfNaVaga({
   aberta,
   editando,
   semCnpj,
-  tambemComCnpj,
   aoConferir,
   aoFechar,
 }: {
   aberta: boolean;
   /** salvando a vaga que já existe (mudar, reabrir, renovar) */
   editando: boolean;
-  /** com o CNPJ no perfil, não precisa do CPF (a conferência não vale para toda conta) */
+  /** lembra que, com o CNPJ no perfil, não precisa do CPF */
   semCnpj: boolean;
-  /** a conferência vale para toda conta: empresa e agência com CNPJ também confirmam */
-  tambemComCnpj: boolean;
   /** conferido: publicar (ou salvar) de novo */
   aoConferir: () => void;
   aoFechar: () => void;
@@ -70,7 +67,6 @@ export function PedidoDoCpfNaVaga({
             }
             textoDoBotao={editando ? "Confirmar e salvar" : "Confirmar e publicar"}
             semCnpj={semCnpj}
-            tambemComCnpj={tambemComCnpj}
             aoConferir={aoConferir}
           />
         )}

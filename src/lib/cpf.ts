@@ -14,9 +14,6 @@ export const PEDIDO_DO_CPF_AO_MUDAR =
  */
 export const POR_QUE_O_CPF =
   "Quem se candidata precisa saber que existe uma pessoa de verdade por trás da vaga: é o que afasta o golpe da vaga falsa. A vaga mostra “Publicado por” com o seu primeiro nome e a inicial.";
-/** Quando a conferência vale para toda conta (`config_cpf.escopo = 'todas'`): empresa e agência com CNPJ também. */
-export const CPF_TAMBEM_COM_CNPJ =
-  "Vale também para empresa e agência com CNPJ: quem publica confirma o próprio CPF, e ninguém publica em nome da empresa sem ficar identificado.";
 export const PROTECAO_DO_CPF = [
   "Conferimos na Receita Federal e guardamos o número cifrado: ninguém vê, nem quem se candidata.",
   "A data de nascimento serve só para a conferência e não fica guardada.",

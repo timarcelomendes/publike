@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Confirmar o CPF", robots: { index: f
 
 type MeuCpf = {
   ligado?: boolean;
-  escopo?: "pessoa" | "sem_cnpj" | "todas";
+  escopo?: "pessoa" | "sem_cnpj";
   precisa?: boolean;
   conferido?: boolean;
   final?: string | null;
@@ -89,11 +89,7 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Record<string,
           Mas, com ele conferido, as suas vagas mostram quem as publicou.
         </Aviso>
       )}
-      <ConferirCpfDaPagina
-        destino={destino}
-        semCnpj={c.tipo !== "pessoa" && c.escopo !== "todas"}
-        tambemComCnpj={c.escopo === "todas"}
-      />
+      <ConferirCpfDaPagina destino={destino} semCnpj={c.tipo !== "pessoa"} />
     </div>
   );
 }

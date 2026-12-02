@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: "CPF e acessos" };
 
 type Config = {
   ligado: boolean;
-  escopo: "pessoa" | "sem_cnpj" | "todas";
+  escopo: "pessoa" | "sem_cnpj";
   ligado_em: string | null;
   conferidas: number;
   no_ar_pessoa: number;
@@ -157,7 +157,7 @@ async function Conteudo({
   const p = dPendentes.error || !dPendentes.data ? null : (dPendentes.data as unknown as Pendentes);
   const faltam = p?.faltam ?? [];
   const nomeDoEscopo =
-    k.escopo === "pessoa" ? "só pessoa física" : k.escopo === "todas" ? "toda conta que contrata" : "toda conta sem CNPJ";
+    k.escopo === "pessoa" ? "só pessoa física" : "toda conta sem CNPJ";
 
   return (
     <div className="flex flex-col gap-6">
@@ -301,7 +301,7 @@ function QuemFalta({ k, p, todas, agora }: { k: Config; p: Pendentes | null; tod
         <ConfigDoCpf
           ligado={k.ligado}
           escopo={k.escopo}
-          contas={{ todas: k.no_ar_todas, sem_cnpj: k.no_ar_sem_cnpj, pessoa: k.no_ar_pessoa }}
+          contas={{ sem_cnpj: k.no_ar_sem_cnpj, pessoa: k.no_ar_pessoa }}
         />
         {k.conferidas === 0 && (
           <p className="mt-4 text-body-sm text-ink-muted">

@@ -1848,7 +1848,6 @@ export function FormAnuncio({
         aberta={cpfAberto}
         editando={editando}
         semCnpj={estado.cnpjDispensaCpf !== false}
-        tambemComCnpj={estado.cnpjDispensaCpf === false}
         aoConferir={() => {
           setCpfFechado(estado);
           formulario.current?.requestSubmit();

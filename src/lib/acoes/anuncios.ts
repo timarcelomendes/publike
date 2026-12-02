@@ -46,12 +46,6 @@ async function conferir(formData: FormData): Promise<EstadoForm> {
  * Erro do banco no formulário: o da empresa contratante, do cliente, da faixa salarial e do link da candidatura no site
  * da empresa ficam marcados no campo.
  */
-/** O CNPJ no perfil dispensa o CPF? Não quando a conferência vale para toda conta (migração 20271101120000). */
-async function cnpjDispensaCpf() {
-  const { data } = await (await criarClienteServidor()).rpc("meu_cpf");
-  return (data as { escopo?: string } | null)?.escopo !== "todas";
-}
-
 function erroDoBanco(error: { code?: string; message?: string; hint?: string | null }): EstadoForm {
   const erro = mensagemDeErro(error);
   if (error.hint === "contratante" || error.hint === "pagamento_ate" || error.hint === "link_candidatura") {
@@ -223,7 +217,7 @@ async function publicarOuSalvar(formData: FormData, vigia: Vigia): Promise<Estad
     if (error) {
       // quem contrata sem CNPJ confirma o CPF também para mudar a vaga (migração 20271031120000): o pedido ali mesmo
       if (precisaConferirCpf(error))
-        return { ok: false, erro: PEDIDO_DO_CPF_AO_MUDAR, conferirCpf: true, cnpjDispensaCpf: await cnpjDispensaCpf() };
+        return { ok: false, erro: PEDIDO_DO_CPF_AO_MUDAR, conferirCpf: true, cnpjDispensaCpf: true };
       vigia.banco(error);
       return erroDoBanco(error);
     }
@@ -255,7 +249,7 @@ async function publicarOuSalvar(formData: FormData, vigia: Vigia): Promise<Estad
       if (precisaCompletarPerfil(error)) redirect("/perfil?completar=1&next=/publicar");
       // quem publica sem CNPJ confirma o CPF antes (migração 20271029120000): o pedido ali mesmo, e nada foi publicado
       if (precisaConferirCpf(error))
-        return { ok: false, erro: PEDIDO_DO_CPF, conferirCpf: true, cnpjDispensaCpf: await cnpjDispensaCpf() };
+        return { ok: false, erro: PEDIDO_DO_CPF, conferirCpf: true, cnpjDispensaCpf: true };
       // tocou em Publicar de novo com o mesmo anúncio: vai para o que já está publicado (não é falha)
       const repetido = anuncioRepetido(error);
       if (repetido) redirect(`/anuncio/${repetido}?repetido=1`);

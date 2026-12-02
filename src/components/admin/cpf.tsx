@@ -6,14 +6,11 @@ import { Botao } from "../ui/botao";
 
 // Admin › CPF e acessos (migração 20271029120000): ligar a conferência e abrir o CPF de uma conta.
 
-type Escopo = "pessoa" | "sem_cnpj" | "todas";
+// "Toda conta que contrata" saiu em 02/12/2026 (migração 20271122120000; Marcelo: "uma empresa com CNPJ não pode exigir
+// verificação de CPF"): quem tem CNPJ no perfil ou foi verificado pela equipe nunca confirma o CPF
+type Escopo = "pessoa" | "sem_cnpj";
 
 const OPCOES: readonly (readonly [Escopo, string, string])[] = [
-  [
-    "todas",
-    "Toda conta que contrata (com ou sem CNPJ)",
-    "A vaga mostra “Publicado por” com o nome de quem publicou. Fecha o furo do CNPJ digitado: qualquer um põe o CNPJ público de outra empresa.",
-  ],
   [
     "sem_cnpj",
     "Toda conta sem CNPJ (pessoa, comércio e empresa)",

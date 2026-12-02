@@ -209,7 +209,7 @@ export type EstadoForm = {
    * o pedido do CPF e, conferido, publica de novo.
    */
   conferirCpf?: boolean;
-  /** com o pedido do CPF: o CNPJ no perfil dispensa o CPF (falso quando a conferência vale para toda conta) */
+  /** com o pedido do CPF: o CNPJ no perfil dispensa o CPF (sempre, desde 02/12/2026: migração 20271122120000) */
   cnpjDispensaCpf?: boolean;
   /**
    * A vaga tem um trecho que a lei não deixa (sexo, idade, aparência...: exigencias.ts, 02/12/2026): nada foi gravado.
