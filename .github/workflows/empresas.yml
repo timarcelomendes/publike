@@ -6,13 +6,17 @@
 # Usa o mesmo segredo das filas, em Settings › Secrets and variables › Actions:
 #   - segredo PUBLIKE_CRON_SECRET: o mesmo valor de CRON_SECRET na Vercel (Production);
 #   - variável PUBLIKE_URL (opcional): o endereço do site, se não for https://publike.org.
-# Para rodar já (ou carregar de novo o mesmo mês): Actions › Empresas da Receita › Run workflow.
+# Para rodar já (ou carregar de novo o mesmo mês): Actions › Empresas da Receita › Run workflow, ou o botão "Carregar agora"
+# em Admin › Base da Receita.
+#
+# Acorda toda madrugada e pergunta ao site se hoje é dia (migração 20271118120000): os dias da semana e a pausa ficam em
+# Admin › Base da Receita (de saída, só a quarta). Um pedido da tela sem a chave do GitHub também roda na madrugada.
 name: Empresas da Receita
 
 on:
   schedule:
-    # 2h17 de quarta em Brasília (02/12/2026; Marcelo: "sim"): de madrugada o GitHub atrasa menos e o banco está livre
-    - cron: "17 5 * * 3"
+    # 2h17 em Brasília (02/12/2026): de madrugada o GitHub atrasa menos e o banco está livre
+    - cron: "17 5 * * *"
   workflow_dispatch:
     inputs:
       refazer:
@@ -59,11 +63,22 @@ jobs:
             require("fs").writeFileSync("pracas.json", JSON.stringify(s.pracas));
             const pronta = (s.situacao && s.situacao.pronta) || "";
             console.log("O site tem:", pronta || "nada ainda");
-            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, "pronta=" + pronta + "\n");
+            // a agenda do Admin; sem ela (antes da migração 20271118120000), só a quarta, como antes
+            const ag = s.situacao && s.situacao.agenda;
+            const quarta = new Date(Date.now() - 3 * 3600e3).getUTCDay() === 3;
+            const manual = process.env.GITHUB_EVENT_NAME === "workflow_dispatch";
+            const hoje = manual || (ag ? !!ag.hoje : quarta);
+            const refazer = process.env.REFAZER === "true" || !!(ag && ag.refazer);
+            if (!hoje) console.log(ag && ag.pausada ? "Pausada em Admin › Base da Receita." : "Hoje não é dia (Admin › Base da Receita).");
+            if (ag && ag.pedido) console.log("Pedido da tela do Admin" + (ag.refazer ? ", carregar de novo." : "."));
+            const fs = require("fs");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, "pronta=" + pronta + "\nhoje=" + (hoje ? "sim" : "nao") + "\n");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, "refazer=" + (refazer ? "sim" : "nao") + "\n");
           '
 
       - name: O último mês publicado pela Receita
         id: mes
+        if: steps.site.outputs.hoje == 'sim'
         run: |
           curl -sS --fail --max-time 120 --retry 3 -u "$DAV_USUARIO:" -X PROPFIND -H "Depth: 1" "$DAV/" -o pastas.xml
           mes=$(grep -oE '/webdav/[0-9]{4}-[0-9]{2}/' pastas.xml | grep -oE '[0-9]{4}-[0-9]{2}' | sort -u | tail -n1)
@@ -74,7 +89,7 @@ jobs:
           fi
           echo "Último mês da Receita: $mes"
           echo "mes=$mes" >> "$GITHUB_OUTPUT"
-          if [ "$mes" = "${{ steps.site.outputs.pronta }}" ] && [ "$REFAZER" != "true" ]; then
+          if [ "$mes" = "${{ steps.site.outputs.pronta }}" ] && [ "${{ steps.site.outputs.refazer }}" != "sim" ]; then
             echo "novo=nao" >> "$GITHUB_OUTPUT"
             echo "Nada de novo: o site já tem $mes."
           else

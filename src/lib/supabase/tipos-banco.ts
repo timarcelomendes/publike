@@ -1932,6 +1932,9 @@ export type Database = {
       servidor_ramos_salvar: { Args: { p_chave: string; p_linhas: Json }; Returns: number };
       servidor_empresas_fim: { Args: { p_chave: string; p_mes: string; p_resumo: Json }; Returns: Json };
       admin_empresas_receita: { Args: Record<string, never>; Returns: Json };
+      admin_agenda_receita: { Args: Record<string, never>; Returns: Json };
+      admin_agenda_receita_salvar: { Args: { p_dias: number[]; p_pausada: boolean }; Returns: undefined };
+      admin_receita_pedir: { Args: { p_refazer: boolean; p_cancelar?: boolean }; Returns: undefined };
       contato_do_lugar: { Args: { p_cnpj: string }; Returns: Json };
       demonstrar_interesse: { Args: { p_cnpj: string }; Returns: Json };
       abriu_perto_do_ponto: {

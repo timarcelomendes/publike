@@ -4,11 +4,13 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EsqueletoAdmin } from "@/components/admin/esqueleto";
 import { PrepararMaterias } from "@/components/admin/preparar-materias";
+import { RoboDaReceita } from "@/components/admin/robo-da-receita";
 import { Numero, Secao } from "@/components/admin/ui";
 import { Aviso, Vazio } from "@/components/ui/basicos";
 import { classesBotao } from "@/components/ui/botao";
 import { formatarDataHora, formatarNumero } from "@/lib/formato";
 import { mesCurto } from "@/lib/salarios";
+import { roboReceitaLigado, ultimaRodadaReceita, type Rodada } from "@/lib/servidor/robo-receita";
 import { possoVerTela } from "@/lib/servidor/telas-do-admin";
 import { criarClienteAdmin, ehAdminLocal } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
@@ -80,10 +82,14 @@ async function Conteudo() {
   const r = data as unknown as Resumo;
   const ultima = r.cargas[0];
   // a rota do currículo e o mês passado (migração 20270606120000; sem ela, a seção não aparece)
-  const [{ data: dRota }, { data: dMes }] = await Promise.all([
+  // a agenda do robô (migração 20271118120000; sem ela, a seção diz que falta) e a última rodada no GitHub
+  const [{ data: dRota }, { data: dMes }, { data: dAgenda }, rodada] = await Promise.all([
     c.rpc("admin_numeros_da_rota"),
     c.rpc("admin_numeros_do_mes_receita", { p_mes: null }),
+    c.rpc("admin_agenda_receita"),
+    ultimaRodadaReceita(),
   ]);
+  const agenda = dAgenda as unknown as Agenda | null;
   const rota = dRota as unknown as Record<string, number> | null;
   const mes = dMes as unknown as { mes: string; por_cidade: { cidade: string; empresas: number; meis: number }[] } | null;
   return (
@@ -101,9 +107,22 @@ async function Conteudo() {
         )}
       </div>
 
+      <Secao titulo="O robô" descricao={<DescricaoDoRobo agenda={agenda} rodada={rodada} />}>
+        {agenda ? (
+          <RoboDaReceita
+            dias={agenda.dias}
+            pausada={agenda.pausada}
+            pedidoEm={agenda.pedido_em}
+            ligadoAoGithub={roboReceitaLigado()}
+          />
+        ) : (
+          <p className="text-body-sm text-ink-muted">Falta a migração 20271118120000 neste banco para escolher os dias.</p>
+        )}
+      </Secao>
+
       {!ultima ? (
         <Vazio icone={Building2} titulo="Nenhuma carga ainda">
-          Rode o robô em GitHub › Actions › Empresas da Receita › Run workflow.
+          Use o &quot;Carregar agora&quot; acima.
         </Vazio>
       ) : (
         <>
@@ -213,5 +232,43 @@ async function Conteudo() {
         </>
       )}
     </div>
+  );
+}
+
+type Agenda = { dias: number[]; pausada: boolean; pedido_em: string | null; pedido_refazer: boolean };
+
+const NOMES_DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+const SITUACAO_DA_RODADA: Record<Rodada["situacao"], string> = {
+  na_fila: "está na fila do GitHub",
+  rodando: "está rodando agora",
+  deu_certo: "terminou bem",
+  falhou: "falhou",
+  cancelada: "foi cancelada",
+  outra: "terminou",
+};
+
+function DescricaoDoRobo({ agenda, rodada }: { agenda: Agenda | null; rodada: Rodada | null }) {
+  const dias = agenda?.dias.length ? agenda.dias.map((d) => NOMES_DIAS[d]).join(", ") : "nenhum dia";
+  const terminou = rodada?.situacao === "falhou" || rodada?.situacao === "deu_certo";
+  return (
+    <>
+      <p>
+        {agenda?.pausada
+          ? "Pausado: não carrega até tirar a pausa."
+          : `Carrega às 2h17 da madrugada de ${dias}, se a Receita tiver um mês novo.`}
+        {agenda?.pedido_em &&
+          ` Há um pedido de ${formatarDataHora(agenda.pedido_em)} para a próxima madrugada${agenda.pedido_refazer ? ", carregando de novo" : ""}.`}
+      </p>
+      {rodada && (
+        <p className="mt-1">
+          A última rodada{rodada.pela_tela ? ", pedida à mão," : ""} começou {formatarDataHora(rodada.comecou_em)} e{" "}
+          {SITUACAO_DA_RODADA[rodada.situacao]}
+          {terminou ? ` (${formatarDataHora(rodada.atualizada_em)})` : ""}.{" "}
+          <a href={rodada.link} target="_blank" rel="noreferrer" className="underline">
+            Ver no GitHub
+          </a>
+        </p>
+      )}
+    </>
   );
 }
