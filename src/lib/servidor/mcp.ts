@@ -88,18 +88,21 @@ async function buscarVagas(a: Record<string, unknown>): Promise<Resultado> {
     tipo_de_contratacao: v.regime ? (REGIMES[v.regime as keyof typeof REGIMES]?.nome ?? null) : null,
     link: link(`/anuncio/${v.id}`),
   }));
-  const onde = `${bairro ? `perto de ${bairro}, ` : ""}${cidade}`;
   if (!vagas.length)
     return texto(
-      `Agora não há vaga${funcao ? ` de ${funcao}` : ""} no ar no Publike ${bairro ? "perto de " + onde : "em " + cidade}. Entram vagas novas todo dia. A pessoa pode deixar o currículo grátis em ${link("/perfil/curriculo")} para as empresas da região a acharem e receber o aviso das vagas novas.`,
+      `Agora não há vaga${funcao ? ` de ${funcao}` : ""} no ar no Publike ${bairro ? `perto de ${bairro}, ${cidade}` : `em ${cidade}`}. Entram vagas novas todo dia. A pessoa pode deixar o currículo grátis em ${link("/perfil/curriculo")} para as empresas da região a acharem e receber o aviso das vagas novas.`,
       { vagas: [], busca: { funcao, cidade, bairro } },
     );
+  // "na busca por": a busca também acha a palavra no texto da vaga (depois das que a têm no título), então a lista
+  // pode ter outra função; e "das mais perto" porque vêm também as das cidades vizinhas
+  const busca = funcao ? ` na busca por "${funcao}"` : "";
+  const perto = bairro ? `de ${bairro}, ${cidade}` : `do centro de ${cidade}`;
   const linhas = vagas.map(
     (v) =>
       `• ${v.titulo}${v.valor ? ` · ${v.valor}` : ""} · ${v.lugar}${v.distancia_km != null && bairro ? ` (a ${v.distancia_km} km)` : ""} · ${v.empresa}\n  ${v.link}`,
   );
   return texto(
-    `Vagas${funcao ? ` de ${funcao}` : ""} no ar no Publike, ${onde} (das mais perto):\n\n${linhas.join("\n")}\n\nPara se candidatar, é grátis: abra o link da vaga e toque em Curtir (entra com o WhatsApp, sem senha). Também dá para pedir vagas pelo WhatsApp do Publike.`,
+    `Vagas no ar no Publike${busca}, das mais perto ${perto} (cada uma diz o bairro e a cidade):\n\n${linhas.join("\n")}\n\nPara se candidatar, é grátis: abra o link da vaga e toque em Curtir (entra com o WhatsApp, sem senha). Também dá para pedir vagas pelo WhatsApp do Publike.`,
     { vagas, busca: { funcao, cidade, bairro } },
   );
 }
