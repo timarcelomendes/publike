@@ -164,25 +164,37 @@ export function SeloVerificado({
   usuarioId,
   verificado,
   agencia = false,
+  semBase = null,
 }: {
   usuarioId: string;
   verificado: boolean;
   /** agência de emprego: o selo também libera os limites maiores */
   agencia?: boolean;
+  /**
+   * por que o selo não pode ser dado (migração 20271123120000: o selo novo pede o CNPJ e o CPF conferido ou o e-mail
+   * da empresa; quem já tinha o selo volta sem a base); null: pode
+   */
+  semBase?: string | null;
 }) {
   const { rodar, pendente, mensagem } = useAcao();
+  const travado = !verificado && Boolean(semBase);
   return (
     <div className="flex flex-col items-start gap-2">
-      <Botao tamanho="sm" disabled={pendente} onClick={() => rodar(() => mudarVerificado(usuarioId, !verificado))}>
+      <Botao
+        tamanho="sm"
+        disabled={pendente || travado}
+        onClick={() => rodar(() => mudarVerificado(usuarioId, !verificado))}
+      >
         {verificado ? <ShieldOff aria-hidden /> : <BadgeCheck aria-hidden />}
         {agencia
           ? verificado
             ? "Tirar a verificação da agência"
-            : "Verificar a agência (CNPJ conferido)"
+            : "Verificar a agência"
           : verificado
             ? "Tirar o selo de verificado"
             : "Dar o selo de verificado"}
       </Botao>
+      {travado && <p className="text-body-sm text-ink-muted">{semBase}</p>}
       {mensagem}
     </div>
   );

@@ -1,23 +1,31 @@
 import { ExternalLink } from "lucide-react";
 import { formatarCnpj, linkReceita } from "@/lib/cnpj";
+import { CNPJ_NAO_GARANTE } from "@/lib/selo";
 
-/** CNPJ do perfil (agência, comércio ou empresa), com o link para conferir na Receita Federal. */
+/**
+ * CNPJ do perfil (agência, comércio ou empresa), com o link para conferir na Receita Federal. Sem o selo de
+ * verificado, diz que o CNPJ não garante quem está por trás da conta (02/12/2026, migração 20271123120000).
+ */
 export function CnpjDoPerfil({
   cnpj,
-  verificada,
+  selo,
+  agencia = false,
   className = "",
 }: {
   cnpj: string;
-  /** agência com o CNPJ conferido pela equipe */
-  verificada: boolean;
+  /** a conta tem o selo de verificado */
+  selo: boolean;
+  /** agência: com o selo, o CNPJ foi conferido pela equipe */
+  agencia?: boolean;
   className?: string;
 }) {
   return (
     <div className={`flex flex-col gap-0.5 text-body-sm ${className}`}>
       <p className="text-ink-muted">
         CNPJ <span className="font-mono text-ink">{formatarCnpj(cnpj)}</span>
-        {verificada && " · conferido pela equipe do Publike"}
+        {selo && agencia && " · conferido pela equipe do Publike"}
       </p>
+      {!selo && <p className="text-ink-muted">{CNPJ_NAO_GARANTE}</p>}
       <a
         href={linkReceita(cnpj)}
         target="_blank"

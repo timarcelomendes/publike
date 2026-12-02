@@ -24,6 +24,7 @@ import {
   SuspenderConta,
 } from "@/components/admin/acoes-conta";
 import { DadosDaReceita } from "@/components/admin/dados-receita";
+import { RecusarPedidoDoSelo, TirarSeloComMotivo } from "@/components/admin/selos";
 import { EnviarEmailParaConta } from "@/components/admin/emails-da-conta";
 import { EsqueletoAdmin } from "@/components/admin/esqueleto";
 import { MensagemDaEquipe } from "@/components/admin/mensagem-equipe";
@@ -49,6 +50,7 @@ import {
   modelosDeEmail,
   registroDaEquipe,
 } from "@/lib/admin/dados";
+import { baseDoSelo, type BaseDoSelo } from "@/lib/admin/selos";
 import { descreverAparelho } from "@/lib/aparelho";
 import { LIMITES_CONTA, nomeMotivoDesfazer } from "@/lib/constantes";
 import { descreverAcao, NOMES_MODELOS_EMAIL, STATUS_EMAIL } from "@/lib/admin/textos";
@@ -115,6 +117,17 @@ async function Conteudo({
   const paginaDeVagas = u.perfil && u.perfil.tipo !== "pessoa" ? await paginaDeVagasDaConta(c, id) : null;
   // o Plano Agência (migração 20270408120000): só para agência
   const planoAgencia = u.perfil?.tipo === "agencia" ? await planoAgenciaDaConta(c, id) : null;
+  // o selo de verificado com base (migração 20271123120000): o CPF conferido ou o e-mail de domínio próprio; quem
+  // tinha o selo antes de 02/12/2026 volta sem a base. Sem a migração, o botão fica como antes.
+  const selo = u.perfil ? await baseDoSelo(c, id) : null;
+  const semBase =
+    !u.perfil || !selo || selo.antigo
+      ? null
+      : !u.perfil.cnpj
+        ? "O selo é só para conta com CNPJ."
+        : !selo.cpf && selo.emails.length === 0
+          ? "Sem base para o selo: a conta precisa confirmar o CPF ou entrar com o e-mail da empresa."
+          : null;
 
   const nome = u.perfil?.nome ?? u.email ?? u.telefone ?? "Conta sem nome";
   const s = u.suspensao;
@@ -425,14 +438,39 @@ async function Conteudo({
             </Suspense>
           )}
           {u.perfil.tipo === "agencia" && !u.perfil.verificado && (
-            <Aviso tipo="info" titulo="Agência esperando verificação">
+            <Aviso tipo="info" titulo="Agência sem o selo">
               Confira na Receita se o CNPJ está ativo, se o nome bate com o do perfil e se a atividade é de seleção,
-              agenciamento ou locação de mão de obra (CNAE do grupo 78) ou de consultoria em RH. Verificada, a agência
+              agenciamento ou locação de mão de obra (CNAE do grupo 78) ou de consultoria em RH, e se quem cuida da
+              conta (o CPF ou o e-mail, abaixo) combina com a agência. Com o selo, a agência
               publica até {LIMITES_CONTA.agenciaVerificada.porDia} vagas por dia e pode assinar o Plano Agência (até{" "}
               {LIMITES_CONTA.comPlano.agencia} no ar).
             </Aviso>
           )}
-          <SeloVerificado usuarioId={u.id} verificado={u.perfil.verificado} agencia={u.perfil.tipo === "agencia"} />
+          {selo && <BaseDoSeloNaFicha selo={selo} />}
+          {selo?.pedido?.estado === "pendente" && !u.perfil.verificado && <RecusarPedidoDoSelo usuarioId={u.id} />}
+          <SeloVerificado
+            usuarioId={u.id}
+            verificado={u.perfil.verificado}
+            agencia={u.perfil.tipo === "agencia"}
+            semBase={semBase}
+          />
+          {selo && u.perfil.verificado && (
+            <details className="group rounded-md border border-line px-4 py-3">
+              <summary className="cursor-pointer text-label text-ink-muted marker:text-ink-muted">
+                Tirar o selo com o motivo (a conta recebe no sino e por e-mail)
+              </summary>
+              <div className="mt-3">
+                <TirarSeloComMotivo
+                  usuarioId={u.id}
+                  motivoPadrao={
+                    selo.suspensas.filter((v) => !v.antes_da_regra).length > 1
+                      ? `${selo.suspensas.filter((v) => !v.antes_da_regra).length} vagas suspensas por falta de resposta aos candidatos nos últimos 90 dias.`
+                      : ""
+                  }
+                />
+              </div>
+            </details>
+          )}
         </Secao>
       )}
 
@@ -687,6 +725,51 @@ function ContaQueNaoExisteMais({ apagada }: { apagada: ContaApagada | null }) {
       <Link href="/admin/usuarios/apagadas" className="self-start text-label underline underline-offset-2">
         Ver todas as contas apagadas
       </Link>
+    </div>
+  );
+}
+
+/** Quem cuida da conta (a base do selo), o pedido, as vagas suspensas por falta de resposta e o último pedido do CPF. */
+function BaseDoSeloNaFicha({ selo }: { selo: BaseDoSelo }) {
+  const pedido = selo.pedido;
+  return (
+    <div className="flex flex-col gap-2 rounded-md bg-surface-300 p-4 text-body-sm">
+      <p className="text-label">Quem cuida da conta (a base do selo)</p>
+      <ul className="flex list-disc flex-col gap-1 pl-5">
+        <li>
+          CPF:{" "}
+          {selo.cpf
+            ? `${selo.cpf.nome}, final ${selo.cpf.final}, conferido na Receita em ${formatarDataCurta(selo.cpf.conferido_em)}`
+            : "não confirmou"}
+        </li>
+        <li className="break-words">
+          E-mail da empresa:{" "}
+          {selo.emails.length
+            ? selo.emails.map((e) => `${e.email}${e.da_conta ? "" : " (da equipe)"}`).join(", ")
+            : "nenhum (Gmail, Hotmail e outros grátis não valem)"}
+        </li>
+        {selo.antigo && <li>Tinha o selo antes de 02/12/2026: volta sem a base.</li>}
+        {pedido && (
+          <li>
+            Pedido do selo:{" "}
+            {pedido.estado === "pendente"
+              ? `esperando desde ${formatarDataCurta(pedido.pedido_em)}`
+              : pedido.estado === "aprovado"
+                ? `aprovado em ${formatarDataCurta(pedido.decidido_em ?? pedido.pedido_em)}`
+                : `recusado em ${formatarDataCurta(pedido.decidido_em ?? pedido.pedido_em)}${pedido.motivo ? `: ${pedido.motivo}` : ""}`}
+          </li>
+        )}
+        {selo.suspensas.length > 0 && (
+          <li>
+            Vagas suspensas por falta de resposta nos últimos 90 dias:{" "}
+            {selo.suspensas
+              .map((v) => `“${v.titulo}” (${formatarDataCurta(v.quando)}${v.antes_da_regra ? ", antes da regra do selo" : ""})`)
+              .join(", ")}
+            {selo.mantido_em ? `. A equipe manteve o selo em ${formatarDataCurta(selo.mantido_em)}.` : ""}
+          </li>
+        )}
+        {selo.avisado_em && <li>Pedido do CPF ou do e-mail mandado em {formatarDataCurta(selo.avisado_em)}.</li>}
+      </ul>
     </div>
   );
 }

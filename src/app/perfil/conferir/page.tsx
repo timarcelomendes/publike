@@ -86,10 +86,13 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Record<string,
     <div className="mt-6 flex flex-col gap-4">
       {!c.precisa && (
         <Aviso tipo="info" titulo="Para a sua conta, o CPF é opcional">
-          Mas, com ele conferido, as suas vagas mostram quem as publicou.
+          Mas, com ele conferido, as suas vagas mostram quem as publicou
+          {/* o selo de verificado pede o CPF ou o e-mail da empresa (migração 20271123120000) */}
+          {c.tem_cnpj ? ", e a conta pode pedir o selo de verificado." : "."}
         </Aviso>
       )}
-      <ConferirCpfDaPagina destino={destino} semCnpj={c.tipo !== "pessoa"} />
+      {/* com o CNPJ no perfil, o "ponha o CNPJ e publique sem o CPF" não serve */}
+      <ConferirCpfDaPagina destino={destino} semCnpj={c.tipo !== "pessoa" && !c.tem_cnpj} />
     </div>
   );
 }

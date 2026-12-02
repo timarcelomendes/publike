@@ -124,7 +124,7 @@ async function Conteudo({ params }: { params: PageProps<"/perfil/[id]">["params"
           </p>
           {selos && !suspensa && <SelosDeReputacao selos={selos} tipo={perfil.tipo} className="mt-2" />}
           {perfil.cnpj && (
-            <CnpjDoPerfil cnpj={perfil.cnpj} verificada={agencia && perfil.verificado} className="mt-1" />
+            <CnpjDoPerfil cnpj={perfil.cnpj} selo={perfil.verificado} agencia={agencia} className="mt-1" />
           )}
           {nota.total > 0 && (
             <p className="mt-1">

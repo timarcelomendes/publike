@@ -15,8 +15,12 @@ export type AvisoComDestino = {
  * abre esta página). `usuarioId` é a conta que recebeu o aviso.
  */
 export function destinoDoAviso(n: AvisoComDestino, usuarioId: string) {
-  // a pergunta da moderação sobre um anúncio: a conversa, na página dele (migração 20270405120000)
-  if (n.tipo === "mensagem_equipe") return n.anuncio_id ? `/anuncio/${n.anuncio_id}#moderacao` : "/painel/mensagens-da-equipe";
+  // a pergunta da moderação sobre um anúncio: a conversa, na página dele (migração 20270405120000); o aviso com link
+  // (o pedido do CPF, o selo de verificado: migração 20271123120000) leva ao link, só caminho do site
+  if (n.tipo === "mensagem_equipe") {
+    if (n.anuncio_id) return `/anuncio/${n.anuncio_id}#moderacao`;
+    return n.link?.startsWith("/") && !n.link.startsWith("//") ? n.link : "/painel/mensagens-da-equipe";
+  }
   if (n.tipo === "comunicado") return n.link ?? "/";
   // pagamentos: a fatura, a assinatura (o link vem do banco, só caminho do site)
   if (n.tipo === "pagamento") return n.link?.startsWith("/painel/") ? n.link : "/painel/faturas";

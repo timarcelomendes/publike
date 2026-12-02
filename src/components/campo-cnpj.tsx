@@ -27,6 +27,7 @@ export function CampoCnpj({
   rotulo,
   ajuda,
   textoUsar = "Usar o nome e o bairro da Receita",
+  avisoDoSelo = false,
 }: {
   valor: string;
   aoMudar: (valor: string) => void;
@@ -40,6 +41,11 @@ export function CampoCnpj({
   rotulo?: string;
   ajuda?: string;
   textoUsar?: string;
+  /**
+   * o perfil da conta sem o selo: achado o CNPJ, diz que a Receita não mostra quem está cadastrando e como pedir o
+   * selo (02/12/2026, migração 20271123120000); o cadastro de clientes da agência não mostra
+   */
+  avisoDoSelo?: boolean;
 }) {
   const [consulta, setConsulta] = useState<{ cnpj: string; resultado: ConsultaCnpj } | null>(null);
   const [buscando, iniciar] = useTransition();
@@ -133,6 +139,14 @@ export function CampoCnpj({
               {textoUsar}
             </button>
           </div>
+        )}
+
+        {!buscando && dados && dados.ativa && avisoDoSelo && (
+          <p className="text-body-sm text-ink-muted">
+            A Receita mostra que a empresa existe e está ativa, não quem está cadastrando. Por isso a conta começa sem
+            o selo de verificado. Para pedir o selo, confirme o seu CPF ou entre com o e-mail da empresa, em Perfil ›
+            Conta.
+          </p>
         )}
 
         {!buscando && dados && dados.ativa && agencia && !dados.agenciaDeEmprego && (

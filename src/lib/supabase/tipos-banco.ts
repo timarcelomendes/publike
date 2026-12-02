@@ -3084,6 +3084,15 @@ export type Database = {
           criado_em: string;
         }[];
       };
+      // O selo de verificado com base: o pedido da conta e a página Selos do Admin (migração 20271123120000)
+      meu_selo: { Args: Record<string, never>; Returns: Json };
+      pedir_selo: { Args: Record<string, never>; Returns: Json };
+      admin_selos: { Args: Record<string, never>; Returns: Json };
+      admin_base_do_selo: { Args: { p_usuario: string }; Returns: Json };
+      admin_recusar_selo: { Args: { p_usuario: string; p_motivo: string }; Returns: undefined };
+      admin_tirar_selo: { Args: { p_usuario: string; p_motivo: string }; Returns: undefined };
+      admin_manter_selo: { Args: { p_usuario: string }; Returns: undefined };
+      admin_avisar_selos_sem_base: { Args: Record<string, never>; Returns: Json };
       admin_agenda_criar: {
         Args: {
           p_anuncio: string;

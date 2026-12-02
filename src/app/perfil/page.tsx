@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CpfDoPerfil } from "@/components/cpf-do-perfil";
 import { ExcluirConta, FormPerfil } from "@/components/form-perfil";
+import { SeloDaConta } from "@/components/selo-da-conta";
 import { SoComSupabase } from "@/components/so-com-supabase";
 import { SenhaDeAcesso } from "@/components/senha-de-acesso";
 import { WhatsappDeAcesso } from "@/components/whatsapp-de-acesso";
@@ -119,6 +120,12 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/perfil">["
             responsavel={responsavel}
           />
         )}
+        {/* o selo da agência: quem administra também pede (o e-mail de login é o da própria conta, não aqui) */}
+        {usuario.papel === "admin" && perfil && (
+          <Suspense fallback={null}>
+            <SeloDaConta comTrocaDeEmail={false} />
+          </Suspense>
+        )}
       </>
     );
   }
@@ -228,6 +235,12 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/perfil">["
       {perfil && (
         <Suspense fallback={null}>
           <CpfDoPerfil />
+        </Suspense>
+      )}
+      {/* o selo de verificado da conta com CNPJ (migração 20271123120000): o pedido, com o CPF ou o e-mail da empresa */}
+      {perfil && perfil.tipo !== "pessoa" && (
+        <Suspense fallback={null}>
+          <SeloDaConta />
         </Suspense>
       )}
       {perfil && (

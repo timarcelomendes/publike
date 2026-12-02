@@ -326,7 +326,7 @@ export const TEMAS_AJUDA: TemaAjuda[] = [
       },
       {
         p: "Sou agência de emprego ou RH. Posso usar?",
-        r: `Pode, e de graça. Crie a conta como “Agência / RH” e informe o CNPJ. Em cada vaga, diga para qual empresa ela é ou marque “Empresa confidencial”. São até ${LIMITES_CONTA.comum.noAr} vagas no ar de graça; para mais, até ${LIMITES_CONTA.comPlano.agencia}, com o Plano Agência. Depois que a equipe confere o CNPJ, a agência publica até ${LIMITES_CONTA.agenciaVerificada.porDia} por dia. A agência não pode cobrar nada de quem se candidata.`,
+        r: `Pode, e de graça. Crie a conta como “Agência / RH” e informe o CNPJ. Em cada vaga, diga para qual empresa ela é ou marque “Empresa confidencial”. São até ${LIMITES_CONTA.comum.noAr} vagas no ar de graça; para mais, até ${LIMITES_CONTA.comPlano.agencia}, com o Plano Agência. Com o selo de verificado (a equipe confere o CNPJ e quem cuida da conta: o CPF ou o e-mail da agência), a agência publica até ${LIMITES_CONTA.agenciaVerificada.porDia} por dia. A agência não pode cobrar nada de quem se candidata.`,
       },
       {
         p: "Recebo os candidatos no WhatsApp?",
@@ -414,7 +414,7 @@ export const TEMAS_AJUDA: TemaAjuda[] = [
     perguntas: [
       {
         p: "Como evito golpes?",
-        r: "Ninguém pode cobrar para você conseguir trabalho: nada de taxa de cadastro, curso, uniforme ou exame pago antes de contratar. Desconfie de salário muito acima do normal ou de pressa para fechar negócio. Não mande foto de documento antes de aceitar uma proposta de trabalho (e, depois, só pela página da proposta), nem senha ou códigos que chegam por SMS. Na entrevista, prefira lugares movimentados e avise alguém de confiança.",
+        r: "Ninguém pode cobrar para você conseguir trabalho: nada de taxa de cadastro, curso, uniforme ou exame pago antes de contratar. Desconfie de salário muito acima do normal ou de pressa para fechar negócio. Não mande foto de documento antes de aceitar uma proposta de trabalho (e, depois, só pela página da proposta), nem senha ou códigos que chegam por SMS. Na entrevista, prefira lugares movimentados e avise alguém de confiança. O CNPJ na vaga mostra que a empresa existe, não quem está por trás da conta: na dúvida, confirme a vaga com a empresa pelo telefone ou site oficial dela.",
       },
       {
         p: "Por que o Publike pede o meu CPF para publicar vaga?",
@@ -423,6 +423,14 @@ export const TEMAS_AJUDA: TemaAjuda[] = [
       {
         p: "O que é o “Publicado por” e o “CPF conferido” na vaga?",
         r: "Quer dizer que quem publicou a vaga confirmou o CPF, o nome e a data de nascimento na Receita Federal. A vaga mostra o primeiro nome e uma inicial dessa pessoa e, se ela publica por uma empresa, o nome da empresa. Você não vê o CPF, e o Publike guarda protegido. Não garante a vaga, mas mostra que existe uma pessoa identificada por trás dela. Mesmo assim, nunca pague nada para conseguir trabalho.",
+      },
+      {
+        p: "O CNPJ na vaga garante que a conta é da empresa?",
+        r: "Não. O CNPJ mostra que a empresa existe e está ativa na Receita Federal, mas não garante quem está por trás da conta: o número de qualquer empresa é público, e qualquer pessoa pode digitá-lo. Por isso a conta com CNPJ começa sem o selo de verificado, e a vaga dela mostra esse aviso junto do CNPJ. Na dúvida, confirme a vaga com a empresa pelo telefone ou site oficial dela. E nunca pague nada para conseguir trabalho.",
+      },
+      {
+        p: "O que é o selo de verificado?",
+        r: "É o selo verde ao lado do nome da empresa, do comércio ou da agência. A equipe do Publike dá o selo à conta com CNPJ que mostra quem cuida dela: o CPF conferido na Receita ou o e-mail de login com o domínio da empresa (Gmail, Hotmail e outros e-mails grátis não valem). Para pedir, vá em Perfil › Conta › Selo de verificado. A conta que deixa candidatos sem resposta mais de uma vez (a vaga é suspensa quando alguém espera a resposta há mais de 5 dias e o prazo de 3 dias do aviso passa) pode perder o selo: quem decide é a equipe. Quem já tinha o selo continua com ele.",
       },
       {
         p: "Como denuncio um anúncio?",
@@ -848,12 +856,14 @@ export const PERFIS_AJUDA: PerfilAjuda[] = [
             "O CNPJ da agência é obrigatório (vale também o CNPJ com letras, o novo da Receita).",
           ]),
           {
-            titulo: "Espere a conferência do CNPJ",
-            texto: "A equipe do Publike confere o CNPJ e dá o selo de agência verificada.",
+            titulo: "Peça o selo de verificado",
+            texto:
+              "Em Perfil › Conta, confirme o seu CPF ou entre com o e-mail da agência e toque em “Pedir o selo”. A equipe do Publike confere o CNPJ e quem cuida da conta, e libera o selo.",
             detalhes: [
               `Verificada, a agência publica até ${LIMITES_CONTA.agenciaVerificada.porDia} vagas por dia (antes: ${LIMITES_CONTA.comum.porDia}) e pode assinar o Plano Agência, com até ${LIMITES_CONTA.comPlano.agencia} no ar (sem plano, ${LIMITES_CONTA.comum.noAr}).`,
               "Quem procura vaga pode conferir o CNPJ na Receita: ele aparece no perfil da agência.",
-              "Trocar o CNPJ tira o selo até a nova conferência.",
+              "O CNPJ mostra que a agência existe, não quem cuida da conta: sem o selo, o perfil e as vagas mostram esse aviso.",
+              "Trocar o CNPJ tira o selo até a nova conferência. A agência que deixa candidatos sem resposta mais de uma vez pode perder o selo.",
             ],
           },
           {

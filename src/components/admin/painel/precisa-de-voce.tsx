@@ -11,6 +11,7 @@ import {
   saudeDoSite,
 } from "@/lib/admin/dados";
 import { resumoDoAdmin } from "@/lib/admin/painel";
+import { selosNoAdmin } from "@/lib/admin/selos";
 import { vagasParadas } from "@/lib/admin/vagas-paradas";
 import { plural, tempoRelativo } from "@/lib/formato";
 import { situacaoFilas } from "@/lib/servidor/filas";
@@ -41,7 +42,7 @@ async function alertasDoSistema(c: ClienteBanco): Promise<AlertaDoSistema[]> {
 
 export async function PrecisaDeVoce({ agora }: { agora: number }) {
   const c = criarClienteAdmin();
-  const [saude, respostas, chaves, config, n, esperando, paradas, alertas] = await Promise.all([
+  const [saude, respostas, chaves, config, n, esperando, paradas, alertas, selos] = await Promise.all([
     saudeDoSite(c),
     respostasNovasDaEquipe(c),
     listarChavesServidor(c),
@@ -50,6 +51,7 @@ export async function PrecisaDeVoce({ agora }: { agora: number }) {
     empresasComGenteEsperando(c, agora).catch(() => null),
     vagasParadas(c, agora).catch(() => null),
     alertasDoSistema(c).catch(() => []),
+    selosNoAdmin(c).catch(() => null),
   ]);
 
   const itens: Item[] = [];
@@ -110,7 +112,31 @@ export async function PrecisaDeVoce({ agora }: { agora: number }) {
       href: "/admin/vagas-paradas",
     });
   }
-  if (n.perfis.agencias_a_verificar > 0) {
+  // o selo de verificado com base (migração 20271123120000): a agência também pede o selo (com o CPF ou o e-mail da
+  // empresa); sem a migração, a lista das agências sem o selo, como antes
+  if (selos) {
+    if (selos.pedidos.length > 0) {
+      const agencias = selos.pedidos.filter((p) => p.tipo === "agencia").length;
+      itens.push({
+        chave: "pedidos-de-selo",
+        numero: selos.pedidos.length,
+        titulo: plural(selos.pedidos.length, "pedido de selo", "pedidos de selo"),
+        apoio: agencias
+          ? `${plural(agencias, "agência", "agências")}: com o selo, publica mais vagas por dia`
+          : `O mais antigo chegou ${tempoRelativo(selos.pedidos[0].pedido_em, agora)}`,
+        href: "/admin/selos#pedidos",
+      });
+    }
+    if (selos.reincidentes.length > 0) {
+      itens.push({
+        chave: "selos-sem-resposta",
+        numero: selos.reincidentes.length,
+        titulo: `${plural(selos.reincidentes.length, "conta com selo deixou", "contas com selo deixaram")} candidatos sem resposta de novo`,
+        apoio: "Tirar o selo ou manter",
+        href: "/admin/selos#sem-resposta",
+      });
+    }
+  } else if (n.perfis.agencias_a_verificar > 0) {
     itens.push({
       chave: "agencias",
       numero: n.perfis.agencias_a_verificar,

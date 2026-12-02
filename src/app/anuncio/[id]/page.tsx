@@ -1122,7 +1122,8 @@ async function DetalheAnuncio({
             {anuncio.autor_cnpj && (
               <CnpjDoPerfil
                 cnpj={anuncio.autor_cnpj}
-                verificada={agencia && anuncio.autor_verificado}
+                selo={anuncio.autor_verificado}
+                agencia={agencia}
                 className="border-t border-line pt-3"
               />
             )}

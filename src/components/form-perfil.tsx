@@ -662,13 +662,14 @@ export function FormPerfil({
             agencia={agencia}
             aoAchar={(d) => usarReceita(d, true)}
             aoUsar={(d) => usarReceita(d, false)}
+            avisoDoSelo={!perfil?.verificado}
           />
         )}
         {agencia && (
           <p className="text-body-sm text-ink-muted">
             Publicar vagas é grátis, até {LIMITES_CONTA.comum.noAr} no ar ao mesmo tempo; acima disso, com um plano.
-            Depois que a equipe do Publike confere o CNPJ, a agência ganha o selo de verificada e pode publicar{" "}
-            {LIMITES_CONTA.agenciaVerificada.porDia} vagas por dia (antes, {LIMITES_CONTA.comum.porDia}).
+            Com o selo de verificado, a agência pode publicar {LIMITES_CONTA.agenciaVerificada.porDia} vagas por dia
+            (antes, {LIMITES_CONTA.comum.porDia}).
           </p>
         )}
         {perdeSelo && (

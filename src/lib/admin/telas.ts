@@ -29,6 +29,9 @@ export const GRUPOS_ADMIN: {
     secoes: [
       { href: "/admin/usuarios", nome: "Usuários" },
       { href: "/admin/empresas", nome: "Empresas" },
+      // o selo de verificado com base: os pedidos, quem não responde os candidatos e os selos sem base
+      // (migração 20271123120000)
+      { href: "/admin/selos", nome: "Selos" },
       { href: "/admin/convites", nome: "Convites" },
       { href: "/admin/receita", nome: "Base da Receita" },
       { href: "/admin/moderadores", nome: "Moderadores" },
