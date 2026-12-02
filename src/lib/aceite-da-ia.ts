@@ -30,6 +30,13 @@ export const BOTOES_DO_ACEITE = [
   { id: PAYLOAD_NAO_LER, titulo: "Não, obrigado" },
 ];
 
+/**
+ * "Não, obrigado" depois de "Pode ler" (02/12/2026, o Wilson tocou nos dois, com 5 segundos de diferença, e ouviu "Li o
+ * seu currículo!" e "Tudo bem, não li o seu arquivo" juntos): o arquivo já tinha ido para a leitura.
+ */
+export const JA_FOI_LIDO =
+  "Você tinha tocado em *Pode ler*, então o seu arquivo já foi para a leitura. 😊 Nada vai para o seu currículo sem você tocar em *Conferir e salvar*. Se não quiser que a IA leia os próximos arquivos, é só escrever *sem IA*.";
+
 /** "Não, obrigado": o arquivo não é lido. */
 export const SEM_LER =
   "Tudo bem, não li o seu arquivo. 😊 Se quiser, dá para fazer o currículo no site, preenchendo você mesmo, sem a IA.";
@@ -76,3 +83,14 @@ export function avisoVisto(historico: { de: string; texto: string }[]): { origem
 
 /** A última mensagem do Publike é o "Posso ler?" (a resposta escrita vale como o botão). */
 export const perguntouOAceite = (minhaUltima: string) => minhaUltima.includes(PERGUNTA_DO_ACEITE.slice(0, 40));
+
+/**
+ * Depois do último "Posso ler?", a pessoa já disse "Pode ler" (o toque ou o sim escrito) antes da mensagem de agora (a
+ * última de `historico`): a leitura já começou, e o "Não, obrigado" de agora chegou tarde.
+ */
+export function jaAceitouALeitura(historico: { de: string; texto: string }[]) {
+  const antes = historico.slice(0, -1);
+  const pergunta = antes.findLastIndex((m) => m.de !== "pessoa" && perguntouOAceite(m.texto));
+  if (pergunta < 0) return false;
+  return antes.slice(pergunta + 1).some((m) => m.de === "pessoa" && respostaAoAceite(m.texto) === "sim");
+}

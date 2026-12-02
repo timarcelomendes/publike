@@ -358,44 +358,62 @@ export function nomeDoCurriculo(nome: string | null | undefined) {
     .replace(/ (Da|De|Do|Das|Dos|E)(?= )/g, (m) => m.toLowerCase());
 }
 
-/** A prévia que vai na conversa (até ~560 letras: a mensagem com botão vai até 1.000). */
+/**
+ * A prévia que vai na conversa (até ~560 letras: a mensagem com botão vai até 1.000). Não coube: saem as descrições,
+ * as listas encurtam ("Sabe fazer" até 4, "Cursos" até 3, com "e mais N") e, só então, as experiências mais antigas,
+ * ficando sempre a mais recente (02/12/2026, o currículo do Wilson: as muitas habilidades tiraram todas as experiências
+ * e sobrou o título "Experiência" sozinho). O site mostra tudo.
+ */
 export function previaDoCurriculo(c: CurriculoMontado, hoje: string, max = 560) {
-  const partes: string[] = [];
-  if (c.titulo) partes.push(`*${c.titulo}*`);
-  if (c.resumo) partes.push(`_${c.resumo}_`);
-  const experiencias = c.experiencias.map((x) => {
-    const tempo = tempoDoTrabalho(x, hoje);
-    const linha = `• ${x.cargo}${x.onde ? ` – ${x.onde}` : ""}${tempo ? ` (${tempo})` : ""}`;
-    return x.descricao ? `${linha}\n  ${cortar(x.descricao, 110)}` : linha;
-  });
-  if (experiencias.length) partes.push(`*Experiência*\n${experiencias.join("\n")}`);
-  const estudo = [c.escolaridade ? nomeEscolaridade(c.escolaridade) : "", c.curso].filter(Boolean).join(": ");
-  if (estudo) partes.push(`*Estudo:* ${estudo}`);
-  // o que estuda agora (02/12/2026): "Direito · 5º período · aulas à noite"
-  const agora = c.estudando?.situacao === "sim" ? textoDoEstudando(c.estudando, `${hoje}-15`) : null;
-  if (agora) partes.push(`*Estuda agora:* ${agora}`);
-  if (c.cursos.length) partes.push(`*Cursos:* ${c.cursos.join(", ")}`);
-  if (c.habilidades.length) partes.push(`*Sabe fazer:* ${c.habilidades.join(", ")}`);
-  const extra = [
-    c.cnh ? `CNH ${c.cnh}` : "",
-    c.disponibilidade.length ? `pode trabalhar: ${c.disponibilidade.map((d) => nomeDisponibilidade(d).replace(/ \(.*\)$/, "").toLowerCase()).join(", ")}` : "",
-  ].filter(Boolean);
-  if (extra.length) {
-    const linha = extra.join(" · ");
-    partes.push(linha[0].toUpperCase() + linha.slice(1));
-  }
-  // não coube: tira primeiro as descrições, depois as experiências mais antigas (o site mostra tudo)
-  let texto = partes.join("\n\n");
-  if (texto.length > max) texto = texto.replace(/\n {2}[^\n]*/g, "");
-  while (texto.length > max) {
-    const antes = texto;
-    texto = texto.replace(/\n• [^\n]*(?=\n\n|$)(?![\s\S]*\n• )/, "");
-    if (texto === antes) {
-      texto = cortar(texto, max);
-      break;
+  const lista = (itens: string[], n: number) =>
+    itens.length > n ? `${itens.slice(0, n).join(", ")} e mais ${itens.length - n}` : itens.join(", ");
+  const montar = (o: { descricoes: boolean; experiencias: number; habilidades: number; cursos: number }) => {
+    const partes: string[] = [];
+    if (c.titulo) partes.push(`*${c.titulo}*`);
+    if (c.resumo) partes.push(`_${c.resumo}_`);
+    const experiencias = c.experiencias.slice(0, o.experiencias).map((x) => {
+      const tempo = tempoDoTrabalho(x, hoje);
+      const linha = `• ${x.cargo}${x.onde ? ` – ${x.onde}` : ""}${tempo ? ` (${tempo})` : ""}`;
+      return o.descricoes && x.descricao ? `${linha}\n  ${cortar(x.descricao, 110)}` : linha;
+    });
+    if (experiencias.length) partes.push(`*Experiência*\n${experiencias.join("\n")}`);
+    const estudo = [c.escolaridade ? nomeEscolaridade(c.escolaridade) : "", c.curso].filter(Boolean).join(": ");
+    if (estudo) partes.push(`*Estudo:* ${estudo}`);
+    // o que estuda agora (02/12/2026): "Direito · 5º período · aulas à noite"
+    const agora = c.estudando?.situacao === "sim" ? textoDoEstudando(c.estudando, `${hoje}-15`) : null;
+    if (agora) partes.push(`*Estuda agora:* ${agora}`);
+    if (c.cursos.length) partes.push(`*Cursos:* ${lista(c.cursos, o.cursos)}`);
+    if (c.habilidades.length) partes.push(`*Sabe fazer:* ${lista(c.habilidades, o.habilidades)}`);
+    const extra = [
+      c.cnh ? `CNH ${c.cnh}` : "",
+      c.disponibilidade.length
+        ? `pode trabalhar: ${c.disponibilidade.map((d) => nomeDisponibilidade(d).replace(/ \(.*\)$/, "").toLowerCase()).join(", ")}`
+        : "",
+    ].filter(Boolean);
+    if (extra.length) {
+      const linha = extra.join(" · ");
+      partes.push(linha[0].toUpperCase() + linha.slice(1));
     }
+    return partes.join("\n\n");
+  };
+  const o = {
+    descricoes: true,
+    experiencias: c.experiencias.length,
+    habilidades: c.habilidades.length,
+    cursos: c.cursos.length,
+  };
+  let texto = montar(o);
+  if (texto.length > max) texto = montar(Object.assign(o, { descricoes: false }));
+  while (texto.length > max && (o.habilidades > 4 || o.cursos > 3)) {
+    if (o.habilidades > 4) o.habilidades--;
+    else o.cursos--;
+    texto = montar(o);
   }
-  return texto;
+  while (texto.length > max && o.experiencias > 1) {
+    o.experiencias--;
+    texto = montar(o);
+  }
+  return texto.length > max ? cortar(texto, max) : texto;
 }
 
 /** A conversa do currículo (da primeira pergunta até agora), para a IA: "Publike: …" e "Pessoa: …". */

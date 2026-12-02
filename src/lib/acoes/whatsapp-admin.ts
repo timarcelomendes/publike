@@ -27,7 +27,7 @@ import {
 import { clienteAdminOuNulo, type ClienteBanco } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import type { Resultado } from "@/lib/tipos";
-import { PARAMETROS_WHATSAPP, TIPOS_WHATSAPP, type ParametroWhatsapp } from "@/lib/whatsapp-tipos";
+import { PARAMETROS_WHATSAPP, porQueSemJanela, TIPOS_WHATSAPP, type ParametroWhatsapp } from "@/lib/whatsapp-tipos";
 
 // Admin › WhatsApp (migrações 20270619120000, 20270710120000 e 20270714120000; claude/plano-whatsapp-oficial.md):
 // ligar, o modo de teste, os limites (os do mês de quem contrata, no grátis e com plano) e os parâmetros do envio,
@@ -297,7 +297,13 @@ export async function salvarAtendimentoWhatsapp(ligado: boolean, porDia: number 
   };
 }
 
-type NumeroDaConversa = { numero: string; janela_aberta: boolean; nome?: string | null; situacao?: "robo" | "equipe" };
+type NumeroDaConversa = {
+  numero: string;
+  /** null: a pessoa ainda não escreveu (a janela nunca abriu; o banco compara a última mensagem dela, que é null) */
+  janela_aberta: boolean | null;
+  nome?: string | null;
+  situacao?: "robo" | "equipe";
+};
 
 /**
  * A pessoa fica sabendo que agora é a equipe (29/11/2026; Marcelo: "quando o publike assumir uma conversa com a equipe,
@@ -343,7 +349,7 @@ export async function mudarConversaWhatsapp(
         ? "A conversa é sua: a pessoa recebeu o aviso de que agora fala com a equipe. O automático fica quieto até você devolver."
         : d?.janela_aberta
           ? "A conversa é sua, mas o aviso para a pessoa não saiu. Comece a resposta dizendo que é a equipe."
-          : "A conversa é sua. Passaram 24 horas desde a última mensagem da pessoa: quando ela escrever, o automático avisa que a equipe vai responder.",
+          : `A conversa é sua. ${porQueSemJanela(d?.janela_aberta !== null)} Quando ela escrever, o automático avisa que a equipe vai responder.`,
     };
   }
   // devolveu: o aviso de que o automático voltou e, se a última mensagem da pessoa ficou sem resposta, a resposta (na
@@ -405,8 +411,7 @@ async function guardarRespostaForaDaJanela(
   return r.ok
     ? {
         ok: true,
-        mensagem:
-          "Passaram 24 horas: a pessoa recebeu o aviso “a equipe do Publike te respondeu”. A sua resposta sai quando ela tocar em Ver a resposta.",
+        mensagem: `${porQueSemJanela(d.janela_aberta !== null)} Ela recebeu o aviso “a equipe do Publike te respondeu”: a sua resposta sai quando ela tocar em Ver a resposta.`,
       }
     : {
         ok: true,

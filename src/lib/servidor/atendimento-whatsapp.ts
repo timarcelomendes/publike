@@ -40,6 +40,8 @@ import {
   AVISO_DA_IA_ARQUIVO,
   avisoVisto,
   BOTOES_DO_ACEITE,
+  jaAceitouALeitura,
+  JA_FOI_LIDO,
   PAYLOAD_NAO_LER,
   PAYLOAD_PODE_LER,
   PERGUNTA_DO_ACEITE,
@@ -2888,6 +2890,8 @@ export async function atenderConversa(
       !m.payload && perguntouOAceite(minhaUltima) && textos.length === 1 && !midias[0] ? respostaAoAceite(textos[0]) : null;
     const resposta = m.payload === PAYLOAD_PODE_LER ? "sim" : m.payload === PAYLOAD_NAO_LER ? "nao" : escrita;
     if (resposta === "nao") {
+      // o "Pode ler" veio antes: a leitura já começou (dizer "não li" seria mentira; 02/12/2026, o Wilson)
+      if (jaAceitouALeitura(e.historico)) return saida(JA_FOI_LIDO, { perfil: "trabalho" });
       await banco.rpc("servidor_whatsapp_midias_dispensar", { p_chave: chave, p_conversa: e.chave });
       return saida(SEM_LER, { perfil: "trabalho", botao: LINKS.curriculo });
     }

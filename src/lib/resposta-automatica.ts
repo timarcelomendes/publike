@@ -18,9 +18,12 @@ const EXPLICITA = /\b(mensagem automatica|resposta automatica|atendimento automa
 /** O aviso de fora do horário do WhatsApp Business. */
 const FORA_DO_HORARIO =
   /\b(fora do (nosso )?horario (de atendimento|comercial)|nosso horario de (atendimento|funcionamento) e|no momento (nao estamos disponiveis|estamos ausentes|estamos fora))\b/;
-/** O agradecimento pelo contato, o recebido ou as boas-vindas. */
+/**
+ * O agradecimento pelo contato, o recebido ou as boas-vindas. Até 3 palavras no meio ("agradece ao seu contato", da
+ * Rivyera, 02/12/2026; "obrigado por entrar em contato").
+ */
 const AGRADECE =
-  /\b(agradece(mos)? (o |pelo |a |seu |sua |o seu |a sua )?(contato|mensagem)|obrigad[oa] (pelo|por entrar em|por seu|pela sua|pela) (contato|mensagem)|recebemos (a |sua |a sua )?mensagem|(seja|sejam) bem[- ]?vind[oa]s?|bem[- ]?vind[oa]s? (a|ao|as|aos)\b)/;
+  /\b(agradece(mos)? (\w+ ){0,3}(contato|mensagem)|obrigad[oa] (\w+ ){0,3}(contato|mensagem)|recebemos (a |sua |a sua )?mensagem|(seja|sejam) bem[- ]?vind[oa]s?|bem[- ]?vind[oa]s? (a|ao|as|aos)\b)/;
 /** A promessa de responder depois. */
 const RETORNO =
   /\b(em breve|retornaremos|retornamos o contato|responderemos|respondemos assim|entraremos em contato|entramos em contato|assim que possivel|o mais rapido possivel|aguarde (um momento|um instante|que ja|o nosso|nosso)|logo (te |lhe )?(responderemos|retornaremos|atenderemos)|estaremos avaliando|vamos avaliar|(nossa equipe|um atendente) (ira|vai|ja vai) (te |lhe )?(responder|retornar|atender))\b/;

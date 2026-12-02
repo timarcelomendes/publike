@@ -11,6 +11,7 @@ import {
   type ConversaNaLista,
 } from "@/lib/acoes/conversas-flutuantes";
 import { mudarConversaWhatsapp, responderConversaWhatsapp } from "@/lib/acoes/whatsapp-admin";
+import { porQueSemJanela } from "@/lib/whatsapp-tipos";
 import {
   diaDaMensagem,
   horaDaMensagem,
@@ -344,8 +345,9 @@ function Conversa({
       {aviso && <p className="px-3 pt-2 text-body-sm text-ink">{aviso}</p>}
       {!janela && (
         <p className="border-t border-line px-3 pt-2 text-caption text-ink-muted">
-          Passaram 24 horas da última mensagem da pessoa. A resposta fica guardada e ela recebe o aviso “a equipe do
-          Publike te respondeu”: quando tocar em Ver a resposta, a sua resposta sai.
+          {/* janela_ate é a última mensagem da pessoa + 24 horas: sem ela, a pessoa ainda não escreveu */}
+          {porQueSemJanela(Boolean(c.janela_ate))} A resposta fica guardada e ela recebe o aviso “a equipe do Publike te
+          respondeu”: quando tocar em Ver a resposta, a sua resposta sai.
         </p>
       )}
       <form

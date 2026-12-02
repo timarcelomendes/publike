@@ -2039,7 +2039,7 @@ function ConversaDoWhatsapp({
       </div>
 
       <div className="border-t border-line p-3 sm:p-4">
-        <ResponderConversa conversa={c.chave} aberta={janelaAberta} nome={c.nome} />
+        <ResponderConversa conversa={c.chave} aberta={janelaAberta} escreveu={Boolean(c.janela_ate)} nome={c.nome} />
       </div>
     </section>
   );

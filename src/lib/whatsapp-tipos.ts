@@ -329,3 +329,15 @@ export function emDolares(usd: number) {
 export function dolares(mensagens: number) {
   return `US$ ${(mensagens * TARIFA_WHATSAPP_USD).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
+
+/**
+ * Por que a mensagem livre não sai agora (02/12/2026; Marcelo, com a CEBRAC Anápolis, que recebeu o convite às 11h55 e
+ * a conversa já dizia "Passaram 24 horas": "a mensagem acabou de ser enviada, não tem mais de 24h"). A janela de 24
+ * horas do WhatsApp conta da última mensagem da pessoa, nunca da nossa: quem ainda não escreveu não tem janela, e só o
+ * modelo aprovado sai. `escreveu`: a pessoa já mandou alguma mensagem (a janela fecha 24 horas depois da última).
+ */
+export function porQueSemJanela(escreveu: boolean) {
+  return escreveu
+    ? "Passaram 24 horas da última mensagem da pessoa."
+    : "A pessoa ainda não escreveu, e a janela de 24 horas do WhatsApp só abre com uma mensagem dela (a nossa não conta).";
+}

@@ -22,6 +22,7 @@ import { formatarNumero, plural } from "@/lib/formato";
 import {
   dolares,
   PARAMETROS_WHATSAPP,
+  porQueSemJanela,
   TIPOS_WHATSAPP,
   type ParametrosWhatsapp,
   type ParametroWhatsapp,
@@ -963,7 +964,18 @@ const RESPOSTAS_PRONTAS = (nome: string | null) => [
  * A equipe responde pelo número do Publike (texto livre, na janela de 24 horas), com a assinatura "*Equipe do
  * Publike:*" no começo e as respostas prontas. Ctrl+Enter (ou ⌘+Enter) envia.
  */
-export function ResponderConversa({ conversa, aberta, nome }: { conversa: string; aberta: boolean; nome?: string | null }) {
+export function ResponderConversa({
+  conversa,
+  aberta,
+  escreveu = true,
+  nome,
+}: {
+  conversa: string;
+  aberta: boolean;
+  /** a pessoa já escreveu alguma vez (sem isso, a janela de 24 horas nunca abriu) */
+  escreveu?: boolean;
+  nome?: string | null;
+}) {
   const [pendente, iniciar] = useTransition();
   const [texto, setTexto] = useState("");
   const [resposta, setResposta] = useState<{ ok: boolean; texto: string } | null>(null);
@@ -1016,8 +1028,8 @@ export function ResponderConversa({ conversa, aberta, nome }: { conversa: string
         </span>
         {!aberta && (
           <span className="text-caption text-ink">
-            Passaram 24 horas desde a última mensagem da pessoa. A resposta fica guardada e a pessoa recebe o aviso “a
-            equipe do Publike te respondeu”; quando ela tocar em Ver a resposta (ou escrever), a sua resposta sai.
+            {porQueSemJanela(escreveu)} A resposta fica guardada e a pessoa recebe o aviso “a equipe do Publike te
+            respondeu”; quando ela tocar em Ver a resposta (ou escrever), a sua resposta sai.
           </span>
         )}
       </label>

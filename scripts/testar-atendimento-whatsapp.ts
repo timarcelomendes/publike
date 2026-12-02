@@ -2242,6 +2242,25 @@ async function main() {
     leituras = [];
     r = await rodar("Não, obrigado", { perfil: "trabalho", historico: [...perguntou, { de: "pessoa", texto: "Não, obrigado" }] }, { payload: "a:ia-nao" });
     conferir(corpo(r.msgs[0]) === ac.SEM_LER && dispensados === 1 && leituras.length === 0 && botao(r.msgs[0]) === "Fazer meu currículo", "Não, obrigado: não lê, e o site", r.msgs[0]);
+    // os dois toques (02/12/2026, o Wilson): "Pode ler" e, 5 segundos depois, "Não, obrigado". A leitura já começou: nada
+    // de "não li", nem de dispensar o arquivo
+    dispensados = 0;
+    leituras = [];
+    r = await rodar("Não, obrigado", {
+      perfil: "trabalho",
+      historico: [...perguntou, { de: "pessoa", texto: "Pode ler" }, { de: "pessoa", texto: "Não, obrigado" }],
+    }, { payload: "a:ia-nao" });
+    conferir(
+      corpo(r.msgs[0]) === ac.JA_FOI_LIDO && dispensados === 0 && leituras.length === 0 && r.msgs.length === 1,
+      "Pode ler e depois Não, obrigado: diz que já foi para a leitura, sem dispensar",
+      r.msgs,
+    );
+    conferir(
+      ac.jaAceitouALeitura([...perguntou, { de: "pessoa", texto: "pode sim" }, { de: "pessoa", texto: "não" }]) &&
+        !ac.jaAceitouALeitura([...perguntou, { de: "pessoa", texto: "Não, obrigado" }]) &&
+        !ac.jaAceitouALeitura([{ de: "pessoa", texto: "Pode ler" }, { de: "pessoa", texto: "Não, obrigado" }]),
+      "o Pode ler de antes: só depois do último Posso ler?",
+    );
     // o arquivo depois do "Tenho currículo" (que avisa): o aceite é o envio, sem pergunta
     aceitesDaIA = [];
     const tenho = [...comeco, { de: "pessoa", texto: "Tenho currículo" }, { de: "robo", texto: `${a.PARA_QUEM_TEM_CURRICULO_AQUI}\n\n[Botão: Enviar meu currículo]` }];
@@ -3519,6 +3538,8 @@ async function main() {
       "Esta é uma mensagem automática. Nosso horário de atendimento é de segunda a sexta, das 8h às 18h.",
       "Olá! No momento estamos fora do horário de atendimento. Assim que possível responderemos.",
       "Seja bem-vindo à Drogaria Saúde! Aguarde um momento que já vamos te atender.",
+      // a da Rivyera (02/12/2026): "agradece ao seu contato", com duas palavras no meio
+      "A Rivyera Pessoas & Processos, agradece ao seu contato.\nSe estiver enviado seu currículo, avaliaremos de acordo com o perfil das vagas disponíveis e caso tenha aderência com a vaga entraremos em contato.\nPara dúvidas ou informações sobre vagas ou em geral, pedimos que envie uma mensagem de texto, e um (a) de nossos (as) consultores (as) responderão assim que possível.\nSiga-nos em nosso Instagram e acompanhe a publicação de vagas: @rivyeraoficial.",
     ];
     for (const x of automaticas) conferir(ra.pareceRespostaAutomatica(x), `resposta automática: ${x.slice(0, 40)}`);
     const deGente = [
@@ -3619,6 +3640,31 @@ async function main() {
     const previa = cvw.previaDoCurriculo(montado, "2026-12");
     conferir(previa.includes("*Estuda agora:* Direito · 5º período · aulas à noite"), "prévia: o que estuda agora", previa);
     conferir(!cvw.previaDoCurriculo({ ...montado, estudando: null }, "2026-12").includes("Estuda agora"), "prévia: sem estudando, sem a linha");
+    // a prévia que não cabe (02/12/2026, o currículo do Wilson): as listas encurtam antes, e a experiência mais recente
+    // fica (o título "Experiência" nunca sozinho)
+    const comprido = {
+      ...montado,
+      titulo: "Auxiliar administrativo",
+      escolaridade: "superior_incompleto",
+      curso: "Tecnologia em Gestão de Serviços Jurídicos Notariais e de Registro - UNIP Polo",
+      estudando: null,
+      experiencias: [
+        { cargo: "Auxiliar administrativo", onde: "Escritório de contabilidade", inicio: "2024-03", fim: "", atual: true, descricao: "Lançamentos, arquivo de documentos, atendimento a clientes e conferência de notas fiscais." },
+        { cargo: "Atendente de banco", onde: "Correspondente bancário", inicio: "2021-01", fim: "2023-12", atual: false, descricao: "Abertura de contas, empréstimos consignados e atendimento ao público." },
+        { cargo: "Repositor", onde: "Supermercado", inicio: "2019-02", fim: "2020-10", atual: false, descricao: "Reposição de gôndolas e controle de validade." },
+      ],
+      cursos: ["Conhecimentos Bancários", "Departamento Pessoal", "Gestão de Recursos Humanos RH", "Investimento no Mercado Financeiro", "Administração de Mercado de Trabalho"],
+      habilidades: ["Organização e responsabilidade", "Facilidade para aprender novas tarefas", "Procedimentos e relacionamento", "Organização documental", "Conhecimentos contábeis", "Conhecimentos bancários", "Interesse por tecnologia e informática", "Trabalho em equipe", "Comunicação", "Pacote Office"],
+    };
+    const curta = cvw.previaDoCurriculo(comprido, "2026-12", 560);
+    conferir(
+      curta.length <= 560 && curta.includes("*Experiência*\n• Auxiliar administrativo – Escritório de contabilidade") &&
+        /\*Sabe fazer:\* .* e mais \d+/.test(curta) && !/\*Experiência\*\n\n/.test(curta) && !curta.endsWith("…"),
+      "prévia que não cabe: as listas encurtam e a experiência mais recente fica",
+      curta,
+    );
+    const semNada = cvw.previaDoCurriculo({ ...comprido, experiencias: [] }, "2026-12", 200);
+    conferir(semNada.length <= 200 && !semNada.includes("*Experiência*"), "prévia sem experiência: sem o título", semNada);
 
     const contabil = { niveis: ["superior"], cursos: ["Ciências Contábeis"], parecidos: false, unidade: "periodo", de: 1, ate: 5 };
     const p1 = cw.perguntaDoEstagio(contabil, { escolaridade: "superior_incompleto", curso: "Ciências Contábeis", estudos: [], estudando: null }, "2026-12-02");
