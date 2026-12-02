@@ -12,11 +12,14 @@ export function SeletorDeLinks({
   rotulo,
   opcoes,
   atual,
+  classe,
 }: {
   rotulo: string;
   opcoes: { nome: string; href: string }[];
   /** o endereço da opção escolhida */
   atual: string;
+  /** outro jeito para a lista (nos filtros de Candidatos, do tamanho dos botões) */
+  classe?: string;
 }) {
   const router = useRouter();
   const [pendente, iniciar] = useTransition();
@@ -27,7 +30,10 @@ export function SeletorDeLinks({
       disabled={pendente}
       onChange={(e) => iniciar(() => router.push(e.target.value, { scroll: false }))}
       envoltorio="min-w-0 shrink-0"
-      className="field-sizing-content min-h-10 max-w-full rounded-pill border border-line bg-transparent pl-4 text-label text-ink transition-colors hover:bg-surface-300 disabled:opacity-60"
+      className={
+        classe ??
+        "field-sizing-content min-h-10 max-w-full rounded-pill border border-line bg-transparent pl-4 text-label text-ink transition-colors hover:bg-surface-300 disabled:opacity-60"
+      }
     >
       {opcoes.map((o) => (
         <option key={o.href} value={o.href}>

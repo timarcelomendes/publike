@@ -91,11 +91,12 @@ export const ABA_ANTIGA: Record<string, Aba> = {
 };
 
 /** As ordens da lista ("" é a de cada aba). */
+// os nomes vão na linha Ordem dos filtros (filtros-da-mesa.tsx), que já diz "Ordem"
 export const ORDENS = [
-  { valor: "", nome: "Ordem: a da etapa" },
-  { valor: "combina", nome: "Ordem: mais combina" },
-  { valor: "recentes", nome: "Ordem: mais recentes" },
-  { valor: "antigos", nome: "Ordem: mais antigos" },
+  { valor: "", nome: "Sugerida para a etapa" },
+  { valor: "combina", nome: "Quem mais combina primeiro" },
+  { valor: "recentes", nome: "Mais recentes primeiro" },
+  { valor: "antigos", nome: "Mais antigos primeiro" },
 ] as const;
 export type Ordem = (typeof ORDENS)[number]["valor"];
 
