@@ -9,6 +9,7 @@ import type { Regime } from "@/lib/tipos";
 import { lerAnuncio, registroDoAnuncio } from "@/lib/validacao";
 import { semLugar } from "@/lib/vagas-pelo-whatsapp";
 import { ajustarErros, completarAnuncio } from "./completar-anuncio";
+import { conferirExigencias, motivoDasExigencias } from "./exigencias";
 
 // Publicar a vaga dentro do WhatsApp (23/11/2026, migração 20270914120000; Marcelo: "pode"). De 19 a 22/11, nenhuma
 // vaga preparada pelo WhatsApp foi publicada: quem respondeu tudo abria o link e parava no entrar e no perfil do site.
@@ -214,6 +215,11 @@ export async function registroDaVagaLida(
     const erros = ajustarErros(leitura.erros, trocas);
     return { ok: false, erros: [...new Set(Object.values(erros))], campos: Object.keys(erros) };
   }
+  // o trecho que a lei não deixa (sexo, idade, aparência...; a leitura já tira, aqui é a garantia): pela conversa não dá
+  // para declarar a vaga afirmativa nem a natureza da atividade, então vai para o site, que pergunta
+  const travada = await conferirExigencias(f, leitura.dados);
+  if (travada?.exigencias)
+    return { ok: false, erros: [motivoDasExigencias(travada.exigencias.achados)], campos: ["exigencias"] };
   return { ok: true, registro: registroDoAnuncio(leitura.dados) };
 }
 

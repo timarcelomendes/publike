@@ -56,6 +56,12 @@ export const USOS_IA = [
   },
   // a revisão
   { id: "revisar_anuncio", grupo: "revisao", nome: "Revisar anúncios", ajuda: "Cada anúncio novo ou editado: golpe, cobrança, discriminação." },
+  {
+    id: "conferir_exigencias",
+    grupo: "revisao",
+    nome: "Conferir exigências da vaga",
+    ajuda: "Ao publicar, quando a regra acha \"só mulheres\", \"até 30 anos\" ou \"boa aparência\": confirma se é exigência sobre quem vai trabalhar ou fala dos clientes e do produto. Desligado, vale o que a regra achou.",
+  },
   { id: "revisar_avaliacao", grupo: "revisao", nome: "Revisar avaliações", ajuda: "As avaliações das empresas e das pessoas." },
   { id: "revisar_recado", grupo: "revisao", nome: "Revisar recados", ajuda: "Os recados entre quem contrata e quem procura." },
   { id: "revisar_comentario", grupo: "revisao", nome: "Revisar comentários", ajuda: "Os comentários nas vagas." },

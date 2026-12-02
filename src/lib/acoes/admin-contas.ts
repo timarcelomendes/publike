@@ -20,6 +20,7 @@ import { salvarTriagem } from "@/lib/servidor/triagem";
 import { areasSemRepetir } from "@/lib/constantes";
 import { LIMITES_MENSAGEM_EQUIPE } from "@/lib/mensagem-equipe";
 import { gravarVaga } from "@/lib/servidor/comeca-ja";
+import { conferirExigencias } from "@/lib/servidor/exigencias";
 import { emailValido } from "@/lib/email-valido";
 
 // Contas criadas pela equipe (quem pediu ajuda para entrar no Publike, como uma
@@ -192,7 +193,10 @@ async function gravarEmNomeDe(
   c: ClienteBanco,
   usuarioId: string,
   formData: FormData,
-): Promise<{ ok: true; id: string } | { ok: false; erro: string; erros?: Record<string, string> }> {
+): Promise<
+  | { ok: true; id: string }
+  | { ok: false; erro: string; erros?: Record<string, string>; exigencias?: EstadoForm["exigencias"] }
+> {
   if (!UUID.test(usuarioId)) return { ok: false, erro: "Conta não encontrada." };
   const { data: perfil } = await c.from("perfis").select("tipo, suspenso_ate").eq("id", usuarioId).maybeSingle();
   if (!perfil) return { ok: false, erro: "Esta conta ainda não tem perfil. Crie o perfil antes de publicar." };
@@ -209,6 +213,9 @@ async function gravarEmNomeDe(
     return { ok: false, erro: "Confira os campos marcados.", erros: ajustarErros(leitura.erros, trocas) };
   const d = leitura.dados;
   if (d.tipo !== "vaga") return { ok: false, erro: "Pelo admin dá para publicar só vagas." };
+  // o trecho que a lei não deixa (sexo, idade, aparência...): a equipe não declara pela empresa, só tira o trecho
+  const travada = await conferirExigencias(formData, d, { equipe: true });
+  if (travada) return { ok: false, erro: travada.erro ?? "Confira o texto da vaga.", exigencias: travada.exigencias };
 
   const diaADia = diaADiaDoFormulario(formData, d.tipo);
   const { data, error } = await gravarVaga({ ...registroDoAnuncio(d), ...(diaADia ? { dia_a_dia: diaADia } : {}) }, (r) =>

@@ -225,7 +225,12 @@ async function Conteudo({
         </>
       )}
 
-      <AvisoDaModeracaoNaVaga status={status} anuncioId={id} servico={servico} />
+      <AvisoDaModeracaoNaVaga
+        status={status}
+        anuncioId={id}
+        servico={servico}
+        natureza={Boolean(anuncio.natureza_da_atividade)}
+      />
       {!servico && <ReservaDaVaga anuncioId={id} />}
       {!servico && (
         <AnterioresDaVaga
@@ -552,7 +557,11 @@ async function MesaDaVaga({
     <div className="flex flex-col gap-5">
       <CabecalhoDaVaga anuncio={anuncio} aba="candidatos" saude={saude} />
       <VistaDosCandidatos id={anuncio.id} atual="lista" />
-      <AvisoDaModeracaoNaVaga status={anuncio.status} anuncioId={anuncio.id} />
+      <AvisoDaModeracaoNaVaga
+        status={anuncio.status}
+        anuncioId={anuncio.id}
+        natureza={Boolean(anuncio.natureza_da_atividade)}
+      />
       <ReservaDaVaga anuncioId={anuncio.id} />
       <AnterioresDaVaga
         anuncioId={anuncio.id}

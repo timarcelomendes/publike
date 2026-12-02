@@ -61,6 +61,11 @@ export function valoresDoAnuncio(
     jornada: anuncio.jornada,
     modelo: anuncio.modelo,
     pcd: anuncio.pcd,
+    // a vaga afirmativa e a natureza da atividade (migração 20271121120000): a parecida (copiar) declara de novo, com o
+    // aceite dela
+    ...(copiar
+      ? {}
+      : { afirmativa: anuncio.afirmativa ?? null, natureza_da_atividade: anuncio.natureza_da_atividade ?? null }),
     cidade: anuncio.cidade,
     bairro: anuncio.bairro,
     cep: anuncio.cep,

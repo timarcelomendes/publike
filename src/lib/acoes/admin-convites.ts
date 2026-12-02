@@ -35,6 +35,7 @@ import { ajustarErros, completarAnuncio } from "@/lib/servidor/completar-anuncio
 import { salvarContatoDireto } from "@/lib/servidor/contato-direto";
 import { processarFilas } from "@/lib/servidor/filas";
 import { salvarTriagem } from "@/lib/servidor/triagem";
+import { conferirExigencias } from "@/lib/servidor/exigencias";
 import { mandarPelaCaixa } from "@/lib/servidor/email-empresas";
 import { areasSemRepetir, oficio as dadosDoOficio } from "@/lib/constantes";
 import { tituloDaFuncao } from "@/lib/funcao-cbo";
@@ -599,6 +600,9 @@ export async function publicarConvitePeloAdmin(
     return { ok: false, erro: "Confira os campos marcados.", erros: ajustarErros(leitura.erros, trocas) };
   const d = leitura.dados;
   if (d.tipo !== "vaga") return { ok: false, erro: "Pelo convite dá para publicar só vagas." };
+  // o trecho que a lei não deixa (sexo, idade, aparência...): a equipe não declara pela empresa, só tira o trecho
+  const travada = await conferirExigencias(formData, d, { equipe: true });
+  if (travada) return travada;
 
   // a conta da empresa: a do convite, a que já usa o e-mail, ou uma nova
   const conta = await garantirConta(c, convite, formData, d.cidade, d.bairro ?? "");

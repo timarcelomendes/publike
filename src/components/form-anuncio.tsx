@@ -67,6 +67,16 @@ import { SalarioDoMercado } from "./anuncio/salario-do-mercado";
 import { BeneficiosExtras, EditorPerguntas, GanhosExtras, MontarHorario } from "./anuncio/extras-da-vaga";
 import { MelhorarTexto } from "./anuncio/melhorar-texto";
 import { PerguntaDoCurriculo } from "./anuncio/pergunta-do-curriculo";
+import {
+  CamposDaDeclaracao,
+  DeclaracaoNaVaga,
+  declaracaoInicial,
+  EscolhaDasExigencias,
+  tirarOTrecho,
+  TituloNeutro,
+  type PedidoDasExigencias,
+} from "./anuncio/exigencias-da-vaga";
+import type { Exigencia } from "@/lib/exigencias";
 import { QuemPodeEstagiar } from "./anuncio/quem-pode-estagiar";
 import type { RequisitoEstagio } from "@/lib/estagio";
 import { LocalComCep } from "./mapa/local-com-cep";
@@ -139,6 +149,12 @@ export type ValoresAnuncio = {
   jornada?: string | null;
   modelo?: string | null;
   pcd?: string | null;
+  /**
+   * vaga: a vaga afirmativa (o grupo) e a natureza da atividade (o motivo), declaradas com o aceite (exigencias.ts;
+   * migração 20271121120000). Só ao editar: a vaga nova e a parecida declaram de novo
+   */
+  afirmativa?: string | null;
+  natureza_da_atividade?: string | null;
   /** vaga: perguntas para o candidato, benefícios a mais e horário montado (vaga-extra.ts) */
   perguntas?: Pergunta[];
   beneficios_extras?: string[];
@@ -394,6 +410,19 @@ export function FormAnuncio({
   const erros = { ...(estado.erros ?? {}), ...errosLocais };
   const vaga = tipo === "vaga";
   const noSite = vaga && candidatura === "site";
+  // o trecho que a lei não deixa (exigencias-da-vaga.tsx): a vaga afirmativa e a natureza da atividade, declaradas por
+  // quem publica (a equipe e o admin em nome da conta só tiram o trecho), e a escolha que o servidor pede
+  const podeDeclarar = vaga && !equipe && !emNomeDe;
+  const [declaracaoGravada] = useState(() => declaracaoInicial(inicial));
+  const [declaracao, setDeclaracao] = useState(() => declaracaoInicial(inicial));
+  const pedidoDasExigencias = estado.exigencias ?? null;
+  const [exigenciasFechadas, setExigenciasFechadas] = useState<PedidoDasExigencias | null>(null);
+  // aberta pelo "Mudar" da declaração (sem trecho)
+  const [declaracaoAberta, setDeclaracaoAberta] = useState(false);
+  const exigenciasAbertas =
+    declaracaoAberta || (pedidoDasExigencias !== null && pedidoDasExigencias !== exigenciasFechadas);
+  // a sugestão do título neutro ("Vendedora" → "Vendedor(a)"), até quem publica fechar
+  const [semTituloNeutro, setSemTituloNeutro] = useState(false);
   const rotuloSalvar = semConta
     ? "Continuar para publicar"
     : equipe
@@ -701,10 +730,33 @@ export function FormAnuncio({
     setConfidencial(valor);
   }
   function aplicarSugestao(titulo: string, novaDescricao: string) {
+    mudarTitulo(titulo);
+    setDescricao(novaDescricao);
+  }
+
+  // o título escrito por aqui (a sugestão da IA, o neutro, o "Tirar" do trecho): o campo e o estado juntos
+  function mudarTitulo(titulo: string) {
     const campoTitulo = formulario.current?.elements.namedItem("titulo");
     if (campoTitulo instanceof HTMLInputElement) campoTitulo.value = titulo;
     setTituloAtual(titulo);
-    setDescricao(novaDescricao);
+  }
+
+  // o "Tirar" da escolha das exigências: o trecho sai do título ou da descrição
+  function tirarExigencia(e: Exigencia) {
+    if (e.campo === "titulo") mudarTitulo(tirarOTrecho(tituloAtual, e.trecho));
+    else if (e.campo === "descricao") setDescricao((d) => tirarOTrecho(d, e.trecho));
+  }
+
+  // "Prefere mudar o texto você mesmo?": fecha a escolha e leva ao campo (em passos, ao passo dele)
+  function editarCampo(campo: string) {
+    setExigenciasFechadas(pedidoDasExigencias);
+    setDeclaracaoAberta(false);
+    if (passos) irPara(passoDoCampo(campo));
+    window.setTimeout(() => {
+      const alvo = formulario.current?.querySelector<HTMLElement>(`[name="${campo}"]:not([type="hidden"])`);
+      alvo?.scrollIntoView({ behavior: "smooth", block: "center" });
+      alvo?.focus({ preventScroll: true });
+    }, 80);
   }
 
   // ficou em "Outros" (escolhido, não em branco: em branco o título já decide) e o título diz a área
@@ -888,6 +940,10 @@ export function FormAnuncio({
           className={classesEntrada}
         />
       </Campo>
+      {/* com a vaga afirmativa ou a natureza declaradas, o título no feminino ou no masculino pode ser o certo */}
+      {vaga && !semTituloNeutro && !declaracao.escolha && (
+        <TituloNeutro titulo={tituloAtual} usar={mudarTitulo} fechar={() => setSemTituloNeutro(true)} />
+      )}
       {vaga && !equipe && (
         <CargoNaCarteira titulo={tituloAtual} descricao={descricao} valor={funcao} aoMudar={setFuncao} />
       )}
@@ -1339,6 +1395,7 @@ export function FormAnuncio({
             </div>
             {erros.pcd && <MensagemErro>{erros.pcd}</MensagemErro>}
           </fieldset>
+          {podeDeclarar && <DeclaracaoNaVaga declaracao={declaracao} aoMudar={() => setDeclaracaoAberta(true)} />}
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-label">Como é o dia a dia</legend>
             <p className="-mt-1 text-body-sm text-ink-muted">
@@ -1706,6 +1763,16 @@ export function FormAnuncio({
             </span>
           </span>
         </Aviso>
+      ) : estado.exigencias ? (
+        // a escolha fechada sem resolver: o porquê e o caminho de volta a ela
+        <Aviso tipo="alerta">
+          <span className="flex flex-col items-start gap-3">
+            <span>{estado.erro}</span>
+            <Botao type="button" variante="secundario" tamanho="sm" onClick={() => setExigenciasFechadas(null)}>
+              {estado.exigencias.achados.length > 1 ? "Ver os trechos" : "Ver o trecho"}
+            </Botao>
+          </span>
+        </Aviso>
       ) : (
         estado.erro && (
           <ResumoErros
@@ -1745,6 +1812,31 @@ export function FormAnuncio({
         }}
         aoFechar={() => setPerguntaDoCurriculo(false)}
       />
+      {podeDeclarar && <CamposDaDeclaracao declaracao={declaracao} gravada={declaracaoGravada} />}
+      {vaga && (
+        // fora dos passos (que ficam escondidos): a janela abre por cima de qualquer um
+        <EscolhaDasExigencias
+          aberta={exigenciasAbertas}
+          pedido={declaracaoAberta ? null : pedidoDasExigencias}
+          podeDeclarar={podeDeclarar}
+          declaracao={declaracao}
+          mudarDeclaracao={setDeclaracao}
+          gravada={declaracaoGravada}
+          textoDoCampo={(c) => (c === "titulo" ? tituloAtual : c === "descricao" ? descricao : "")}
+          tirar={tirarExigencia}
+          editar={editarCampo}
+          rotuloPublicar={rotuloSalvar}
+          enviando={enviando}
+          aoPublicar={() => {
+            setExigenciasFechadas(pedidoDasExigencias);
+            formulario.current?.requestSubmit();
+          }}
+          aoFechar={() => {
+            setDeclaracaoAberta(false);
+            setExigenciasFechadas(pedidoDasExigencias);
+          }}
+        />
+      )}
       {Object.entries(extras ?? {}).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}

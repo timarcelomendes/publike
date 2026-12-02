@@ -15,6 +15,7 @@ import type { EstadoForm, Resultado } from "@/lib/tipos";
 import { errosPorCampo, lerAnuncio, lerDenuncia, registroDoAnuncio, UUID } from "@/lib/validacao";
 import { salvarTriagem } from "@/lib/servidor/triagem";
 import { gravarVaga } from "@/lib/servidor/comeca-ja";
+import { conferirExigencias, declaracaoGravada } from "@/lib/servidor/exigencias";
 import { LIMITE_CONVERSA_MODERACAO } from "@/lib/conversa-moderacao";
 
 export async function denunciarAnuncio(_anterior: EstadoForm, formData: FormData): Promise<EstadoForm> {
@@ -156,6 +157,12 @@ export async function salvarAnuncioDaEquipe(_anterior: EstadoForm, formData: For
   const leitura = lerAnuncio(formData, { equipe: true });
   if (!leitura.ok) return { ok: false, erro: "Confira os campos marcados.", erros: leitura.erros };
   const d = leitura.dados;
+  // o trecho que a lei não deixa: vale a vaga afirmativa (ou a natureza) que a empresa declarou; a equipe só tira
+  const travada = await conferirExigencias(formData, d, {
+    equipe: true,
+    lerAntes: () => declaracaoGravada(acesso.cliente, id),
+  });
+  if (travada) return travada;
   const diaADia = diaADiaDoFormulario(formData, d.tipo);
   const { data, error } = await gravarVaga({ ...registroDoAnuncio(d), ...(diaADia ? { dia_a_dia: diaADia } : {}) }, (r) =>
     acesso.cliente.from("anuncios").update(r).eq("id", id).select("id"),

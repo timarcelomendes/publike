@@ -21,6 +21,7 @@ import { salvarTriagem } from "@/lib/servidor/triagem";
 import { ajustarErros, completarAnuncio } from "@/lib/servidor/completar-anuncio";
 import { vigiar, type Vigia } from "@/lib/servidor/falhas";
 import { gravarVaga } from "@/lib/servidor/comeca-ja";
+import { conferirExigencias, declaracaoGravada, motivoDasExigencias } from "@/lib/servidor/exigencias";
 import { porTesteSugerido } from "@/lib/servidor/testes";
 
 /**
@@ -37,7 +38,8 @@ async function conferir(formData: FormData): Promise<EstadoForm> {
   const leitura = lerAnuncio(formData);
   if (!leitura.ok)
     return { ok: false, erro: "Confira os campos marcados.", erros: ajustarErros(leitura.erros, trocas) };
-  return { ok: true };
+  // o trecho que a lei não deixa (sexo, idade, aparência...): a escolha antes de entrar, e o rascunho leva a declaração
+  return (await conferirExigencias(formData, leitura.dados)) ?? { ok: true };
 }
 
 /**
@@ -177,6 +179,14 @@ async function publicarOuSalvar(formData: FormData, vigia: Vigia): Promise<Estad
     return { ok: false, erro: "Confira os campos marcados.", erros: ajustarErros(leitura.erros, trocas) };
   const d = leitura.dados;
   const supabase = await criarClienteServidor();
+  // o trecho que a lei não deixa (sexo, idade, aparência...; exigencias.ts): nada é gravado, e a tela abre a escolha
+  // (tirar, a vaga afirmativa ou a natureza da atividade, com o aceite)
+  const idDaVaga = formData.get("id");
+  const travada = await conferirExigencias(formData, d, {
+    lerAntes:
+      typeof idDaVaga === "string" && UUID.test(idDaVaga) ? () => declaracaoGravada(supabase, idDaVaga) : undefined,
+  });
+  if (travada) return travada;
   let clienteNovo: string | null = null;
   if (d.cliente_novo) {
     // falhou: a vaga não sai sem o cliente que a pessoa escreveu (sairia no nome errado, sem aviso)
@@ -349,6 +359,22 @@ async function publicarOuSalvar(formData: FormData, vigia: Vigia): Promise<Estad
 /** Quantos cargos a mais numa publicação (como no formulário). */
 const MAX_OUTROS_CARGOS = 9;
 
+/** O que os outros cargos não levam do formulário da primeira vaga (cada um tem o seu, ou não tem). */
+const FORA_DOS_OUTROS_CARGOS = [
+  "outros_cargos",
+  "descricao",
+  "categoria",
+  "id",
+  "convite",
+  "whatsapp",
+  "cliente_novo",
+  "exigencias_enviado",
+  "afirmativa",
+  "natureza_da_atividade",
+  "aceite_afirmativa",
+  "aceite_natureza",
+];
+
 const conviteValido = (formData: FormData) => {
   const c = formData.get("convite");
   return typeof c === "string" && /^[0-9a-f]{64}$/.test(c);
@@ -383,9 +409,9 @@ async function publicarOutrosCargos(
   const falhas: { titulo: string; erro: string }[] = [];
   for (const titulo of cargos) {
     const dados = new FormData();
+    // a vaga afirmativa e a natureza da atividade foram declaradas para a primeira vaga: as outras não levam
     for (const [k, v] of base.entries()) {
-      if (!["outros_cargos", "descricao", "categoria", "id", "convite", "whatsapp", "cliente_novo"].includes(k))
-        dados.append(k, v);
+      if (!FORA_DOS_OUTROS_CARGOS.includes(k)) dados.append(k, v);
     }
     dados.set("titulo", titulo);
     if (cliente) dados.set("cliente_id", cliente);
@@ -393,6 +419,11 @@ async function publicarOutrosCargos(
     const leitura = lerAnuncio(dados);
     if (!leitura.ok) {
       falhas.push({ titulo, erro: Object.values(leitura.erros).join(" ") });
+      continue;
+    }
+    const travada = await conferirExigencias(dados, leitura.dados);
+    if (travada?.exigencias) {
+      falhas.push({ titulo, erro: motivoDasExigencias(travada.exigencias.achados) });
       continue;
     }
     const diaADiaDoCargo = diaADiaDoFormulario(dados, "vaga");

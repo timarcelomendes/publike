@@ -62,7 +62,8 @@ export const conteudo: Conteudo = {
     {
       t: "lista",
       itens: [
-        "**Seja específico**: “Vendedora para loja de roupas no Setor Campinas” funciona melhor que “Precisa-se de funcionária”.",
+        "**Seja específico**: “Vendedor(a) para loja de roupas no Setor Campinas” funciona melhor que “Precisa-se de funcionário”.",
+        "**Deixe a vaga aberta a todos**: a lei não deixa pedir sexo, idade máxima, “boa aparência” ou estado civil. Se a vaga é afirmativa (para mulheres ou pessoas negras, por exemplo), o Publike pergunta na hora de publicar.",
         "**Diga o horário de verdade**: incluindo sábado, domingo ou feriado, se tiver.",
         "**Fale dos benefícios**: vale-transporte, refeição no local, folga fixa. Só o que for real.",
         "**Diga se aceita sem experiência**: muita gente boa está atrás do primeiro emprego.",

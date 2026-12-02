@@ -525,6 +525,10 @@ export type Database = {
           contato_por: string;
           /** quem pode se candidatar ao estágio (migração 20271120120000; estagio.ts) */
           estagio?: Json | null;
+          /** vaga afirmativa: o grupo, declarado com o aceite (migração 20271121120000; exigencias.ts) */
+          afirmativa?: string | null;
+          /** a natureza da atividade exige o que a vaga diz: a justificativa (a equipe confere) */
+          natureza_da_atividade?: string | null;
           dia_a_dia?: string[];
           /** a vaga precisa de alguém para começar logo (migração 20261212) */
           comeca_ja: boolean;
@@ -592,6 +596,8 @@ export type Database = {
           sempre_aberta?: boolean;
           contato_por?: string;
           estagio?: Json | null;
+          afirmativa?: string | null;
+          natureza_da_atividade?: string | null;
           dia_a_dia?: string[];
           comeca_ja?: boolean;
           prazo_dias?: number | null;
@@ -644,6 +650,8 @@ export type Database = {
           sempre_aberta?: boolean;
           contato_por?: string;
           estagio?: Json | null;
+          afirmativa?: string | null;
+          natureza_da_atividade?: string | null;
           dia_a_dia?: string[];
           comeca_ja?: boolean;
           prazo_dias?: number | null;
@@ -1377,6 +1385,8 @@ export type Database = {
           link_candidatura?: string | null;
           /** quem pode se candidatar ao estágio (migração 20271120120000) */
           estagio?: Json | null;
+          afirmativa?: string | null;
+          natureza_da_atividade?: string | null;
         }[];
       };
       meus_anuncios: {
@@ -3061,6 +3071,19 @@ export type Database = {
       servidor_whatsapp_conta_sem_email: { Args: { p_chave: string; p_conversa: string }; Returns: boolean };
       // A entrevista marcada pelo WhatsApp (migração 20271013120000)
       admin_agenda_vagas: { Args: { p_busca?: string | null }; Returns: Json };
+      admin_aceites_da_vaga: {
+        Args: { p_anuncio: string };
+        Returns: {
+          tipo: string;
+          grupo: string | null;
+          justificativa: string | null;
+          versao: string;
+          texto: string;
+          quem: string | null;
+          quem_id: string | null;
+          criado_em: string;
+        }[];
+      };
       admin_agenda_criar: {
         Args: {
           p_anuncio: string;
@@ -6089,6 +6112,8 @@ export type Database = {
           contratante: string | null;
           contratante_confidencial: boolean;
           ganhos_extras: Json;
+          afirmativa: string | null;
+          natureza_da_atividade: string | null;
         }[];
       };
       servidor_resultado_ia: {

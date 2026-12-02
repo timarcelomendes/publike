@@ -13,6 +13,7 @@ import { Aviso, Avatar, Selo } from "@/components/ui/basicos";
 import { fichaAnuncio } from "@/lib/admin/dados";
 import { CATEGORIAS_IA, descreverAcao } from "@/lib/admin/textos";
 import { categoria, MOTIVOS_DENUNCIA } from "@/lib/constantes";
+import { grupoAfirmativo } from "@/lib/exigencias";
 import {
   ehParaSempre,
   formatarDataCurta,
@@ -61,6 +62,11 @@ async function Conteudo({
     conversasDaModeracao(acesso.cliente, [id]),
   ]);
   if (!anuncio || !ficha) notFound();
+  // a vaga afirmativa e a natureza da atividade, com os aceites guardados (migração 20271121120000; sem ela, nada)
+  const grupo = anuncio.tipo === "vaga" ? grupoAfirmativo(anuncio.afirmativa) : null;
+  const natureza = anuncio.tipo === "vaga" ? (anuncio.natureza_da_atividade ?? null) : null;
+  const { data: aceites } =
+    grupo || natureza ? await acesso.cliente.rpc("admin_aceites_da_vaga", { p_anuncio: id }) : { data: null };
   const abertas = ficha.denuncias.filter((d) => d.status === "aberta").length;
   const autorSuspenso = ficha.autor.suspenso_ate;
   // a lista da IA vem da mais nova para a mais antiga
@@ -111,6 +117,12 @@ async function Conteudo({
         {iaFalhou && (
           <p className="text-body-sm">A IA não conseguiu revisar este anúncio. Leia e, se estiver tudo certo, marque como revisado.</p>
         )}
+        {natureza && ficha.status === "em_analise" && (
+          <p className="text-body-sm">
+            A empresa diz que a natureza da atividade exige o que está no anúncio: “{natureza}”. Se o motivo faz sentido
+            para o trabalho (o papel de uma personagem, por exemplo), libere; se não, remova dizendo o porquê.
+          </p>
+        )}
         {/* a conversa com quem publicou (migração 20270405120000) */}
         <ConversaModeracao anuncioId={id} mensagens={conversas.get(id) ?? []} lado="equipe" status={ficha.status} />
         <AcoesModeracaoAnuncio anuncioId={id} status={ficha.status} denunciasAbertas={abertas} iaFalhou={iaFalhou} />
@@ -145,6 +157,29 @@ async function Conteudo({
         </dl>
         <p className="rounded-md bg-surface-300 p-4 text-body whitespace-pre-line">{anuncio.descricao}</p>
       </Secao>
+
+      {(grupo || natureza) && (
+        <Secao titulo="Vaga afirmativa e natureza da atividade">
+          <dl className="flex flex-col gap-3">
+            {grupo && <Dado rotulo="Vaga afirmativa para">{grupo.nome}</Dado>}
+            {natureza && <Dado rotulo="A natureza da atividade exige, porque">{natureza}</Dado>}
+          </dl>
+          {aceites?.length ? (
+            <ul className="flex flex-col gap-2">
+              {aceites.map((a, i) => (
+                <li key={i} className="flex flex-col gap-1 rounded-md bg-surface-300 p-3 text-body-sm">
+                  <span>“{a.texto}”</span>
+                  <span className="text-ink-muted">
+                    {a.quem ?? "Conta apagada"} aceitou em {formatarDataHora(a.criado_em)} (texto {a.versao})
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-body-sm text-ink-muted">Nenhum aceite guardado.</p>
+          )}
+        </Secao>
+      )}
 
       <Secao titulo="Quem publicou">
         <div className="flex flex-wrap items-center gap-3">

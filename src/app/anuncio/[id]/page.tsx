@@ -33,6 +33,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ganhosDoBanco, perguntasDoBanco, respostasDoBanco, textoDoGanho } from "@/lib/vaga-extra";
+import { grupoAfirmativo } from "@/lib/exigencias";
 import {
   avisoDoEstagio,
   compararComEstagio,
@@ -388,6 +389,10 @@ async function DetalheAnuncio({
   const vaga = anuncio.tipo === "vaga";
   const novo = agora - new Date(anuncio.criado_em).getTime() < 48 * 3600 * 1000;
   const status = anuncio.status as StatusAnuncio;
+  // a vaga afirmativa e a natureza da atividade, declaradas pela empresa com o aceite (migração 20271121120000)
+  const afirmativa = vaga ? grupoAfirmativo(anuncio.afirmativa) : null;
+  const naturezaEscrita = vaga ? (anuncio.natureza_da_atividade ?? "").trim() : "";
+  const natureza = naturezaEscrita && (/[.!?…]$/.test(naturezaEscrita) ? naturezaEscrita : `${naturezaEscrita}.`);
   // com a moderação (em análise ou removido): quem publicou conversa com a equipe aqui (migração 20270405120000)
   const comModeracao = status === "em_analise" || status === "removido";
   const conversaModeracao = proprio && comModeracao ? await minhaConversaModeracao(anuncio.id) : [];
@@ -636,7 +641,10 @@ async function DetalheAnuncio({
       )}
       {proprio && status !== "ativo" && (
         <Aviso tipo="alerta" className="mt-4" titulo={`Este anúncio está: ${STATUS_ANUNCIO[status]?.nome ?? status}`}>
-          {STATUS_ANUNCIO[status]?.ajuda}. Só você consegue ver esta página agora.
+          {status === "em_analise" && natureza
+            ? "A equipe do Publike confere a natureza da atividade que você explicou e, conferida, libera a vaga"
+            : STATUS_ANUNCIO[status]?.ajuda}
+          . Só você consegue ver esta página agora.
         </Aviso>
       )}
       {proprio && comModeracao && (
@@ -661,6 +669,13 @@ async function DetalheAnuncio({
               <Selo>
                 <Accessibility aria-hidden />
                 {nomePcd(anuncio.pcd)}
+              </Selo>
+            )}
+            {/* declarada pela empresa, com o aceite (exigencias.ts; migração 20271121120000) */}
+            {vaga && afirmativa && (
+              <Selo title="A empresa declarou a vaga afirmativa: ela amplia o acesso desse grupo ao trabalho.">
+                <Users aria-hidden />
+                Vaga afirmativa para {afirmativa.texto}
               </Selo>
             )}
             <Selo variante="contorno">{categoria(anuncio.categoria).nome}</Selo>
@@ -902,6 +917,16 @@ async function DetalheAnuncio({
 
           <h2 className="mt-8 text-h2">{vaga ? "Sobre a vaga" : "Sobre o serviço"}</h2>
           <div className="mt-3 text-body whitespace-pre-line text-ink">{anuncio.descricao}</div>
+          {/* a vaga que pede um sexo ou um grupo pela natureza da atividade: o motivo da empresa, que a equipe conferiu */}
+          {natureza && (
+            <p className="mt-4 rounded-md bg-surface-300 p-4 text-body-sm text-ink-muted">
+              <span className="font-semibold text-ink">Por que a vaga pede isso: </span>
+              {natureza} A empresa explicou a natureza da atividade e assumiu a responsabilidade por ela
+              {status === "em_analise"
+                ? ". A equipe do Publike confere antes de a vaga ir ao ar."
+                : ", e a equipe do Publike conferiu."}
+            </p>
+          )}
 
           {vaga && (
             <Suspense fallback={null}>

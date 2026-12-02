@@ -7,6 +7,7 @@ import { MAX_NA_LISTA, type ListaParaImportar, type ResultadoImportacao, type Va
 import type { ClienteBanco } from "@/lib/supabase/admin";
 import { lerAnuncio, registroDoAnuncio } from "@/lib/validacao";
 import { ajustarErros, completarAnuncio } from "./completar-anuncio";
+import { conferirExigencias, motivoDasExigencias } from "./exigencias";
 import { processarFilas } from "./filas";
 import {
   avisarFormatoDaGupy,
@@ -177,6 +178,13 @@ export async function importarDaGupy({
         titulo,
         erro: Object.values(ajustarErros(leitura.erros, trocas)).join(" ") || "Confira os dados da vaga.",
       });
+      continue;
+    }
+    // o trecho que a lei não deixa (sexo, idade, aparência...): a importação não declara a vaga afirmativa nem a
+    // natureza da atividade (pedem o aceite, no formulário)
+    const travada = await conferirExigencias(formulario, leitura.dados, { equipe });
+    if (travada?.exigencias) {
+      falhas.push({ link, titulo, erro: motivoDasExigencias(travada.exigencias.achados, { equipe }) });
       continue;
     }
     const { error } = await gravar(registroDoAnuncio(leitura.dados));

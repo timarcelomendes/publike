@@ -8,6 +8,7 @@ import { MAX_HABILIDADES } from "./talentos";
 import { arrumarEstudos, experienciaEmBranco } from "./estudos";
 import { lerEstagio, lerEstudando, type Estudando, type RequisitoEstagio } from "./estagio";
 import { lerNumeroBR } from "./numero";
+import { NATUREZA_MAX, NATUREZA_MIN, VALORES_AFIRMATIVA, type GrupoAfirmativo } from "./exigencias";
 import { CAIXA_DO_PUBLIKE as CAIXA, noPublike, ONDE_FUNCIONA } from "./pracas";
 import {
   ehComissao,
@@ -289,6 +290,12 @@ type ExtrasDaVaga = {
   link_candidatura?: string | null;
   /** quem pode se candidatar ao estágio (migração 20271120120000; estagio.ts): só no estágio; fora dele, null */
   estagio?: RequisitoEstagio | null;
+  /**
+   * a vaga afirmativa e a natureza da atividade (migração 20271121120000; exigencias.ts): só quando o formulário tem a
+   * escolha, e nunca pela equipe (ela não declara pela empresa)
+   */
+  afirmativa?: GrupoAfirmativo | null;
+  natureza_da_atividade?: string | null;
 };
 
 export type DadosAnuncio = z.output<typeof esquemaAnuncio> & ExtrasDaVaga;
@@ -354,6 +361,8 @@ export function registroDoAnuncio(d: DadosAnuncio) {
     ...(d.sempre_aberta !== undefined ? { sempre_aberta: d.sempre_aberta } : {}),
     ...(d.contato_por !== undefined ? { contato_por: d.contato_por } : {}),
     ...(d.estagio !== undefined ? { estagio: d.estagio } : {}),
+    ...(d.afirmativa !== undefined ? { afirmativa: d.afirmativa } : {}),
+    ...(d.natureza_da_atividade !== undefined ? { natureza_da_atividade: d.natureza_da_atividade } : {}),
     ...(d.candidatura !== undefined
       ? { candidatura: d.candidatura, link_candidatura: d.candidatura === "site" ? (d.link_candidatura ?? null) : null }
       : {}),
@@ -554,8 +563,23 @@ function lerExtrasDaVaga(
       else erros.estagio = r.erro;
     } else dados.estagio = null;
   }
+  // a vaga afirmativa e a natureza da atividade: só o formulário que tem a escolha manda (o que não tem não mexe), e
+  // nunca a equipe. Fora da vaga, nada (o banco também confere)
+  if (formData.has("exigencias_enviado") && !equipe) {
+    const afirmativa = vaga ? campo(formData, "afirmativa") || null : null;
+    if (afirmativa && !(VALORES_AFIRMATIVA as readonly string[]).includes(afirmativa))
+      erros.afirmativa = "Escolha para quem é a vaga afirmativa.";
+    else dados.afirmativa = afirmativa as GrupoAfirmativo | null;
+    const natureza = vaga ? (campo(formData, "natureza_da_atividade") ?? "").replace(/\s+/g, " ").trim() || null : null;
+    if (natureza && natureza.length < NATUREZA_MIN)
+      erros.natureza_da_atividade = faltamLetras(NATUREZA_MIN, natureza.length);
+    else if (natureza && natureza.length > NATUREZA_MAX)
+      erros.natureza_da_atividade = `Escreva o motivo em até ${NATUREZA_MAX} letras.`;
+    else dados.natureza_da_atividade = natureza;
+  }
   // nada de telefone, e-mail ou site escondido nos textos livres
   const textos: [string, string[]][] = [
+    ["natureza_da_atividade", dados.natureza_da_atividade ? [dados.natureza_da_atividade] : []],
     ["perguntas", (dados.perguntas ?? []).flatMap((p) => [p.nome, ...p.opcoes])],
     ["beneficios_extras", dados.beneficios_extras ?? []],
     ["horario", dados.horario_detalhe?.obs ? [dados.horario_detalhe.obs] : []],

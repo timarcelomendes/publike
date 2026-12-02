@@ -1,5 +1,6 @@
 import type { PapelNaConta } from "./equipe";
 import type { Estudando } from "./estagio";
+import type { Exigencia, GrupoAfirmativo } from "./exigencias";
 import type { Database } from "./supabase/tipos-banco";
 
 type Funcoes = Database["public"]["Functions"];
@@ -210,4 +211,10 @@ export type EstadoForm = {
   conferirCpf?: boolean;
   /** com o pedido do CPF: o CNPJ no perfil dispensa o CPF (falso quando a conferência vale para toda conta) */
   cnpjDispensaCpf?: boolean;
+  /**
+   * A vaga tem um trecho que a lei não deixa (sexo, idade, aparência...: exigencias.ts, 02/12/2026): nada foi gravado.
+   * O formulário abre a escolha: tirar o trecho, a vaga afirmativa ou a natureza da atividade, com o aceite.
+   * `grupo`: o da vaga afirmativa que os trechos sugerem. `soTirar`: quem grava é a equipe, que não declara pela empresa.
+   */
+  exigencias?: { achados: Exigencia[]; grupo: GrupoAfirmativo | null; soTirar?: boolean };
 };

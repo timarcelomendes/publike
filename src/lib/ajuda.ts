@@ -232,6 +232,10 @@ export const TEMAS_AJUDA: TemaAjuda[] = [
         r: `Toque em “Publicar grátis”, escreva o título, a descrição, o tipo de contratação (carteira, temporária, diária ou freelance), o valor e o local. Comissão, bônus, gorjeta e outros ganhos vão em “Ganhos a mais”, logo abaixo do valor, com como funciona cada um. Comércio e empresa podem informar o CEP e o número: o pino fica na porta e quem mora perto vê primeiro, com o tempo de ônibus até aí. Cada conta pode ter até ${LIMITES_CONTA.comum.noAr} anúncios no ar de graça (mais, com um plano) e publicar ${LIMITES_CONTA.comum.porDia} por dia.`,
       },
       {
+        p: "Posso pedir homem, mulher ou uma idade na vaga?",
+        r: "Não: a lei não deixa a vaga escolher quem trabalha por sexo, idade, cor, aparência, estado civil, filhos, gravidez, religião ou orientação sexual (CLT, art. 373-A, e Lei 9.029/1995). Se o texto tiver “só homens”, “até 30 anos” ou “boa aparência”, o Publike mostra o trecho ao publicar e tira com um toque. Valem “maior de 18 anos”, o Jovem Aprendiz de 14 a 24 anos e a vaga exclusiva para PCD. Se a vaga é afirmativa (para mulheres, pessoas negras, pessoas com 50 anos ou mais, pessoas LGBTQIA+ ou pessoas trans), declare ali mesmo: a vaga ganha o selo “Vaga afirmativa” e você assume a responsabilidade por ela. Se a natureza da atividade exige (o papel de uma personagem num comercial, por exemplo), explique o motivo: a equipe do Publike confere antes de a vaga ir ao ar. No título, prefira o neutro, como “Vendedor(a)”: o formulário sugere.",
+      },
+      {
         p: "Quanto tempo a vaga fica no ar?",
         r: "Você escolhe ao publicar, em “Expiração automática”: 15, 30, 60 ou 90 dias, outro número (até 365) ou “Sem prazo”, em que a vaga fica no ar até você encerrar. Com prazo, dá para renovar no painel. Dá para pausar ou encerrar quando quiser.",
       },

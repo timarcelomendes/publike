@@ -46,14 +46,25 @@ export function AvisoDaModeracaoNaVaga({
   status,
   anuncioId,
   servico = false,
+  natureza = false,
 }: {
   status: string | null | undefined;
   anuncioId: string;
   servico?: boolean;
+  /** a vaga diz que a natureza da atividade exige um sexo ou um grupo: a equipe confere antes (migração 20271121120000) */
+  natureza?: boolean;
 }) {
   const estado = estadoDaModeracao(status);
   if (!estado) return null;
   const aceitar = servico ? "aceitar pedidos" : "aceitar candidatos";
+  if (estado === "moderacao" && natureza)
+    return (
+      <Aviso tipo="alerta" titulo="A equipe do Publike está conferindo a vaga">
+        Você explicou que a natureza da atividade exige o que está no anúncio, e a equipe confere antes de a vaga ir ao
+        ar (também quando o título ou a descrição mudam). Enquanto isso, não dá para {aceitar} e os contatos ficam
+        escondidos.
+      </Aviso>
+    );
   return estado === "removida" ? (
     <Aviso tipo="alerta" titulo="Este anúncio foi removido pela moderação">
       <p>
