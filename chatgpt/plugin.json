@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "publike",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Vagas de emprego de Goiânia, Anápolis e região no Publike: buscar pela função, pela cidade, pelo bairro e pelo tipo de contratação, e ver os detalhes de cada vaga.",
   "author": {
     "name": "Publike",
@@ -24,7 +24,7 @@
         "termsOfServiceURL": "https://publike.org/regras",
         "defaultPrompt": [
           "Vagas de vendedor perto do Setor Bueno, em Goiânia",
-          "Tem vaga de auxiliar de cozinha em Aparecida de Goiânia?",
+          "Quais vagas estão abertas em Aparecida de Goiânia?",
           "Quais vagas de estágio estão abertas em Goiânia?"
         ],
         "brandColor": "#E0192D",
@@ -41,10 +41,10 @@
               "expected_behavior": "Chama buscar_vagas com a função vendedor, a cidade Goiânia e o bairro Setor Bueno. Mostra as vagas de vendedor no ar no Publike, das mais perto do Setor Bueno, com o salário quando a vaga informa, o bairro e o link de cada vaga no publike.org."
             },
             {
-              "description": "Busca em outra cidade da região metropolitana de Goiânia.",
-              "prompt": "Tem vaga de auxiliar de cozinha em Aparecida de Goiânia?",
+              "description": "Busca em outra cidade da região metropolitana de Goiânia, sem uma função.",
+              "prompt": "Quais vagas estão abertas em Aparecida de Goiânia?",
               "tools_triggered": "buscar_vagas",
-              "expected_behavior": "Chama buscar_vagas com a função auxiliar de cozinha e a cidade Aparecida de Goiânia. Mostra as vagas encontradas, com o salário, o bairro e o link; se não houver nenhuma no momento, diz isso com clareza, sem inventar vagas."
+              "expected_behavior": "Chama buscar_vagas com a cidade Aparecida de Goiânia, sem função. Mostra as vagas no ar, das mais perto do centro de Aparecida de Goiânia, com o salário quando a vaga informa, o bairro, a cidade e o link de cada uma; se não houver nenhuma no momento, diz isso com clareza, sem inventar vagas."
             },
             {
               "description": "Filtro pelo tipo de contratação: só vagas de estágio.",
@@ -59,10 +59,10 @@
               "expected_behavior": "Chama buscar_vagas com a função recepcionista e a cidade Goiânia e, depois, ver_vaga com o id da primeira vaga. Mostra a lista e, da primeira, o que faz, o salário, o horário, os benefícios, o lugar e o link para se candidatar no Publike."
             },
             {
-              "description": "Busca sem vaga no momento: o app responde com clareza e indica o próximo passo.",
-              "prompt": "Tem vaga de diarista em Goiânia?",
+              "description": "Busca em Anápolis, a outra cidade grande da região, com o número de vagas que a pessoa pediu.",
+              "prompt": "Me mostre 3 vagas abertas em Anápolis.",
               "tools_triggered": "buscar_vagas",
-              "expected_behavior": "Chama buscar_vagas com a função diarista, a cidade Goiânia e, se fizer sentido, o tipo diaria. Se houver vagas, mostra a lista com os links; se não houver, diz que não há vaga de diarista no ar agora, sem inventar, e sugere deixar o currículo no Publike pelo link que o app devolve."
+              "expected_behavior": "Chama buscar_vagas com a cidade Anápolis e o limite 3. Mostra 3 vagas no ar em Anápolis, com o salário quando a vaga informa, o bairro e o link de cada uma no publike.org, sem inventar vagas."
             }
           ],
           "negative": [
