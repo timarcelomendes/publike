@@ -1,4 +1,4 @@
-import { ArrowLeft, BadgeCheck, ChevronRight } from "lucide-react";
+import { ArrowLeft, BadgeCheck, ChevronRight, Square, SquareCheck } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BotaoConectar } from "@/components/conexoes/botao-conectar";
@@ -105,7 +105,12 @@ export async function MesaDeCandidatos({
   }
   const pedidaVaga = primeiro(sp.vaga);
   const vaga = vagaFixa ?? (pedidaVaga && UUID.test(pedidaVaga) && vagas.has(pedidaVaga) ? pedidaVaga : null);
-  const daVaga = vaga ? itens.filter((c) => c.anuncio_id === vaga) : itens;
+  const daVagaToda = vaga ? itens.filter((c) => c.anuncio_id === vaga) : itens;
+  // só quem tem currículo (02/12/2026; Marcelo: "precisa ter um filtro por candidatos com currículo"): vale para as
+  // etapas e a lista (`?curriculo=com`); o número é de quem tem, na vaga escolhida
+  const comCurriculo = daVagaToda.filter((c) => c.tem_curriculo).length;
+  const soComCurriculo = primeiro(sp.curriculo) === "com";
+  const daVaga = soComCurriculo ? daVagaToda.filter((c) => c.tem_curriculo) : daVagaToda;
 
   // ?aba= (Candidatos) ou ?etapa= (a vaga e os números do alto): uma etapa só
   const pedidaAba = primeiro(sp.aba) ?? primeiro(sp.etapa) ?? "";
@@ -146,10 +151,23 @@ export async function MesaDeCandidatos({
     if (aba) q.set(vagaFixa ? "etapa" : "aba", aba);
     if (vaga && !vagaFixa) q.set("vaga", vaga);
     if (ordem) q.set("ordem", ordem);
+    if (soComCurriculo) q.set("curriculo", "com");
     if (mudar.c) q.set("c", mudar.c);
     const texto = q.toString();
     return texto ? `${base}?${texto}` : base;
   };
+  // ligar ou desligar o "Só com currículo": a etapa pedida fica, a ficha aberta sai (a pessoa pode ficar de fora)
+  const hrefDoCurriculo = (ligar: boolean) => {
+    const q = new URLSearchParams();
+    if (so) q.set(vagaFixa ? "etapa" : "aba", so);
+    if (vaga && !vagaFixa) q.set("vaga", vaga);
+    if (ordem) q.set("ordem", ordem);
+    if (ligar) q.set("curriculo", "com");
+    const texto = q.toString();
+    return texto ? `${base}?${texto}` : base;
+  };
+  // o filtro só aparece quando separa alguém (uns com currículo e outros sem), ou ligado (para desligar)
+  const mostrarCurriculo = soComCurriculo || (comCurriculo > 0 && comCurriculo < daVagaToda.length);
   const anterior = posicao > 0 ? href({ c: emOrdem[posicao - 1].chave }) : null;
   const proximo = posicao >= 0 && posicao < emOrdem.length - 1 ? href({ c: emOrdem[posicao + 1].chave }) : null;
   // depois de responder, abre o próximo que ainda espera (ou o anterior, se era o último)
@@ -170,7 +188,7 @@ export async function MesaDeCandidatos({
 
   return (
     <div className="flex flex-col gap-4">
-      {(!vagaFixa && vagas.size > 1) || acima || emOrdem.length > 1 ? (
+      {(!vagaFixa && vagas.size > 1) || acima || emOrdem.length > 1 || mostrarCurriculo ? (
         // no celular, com alguém aberto, os filtros saem e a ficha sobe
         <div className={`flex flex-wrap items-center gap-2 ${escolhido ? "max-lg:hidden" : ""}`}>
           {!vagaFixa && vagas.size > 1 && (
@@ -179,10 +197,17 @@ export async function MesaDeCandidatos({
               vagas={listaDeVagas}
               vaga={vaga}
               total={itens.length}
-              href={(v) => vagaHref(base, v, ordem)}
+              href={(v) => vagaHref(base, v, ordem, soComCurriculo)}
             />
           )}
           <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+            {mostrarCurriculo && (
+              <FiltroDoCurriculo
+                ativo={soComCurriculo}
+                quantos={comCurriculo}
+                href={hrefDoCurriculo(!soComCurriculo)}
+              />
+            )}
             {emOrdem.length > 1 && <OrdemDaCaixa ordens={ORDENS} ordem={ordem} base={href({})} />}
             {acima}
           </div>
@@ -217,7 +242,20 @@ export async function MesaDeCandidatos({
           >
             {emOrdem.length === 0 ? (
               <p data-mesa-texto className="px-4 py-6 text-body-sm text-ink-muted">
-                {ABAS.find((a) => a.valor === atual)?.vazio}
+                {soComCurriculo ? (
+                  <>
+                    Ninguém com currículo nesta etapa.{" "}
+                    <Link
+                      href={hrefDoCurriculo(false)}
+                      scroll={false}
+                      className="text-ink underline underline-offset-2"
+                    >
+                      Mostrar todos
+                    </Link>
+                  </>
+                ) : (
+                  ABAS.find((a) => a.valor === atual)?.vazio
+                )}
               </p>
             ) : atual === "entrevista" ? (
               GRUPOS_DA_ENTREVISTA.map((g) => {
@@ -382,12 +420,34 @@ async function extrasDaFicha(aberto: ItemCaixa, itens: ItemCaixa[], agora: numbe
   };
 }
 
-function vagaHref(base: string, vaga: string | null, ordem: Ordem) {
+function vagaHref(base: string, vaga: string | null, ordem: Ordem, soComCurriculo: boolean) {
   const q = new URLSearchParams();
   if (vaga) q.set("vaga", vaga);
   if (ordem) q.set("ordem", ordem);
+  if (soComCurriculo) q.set("curriculo", "com");
   const texto = q.toString();
   return texto ? `${base}?${texto}` : base;
+}
+
+/**
+ * "Só com currículo", com a caixinha de marcar (o jeito que todo mundo conhece) e quantos têm. É um link: ligar ou
+ * desligar troca o endereço, e o nome diz o que o toque faz.
+ */
+function FiltroDoCurriculo({ ativo, quantos, href }: { ativo: boolean; quantos: number; href: string }) {
+  return (
+    <Link
+      href={href}
+      scroll={false}
+      aria-label={ativo ? "Mostrar todos, com e sem currículo" : `Mostrar só quem tem currículo (${quantos})`}
+      className={`inline-flex min-h-10 items-center gap-2 rounded-pill border px-3 text-label transition-colors ${
+        ativo ? "border-ink bg-ink text-surface-100" : "border-line-strong text-ink hover:bg-surface-300"
+      }`}
+    >
+      {ativo ? <SquareCheck aria-hidden className="size-4" /> : <Square aria-hidden className="size-4" />}
+      Só com currículo
+      <span className={`tabular-nums ${ativo ? "text-surface-100/80" : "text-ink-muted"}`}>{quantos}</span>
+    </Link>
+  );
 }
 
 /**

@@ -14,6 +14,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { protegerAcao, recarregarParaVersaoNova } from "@/lib/acao-segura";
 import { guardarRascunho } from "@/lib/rascunho-anuncio";
 import { salvarAnuncio } from "@/lib/acoes/anuncios";
@@ -65,6 +66,7 @@ import { AvisoDaSaida, rotuloSalvando, useSaidaDoSalvar, vagaGravada } from "./a
 import { SalarioDoMercado } from "./anuncio/salario-do-mercado";
 import { BeneficiosExtras, EditorPerguntas, GanhosExtras, MontarHorario } from "./anuncio/extras-da-vaga";
 import { MelhorarTexto } from "./anuncio/melhorar-texto";
+import { PerguntaDoCurriculo } from "./anuncio/pergunta-do-curriculo";
 import { QuemPodeEstagiar } from "./anuncio/quem-pode-estagiar";
 import type { RequisitoEstagio } from "@/lib/estagio";
 import { LocalComCep } from "./mapa/local-com-cep";
@@ -347,6 +349,12 @@ export function FormAnuncio({
   const [mexeuNoCurriculo, setMexeuNoCurriculo] = useState(
     editando || (inicial.curriculo_padrao !== undefined && inicial.curriculo_padrao !== "regime"),
   );
+  // a pergunta do currículo antes de publicar (02/12/2026; Marcelo: "onde o pedir currículo não foi marcado, perguntar
+  // o anunciante da vaga, antes de salvar"): uma vez, na vaga nova sem o pedido. Quem desmarcou a caixa, ou tem "nunca
+  // pedir" nas Configurações, já decidiu
+  const [perguntaDoCurriculo, setPerguntaDoCurriculo] = useState(false);
+  const [desmarcouCurriculo, setDesmarcouCurriculo] = useState(false);
+  const respondeuCurriculo = useRef(false);
   const [confidencial, setConfidencial] = useState(inicial.contratante_confidencial ?? false);
   // o lugar da vaga: escolher um cliente traz o dele (e monta o "Onde é" de novo)
   const [lugar, setLugar] = useState({
@@ -590,6 +598,19 @@ export function FormAnuncio({
     e.preventDefault();
     const form = e.currentTarget;
     if (await faltaAntesDeEnviar()) return;
+    if (
+      vaga &&
+      !editando &&
+      !equipe &&
+      !noSite &&
+      !pedeCurriculo &&
+      !desmarcouCurriculo &&
+      inicial.curriculo_padrao !== "nunca" &&
+      !respondeuCurriculo.current
+    ) {
+      setPerguntaDoCurriculo(true);
+      return;
+    }
     const dados = new FormData(form);
     if (mesmoAssim.current) dados.set("mesmo_assim", "1");
     mesmoAssim.current = false;
@@ -1221,6 +1242,7 @@ export function FormAnuncio({
             onChange={(e) => {
               setMexeuNoCurriculo(true);
               setPedeCurriculo(e.target.checked);
+              if (!e.target.checked) setDesmarcouCurriculo(true);
             }}
             className="mt-0.5 size-5 shrink-0 accent-[var(--pk-ink)]"
           />
@@ -1703,6 +1725,26 @@ export function FormAnuncio({
   return (
     <form ref={formulario} onSubmit={enviar} noValidate className="flex flex-col gap-6">
       {inicial.id && <input type="hidden" name="id" value={inicial.id} />}
+      <PerguntaDoCurriculo
+        aberta={perguntaDoCurriculo}
+        rotuloPublicar={rotuloSalvar}
+        aoPedir={() => {
+          respondeuCurriculo.current = true;
+          // a caixa marcada já no envio (o formulário lê a caixa)
+          flushSync(() => {
+            setPedeCurriculo(true);
+            setMexeuNoCurriculo(true);
+            setPerguntaDoCurriculo(false);
+          });
+          formulario.current?.requestSubmit();
+        }}
+        aoSeguirSem={() => {
+          respondeuCurriculo.current = true;
+          setPerguntaDoCurriculo(false);
+          formulario.current?.requestSubmit();
+        }}
+        aoFechar={() => setPerguntaDoCurriculo(false)}
+      />
       {Object.entries(extras ?? {}).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
