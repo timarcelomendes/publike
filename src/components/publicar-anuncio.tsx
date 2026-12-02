@@ -576,6 +576,8 @@ export function PublicarAnuncio({
         // de novo sozinho (o rascunho voltou para o aparelho)
         <ConferirCpf
           semCnpj={cpfSemCnpj}
+          tambemComCnpj={!cpfSemCnpj}
+          porque="Sua vaga está pronta: falta só o seu CPF, uma vez só. Nada foi publicado ainda."
           textoDoBotao="Confirmar e publicar"
           aoConferir={() => {
             const u = new URL(window.location.href);

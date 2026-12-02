@@ -3171,7 +3171,7 @@ export async function atenderConversa(
       if (r.tipo === "cpf") {
         const entrar = await caminhoDeEntrar(m.numero, caminhoDaVagaDoWhatsapp(r.token)).catch(() => null);
         return saida(
-          `Falta só um passo: confirmar o seu CPF, uma vez só. Com ele, a vaga mostra quem a publicou, e o candidato se candidata com mais confiança. Toque em *Conferir e publicar*: ${entrar ? "você entra com este WhatsApp, sem código, confirma o CPF e a vaga vai ao ar, já preenchida." : "no site você confirma o CPF e a vaga vai ao ar, já preenchida."}`,
+          `Falta só um passo: confirmar o seu CPF, uma vez só. Com ele, a vaga mostra quem a publicou, e o candidato se candidata com mais confiança. O número fica cifrado: ninguém vê, nem quem se candidata. Toque em *Conferir e publicar*: ${entrar ? "você entra com este WhatsApp, sem código, confirma o CPF e a vaga vai ao ar, já preenchida." : "no site você confirma o CPF e a vaga vai ao ar, já preenchida."}`,
           { perfil: "contratar", botao: { titulo: "Conferir e publicar", caminho: entrar ?? caminhoDaVagaDoWhatsapp(r.token) } },
         );
       }

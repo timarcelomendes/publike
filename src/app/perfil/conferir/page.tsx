@@ -89,7 +89,11 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Record<string,
           Mas, com ele conferido, as suas vagas mostram quem as publicou.
         </Aviso>
       )}
-      <ConferirCpfDaPagina destino={destino} semCnpj={c.tipo !== "pessoa" && c.escopo !== "todas"} />
+      <ConferirCpfDaPagina
+        destino={destino}
+        semCnpj={c.tipo !== "pessoa" && c.escopo !== "todas"}
+        tambemComCnpj={c.escopo === "todas"}
+      />
     </div>
   );
 }

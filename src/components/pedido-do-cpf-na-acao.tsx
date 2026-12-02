@@ -35,7 +35,11 @@ export function PedidoDoCpfNaAcao() {
   }, []);
 
   useEffect(() => {
-    if (aberta && !janela.current?.open) janela.current?.showModal();
+    if (aberta && !janela.current?.open) {
+      janela.current?.showModal();
+      // o foco no quadro, não no campo do CPF: no celular, o teclado subiria por cima do porquê antes da leitura
+      janela.current?.focus();
+    }
     if (!aberta && janela.current?.open) janela.current.close();
   }, [aberta]);
 
@@ -45,9 +49,10 @@ export function PedidoDoCpfNaAcao() {
   return (
     <dialog
       ref={janela}
+      tabIndex={-1}
       aria-label="Confirmar o CPF"
       onClose={() => setAberta(false)}
-      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-lg border border-line-strong bg-surface-200 p-0 text-ink shadow-raised backdrop:bg-veu sm:m-auto sm:max-w-lg sm:rounded-lg"
+      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-lg border border-line-strong bg-surface-200 p-0 text-ink shadow-raised outline-none backdrop:bg-veu sm:m-auto sm:max-w-lg sm:rounded-lg"
     >
       <div className="flex flex-col gap-5 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-7">
         {conferido ? (

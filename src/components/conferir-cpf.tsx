@@ -1,10 +1,10 @@
 "use client";
 
-import { ShieldCheck } from "lucide-react";
+import { Lock, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, useTransition, type KeyboardEvent } from "react";
 import { conferirMeuCpf, type CampoDoCpf } from "@/lib/acoes/identidade";
-import { formatarCpf, formatarData, VALOR_DO_CPF } from "@/lib/cpf";
+import { CPF_TAMBEM_COM_CNPJ, formatarCpf, formatarData, POR_QUE_O_CPF, PROTECAO_DO_CPF } from "@/lib/cpf";
 import { Botao } from "./ui/botao";
 import { classesEntrada } from "./ui/campo";
 
@@ -17,6 +17,7 @@ export function ConferirCpf({
   titulo = "Confirme o seu CPF para publicar",
   textoDoBotao = "Confirmar CPF",
   semCnpj = true,
+  tambemComCnpj = false,
   porque,
   semMoldura = false,
 }: {
@@ -26,6 +27,8 @@ export function ConferirCpf({
   textoDoBotao?: string;
   /** lembra que, com o CNPJ no perfil, não precisa do CPF (falso quando a conferência vale para toda conta) */
   semCnpj?: boolean;
+  /** a conferência vale para toda conta: diz que empresa e agência com CNPJ também confirmam (e por quê) */
+  tambemComCnpj?: boolean;
   /** o porquê, antes do resto (no quadro que abre quando uma ação parou no CPF) */
   porque?: string;
   /** sem a borda e o fundo (dentro de um quadro que já tem os seus) */
@@ -81,11 +84,26 @@ export function ConferirCpf({
             {titulo}
           </h2>
           {porque && <p className="text-body-sm font-medium text-ink">{porque}</p>}
-          <p className="text-body-sm text-ink-muted">{VALOR_DO_CPF}</p>
-          <p className="text-body-sm text-ink-muted">
-            É uma vez só. A gente confere o nome e a data de nascimento na Receita Federal e guarda o CPF protegido:
-            ninguém vê o número.
-          </p>
+        </div>
+      </div>
+      {/* o porquê e a proteção antes dos campos, à vista (02/12/2026: quem não entende o pedido não confirma) */}
+      <div className="flex flex-col gap-3 rounded-md bg-surface-300 p-4 text-body-sm">
+        <div className="flex flex-col gap-1">
+          <h3 className="text-label">Por que o Publike pede o CPF</h3>
+          <p className="text-ink-muted">{POR_QUE_O_CPF}</p>
+          {tambemComCnpj && <p className="text-ink-muted">{CPF_TAMBEM_COM_CNPJ}</p>}
+        </div>
+        <div className="flex flex-col gap-1">
+          <h3 className="text-label">Como o seu CPF fica protegido</h3>
+          <ul className="flex flex-col gap-1.5 text-ink-muted">
+            {PROTECAO_DO_CPF.map((t) => (
+              <li key={t} className="flex gap-2">
+                <Lock aria-hidden className="mt-0.5 size-4 shrink-0 text-cerrado-text" />
+                <span>{t}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-ink-muted">É uma vez só e leva 1 minuto.</p>
         </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">

@@ -46,7 +46,7 @@ import {
   type Cidade,
 } from "@/lib/constantes";
 import type { EstadoForm, Regime, TipoAnuncio } from "@/lib/tipos";
-import { ConferirCpf } from "./conferir-cpf";
+import { PedidoDoCpfNaVaga } from "./anuncio/pedido-do-cpf-na-vaga";
 import { lerNumeroBR } from "@/lib/numero";
 import { faltaNoPasso, PASSOS_PUBLICAR, primeiroPassoComErro, TOTAL_PASSOS, passoDoCampo } from "@/lib/passos-publicar";
 import { formatarValor } from "@/lib/formato";
@@ -423,6 +423,9 @@ export function FormAnuncio({
     declaracaoAberta || (pedidoDasExigencias !== null && pedidoDasExigencias !== exigenciasFechadas);
   // a sugestão do título neutro ("Vendedora" → "Vendedor(a)"), até quem publica fechar
   const [semTituloNeutro, setSemTituloNeutro] = useState(false);
+  // o pedido do CPF (PedidoDoCpfNaVaga): abre a cada resposta do servidor que pede o CPF, até quem publica fechar
+  const [cpfFechado, setCpfFechado] = useState<EstadoForm | null>(null);
+  const cpfAberto = Boolean(estado.conferirCpf) && estado !== cpfFechado;
   const rotuloSalvar = semConta
     ? "Continuar para publicar"
     : equipe
@@ -443,6 +446,20 @@ export function FormAnuncio({
     return () => window.clearTimeout(t);
     // só quando chega uma resposta nova do servidor
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estado]);
+
+  // o aviso que volta sem campo marcado (a vaga parecida no ar, o erro do banco, o "nada foi salvo") entra no fim do
+  // formulário, embaixo da barra do Publicar: quem tocava em Publicar não via nada mudar e tocava de novo (02/12/2026,
+  // 13 tentativas de uma agência no pedido do CPF, que agora abre por cima). A tela vai até ele
+  const resultadoDoEnvio = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (estado.conferirCpf || estado.exigencias || Object.keys(estado.erros ?? {}).length) return;
+    if (!estado.parecido && !estado.erro && !estado.semSalvar) return;
+    const t = window.setTimeout(
+      () => resultadoDoEnvio.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
+      80,
+    );
+    return () => window.clearTimeout(t);
   }, [estado]);
 
   function focarErro() {
@@ -1715,77 +1732,90 @@ export function FormAnuncio({
       {passos && !editando && <input type="hidden" name="de_passos" value="1" />}
 
       {passos ? <div className="lg:hidden">{previa}</div> : previa}
-      {estado.semSalvar && (
-        <Aviso tipo="erro" titulo="Nada foi salvo ainda">
-          {editando || equipe ? (
-            <>Toque em salvar de novo. Se não der, copie o que você mudou antes de recarregar a página.</>
-          ) : (
-            <span className="flex flex-col items-start gap-2">
-              O que você preencheu ficou guardado neste aparelho e volta quando a página abrir de novo.
-              <Botao type="button" variante="secundario" tamanho="sm" onClick={() => window.location.reload()}>
-                Recarregar a página
+      {/* o que voltou do servidor: fica no fim, embaixo da barra do Publicar, e a tela vai até ele
+          (resultadoDoEnvio) */}
+      <div ref={resultadoDoEnvio} className="flex scroll-mt-24 flex-col gap-5 empty:hidden">
+        {estado.semSalvar && (
+          <Aviso tipo="erro" titulo="Nada foi salvo ainda">
+            {editando || equipe ? (
+              <>Toque em salvar de novo. Se não der, copie o que você mudou antes de recarregar a página.</>
+            ) : (
+              <span className="flex flex-col items-start gap-2">
+                O que você preencheu ficou guardado neste aparelho e volta quando a página abrir de novo.
+                <Botao type="button" variante="secundario" tamanho="sm" onClick={() => window.location.reload()}>
+                  Recarregar a página
+                </Botao>
+              </span>
+            )}
+          </Aviso>
+        )}
+        {estado.conferirCpf ? (
+          // o pedido do CPF abre por cima na hora (PedidoDoCpfNaVaga); fechado sem confirmar, fica aqui o caminho de
+          // volta
+          <Aviso
+            tipo="alerta"
+            titulo={editando ? "As mudanças ainda não foram salvas" : "Sua vaga ainda não foi publicada"}
+          >
+            <span className="flex flex-col items-start gap-3">
+              <span>
+                Falta confirmar o seu CPF, uma vez só. É o que mostra a quem se candidata que a vaga é de verdade, e
+                o número fica cifrado: ninguém vê.
+              </span>
+              <Botao type="button" variante="primario" tamanho="sm" onClick={() => setCpfFechado(null)}>
+                Confirmar o CPF
               </Botao>
             </span>
-          )}
-        </Aviso>
-      )}
-      {estado.conferirCpf ? (
-        // quem publica sem CNPJ confirma o CPF antes (migração 20271029120000): conferido, publica de novo sozinho
-        <ConferirCpf
-          titulo={editando ? "Confirme o seu CPF para salvar" : undefined}
-          semCnpj={estado.cnpjDispensaCpf !== false}
-          textoDoBotao={editando ? "Confirmar e salvar" : "Confirmar e publicar"}
-          aoConferir={() => formulario.current?.requestSubmit()}
-        />
-      ) : estado.parecido ? (
-        <Aviso tipo="alerta" titulo="Esta vaga já está no ar?">
-          <span className="flex flex-col items-start gap-3">
-            <span>
-              Você publicou “{estado.parecido.titulo}” há pouco, e ela está no ar. Se é a mesma vaga, mude a que já
-              está publicada, para os candidatos não ficarem divididos em duas. Nada foi publicado agora.
+          </Aviso>
+        ) : estado.parecido ? (
+          <Aviso tipo="alerta" titulo="Esta vaga já está no ar?">
+            <span className="flex flex-col items-start gap-3">
+              <span>
+                Você publicou “{estado.parecido.titulo}” há pouco, e ela está no ar. Se é a mesma vaga, mude a que
+                já está publicada, para os candidatos não ficarem divididos em duas. Nada foi publicado agora.
+              </span>
+              <span className="flex flex-wrap gap-2">
+                <BotaoLink href={`/painel/anuncio/${estado.parecido.id}/editar`} variante="primario" tamanho="sm">
+                  Editar a vaga que está no ar
+                </BotaoLink>
+                <Botao
+                  type="button"
+                  variante="secundario"
+                  tamanho="sm"
+                  disabled={enviando}
+                  onClick={() => {
+                    mesmoAssim.current = true;
+                    formulario.current?.requestSubmit();
+                  }}
+                >
+                  É outra vaga: publicar mesmo assim
+                </Botao>
+              </span>
             </span>
-            <span className="flex flex-wrap gap-2">
-              <BotaoLink href={`/painel/anuncio/${estado.parecido.id}/editar`} variante="primario" tamanho="sm">
-                Editar a vaga que está no ar
-              </BotaoLink>
-              <Botao
-                type="button"
-                variante="secundario"
-                tamanho="sm"
-                disabled={enviando}
-                onClick={() => {
-                  mesmoAssim.current = true;
-                  formulario.current?.requestSubmit();
-                }}
-              >
-                É outra vaga: publicar mesmo assim
+          </Aviso>
+        ) : estado.exigencias ? (
+          // a escolha fechada sem resolver: o porquê e o caminho de volta a ela
+          <Aviso tipo="alerta">
+            <span className="flex flex-col items-start gap-3">
+              <span>{estado.erro}</span>
+              <Botao type="button" variante="secundario" tamanho="sm" onClick={() => setExigenciasFechadas(null)}>
+                {estado.exigencias.achados.length > 1 ? "Ver os trechos" : "Ver o trecho"}
               </Botao>
             </span>
-          </span>
-        </Aviso>
-      ) : estado.exigencias ? (
-        // a escolha fechada sem resolver: o porquê e o caminho de volta a ela
-        <Aviso tipo="alerta">
-          <span className="flex flex-col items-start gap-3">
-            <span>{estado.erro}</span>
-            <Botao type="button" variante="secundario" tamanho="sm" onClick={() => setExigenciasFechadas(null)}>
-              {estado.exigencias.achados.length > 1 ? "Ver os trechos" : "Ver o trecho"}
-            </Botao>
-          </span>
-        </Aviso>
-      ) : (
-        estado.erro && (
-          <ResumoErros
-            erros={erros}
-            nomes={NOMES_CAMPOS}
-            acao={semConta ? "continuar" : equipe || editando ? "salvar" : "publicar"}
-            reserva={estado.erro}
-            antesDeIr={(campo) => {
-              if (passos) irPara(passoDoCampo(campo));
-            }}
-          />
-        )
-      )}
+          </Aviso>
+        ) : (
+          estado.erro && (
+            <ResumoErros
+              erros={erros}
+              nomes={NOMES_CAMPOS}
+              acao={semConta ? "continuar" : equipe || editando ? "salvar" : "publicar"}
+              reserva={estado.erro}
+              antesDeIr={(campo) => {
+                if (passos) irPara(passoDoCampo(campo));
+              }}
+            />
+          )
+        )}
+      </div>
     </>
   );
 
@@ -1811,6 +1841,19 @@ export function FormAnuncio({
           formulario.current?.requestSubmit();
         }}
         aoFechar={() => setPerguntaDoCurriculo(false)}
+      />
+      {/* quem contrata confirma o CPF antes (migrações 20271029120000 e 20271101120000): o pedido abre na hora, com o
+          porquê e a proteção; conferido, publica (ou salva) de novo sozinho */}
+      <PedidoDoCpfNaVaga
+        aberta={cpfAberto}
+        editando={editando}
+        semCnpj={estado.cnpjDispensaCpf !== false}
+        tambemComCnpj={estado.cnpjDispensaCpf === false}
+        aoConferir={() => {
+          setCpfFechado(estado);
+          formulario.current?.requestSubmit();
+        }}
+        aoFechar={() => setCpfFechado(estado)}
       />
       {podeDeclarar && <CamposDaDeclaracao declaracao={declaracao} gravada={declaracaoGravada} />}
       {vaga && (

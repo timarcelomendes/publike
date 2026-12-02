@@ -2,9 +2,26 @@
 // Receita e a cifra ficam em src/lib/servidor/conferir-cpf.ts.
 
 /** O que o site diz quando a vaga não saiu por falta do CPF (o banco recusa com o hint `conferir_cpf`). */
-export const PEDIDO_DO_CPF = "Para publicar a vaga, confirme antes o seu CPF. É uma vez só.";
+export const PEDIDO_DO_CPF =
+  "Para publicar a vaga, confirme antes o seu CPF: é o que mostra a quem se candidata que a vaga é de verdade. É uma vez só, e o número fica protegido.";
 /** O mesmo, ao salvar a vaga que já existe (migração 20271031120000: mudar, reabrir e renovar também pedem o CPF). */
-export const PEDIDO_DO_CPF_AO_MUDAR = "Para mudar a vaga, confirme antes o seu CPF. É uma vez só.";
+export const PEDIDO_DO_CPF_AO_MUDAR =
+  "Para mudar a vaga, confirme antes o seu CPF: é o que mostra a quem se candidata que a vaga é de verdade. É uma vez só, e o número fica protegido.";
+/**
+ * O porquê do CPF e como ele fica protegido, junto do pedido (02/12/2026; Marcelo, com 13 tentativas seguidas de uma
+ * agência que não chegou a tentar o CPF: "precisamos notificar o usuário no mesmo instante, sobre a razão e segurança
+ * da verificação de CPF"). O mesmo que a política de privacidade diz em /privacidade#cpf.
+ */
+export const POR_QUE_O_CPF =
+  "Quem se candidata precisa saber que existe uma pessoa de verdade por trás da vaga: é o que afasta o golpe da vaga falsa. A vaga mostra “Publicado por” com o seu primeiro nome e a inicial.";
+/** Quando a conferência vale para toda conta (`config_cpf.escopo = 'todas'`): empresa e agência com CNPJ também. */
+export const CPF_TAMBEM_COM_CNPJ =
+  "Vale também para empresa e agência com CNPJ: quem publica confirma o próprio CPF, e ninguém publica em nome da empresa sem ficar identificado.";
+export const PROTECAO_DO_CPF = [
+  "Conferimos na Receita Federal e guardamos o número cifrado: ninguém vê, nem quem se candidata.",
+  "A data de nascimento serve só para a conferência e não fica guardada.",
+  "A equipe do Publike só abre o CPF se houver denúncia de golpe ou pedido da Justiça, e fica registrado quando abriu.",
+] as const;
 /**
  * O que o site diz quando qualquer outra ação de quem contrata parou no CPF (o banco recusa com o hint `conferir_cpf`:
  * aceitar candidato, mensagem, entrevista, convite; migração 20271031120000). Explica o porquê e leva o endereço, que
