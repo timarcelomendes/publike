@@ -18,5 +18,9 @@ Para mandar uma versão nova: suba a `version`, monte o ZIP e envie em Plugins �
 cd chatgpt && zip -r -X ../publike-chatgpt-$(node -p "require('./plugin.json').version").zip plugin.json mcp.json assets
 ```
 
+A 1.0.3 foi para a revisão em 02/12/2026. O vídeo da demonstração (os 5 casos positivos e os 3 negativos, rodados no
+ChatGPT do Marcelo, com legenda em inglês) está no YouTube como não listado e vai no `review.demo_recording_url`: se
+os casos de teste mudarem, grave outro. Depois de aprovado, falta publicar na tela do plugin.
+
 O domínio é conferido pela página `/.well-known/openai-apps-challenge` (`src/app/.well-known/openai-apps-challenge`), que
 responde o código da tela do plugin (MCPs › Connect). Mudar só esta pasta não publica o site (`precisa-publicar.sh`).
