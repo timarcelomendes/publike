@@ -19,16 +19,21 @@ export function CampoBairro({
   erro,
   nome = "bairro",
   aoMudar,
+  sugerido = false,
 }: {
   cidade: string;
   inicial: string;
   erro?: string;
   nome?: string;
   aoMudar?: (bairro: string) => void;
+  /** o inicial veio da conversa do WhatsApp, e não do perfil: a pessoa confere */
+  sugerido?: boolean;
 }) {
   const id = useId();
   const [bairro, setBairro] = useState(inicial);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(
+    sugerido && inicial ? "Você disse este bairro no WhatsApp. Confira: é onde você mora?" : null,
+  );
   const [buscando, iniciar] = useTransition();
   const lista = BAIRROS[cidade as Cidade] ?? [];
 

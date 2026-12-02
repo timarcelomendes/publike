@@ -647,6 +647,7 @@ export function FormCurriculo({
   semConta = false,
   melhorarComIA = false,
   pessoa = null,
+  bairroSugerido = null,
   quemVe: quemVeInicial = null,
   contatoNoConvite = null,
   salvo = null,
@@ -683,6 +684,8 @@ export function FormCurriculo({
   melhorarComIA?: boolean;
   /** a pessoa no cartão (o nome encurtado e o lugar do perfil); sem conta ou na demonstração, null */
   pessoa?: PessoaDoCartao | null;
+  /** sem bairro no perfil: o que a pessoa disse ao pedir vaga pelo WhatsApp, para conferir (migração 20271117120000) */
+  bairroSugerido?: string | null;
   /** o currículo salvo: quem acha (os interruptores de "Quem vê seu currículo"); sem currículo, null */
   quemVe?: QuemVe | null;
   /** o contato no convite (o terceiro interruptor de "Quem vê seu currículo"); sem a migração, null */
@@ -1338,7 +1341,12 @@ export function FormCurriculo({
             {/* o bairro onde mora (obrigatório desde 16/11/2026): vai para o perfil; só com conta (o perfil tem a cidade) */}
             {pessoa && (
               <Secao id="onde-mora" titulo="Onde você mora">
-                <CampoBairro cidade={pessoa.cidade} inicial={pessoa.bairro ?? ""} erro={erros.bairro} />
+                <CampoBairro
+                  cidade={pessoa.cidade}
+                  inicial={pessoa.bairro || bairroSugerido || ""}
+                  sugerido={!pessoa.bairro && !!bairroSugerido}
+                  erro={erros.bairro}
+                />
               </Secao>
             )}
 

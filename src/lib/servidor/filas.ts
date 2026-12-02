@@ -841,6 +841,7 @@ export async function guardarIndicadores(): Promise<{ guardados: number; motivo?
  * O resumo da Base da Receita (Admin › Base da Receita; migração 20270725120000): reconta a cada 6 horas e depois de
  * uma carga terminar, para a tela ler o guardado (contar na hora passava dos 8 s do banco). Fora disso, uma linha só.
  * Sem a migração, nada; uma falha também não vira problema (a tela mostra o último guardado e a próxima volta tenta).
+ * Com o pg_cron (migração 20271117120000), quem reconta é o banco, sem o limite de 8 s: aqui volta sempre "não".
  */
 export async function guardarResumoDaReceita(): Promise<{ recontado: boolean }> {
   const acesso = acessoFila();

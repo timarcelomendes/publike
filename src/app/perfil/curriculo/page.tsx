@@ -31,6 +31,7 @@ import { caminhoSeguro, plural, primeiro, tempoRelativo } from "@/lib/formato";
 import { nomeNaLista } from "@/lib/servidor/contas-perto";
 import { curriculoDoConvite, dadosDoConvite } from "@/lib/servidor/convites-candidato";
 import { meuContatoNoConvite } from "@/lib/servidor/contato-no-convite";
+import { meuBairroSugerido } from "@/lib/servidor/bairro-sugerido";
 import { meuPdfNaoSalvo } from "@/lib/servidor/curriculo-pendente";
 import { curriculoNoMercado } from "@/lib/servidor/curriculo-mercado";
 import { curriculoPreparado } from "@/lib/servidor/curriculo-pelo-whatsapp";
@@ -173,7 +174,8 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/perfil/cur
       </Aviso>
     );
   }
-  const [curriculo, curtidas, visivel, vitrine, ia, dadosConvite, jeito, contatoNoConvite, whatsapp] = await Promise.all([
+  const [curriculo, curtidas, visivel, vitrine, ia, dadosConvite, jeito, contatoNoConvite, whatsapp, bairroSugerido] =
+    await Promise.all([
     obterMeuCurriculo(),
     listarMinhasCurtidas().catch(() => []),
     meuCurriculoVisivel(),
@@ -186,6 +188,8 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/perfil/cur
     // o WhatsApp (18/11/2026, Marcelo: "precisamos alcancar mais pessoas"): quem tem currículo e ainda não aceitou vê o
     // pedido aqui, no alto do formulário (migração 20270718120000, origem "curriculo")
     meuWhatsapp().catch(() => null),
+    // sem bairro no perfil: o que a pessoa disse ao pedir vaga pelo WhatsApp (migração 20271117120000)
+    perfil.bairro ? null : meuBairroSugerido().catch(() => null),
   ]);
   const agora = await agoraDaRequisicao();
   // "Seu currículo no mercado" começa já e vem junto com o formulário (17/11/2026, "deixe a performance invejável"):
@@ -404,6 +408,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/perfil/cur
         bairro: perfil.bairro,
         cidade: perfil.cidade,
       }}
+      bairroSugerido={bairroSugerido}
       quemVe={curriculo ? { visivel, vitrine } : null}
       contatoNoConvite={curriculo && contatoNoConvite.disponivel ? contatoNoConvite : null}
       salvo={curriculo ? tempoRelativo(curriculo.atualizado_em, agora) : null}

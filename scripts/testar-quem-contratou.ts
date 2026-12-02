@@ -173,7 +173,8 @@ async function main() {
 
   // --- 2. O WhatsApp: o modelo com o link da página -------------------------------------------------------------
   const def = w.MODELOS.find((x) => x.nome === "publike_quem_contratou");
-  conferir(!!def && def.aviso === "quem_contratou" && !def.categoria, "o modelo existe e é de utilidade", def);
+  // a Meta o pôs em marketing e o Marcelo aceitou o custo (30/11/2026): a categoria declarada acompanha
+  conferir(!!def && def.aviso === "quem_contratou" && def.categoria === "MARKETING", "o modelo existe, em marketing", def);
   conferir(def?.botoes.length === 1 && def.botoes[0].tipo === "link", "um botão de link (Responder)", def?.botoes);
   conferir(/^[^{}]*(\{\{nome\}\}|\{\{vaga\}\})/.test(def?.corpo ?? "") && (def?.corpo ?? "").includes("{{vaga}}"), "o texto com o nome e a vaga");
   const montada = w.montarMensagem(aviso() as any);
