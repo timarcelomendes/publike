@@ -7,7 +7,7 @@ import type { AcessoAsVisoes } from "@/lib/servidor/visoes";
 import { GRUPO, GRUPOS, type ResumoDaVaga } from "@/lib/visoes-das-vagas";
 import { AcaoDaVaga, BotaoTestarVisoes, MenuDaVaga } from "./acoes-da-vaga";
 
-// As quatro visões de Vagas (11/11/2026, claude/plano-visoes-das-vagas.md): Lista e "Pelo que pede você" (grátis),
+// As quatro visões de Vagas (11/11/2026, claude/plano-visoes-das-vagas.md): Lista e "O que fazer agora" (grátis),
 // Mosaico e Linha do tempo (nos planos, com 15 dias grátis e a prévia com as vagas da própria conta).
 
 const DIA = 24 * 3600 * 1000;
@@ -214,7 +214,7 @@ export function ListaDeVagas({ vagas }: { vagas: VagaNaTela[] }) {
   );
 }
 
-// ------------------------------------------------------------------ B · Pelo que pede você (grátis)
+// ------------------------------------------------------------------ B · O que fazer agora (grátis)
 
 /** As vagas pelo que pedem: gente esperando, saindo do ar, paradas, preenchidas, andando sozinhas e fora do ar. */
 export function VagasPorPrioridade({ vagas }: { vagas: VagaNaTela[] }) {
@@ -231,7 +231,12 @@ export function VagasPorPrioridade({ vagas }: { vagas: VagaNaTela[] }) {
         ) : (
           <strong className="font-bold">Nenhuma vaga pede você agora</strong>
         )}
-        {resto > 0 && <span className="text-ink-muted"> · {resto === 1 ? "1 anda sozinha" : `${resto} andam sozinhas`}</span>}
+        {resto > 0 && (
+          <span className="text-ink-muted">
+            {" "}
+            · {resto === 1 ? "1 não precisa de você agora" : `${resto} não precisam de você agora`}
+          </span>
+        )}
       </p>
       {GRUPOS.filter((g) => g !== "fora").map((g) => {
         const lista = vagas.filter((v) => v.grupo === g);

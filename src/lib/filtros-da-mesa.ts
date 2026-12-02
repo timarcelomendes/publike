@@ -4,8 +4,31 @@
 // com a frase do que está na tela sempre à vista. Aqui ficam o cookie (constante fora do arquivo "use client": no
 // servidor ela viraria uma referência ao módulo) e a frase.
 
-/** Lembra, neste aparelho, que os filtros ficam abertos ("abertos"); sem ele, a tela abre com eles fechados. */
+/**
+ * Lembra, neste aparelho, se os filtros ficam abertos ("abertos") ou fechados ("fechados": quem já abriu uma vez ou
+ * tocou no "Entendi" da dica). Sem ele, a tela abre com eles fechados e com a dica de que estão ali.
+ */
 export const COOKIE_FILTROS_DA_MESA = "publike_filtros_mesa";
+
+export function estadoDosFiltros(valor: string | null | undefined) {
+  return { abertos: valor === "abertos", conhece: valor === "abertos" || valor === "fechados" };
+}
+
+/**
+ * A dica do quadro fechado, para quem nunca abriu (02/12/2026; Marcelo: "coloque algo para mostrar aos usuários que
+ * os filtros estão ali"): os nomes das linhas que o quadro tem, como estão escritos nele. null: não tem nenhuma.
+ */
+export function dicaDosFiltros(linhas: { vaga: boolean; curriculo: boolean; ordem: boolean }) {
+  const nomes = [linhas.vaga && "Vaga", linhas.curriculo && "Currículo", linhas.ordem && "Ordem"].filter(
+    (n): n is string => Boolean(n),
+  );
+  if (!nomes.length) return null;
+  const lista = nomes.length === 1 ? nomes[0] : `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`;
+  return {
+    titulo: nomes.length === 1 ? `O filtro fica aqui: ${lista}.` : `Os filtros ficam aqui: ${lista}.`,
+    texto: "Toque em “Mostrar filtros” para abrir.",
+  };
+}
 
 /** A lista que abre dentro dos filtros (a ordem; a vaga, com mais de 4 vagas), do mesmo tamanho dos botões. */
 export const CLASSE_DA_LISTA_DOS_FILTROS =

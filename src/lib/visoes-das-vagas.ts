@@ -3,7 +3,7 @@ import { semPrazo } from "./formato";
 import { ENTREVISTA_ABERTA } from "./recrutamento";
 import type { StatusAnuncio } from "./tipos";
 
-// As visões de Vagas (11/11/2026, claude/plano-visoes-das-vagas.md): a Lista e "Pelo que pede você" (grátis) e o
+// As visões de Vagas (11/11/2026, claude/plano-visoes-das-vagas.md): a Lista e "O que fazer agora" (grátis) e o
 // Mosaico e a Linha do tempo (nos planos, com 15 dias grátis). Tudo sai do que a tela já lê: as vagas, os candidatos
 // (com a hora da curtida e da etapa) e as entrevistas. Aqui só a conta, sem banco, para testar com tsx.
 
@@ -15,7 +15,7 @@ export type VisaoDasVagas = (typeof VISOES)[number];
 export const VISOES_PAGAS: VisaoDasVagas[] = ["mosaico", "tempo"];
 export const NOME_DA_VISAO: Record<VisaoDasVagas, string> = {
   lista: "Lista",
-  prioridade: "Pelo que pede você",
+  prioridade: "O que fazer agora",
   mosaico: "Mosaico",
   tempo: "Linha do tempo",
 };
@@ -27,7 +27,7 @@ export function lerVisao(v: string | null | undefined): VisaoDasVagas {
 
 export type Estado = "ar" | "preenchida" | "pausada" | "fora";
 
-/** O grupo de "Pelo que pede você", na ordem da tela. */
+/** O grupo de "O que fazer agora", na ordem da tela. */
 export const GRUPOS = ["pedem", "vencem", "paradas", "preenchidas", "andam", "fora"] as const;
 export type Grupo = (typeof GRUPOS)[number];
 export const GRUPO: Record<Grupo, { nome: string; ajuda: string }> = {
@@ -35,7 +35,7 @@ export const GRUPO: Record<Grupo, { nome: string; ajuda: string }> = {
   vencem: { nome: "Saem do ar esta semana", ajuda: "Renove para não perder quem ainda está chegando" },
   paradas: { nome: "Paradas", ajuda: "Ninguém novo há 5 dias ou mais" },
   preenchidas: { nome: "Preenchidas, ainda no ar", ajuda: "Encerre para parar de receber gente" },
-  andam: { nome: "Andam sozinhas", ajuda: "Nada para fazer agora" },
+  andam: { nome: "Não precisam de você agora", ajuda: "Recebendo gente, sem nada pendente" },
   fora: { nome: "Fora do ar", ajuda: "Encerradas, vencidas ou em análise" },
 };
 

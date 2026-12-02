@@ -6,7 +6,7 @@ import { LembrarVisaoDasVagas } from "./lembrar-visao-vagas";
 import { SeletorDeLinks } from "./seletor-de-links";
 
 // Os filtros de Vagas para quem tem muitas (claude/plano-fluxo-contratar.md, parte 2): a busca pelo nome, a ordem
-// "pede você primeiro" e a troca de visão (11/11/2026, claude/plano-visoes-das-vagas.md: Lista, Pelo que pede você,
+// "pede você primeiro" e a troca de visão (11/11/2026, claude/plano-visoes-das-vagas.md: Lista, O que fazer agora,
 // Mosaico e Linha do tempo; as duas últimas nos planos, com o cadeado para quem ainda não tem).
 
 export type OrdemDasVagas = "recentes" | "esperando";
@@ -46,7 +46,7 @@ export function ControlesDasVagas({
   /** os filtros que vão junto na busca */
   manter: Record<string, string | null>;
   comBusca: boolean;
-  /** a ordem (com mais de uma vaga; em "Pelo que pede você", a ordem já é a dela) */
+  /** a ordem (com mais de uma vaga; em "O que fazer agora", a ordem já é a dela) */
   comOrdem?: boolean;
   /** a troca de visão (só vagas) */
   comVisao?: boolean;

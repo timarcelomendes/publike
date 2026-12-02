@@ -11,6 +11,8 @@ import { RegistrarVisitaPerfil } from "@/components/visitas/registrar-visita";
 import { esperaResposta } from "@/lib/constantes";
 import {
   COOKIE_FILTROS_DA_MESA,
+  dicaDosFiltros,
+  estadoDosFiltros,
   filtroDoCurriculo,
   fraseDosFiltros,
   type FiltroDoCurriculo,
@@ -219,8 +221,11 @@ export async function MesaDeCandidatos({
     : null;
   const mostrarOrdem = daVaga.length > 1;
   const filtrado = Boolean((vaga && !vagaFixa) || curriculo);
-  // aberto ou fechado, como a pessoa deixou neste aparelho (fechado na primeira vez)
-  const abertos = (await cookies()).get(COOKIE_FILTROS_DA_MESA)?.value === "abertos";
+  // aberto ou fechado, como a pessoa deixou neste aparelho (fechado na primeira vez, com a dica de que estão ali)
+  const { abertos, conhece } = estadoDosFiltros((await cookies()).get(COOKIE_FILTROS_DA_MESA)?.value);
+  const dica = conhece
+    ? null
+    : dicaDosFiltros({ vaga: Boolean(opcoesDaVaga), curriculo: Boolean(opcoesDoCurriculo), ordem: mostrarOrdem });
 
   return (
     <div className="flex flex-col gap-4">
@@ -232,6 +237,7 @@ export async function MesaDeCandidatos({
       {opcoesDaVaga || opcoesDoCurriculo || mostrarOrdem ? (
         <FiltrosDaMesa
           abertos={abertos}
+          dica={dica}
           frase={fraseDosFiltros({
             mostrando: daVaga.length,
             total: itens.length,

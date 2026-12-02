@@ -127,7 +127,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/anu
   // a busca pelo nome, a ordem e o jeito de ver (claude/plano-fluxo-contratar.md, parte 2); a visão fica guardada
   const q = (primeiro(sp.q) ?? "").slice(0, 80);
   const ordem: OrdemDasVagas = primeiro(sp.ordem) === "esperando" ? "esperando" : "recentes";
-  // a visão (11/11/2026, claude/plano-visoes-das-vagas.md): a Lista e "Pelo que pede você" grátis; o Mosaico e a
+  // a visão (11/11/2026, claude/plano-visoes-das-vagas.md): a Lista e "O que fazer agora" grátis; o Mosaico e a
   // Linha do tempo nos planos, com 15 dias grátis (sem plano, a prévia com as vagas da conta). Cartões e Linhas,
   // as de antes, viram a Lista
   const [entrevistas, acesso, prontos, noPrazo, estagios] = await Promise.all([

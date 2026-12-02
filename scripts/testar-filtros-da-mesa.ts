@@ -2,7 +2,13 @@
 // como mostrar e ocultar"): o `?curriculo=` que vale e a frase do que está na tela, que fica à vista com os filtros
 // fechados. Roda com `npx tsx scripts/testar-filtros-da-mesa.ts`.
 
-import { filtroDoCurriculo, fraseDosFiltros, textoDaFrase } from "../src/lib/filtros-da-mesa";
+import {
+  dicaDosFiltros,
+  estadoDosFiltros,
+  filtroDoCurriculo,
+  fraseDosFiltros,
+  textoDaFrase,
+} from "../src/lib/filtros-da-mesa";
 
 let falhas = 0;
 let total = 0;
@@ -54,6 +60,29 @@ frase(
 // os números vão em negrito: ficam sozinhos no meio
 const partes = fraseDosFiltros({ mostrando: 6, total: 21, vaga: "Secretária", curriculo: "com" });
 conferir(partes.numeros === "6 de 21" && partes.antes === "Mostrando ", "o meio é só o número", partes);
+
+// o cookie: aberto, fechado por quem já conhece, ou nunca mexeu (fechado, com a dica)
+const nunca = estadoDosFiltros(undefined);
+conferir(!nunca.abertos && !nunca.conhece, "sem cookie: fechado e com a dica", nunca);
+const abertos = estadoDosFiltros("abertos");
+conferir(abertos.abertos && abertos.conhece, "abertos", abertos);
+const fechados = estadoDosFiltros("fechados");
+conferir(!fechados.abertos && fechados.conhece, "fechados por quem já abriu ou leu a dica", fechados);
+conferir(!estadoDosFiltros("1").conhece, "valor estranho conta como nunca mexeu");
+
+// a dica: os nomes das linhas que o quadro tem, como estão escritos nele
+const tudo = dicaDosFiltros({ vaga: true, curriculo: true, ordem: true });
+conferir(
+  tudo?.titulo === "Os filtros ficam aqui: Vaga, Currículo e Ordem." &&
+    tudo.texto === "Toque em “Mostrar filtros” para abrir.",
+  "menu Candidatos, com tudo",
+  tudo,
+);
+const daVaga = dicaDosFiltros({ vaga: false, curriculo: true, ordem: true });
+conferir(daVaga?.titulo === "Os filtros ficam aqui: Currículo e Ordem.", "aba da vaga", daVaga);
+const soOrdem = dicaDosFiltros({ vaga: false, curriculo: false, ordem: true });
+conferir(soOrdem?.titulo === "O filtro fica aqui: Ordem.", "uma linha só", soOrdem);
+conferir(dicaDosFiltros({ vaga: false, curriculo: false, ordem: false }) === null, "sem linha, sem dica");
 
 console.log(`${total - falhas} de ${total} conferências passaram.`);
 if (falhas) process.exit(1);

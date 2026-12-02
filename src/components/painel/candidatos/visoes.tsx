@@ -28,7 +28,7 @@ import { NotaAderencia } from "../nota-aderencia";
 import type { CartaoDeTodas, ColunaDoQuadro } from "./quadro-de-todas";
 
 // As visões de Candidatos (11/11/2026, claude/plano-visoes-dos-candidatos.md). A Mesa continua na
-// mesa-candidatos.tsx; aqui ficam "Pelo que pede você" (grátis), o Mapa e a Agenda (nos planos). O Quadro de todas
+// mesa-candidatos.tsx; aqui ficam "O que fazer agora" (grátis), o Mapa e a Agenda (nos planos). O Quadro de todas
 // as vagas arrasta, então é cliente (quadro-de-todas.tsx); daqui sai só o que cada cartão mostra.
 
 const ICONE: Record<VisaoDosCandidatos, typeof Inbox> = {
@@ -81,7 +81,7 @@ const ficha = (c: ItemCaixa) => `/painel/caixa?c=${encodeURIComponent(c.chave)}`
 /** "Setor Bueno, Goiânia" ou só a cidade. */
 const ondeMora = (c: ItemCaixa) => [c.bairro, c.cidade].filter(Boolean).join(", ");
 
-// ———————————————————————————————— Pelo que pede você (grátis)
+// ———————————————————————————————— O que fazer agora (grátis; até 02/12/2026, "Pelo que pede você")
 
 const COR_DO_GRUPO: Record<GrupoDoPedido, string> = {
   responder: "bg-terra",
@@ -118,10 +118,28 @@ export function CandidatosPeloPedido({
   const pedem = grupos.filter((g) => g.valor !== "sozinho");
   const sozinhos = grupos.find((g) => g.valor === "sozinho")?.pessoas ?? [];
   const responder = grupos[0].pessoas.length;
-  const nada = pedem.every((g) => g.pessoas.length === 0);
+  const precisam = pedem.reduce((n, g) => n + g.pessoas.length, 0);
 
   return (
     <div className="flex flex-col gap-6">
+      {precisam > 0 ? (
+        <p className="text-body">
+          <strong className="font-bold">
+            {precisam === 1 ? "1 candidato precisa de você agora" : `${precisam} candidatos precisam de você agora`}
+          </strong>
+          {sozinhos.length > 0 && (
+            <span className="text-ink-muted">
+              {" "}
+              · {sozinhos.length === 1 ? "1 não precisa" : `${sozinhos.length} não precisam`}
+            </span>
+          )}
+        </p>
+      ) : (
+        <p className="max-w-2xl text-body text-ink-muted">
+          <strong className="font-bold text-ink">Tudo em dia.</strong> Ninguém esperando resposta, nenhuma entrevista
+          hoje ou amanhã, nada para decidir e nenhuma entrevista por marcar.
+        </p>
+      )}
       {responder >= 3 && (
         <p className="flex max-w-3xl items-start gap-2 rounded-md bg-surface-300 px-4 py-3 text-body-sm">
           <Lightbulb aria-hidden className="mt-0.5 size-4 shrink-0 text-terra-text" />
@@ -132,11 +150,6 @@ export function CandidatosPeloPedido({
             </Link>{" "}
             você responde todos em sequência{comIA ? ", com o resumo da IA de cada currículo" : ""}.
           </span>
-        </p>
-      )}
-      {nada && (
-        <p className="max-w-2xl text-body text-ink-muted">
-          Nada pede você agora: ninguém esperando resposta, nenhuma entrevista para hoje ou amanhã e ninguém parado.
         </p>
       )}
       {pedem
@@ -211,8 +224,10 @@ export function CandidatosPeloPedido({
           <summary className="flex min-h-12 cursor-pointer items-center gap-2 px-4 text-label">
             <span aria-hidden className="size-2.5 shrink-0 rounded-pill bg-cerrado" />
             <span>
-              Andam sozinhos ({sozinhos.length})
-              <span className="font-normal text-ink-muted max-sm:hidden">: entrevista marcada adiante, esperando currículo ou em análise</span>
+              Não precisam de você agora ({sozinhos.length})
+              <span className="font-normal text-ink-muted max-sm:hidden">
+                : entrevista marcada mais adiante, esperando o currículo ou em análise há pouco
+              </span>
             </span>
             <ChevronRight aria-hidden className="ml-auto size-4 shrink-0 transition-transform group-open:rotate-90" />
           </summary>

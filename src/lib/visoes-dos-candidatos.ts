@@ -2,9 +2,10 @@ import { abaDaEtapa, esperaResposta } from "@/lib/constantes";
 import { areaDe, deslocamentoEntreAreas } from "@/lib/regioes";
 import type { ItemCaixa } from "@/lib/servidor/caixa";
 
-// As visões de Candidatos (11/11/2026, claude/plano-visoes-dos-candidatos.md), como em Vagas: a Mesa e "Pelo que
-// pede você" grátis; o Quadro de todas as vagas, o Mapa de onde moram e a Agenda das entrevistas nos planos, com os
-// mesmos 15 dias grátis das visões de Vagas. Tudo sai do que a tela já lê (montarCaixa).
+// As visões de Candidatos (11/11/2026, claude/plano-visoes-dos-candidatos.md), como em Vagas: a Mesa e "O que
+// fazer agora" grátis (até 02/12/2026, "Pelo que pede você"); o Quadro de todas as vagas, o Mapa de onde moram e a
+// Agenda das entrevistas nos planos, com os mesmos 15 dias grátis das visões de Vagas. Tudo sai do que a tela já lê
+// (montarCaixa).
 
 export const VISOES_CANDIDATOS = ["mesa", "prioridade", "quadro", "mapa", "agenda"] as const;
 export type VisaoDosCandidatos = (typeof VISOES_CANDIDATOS)[number];
@@ -13,7 +14,7 @@ export const COOKIE_VISAO_CANDIDATOS = "publike_visao_candidatos";
 
 export const NOME_DA_VISAO_CANDIDATOS: Record<VisaoDosCandidatos, string> = {
   mesa: "Mesa",
-  prioridade: "Pelo que pede você",
+  prioridade: "O que fazer agora",
   quadro: "Quadro",
   mapa: "Mapa",
   agenda: "Agenda",
@@ -63,16 +64,16 @@ export function haQuanto(iso: string | null | undefined, agora: number) {
   return `há ${dias(Math.floor(ms / DIA))}`;
 }
 
-// ———————————————————————————————— Pelo que pede você
+// ———————————————————————————————— O que fazer agora
 
 export type GrupoDoPedido = "responder" | "logo" | "decidir" | "parado" | "sozinho";
 
 export const GRUPOS_DO_PEDIDO: { valor: GrupoDoPedido; nome: string; vazio?: string }[] = [
   { valor: "responder", nome: "Esperam a sua resposta" },
   { valor: "logo", nome: "Entrevistas hoje e amanhã" },
-  { valor: "decidir", nome: "Entrevistados: falta decidir" },
-  { valor: "parado", nome: "Parados, sem o próximo passo" },
-  { valor: "sozinho", nome: "Andam sozinhos" },
+  { valor: "decidir", nome: "Fizeram a entrevista: falta decidir" },
+  { valor: "parado", nome: "Falta marcar a entrevista" },
+  { valor: "sozinho", nome: "Não precisam de você agora" },
 ];
 
 /** Em análise há tantos dias sem entrevista: parado. */
@@ -155,7 +156,7 @@ export function pedidoDoCandidato(c: ItemCaixa, agora: number): PedidoDoCandidat
   };
 }
 
-/** Os grupos de "Pelo que pede você", cada um na ordem dele (quem espera há mais tempo primeiro). */
+/** Os grupos de "O que fazer agora", cada um na ordem dele (quem espera há mais tempo primeiro). */
 export function agruparPeloPedido(itens: ItemCaixa[], agora: number) {
   const porGrupo = new Map<GrupoDoPedido, { c: ItemCaixa; p: PedidoDoCandidato }[]>();
   for (const c of itens) {

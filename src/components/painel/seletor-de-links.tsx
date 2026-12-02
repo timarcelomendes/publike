@@ -29,7 +29,8 @@ export function SeletorDeLinks({
       value={atual}
       disabled={pendente}
       onChange={(e) => iniciar(() => router.push(e.target.value, { scroll: false }))}
-      envoltorio="min-w-0 shrink-0"
+      // w-fit: a setinha fica junto da lista, também quando o pai é um bloco (não no fim da linha)
+      envoltorio="w-fit min-w-0 max-w-full shrink-0"
       className={
         classe ??
         "field-sizing-content min-h-10 max-w-full rounded-pill border border-line bg-transparent pl-4 text-label text-ink transition-colors hover:bg-surface-300 disabled:opacity-60"

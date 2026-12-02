@@ -38,14 +38,14 @@ const REGRAS: Regra[] = [
       texto:
         "Todas as suas vagas: no ar, pausadas e encerradas. Cada uma tem um botão com o que ela pede agora (responder, renovar, encerrar); o resto fica nos três pontos.",
       dicas: [
-        "Lista e “Pelo que pede você” são grátis. Mosaico e Linha do tempo vêm nos planos, com 15 dias grátis para testar.",
+        "Lista e “O que fazer agora” são grátis. Mosaico e Linha do tempo vêm nos planos, com 15 dias grátis para testar.",
         "Contratou? Marque “Vaga preenchida”: quem curtiu recebe o aviso e a vaga sai das buscas.",
         "Vaga com o endereço e o salário certos recebe mais candidatos de perto.",
         "Até 20 vagas no ar de graça. Para mais, com um plano: veja em Planos.",
       ],
       agencia: {
         dicas: [
-          "Lista e “Pelo que pede você” são grátis; Mosaico e Linha do tempo vêm nos planos, com 15 dias grátis.",
+          "Lista e “O que fazer agora” são grátis; Mosaico e Linha do tempo vêm nos planos, com 15 dias grátis.",
           "Publique cada vaga no nome do cliente ou como “Empresa confidencial”.",
           "Contratou? Marque “Vaga preenchida”: quem curtiu recebe o aviso e a vaga sai das buscas.",
           "Agência com o CNPJ conferido pela equipe pode ter até 200 vagas no ar.",
@@ -60,7 +60,7 @@ const REGRAS: Regra[] = [
       texto:
         "Quem curtiu as suas vagas, por etapa: novos, em análise, entrevista e contratados. Na Mesa, a lista à esquerda e a ficha de quem está aberto à direita.",
       dicas: [
-        "Mesa e “Pelo que pede você” são grátis. Quadro de todas as vagas, Mapa de onde moram e Agenda das entrevistas vêm nos planos, com 15 dias grátis para testar.",
+        "Mesa e “O que fazer agora” são grátis. Quadro de todas as vagas, Mapa de onde moram e Agenda das entrevistas vêm nos planos, com 15 dias grátis para testar.",
         "Curtiu de volta, deu match: o chat do Publike já faz as primeiras perguntas e o WhatsApp aparece para os dois.",
         "Leve cada pessoa para a etapa certa: assim nada fica esquecido e o candidato sabe em que pé está.",
         "A nota de aderência mostra o porquê de cada item. Aceita quem está começando? Marque “Aceita sem experiência” na vaga: o primeiro emprego vai a até 79%, em vez de 40%.",

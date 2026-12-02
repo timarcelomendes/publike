@@ -14,6 +14,7 @@ export type OpcaoDoFiltro = { nome: string; numero?: number; href: string; ativo
 
 export function FiltrosDaMesa({
   abertos,
+  dica,
   frase,
   limpar,
   vaga,
@@ -22,6 +23,8 @@ export function FiltrosDaMesa({
   className,
 }: {
   abertos: boolean;
+  /** de que os filtros estão ali, para quem nunca abriu (dicaDosFiltros) */
+  dica: { titulo: string; texto: string } | null;
   frase: FraseDosFiltros;
   /** o endereço de "Limpar filtros"; null: nenhum filtro ligado */
   limpar: string | null;
@@ -36,6 +39,7 @@ export function FiltrosDaMesa({
   return (
     <FiltrosQueAbrem
       abertos={abertos}
+      dica={dica}
       className={className}
       frase={
         <>

@@ -26,6 +26,7 @@ import { BotaoLink, classesBotao } from "@/components/ui/botao";
 import { MODO_DEMO } from "@/lib/config";
 import { abaDaEtapa, esperaResposta } from "@/lib/constantes";
 import { ajudaDaIADisponivel, obterAnuncio } from "@/lib/dados";
+import { CLASSE_DA_LISTA_DOS_FILTROS } from "@/lib/filtros-da-mesa";
 import { primeiro } from "@/lib/formato";
 import { montarCaixa } from "@/lib/servidor/caixa";
 import { acessoAsVisoes } from "@/lib/servidor/visoes";
@@ -140,21 +141,33 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/cai
     (vaga ? vagas.get(vaga) : null) ??
     [...vagas.values()].filter((v) => v.cidade).sort((a, b) => b.total - a.total)[0] ??
     null;
+  // com o nome na frente, como os filtros da Mesa (02/12/2026): quem nunca viu a tela sabe o que a lista escolhe
   const filtroDeVaga = (todas: boolean, atual: string | null) =>
     vagas.size > 1 ? (
-      <SeletorDeLinks
-        rotulo="Vaga"
-        atual={`/painel/caixa?visao=${visao}${atual ? `&vaga=${atual}` : ""}`}
-        opcoes={[
-          ...(todas ? [{ nome: "Todas as vagas", href: `/painel/caixa?visao=${visao}` }] : []),
-          ...listaDeVagas.map((v) => ({ nome: `${v.titulo} (${v.total})`, href: `/painel/caixa?visao=${visao}&vaga=${v.id}` })),
-        ]}
-      />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span aria-hidden className="text-label text-ink">
+          Vaga
+        </span>
+        <SeletorDeLinks
+          rotulo="Vaga"
+          atual={`/painel/caixa?visao=${visao}${atual ? `&vaga=${atual}` : ""}`}
+          opcoes={[
+            ...(todas ? [{ nome: `Todas as vagas (${itens.length})`, href: `/painel/caixa?visao=${visao}` }] : []),
+            ...listaDeVagas.map((v) => ({
+              nome: `${v.titulo} (${v.total})`,
+              href: `/painel/caixa?visao=${visao}&vaga=${v.id}`,
+            })),
+          ]}
+          classe={CLASSE_DA_LISTA_DOS_FILTROS}
+        />
+      </div>
     ) : null;
 
   const DESCRICAO: Record<VisaoDosCandidatos, string> = {
-    mesa: "Todos os candidatos, pelo que fazer agora. Abra a ficha, decida e siga para o próximo.",
-    prioridade: "Quem pede você agora, de todas as vagas: responder, as entrevistas de hoje e amanhã, decidir e quem parou.",
+    mesa: "Todos os candidatos, etapa por etapa. Abra a ficha, decida e siga para o próximo.",
+    prioridade:
+      "O que falta você fazer, de todas as vagas: responder quem chegou, as entrevistas de hoje e amanhã, " +
+      "decidir depois da entrevista e marcar as que faltam.",
     quadro: "Todas as vagas num quadro só. Arraste o cartão (ou use “Mover para”) para mudar a etapa.",
     mapa: "Onde moram os candidatos de cada vaga: quem mora perto falta menos e fica mais.",
     agenda: "As entrevistas da semana, de todas as vagas, com quem confirmou e quem pediu para remarcar.",
