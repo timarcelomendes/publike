@@ -41,7 +41,8 @@ export function aderenciasDaVaga<T extends TalentoParaAderencia>(
 ) {
   const requisitos = { ...requisitosDaVaga(vaga), perguntas: [], dia_a_dia: extras.diaADia ?? null };
   // a vaga de entrada (aceita quem está começando) que diz a função: no "Atende a vaga", a função não precisa ser a mesma
-  const entrada = perfilDaVaga(requisitos) === "entrada" && dizAFuncao(requisitos);
+  // (o estágio conta o estudo, não a função: nunca é de entrada)
+  const entrada = !requisitos.estagio && perfilDaVaga(requisitos) === "entrada" && dizAFuncao(requisitos);
   const comAderencia = lista
     .map((t, i) => ({
       t,
@@ -59,6 +60,7 @@ export function aderenciasDaVaga<T extends TalentoParaAderencia>(
             titulo: t.titulo,
             habilidades: t.habilidades,
             jeito: extras.jeitos?.get(t.perfil_id) ?? t.jeito,
+            estudando: t.estudando,
           },
           respostas: {},
           cidade: t.cidade,

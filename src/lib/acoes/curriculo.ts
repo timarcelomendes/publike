@@ -6,6 +6,7 @@ import { after } from "next/server";
 import { MENSAGEM_DEMO, MODO_DEMO } from "@/lib/config";
 import { obterMeuPerfil, obterUsuario } from "@/lib/dados";
 import { mensagemDeErro, precisaCompletarPerfil } from "@/lib/erros";
+import { lerEstudando } from "@/lib/estagio";
 import { caminhoSeguro } from "@/lib/formato";
 import { avisarDepois } from "@/lib/servidor/aviso-depois";
 import { iaConfigurada } from "@/lib/ia/openai";
@@ -111,6 +112,8 @@ async function salvar(formData: FormData, vigia: Vigia): Promise<EstadoForm> {
       titulo: d.titulo,
       habilidades: d.habilidades,
       estudos: d.estudos,
+      // o que estuda agora (o estágio; migração 20271120120000): só quando o formulário mandou
+      ...(d.estudando !== undefined ? { estudando: d.estudando } : {}),
     },
     { onConflict: "perfil_id" },
   );
@@ -157,6 +160,43 @@ async function salvar(formData: FormData, vigia: Vigia): Promise<EstadoForm> {
           ? "/painel/curtidas?situacao=match"
           : "/perfil/curriculo?salvo=1"),
   );
+}
+
+/**
+ * Só o que a pessoa estuda agora (02/12/2026; claude/plano-estagio-por-periodo.md): a pergunta da vaga de estágio,
+ * para quem já tem currículo e não disse o período, ou disse e mudou. O resto do currículo fica como está.
+ */
+export async function salvarMeuEstudo(_anterior: EstadoForm, formData: FormData): Promise<EstadoForm> {
+  return vigiar("curriculo", async (vigia) => {
+    if (MODO_DEMO) return { ok: false, erro: MENSAGEM_DEMO };
+    const anuncio = String(formData.get("anuncio") ?? "");
+    const volta = /^[0-9a-f-]{36}$/i.test(anuncio) ? `/anuncio/${anuncio}` : "/perfil/curriculo";
+    const usuario = await obterUsuario();
+    if (!usuario) redirect(`/entrar?next=${encodeURIComponent(volta)}`);
+    const campo = formData.get("estudando");
+    const lido = lerEstudando(typeof campo === "string" ? campo : null);
+    if (!lido.ok || !lido.estudando) {
+      const erro = lido.ok ? "Diga se você está estudando agora." : lido.erro;
+      vigia.marcar("validacao", erro);
+      return { ok: false, erro, erros: { estudando: erro } };
+    }
+    const supabase = await criarClienteServidor();
+    const { data, error } = await supabase
+      .from("curriculos")
+      .update({ estudando: lido.estudando })
+      .eq("perfil_id", usuario.id)
+      .select("perfil_id");
+    if (error) {
+      vigia.banco(error);
+      return { ok: false, erro: mensagemDeErro(error, "Não foi possível salvar agora. Tente de novo.") };
+    }
+    if (!data?.length) return { ok: false, erro: "Monte seu currículo primeiro: o que você estuda vai nele." };
+    revalidatePath(volta);
+    revalidatePath("/perfil/curriculo");
+    // a vaga de novo, com a nota e o aviso de agora (o "Pronto" vai junto)
+    await avisarDepois("estudo_salvo");
+    redirect(volta);
+  });
 }
 
 /** Apaga o currículo inteiro (e o PDF). */

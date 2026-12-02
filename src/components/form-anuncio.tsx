@@ -65,6 +65,8 @@ import { AvisoDaSaida, rotuloSalvando, useSaidaDoSalvar, vagaGravada } from "./a
 import { SalarioDoMercado } from "./anuncio/salario-do-mercado";
 import { BeneficiosExtras, EditorPerguntas, GanhosExtras, MontarHorario } from "./anuncio/extras-da-vaga";
 import { MelhorarTexto } from "./anuncio/melhorar-texto";
+import { QuemPodeEstagiar } from "./anuncio/quem-pode-estagiar";
+import type { RequisitoEstagio } from "@/lib/estagio";
 import { LocalComCep } from "./mapa/local-com-cep";
 import { trocarBairro } from "./mapa/seletor-local";
 import { OutrosCargos } from "./outros-cargos";
@@ -128,6 +130,8 @@ export type ValoresAnuncio = {
   /** vaga: como é o dia a dia (o jeito de trabalhar, migração 20270309120000) */
   dia_a_dia?: string[];
   escolaridade_minima?: string | null;
+  /** vaga de estágio: quem pode se candidatar (migração 20271120120000; estagio.ts) */
+  estagio?: RequisitoEstagio | null;
   experiencia?: string | null;
   cnh?: string | null;
   jornada?: string | null;
@@ -176,6 +180,7 @@ const NOMES_CAMPOS: Record<string, string> = {
   beneficios: "Benefícios",
   vagas: "Quantas pessoas",
   escolaridade_minima: "Escolaridade",
+  estagio: "Quem pode se candidatar ao estágio",
   experiencia: "Experiência",
   cnh: "CNH",
   pcd: "Pessoas com deficiência",
@@ -333,6 +338,8 @@ export function FormAnuncio({
     prazoInicial === null ? "sem" : PRAZOS.includes(prazoInicial) ? String(prazoInicial) : "outro",
   );
   const [pedeCurriculo, setPedeCurriculo] = useState(inicial.pede_curriculo ?? false);
+  // o tipo de contratação marcado: no estágio, "Quem pode se candidatar" toma o lugar da escolaridade mínima
+  const [regimeAtual, setRegimeAtual] = useState(inicial.regime ?? "");
   // como recebe os candidatos: no site da empresa, some o que é da candidatura pelo Publike (currículo, perguntas,
   // contato direto, conversa depois do match)
   const [candidatura, setCandidatura] = useState<Candidatura>(inicial.candidatura === "site" ? "site" : "publike");
@@ -898,6 +905,7 @@ export function FormAnuncio({
                     // sem o tipo escolhido, o erro leva até aqui (antes o foco não achava o campo, e a pessoa não via)
                     data-invalido={erros.regime ? true : undefined}
                     onChange={() => {
+                      setRegimeAtual(v);
                       if (!mexeuNoCurriculo) setPedeCurriculo(REGIMES_COM_CURRICULO.includes(v as Regime));
                     }}
                     className="sr-only"
@@ -1234,21 +1242,26 @@ export function FormAnuncio({
             Tudo opcional. Peça só o que o trabalho precisa de verdade: quanto menos exigência, mais gente perto se
             candidata.
           </p>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Campo rotulo="Escolaridade mínima" nome="escolaridade_minima" erro={erros.escolaridade_minima}>
-              <Seletor
-                {...ligarCampo("escolaridade_minima", erros.escolaridade_minima)}
-                defaultValue={inicial.escolaridade_minima ?? ""}
-                className={classesEntrada}
-              >
-                <option value="">Não exige</option>
-                {ESCOLARIDADES.map((e) => (
-                  <option key={e.valor} value={e.valor}>
-                    {e.nome}
-                  </option>
-                ))}
-              </Seletor>
-            </Campo>
+          {regimeAtual === "estagio" && (
+            <QuemPodeEstagiar inicial={inicial.estagio ?? null} erro={erros.estagio} />
+          )}
+          <div className={`grid gap-4 ${regimeAtual === "estagio" ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
+            {regimeAtual !== "estagio" && (
+              <Campo rotulo="Escolaridade mínima" nome="escolaridade_minima" erro={erros.escolaridade_minima}>
+                <Seletor
+                  {...ligarCampo("escolaridade_minima", erros.escolaridade_minima)}
+                  defaultValue={inicial.escolaridade_minima ?? ""}
+                  className={classesEntrada}
+                >
+                  <option value="">Não exige</option>
+                  {ESCOLARIDADES.map((e) => (
+                    <option key={e.valor} value={e.valor}>
+                      {e.nome}
+                    </option>
+                  ))}
+                </Seletor>
+              </Campo>
+            )}
             <Campo rotulo="Experiência" nome="experiencia" erro={erros.experiencia}>
               <Seletor
                 {...ligarCampo("experiencia", erros.experiencia)}

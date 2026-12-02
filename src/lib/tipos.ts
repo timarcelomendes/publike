@@ -1,4 +1,5 @@
 import type { PapelNaConta } from "./equipe";
+import type { Estudando } from "./estagio";
 import type { Database } from "./supabase/tipos-banco";
 
 type Funcoes = Database["public"]["Functions"];
@@ -81,6 +82,8 @@ export type Curriculo = {
   habilidades?: string[];
   /** outros estudos, além do mais alto: um técnico, outra faculdade, uma pós */
   estudos?: Estudo[];
+  /** o que estuda agora (o estágio; migração 20271120120000), quando a página leu */
+  estudando?: Estudando | null;
   /** o jeito de trabalhar ("publico:sim", "peso:nao"; migração 20270309120000), quando a página leu */
   jeito?: string[];
   /**

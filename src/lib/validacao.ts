@@ -6,6 +6,7 @@ import { emailValido } from "./email-valido";
 import { mesDoTexto } from "./mes-do-texto";
 import { MAX_HABILIDADES } from "./talentos";
 import { arrumarEstudos, experienciaEmBranco } from "./estudos";
+import { lerEstagio, lerEstudando, type Estudando, type RequisitoEstagio } from "./estagio";
 import { lerNumeroBR } from "./numero";
 import { CAIXA_DO_PUBLIKE as CAIXA, noPublike, ONDE_FUNCIONA } from "./pracas";
 import {
@@ -286,6 +287,8 @@ type ExtrasDaVaga = {
    */
   candidatura?: Candidatura;
   link_candidatura?: string | null;
+  /** quem pode se candidatar ao estágio (migração 20271120120000; estagio.ts): só no estágio; fora dele, null */
+  estagio?: RequisitoEstagio | null;
 };
 
 export type DadosAnuncio = z.output<typeof esquemaAnuncio> & ExtrasDaVaga;
@@ -350,6 +353,7 @@ export function registroDoAnuncio(d: DadosAnuncio) {
     ...(d.comeca_ja !== undefined ? { comeca_ja: d.comeca_ja } : {}),
     ...(d.sempre_aberta !== undefined ? { sempre_aberta: d.sempre_aberta } : {}),
     ...(d.contato_por !== undefined ? { contato_por: d.contato_por } : {}),
+    ...(d.estagio !== undefined ? { estagio: d.estagio } : {}),
     ...(d.candidatura !== undefined
       ? { candidatura: d.candidatura, link_candidatura: d.candidatura === "site" ? (d.link_candidatura ?? null) : null }
       : {}),
@@ -542,12 +546,21 @@ function lerExtrasDaVaga(
     if (r.ok) dados.ganhos_extras = r.lista;
     else erros.ganhos_extras = r.erro;
   }
+  // quem pode se candidatar ao estágio: só na vaga de estágio; trocou o tipo de contratação, sai (o banco também tira)
+  if (formData.has("estagio")) {
+    if (vaga && formData.get("regime") === "estagio") {
+      const r = lerEstagio(campo(formData, "estagio"));
+      if (r.ok) dados.estagio = r.estagio;
+      else erros.estagio = r.erro;
+    } else dados.estagio = null;
+  }
   // nada de telefone, e-mail ou site escondido nos textos livres
   const textos: [string, string[]][] = [
     ["perguntas", (dados.perguntas ?? []).flatMap((p) => [p.nome, ...p.opcoes])],
     ["beneficios_extras", dados.beneficios_extras ?? []],
     ["horario", dados.horario_detalhe?.obs ? [dados.horario_detalhe.obs] : []],
     ["ganhos_extras", (dados.ganhos_extras ?? []).flatMap((g) => [g.nome, g.detalhe])],
+    ["estagio", dados.estagio?.cursos ?? []],
   ];
   for (const [chave, lista] of textos) {
     if (!erros[chave] && lista.some((t) => temContatoNoTexto(t))) erros[chave] = SEM_CONTATO;
@@ -762,7 +775,10 @@ export const esquemaCurriculo = z
       ctx.addIssue({ code: "custom", path: ["titulo"], message: "Use pelo menos 2 letras." });
   });
 
-export type DadosCurriculo = z.output<typeof esquemaCurriculo>;
+export type DadosCurriculo = z.output<typeof esquemaCurriculo> & {
+  /** o que estuda agora (o estágio; migração 20271120120000); undefined: o formulário não tem o campo */
+  estudando?: Estudando | null;
+};
 export type LeituraCurriculo = { ok: true; dados: DadosCurriculo } | { ok: false; erros: Record<string, string> };
 
 /**
@@ -818,8 +834,12 @@ export function lerCurriculo(formData: FormData): LeituraCurriculo {
     titulo: campo(formData, "titulo") ?? "",
     habilidades: (Array.isArray(habilidades) ? habilidades : []).map(textoDe).filter((h) => h.trim()),
   });
-  if (leitura.success) return { ok: true, dados: leitura.data };
-  const erros: Record<string, string> = {};
+  // o que estuda agora (o estágio): só quando o formulário tem o campo (a página aberta antes salva como antes)
+  const estudo = formData.has("estudando") ? lerEstudando(campo(formData, "estudando")) : null;
+  if (leitura.success && (!estudo || estudo.ok))
+    return { ok: true, dados: { ...leitura.data, ...(estudo?.ok ? { estudando: estudo.estudando } : {}) } };
+  const erros: Record<string, string> = estudo && !estudo.ok ? { estudando: estudo.erro } : {};
+  if (leitura.success) return { ok: false, erros };
   for (const problema of leitura.error.issues) {
     const chave =
       (problema.path[0] === "experiencias" || problema.path[0] === "estudos") && problema.path.length > 1

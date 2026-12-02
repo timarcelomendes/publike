@@ -2,6 +2,8 @@ import "server-only";
 import type { ClienteBanco } from "@/lib/supabase/admin";
 import { LIMITES_EXTRA, perguntasDoBanco, type Pergunta } from "@/lib/vaga-extra";
 import { BOTAO_ENVIAR_CURRICULO, BOTAO_MONTAR_CURRICULO } from "@/lib/curriculo-pelo-whatsapp";
+import { avisoDoEstagio, compararComEstagio, estagioDoBanco, estudandoDoBanco, hojeEmBrasilia } from "@/lib/estagio";
+import { estudosDoBanco } from "@/lib/estudos";
 import { curriculoPeloWhatsappLigado } from "./curriculo-pelo-whatsapp";
 import { caminhoDeEntrar } from "./entrar-pelo-whatsapp";
 import { avisarMetaDaCandidatura } from "./meta-conversoes";
@@ -222,6 +224,30 @@ export function pedidoDoCurriculo(pede: boolean, comBotoes: boolean) {
 export const SEGURANCA_DA_CANDIDATURA =
   "🔒 O Publike nunca cobra nada. Se alguém pedir dinheiro em nome da vaga, não pague e escreva *denunciar* aqui.";
 
+/**
+ * A pergunta do período depois da candidatura à vaga de estágio (02/12/2026; claude/plano-estagio-por-periodo.md):
+ * quem tem currículo sem o período (ou só com o estudo pela metade, "Superior incompleto") fica sabendo que dizer põe a
+ * candidatura na frente, com o botão para a vaga, onde a pergunta está. null: não é estágio, sem currículo, ou o
+ * currículo já diz (combinando ou não: a empresa decide).
+ */
+export function perguntaDoEstagio(estagio: unknown, estudo: unknown, hoje: string) {
+  const r = estagioDoBanco(estagio);
+  if (!r || !estudo || typeof estudo !== "object" || Array.isArray(estudo)) return null;
+  const e = estudo as Record<string, unknown>;
+  const cv = {
+    escolaridade: typeof e.escolaridade === "string" ? e.escolaridade : null,
+    curso: typeof e.curso === "string" ? e.curso : null,
+    estudos: estudosDoBanco(e.estudos),
+    estudando: estudandoDoBanco(e.estudando),
+  };
+  const aviso = avisoDoEstagio(compararComEstagio(r, cv, hoje), r);
+  if (aviso?.modo !== "pergunta") return null;
+  return {
+    texto: `🎓 *${aviso.titulo}* ${aviso.texto.replace(/^A vaga é/, "Essa vaga é")} Toque em *${aviso.botao}*.`,
+    botao: aviso.botao,
+  };
+}
+
 /** Os dois botões do pedido: fazer (o mesmo começo do currículo conversando) ou mandar o pronto. */
 export const BOTOES_DO_CURRICULO = [
   { id: BOTAO_MONTAR_CURRICULO.id, titulo: "Fazer meu currículo" },
@@ -248,6 +274,9 @@ async function candidatar(ctx: Contexto, nome: string | null): Promise<Resposta>
     anuncio_id?: string;
     conta_nova?: boolean;
     tem_curriculo?: boolean;
+    /** a vaga de estágio (migração 20271120120000): o requisito e o estudo do currículo */
+    estagio?: unknown;
+    estudo?: unknown;
   };
   if (!r.ok) {
     if (r.erro === "falta_nome") return { texto: `${MARCA_DO_NOME} _Ex.: Maria da Silva._` };
@@ -278,17 +307,28 @@ async function candidatar(ctx: Contexto, nome: string | null): Promise<Resposta>
       botao: { titulo: "Ver o contato", caminho },
     };
   }
+  // a vaga de estágio e o currículo sem o período: a pergunta, com o botão para a vaga (que entra com um toque)
+  const estudo = semCurriculo ? null : perguntaDoEstagio(r.estagio, r.estudo, hojeEmBrasilia(Date.now()));
+  const destinoDoEstudo = `/anuncio/${r.anuncio_id}`;
+  const botaoDoEstudo = estudo
+    ? {
+        titulo: estudo.botao,
+        caminho: (await caminhoDeEntrar(ctx.numero, destinoDoEstudo).catch(() => null)) ?? destinoDoEstudo,
+      }
+    : null;
   if (r.status === "reserva") {
     // a vaga sempre aberta (migração 20271017120000): a pessoa entra no banco de reserva; quando a empresa abrir a
     // vaga, o Publike pergunta se ainda tem interesse
     return {
-      texto: `Pronto! ✅ Você entrou no *banco de reserva* de ${titulo}. Essa vaga fica sempre aberta: quando a empresa precisar contratar, o Publike te avisa e pergunta se você ainda tem interesse.${semCurriculo ? `\n\n${pedidoDoCurriculo(pede, comBotoes)}` : ""}`,
+      texto: `Pronto! ✅ Você entrou no *banco de reserva* de ${titulo}. Essa vaga fica sempre aberta: quando a empresa precisar contratar, o Publike te avisa e pergunta se você ainda tem interesse.${semCurriculo ? `\n\n${pedidoDoCurriculo(pede, comBotoes)}` : ""}${estudo ? `\n\n${estudo.texto}` : ""}`,
       ...(comBotoes ? { botoes: BOTOES_DO_CURRICULO } : {}),
+      ...(botaoDoEstudo ? { botao: botaoDoEstudo } : {}),
     };
   }
   return {
-    texto: `Pronto! ✅ Mandei a sua candidatura para ${titulo}. ${avisos}\n\n${seguranca}${semCurriculo ? `\n\n${pedidoDoCurriculo(pede, comBotoes)}` : ""}`,
+    texto: `Pronto! ✅ Mandei a sua candidatura para ${titulo}. ${avisos}\n\n${seguranca}${semCurriculo ? `\n\n${pedidoDoCurriculo(pede, comBotoes)}` : ""}${estudo ? `\n\n${estudo.texto}` : ""}`,
     ...(comBotoes ? { botoes: BOTOES_DO_CURRICULO } : {}),
+    ...(botaoDoEstudo ? { botao: botaoDoEstudo } : {}),
   };
 }
 

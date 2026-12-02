@@ -3570,6 +3570,81 @@ async function main() {
     conferir(a.textoDoAgradecimento("Ana", "Caixa", 1, 1).includes("1 pessoa já se candidatou."), "obrigado: 1 candidato");
   }
 
+  // --- O estágio (02/12/2026; migração 20271120120000): o que estuda agora na leitura e na prévia, e a pergunta do
+  // período depois da candidatura ------------------------------------------------------------------------------------
+  {
+    const lc = await import("../src/lib/ia/curriculo-do-arquivo");
+    const cvw = await import("../src/lib/curriculo-pelo-whatsapp");
+    const cw = await import("../src/lib/servidor/candidatar-pelo-whatsapp");
+    const ler = (estudando: unknown) =>
+      lc.limparCurriculoLido({ e_curriculo: true, titulo: "Auxiliar", estudando } as never, "2026-12").estudando;
+    conferir(
+      JSON.stringify(ler({ situacao: "sim", nivel: "superior", curso: "Direito", periodo: 5, unidade: "periodo", turno: "" })) ===
+        JSON.stringify({ situacao: "sim", nivel: "superior", curso: "Direito", periodo: 5, unidade: "periodo", em: null, turno: null }),
+      "leitura: faço Direito, 5º período",
+      ler({ situacao: "sim", nivel: "superior", curso: "Direito", periodo: 5, unidade: "periodo", turno: "" }),
+    );
+    const semNumero = ler({ situacao: "sim", nivel: "tecnico", curso: "Enfermagem", periodo: 0, unidade: "periodo", turno: "noite" });
+    conferir(semNumero?.situacao === "sim" && semNumero.periodo === null && semNumero.turno === "noite", "leitura: sem o período (0)", semNumero);
+    const demais = ler({ situacao: "sim", nivel: "superior", curso: "Direito", periodo: 15, unidade: "periodo", turno: "" });
+    conferir(demais?.situacao === "sim" && demais.periodo === null, "leitura: o período fora da lista sai", demais);
+    conferir(ler({ situacao: "sim", nivel: "superior", curso: "", periodo: 3, unidade: "periodo", turno: "" }) === null, "leitura: faculdade sem curso não serve");
+    conferir(ler({ situacao: "sim", nivel: "superior", curso: "62 99999-0000", periodo: 3, unidade: "periodo", turno: "" }) === null, "leitura: o contato no curso sai");
+    const medio = ler({ situacao: "sim", nivel: "medio", curso: "x", periodo: 2, unidade: "ano", turno: "manha" });
+    conferir(medio?.situacao === "sim" && medio.curso === "" && medio.periodo === 2 && medio.unidade === "ano", "leitura: 2º ano do ensino médio", medio);
+    conferir(JSON.stringify(ler({ situacao: "nao", nivel: "", curso: "", periodo: 0, unidade: "periodo", turno: "" })) === '{"situacao":"nao"}', "leitura: trancou");
+    conferir(ler({ situacao: "", nivel: "", curso: "", periodo: 0, unidade: "periodo", turno: "" }) === null && ler(undefined) === null, "leitura: sem nada, null");
+    // o currículo preparado guarda o já limpo: lido de novo, fica igual
+    const guardado = ler({ situacao: "sim", nivel: "superior", curso: "Direito", periodo: 5, unidade: "periodo", turno: "" });
+    conferir(JSON.stringify(ler(guardado)) === JSON.stringify(guardado), "leitura: o guardado lido de novo fica igual");
+    conferir(
+      lc.regraDoEstudando("dito").includes('"faço Direito, tô no 5º período"') && lc.regraDoEstudando("escrito").includes("não calcule pela data"),
+      "leitura: a regra do estudando no pedido da IA",
+    );
+    conferir((lc.ESQUEMA_DO_CURRICULO.required as readonly string[]).includes("estudando"), "leitura: o esquema pede o estudando");
+
+    const montado = {
+      titulo: "Auxiliar administrativo",
+      resumo: "",
+      habilidades: [],
+      escolaridade: "superior_incompleto",
+      curso: "Direito",
+      estudos: [],
+      experiencias: [],
+      cursos: [],
+      cnh: "",
+      disponibilidade: [],
+      estudando: { situacao: "sim", nivel: "superior", curso: "Direito", periodo: 5, unidade: "periodo", em: null, turno: "noite" } as const,
+    };
+    const previa = cvw.previaDoCurriculo(montado, "2026-12");
+    conferir(previa.includes("*Estuda agora:* Direito · 5º período · aulas à noite"), "prévia: o que estuda agora", previa);
+    conferir(!cvw.previaDoCurriculo({ ...montado, estudando: null }, "2026-12").includes("Estuda agora"), "prévia: sem estudando, sem a linha");
+
+    const contabil = { niveis: ["superior"], cursos: ["Ciências Contábeis"], parecidos: false, unidade: "periodo", de: 1, ate: 5 };
+    const p1 = cw.perguntaDoEstagio(contabil, { escolaridade: "superior_incompleto", curso: "Ciências Contábeis", estudos: [], estudando: null }, "2026-12-02");
+    conferir(
+      p1?.botao === "Dizer o que estudo" && p1.texto.startsWith("🎓 *Você ainda está estudando?* Essa vaga é para estudantes de Ciências Contábeis") &&
+        p1.texto.endsWith("Toque em *Dizer o que estudo*."),
+      "candidatura: o currículo pela metade, a pergunta com o botão",
+      p1,
+    );
+    const p2 = cw.perguntaDoEstagio(
+      contabil,
+      { escolaridade: "superior_incompleto", curso: "Ciências Contábeis", estudos: [], estudando: { situacao: "sim", nivel: "superior", curso: "Ciências Contábeis", periodo: null, unidade: "periodo", em: null, turno: null } },
+      "2026-12-02",
+    );
+    conferir(p2?.botao === "Dizer o período" && p2.texto.includes("*Em que período você está?*"), "candidatura: sem o período", p2);
+    const p3 = cw.perguntaDoEstagio(
+      contabil,
+      { escolaridade: "superior_incompleto", curso: "Ciências Contábeis", estudos: [], estudando: { situacao: "sim", nivel: "superior", curso: "Ciências Contábeis", periodo: 3, unidade: "periodo", em: "2026-11-01", turno: null } },
+      "2026-12-02",
+    );
+    conferir(p3 === null, "candidatura: o período dito, nada", p3);
+    conferir(cw.perguntaDoEstagio(contabil, { escolaridade: "superior", curso: "Ciências Contábeis" }, "2026-12-02") === null, "candidatura: formado, nada (a empresa decide)");
+    conferir(cw.perguntaDoEstagio(null, { escolaridade: "superior_incompleto" }, "2026-12-02") === null, "candidatura: fora do estágio, nada");
+    conferir(cw.perguntaDoEstagio(contabil, null, "2026-12-02") === null, "candidatura: sem currículo, nada");
+  }
+
   console.log(falhas ? `\n${falhas} de ${total} conferências falharam.` : `${total} conferências, todas certas.`);
   process.exit(falhas ? 1 : 0);
 }

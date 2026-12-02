@@ -10,6 +10,7 @@ export const AVISOS_DEPOIS = {
   curriculo_match: "Currículo salvo e enviado para quem esperava por ele.",
   perfil_salvo: "Perfil salvo.",
   cliente_salvo: "Cliente salvo. Agora é só publicar a vaga.",
+  estudo_salvo: "Pronto: seu currículo já diz o que você estuda.",
 } as const;
 
 export type AvisoDepois = keyof typeof AVISOS_DEPOIS;

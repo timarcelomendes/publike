@@ -19,6 +19,8 @@ export type VagaNaTela = ResumoDaVaga & {
   podeRenovar: boolean;
   /** quantas pessoas prontas para assumir a vaga (Talentos › Para a sua vaga; migração 20270922120000) */
   prontos?: number;
+  /** a vaga de estágio: os prontos são os estudantes que combinam (migração 20271120120000) */
+  prontosDeEstagio?: boolean;
 };
 
 /** "4 prontos para assumir": leva a Talentos › Para a sua vaga, já na lista dos prontos. */
@@ -30,7 +32,13 @@ function ChamadaDosProntos({ v }: { v: VagaNaTela }) {
       className="inline-flex items-center gap-1.5 self-start text-body-sm font-semibold text-cerrado-text underline-offset-2 hover:underline"
     >
       <BadgeCheck aria-hidden className="size-4 shrink-0" />
-      {v.prontos === 1 ? "1 pessoa pronta para assumir" : `${v.prontos} pessoas prontas para assumir`}
+      {v.prontosDeEstagio
+        ? v.prontos === 1
+          ? "1 estudante que combina"
+          : `${v.prontos} estudantes que combinam`
+        : v.prontos === 1
+          ? "1 pessoa pronta para assumir"
+          : `${v.prontos} pessoas prontas para assumir`}
     </Link>
   );
 }

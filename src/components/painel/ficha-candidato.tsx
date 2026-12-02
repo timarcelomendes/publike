@@ -21,6 +21,7 @@ import { formatarLugar, formatarTelefone, linkWhatsApp, tempoRelativo } from "@/
 import { textoDoQueFez } from "@/lib/regras";
 import { fraseDaEntrevista } from "@/lib/whatsapp";
 import { linkDoMatch, mensagemComLink } from "@/lib/link-do-match";
+import { textoDoEstudando } from "@/lib/estagio";
 import { textosDosEstudos } from "@/lib/estudos";
 import { textoDoPeriodo } from "@/lib/experiencia";
 import { quandoDaEntrevista } from "@/lib/recrutamento";
@@ -83,7 +84,7 @@ function Secao({ titulo, id, children }: { titulo: string; id?: string; children
 }
 
 /** O currículo em poucas linhas, para decidir; o inteiro abre na janela ("Ver currículo completo"). */
-function ResumoDoCurriculo({ curriculo }: { curriculo: Curriculo }) {
+function ResumoDoCurriculo({ curriculo, hoje }: { curriculo: Curriculo; hoje: string }) {
   const ultimo = curriculo.experiencias[0];
   const outros = curriculo.experiencias.length - 1;
   const habilidades = curriculo.habilidades ?? [];
@@ -91,6 +92,9 @@ function ResumoDoCurriculo({ curriculo }: { curriculo: Curriculo }) {
   if (curriculo.titulo) linhas.push(["O que faz", curriculo.titulo]);
   const estudo = textosDosEstudos(curriculo)[0];
   if (estudo) linhas.push(["Estudos", estudo]);
+  // o que estuda agora, com o período de hoje (o estágio; migração 20271120120000)
+  const agora = textoDoEstudando(curriculo.estudando, `${hoje}-15`);
+  if (agora && agora !== "não") linhas.push(["Estuda agora", agora]);
   linhas.push([
     "Último trabalho",
     ultimo
@@ -452,7 +456,7 @@ export function FichaCandidato({
           <Secao titulo="Currículo">
             {c.curriculo ? (
               <div className="flex flex-col gap-3">
-                <ResumoDoCurriculo curriculo={c.curriculo} />
+                <ResumoDoCurriculo curriculo={c.curriculo} hoje={hoje} />
                 <JanelaDoCurriculo nome={primeiro}>
                   <CurriculoResumo
                     curriculo={c.curriculo}

@@ -8,6 +8,7 @@ import {
   MAX_ESTUDOS,
   MAX_EXPERIENCIAS,
 } from "@/lib/constantes";
+import { lerEstudando, NIVEIS_ESTAGIO, TURNOS_DO_ESTUDO, type Estudando } from "@/lib/estagio";
 import { MAX_HABILIDADES } from "@/lib/talentos";
 import { temContato, temContatoNoTexto } from "@/lib/validacao";
 import { chamarIA, ErroIA, lerJson } from "./openai";
@@ -29,9 +30,28 @@ export type CurriculoLido = {
   cursos: string[];
   cnh: string;
   disponibilidade: string[];
+  /**
+   * o que estuda agora, para as vagas de estágio (migração 20271120120000): só quando o currículo (ou a fala) diz;
+   * fica de fora nos currículos lidos antes
+   */
+  estudando?: Estudando | null;
 };
 
-export type RespostaDoCurriculo = Omit<CurriculoLido, "estudos"> & { e_curriculo: boolean; outros_estudos: CurriculoLido["estudos"] };
+/** Como a IA responde o "estudando" (o esquema pede tudo: o que não diz vem vazio, e o período 0). */
+type EstudandoDaIA = {
+  situacao: string;
+  nivel: string;
+  curso: string;
+  periodo: number;
+  unidade: string;
+  turno: string;
+};
+
+export type RespostaDoCurriculo = Omit<CurriculoLido, "estudos" | "estudando"> & {
+  e_curriculo: boolean;
+  outros_estudos: CurriculoLido["estudos"];
+  estudando?: EstudandoDaIA | Estudando | null;
+};
 
 const comVazio = (l: readonly string[]) => [...l, ""];
 const texto = { type: "string" } as const;
@@ -51,6 +71,7 @@ export const ESQUEMA_DO_CURRICULO = {
     "cursos",
     "cnh",
     "disponibilidade",
+    "estudando",
   ],
   properties: {
     e_curriculo: { type: "boolean" },
@@ -86,8 +107,35 @@ export const ESQUEMA_DO_CURRICULO = {
     cursos: listaDeTexto,
     cnh: { type: "string", enum: comVazio(CNHS) },
     disponibilidade: { type: "array", items: { type: "string", enum: DISPONIBILIDADES.map((d) => d.valor) } },
+    estudando: {
+      type: "object",
+      additionalProperties: false,
+      required: ["situacao", "nivel", "curso", "periodo", "unidade", "turno"],
+      properties: {
+        situacao: { type: "string", enum: ["sim", "nao", ""] },
+        nivel: { type: "string", enum: comVazio(NIVEIS_ESTAGIO.map((n) => n.valor)) },
+        curso: texto,
+        periodo: { type: "integer" },
+        unidade: { type: "string", enum: ["periodo", "ano"] },
+        turno: { type: "string", enum: comVazio(TURNOS_DO_ESTUDO.map((t) => t.valor)) },
+      },
+    },
   },
 } as const;
+
+/**
+ * A regra do "estudando" (02/12/2026; claude/plano-estagio-por-periodo.md): o que a pessoa estuda agora, para as vagas
+ * de estágio, que pedem o curso e o período. Só o período escrito (ou dito): calcular pela data de início erra com
+ * quem trancou ou atrasou, e sem o período a vaga pergunta.
+ */
+export function regraDoEstudando(fonte: "escrito" | "dito") {
+  const diz = fonte === "escrito" ? "o currículo diz" : "a pessoa disse";
+  const exemplos =
+    fonte === "escrito"
+      ? '"cursando", "em andamento", "3º período", previsão de conclusão depois de hoje'
+      : '"faço Direito, tô no 5º período", "estou no 2º ano", "faço técnico em enfermagem à noite"';
+  return `- "estudando": o que a pessoa estuda AGORA, só se ${diz} que ainda estuda (${exemplos}): "situacao" "sim"; "nivel": "superior" (faculdade ou tecnólogo), "tecnico" (curso técnico) ou "medio" (ensino médio); "curso": o nome do curso ("" no ensino médio); "periodo": o número do período, do semestre ou do ano em que está, só se ${diz} (não calcule pela data de início), senão 0; "unidade": "ano" quando conta em ano ("3º ano", ensino médio), senão "periodo"; "turno": "manha", "tarde", "noite", "integral" ou "ead", só se ${diz}, senão "". Curso trancado ou parado: "situacao" "nao" e o resto vazio. Sem nada disso (inclusive quem já se formou): "situacao" "", "nivel" "", "curso" "", "periodo" 0, "unidade" "periodo", "turno" "".`;
+}
 
 /**
  * O do arquivo (PDF ou foto) diz também o que o arquivo é, quando não é currículo (25/11/2026: a Arlete mandou um PDF
@@ -127,6 +175,7 @@ Regras:
 - "cursos": até ${MAX_CURSOS} cursos livres, técnicos, NR, informática ou idiomas (até 80 letras cada), com a carga horária se tiver: "Excel básico (20 h)".
 - "cnh": a categoria da carteira de motorista, só se o currículo disser.
 - "disponibilidade": só se o currículo disser quando a pessoa pode trabalhar.
+${regraDoEstudando("escrito")}
 - Hoje é ${hoje} (AAAA-MM).`;
 }
 
@@ -162,6 +211,7 @@ Regras:
 - "cursos": até ${MAX_CURSOS} cursos livres, técnicos, NR, informática ou idiomas (até 80 letras cada), com a carga horária se ela disser.
 - "cnh": a categoria da carteira de motorista, só se ela disser ("carteira B"; "A e B" é "AB").
 - "disponibilidade": só se ela disser quando pode trabalhar.
+${regraDoEstudando("dito")}
 - Hoje é ${hoje} (AAAA-MM).`;
 }
 
@@ -210,6 +260,24 @@ function mes(v: unknown, hoje: string) {
   return t > hoje ? hoje : t;
 }
 
+/**
+ * O que a pessoa estuda agora, como a IA leu (ou como ficou guardado no currículo preparado): pelas regras do
+ * formulário (lerEstudando); a faculdade ou o técnico sem o nome do curso não serve, e o período fora da lista sai.
+ */
+function estudandoLido(v: unknown): Estudando | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  if (o.situacao === "nao") return { situacao: "nao" };
+  if (o.situacao !== "sim") return null;
+  const curso = curto(o.curso, 80);
+  const base = { ...o, curso: temContato(curso) ? "" : curso, periodo: o.periodo || null };
+  for (const tentativa of [base, { ...base, periodo: null }]) {
+    const lido = lerEstudando(JSON.stringify(tentativa));
+    if (lido.ok) return lido.estudando;
+  }
+  return null;
+}
+
 export function limparCurriculoLido(r: Partial<RespostaDoCurriculo>, hoje: string): CurriculoLido {
   const escolaridade = ESCOLARIDADES.some((e) => e.valor === r.escolaridade) ? (r.escolaridade as string) : "";
   const titulo = curto(r.titulo, 60);
@@ -255,6 +323,7 @@ export function limparCurriculoLido(r: Partial<RespostaDoCurriculo>, hoje: strin
     cursos: lista(r.cursos, 2, 80, MAX_CURSOS, temContatoNoTexto),
     cnh: (CNHS as readonly string[]).includes(r.cnh ?? "") ? (r.cnh as string) : "",
     disponibilidade: DISPONIBILIDADES.map((d) => d.valor).filter((d) => (r.disponibilidade ?? []).includes(d)),
+    estudando: estudandoLido(r.estudando),
   };
 }
 
@@ -267,7 +336,8 @@ export function camposLidos(c: CurriculoLido) {
     c.estudos.length +
     c.experiencias.length +
     c.cursos.length +
-    Number(Boolean(c.cnh))
+    Number(Boolean(c.cnh)) +
+    Number(c.estudando?.situacao === "sim")
   );
 }
 

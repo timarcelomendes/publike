@@ -24,6 +24,7 @@ export function valoresDoConvite(r: RascunhoConvite, base: ValoresAnuncio): Valo
     ...(r.beneficios_extras?.length ? { beneficios_extras: r.beneficios_extras } : {}),
     ...(r.ganhos_extras?.length ? { ganhos_extras: r.ganhos_extras } : {}),
     ...(r.escolaridade_minima ? { escolaridade_minima: r.escolaridade_minima } : {}),
+    ...(r.estagio ? { estagio: r.estagio } : {}),
     ...(r.experiencia ? { experiencia: r.experiencia } : {}),
     ...(r.cnh ? { cnh: r.cnh } : {}),
     ...(r.jornada ? { jornada: r.jornada } : {}),

@@ -2,6 +2,7 @@
 // da vaga na lista de bairros, o título sem caixa alta, o "parece vaga" do texto do WhatsApp, e o resumo e o que falta
 // para a mensagem do WhatsApp.
 
+import { textoDoEstagio } from "./estagio";
 import { BAIRROS } from "./bairros";
 import { CIDADES, nomeEscolaridade, nomeExperiencia, nomeJornada, nomeModelo, REGIMES, type Cidade } from "./constantes";
 import type { RascunhoConvite } from "./convites";
@@ -242,6 +243,9 @@ export function resumoDaVaga(v: RascunhoConvite) {
     v.cnh ? `CNH ${v.cnh}` : null,
   ].filter(Boolean) as string[];
   if (pede.length) linhas.push(`Pede: ${pede.join(" · ")}`);
+  // o estágio: "Estágio: para estudantes de Ciências Contábeis, do 1º ao 5º período"
+  const estagio = v.regime === "estagio" ? textoDoEstagio(v.estagio) : null;
+  if (estagio) linhas.push(`Estágio: ${estagio[0].toLowerCase()}${estagio.slice(1)}`);
   if (v.experiencia === "sem") linhas.push("Aceita sem experiência");
   if (v.comeca_ja) linhas.push("Começa já");
   return linhas.join("\n");

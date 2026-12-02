@@ -523,6 +523,8 @@ export type Database = {
           sempre_aberta: boolean;
           /** depois do match: 'ambos' (chat e o contato de quem publicou) ou 'chat' (só o chat do Publike) */
           contato_por: string;
+          /** quem pode se candidatar ao estágio (migração 20271120120000; estagio.ts) */
+          estagio?: Json | null;
           dia_a_dia?: string[];
           /** a vaga precisa de alguém para começar logo (migração 20261212) */
           comeca_ja: boolean;
@@ -589,6 +591,7 @@ export type Database = {
           contato_direto?: boolean;
           sempre_aberta?: boolean;
           contato_por?: string;
+          estagio?: Json | null;
           dia_a_dia?: string[];
           comeca_ja?: boolean;
           prazo_dias?: number | null;
@@ -640,6 +643,7 @@ export type Database = {
           contato_direto?: boolean;
           sempre_aberta?: boolean;
           contato_por?: string;
+          estagio?: Json | null;
           dia_a_dia?: string[];
           comeca_ja?: boolean;
           prazo_dias?: number | null;
@@ -750,6 +754,8 @@ export type Database = {
           habilidades: string[];
           /** outros estudos: [{ nivel, curso }] */
           estudos: Json;
+          /** o que estuda agora (migração 20271120120000; estagio.ts) */
+          estudando?: Json | null;
           /** o jeito de trabalhar (migração 20270309120000) */
           jeito?: string[];
           /** o resumo para as empresas que a pessoa escreveu (migração 20270901120000); null: o automático */
@@ -769,6 +775,7 @@ export type Database = {
           titulo?: string | null;
           habilidades?: string[];
           estudos?: Json;
+          estudando?: Json | null;
         };
         Update: {
           escolaridade?: string | null;
@@ -781,6 +788,7 @@ export type Database = {
           titulo?: string | null;
           habilidades?: string[];
           estudos?: Json;
+          estudando?: Json | null;
           jeito?: string[];
         };
         Relationships: [];
@@ -1367,6 +1375,8 @@ export type Database = {
           candidatura?: string;
           /** no site da empresa: o link da vaga lá */
           link_candidatura?: string | null;
+          /** quem pode se candidatar ao estágio (migração 20271120120000) */
+          estagio?: Json | null;
         }[];
       };
       meus_anuncios: {
@@ -1847,6 +1857,8 @@ export type Database = {
           horario_detalhe: Json | null;
           horario: string | null;
           criado_em: string;
+          regime: string | null;
+          estagio: Json | null;
         }[];
       };
       servidor_combinam_pessoas: {
@@ -2136,6 +2148,8 @@ export type Database = {
           cbo: string | null;
           criado_em: string;
           no_ar: boolean;
+          regime: string | null;
+          estagio: Json | null;
         }[];
       };
       definir_funcao_da_vaga: { Args: { p_anuncio: string; p_cbo: string | null }; Returns: undefined };
@@ -2682,6 +2696,7 @@ export type Database = {
           titulo: string | null;
           habilidades: string[];
           estudos: Json;
+          estudando?: Json | null;
         }[];
       };
       desfazer_match: {
@@ -2854,7 +2869,10 @@ export type Database = {
       meu_email_candidatos: { Args: Record<PropertyKey, never>; Returns: string | null };
       mudar_email_candidatos: { Args: { p_jeito: string }; Returns: undefined };
       // migração 20270922120000 (a chamada dos prontos para assumir)
-      prontos_das_minhas_vagas: { Args: Record<PropertyKey, never>; Returns: { anuncio_id: string; total: number }[] };
+      prontos_das_minhas_vagas: {
+        Args: Record<PropertyKey, never>;
+        Returns: { anuncio_id: string; total: number; estagio?: boolean }[];
+      };
       // migração 20270921120000 (os currículos que ficaram sem abrir)
       servidor_curriculos_sem_abrir: { Args: { p_chave: string; p_limite?: number }; Returns: Json };
       servidor_curriculo_relido: { Args: { p_chave: string; p_conversa: string; p_resultado: string }; Returns: undefined };
@@ -4263,6 +4281,7 @@ export type Database = {
           titulo: string | null;
           habilidades: string[];
           estudos: Json;
+          estudando?: Json | null;
         }[];
       };
       convidar_para_vaga: {

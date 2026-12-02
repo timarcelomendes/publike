@@ -1,6 +1,7 @@
 import "server-only";
 import { calcularAderencia, requisitosDaVaga, type CamposDaVaga } from "@/lib/aderencia";
 import { nomeEscolaridade, nomeExperiencia, nomeJornada } from "@/lib/constantes";
+import { criterioDoEstagio, requisitoDaVaga, textoDoEstagio } from "@/lib/estagio";
 import { contarLeitura, criteriosDoBanco, funilDaTriagem, motivoProibido, type CriterioCopiloto } from "@/lib/copiloto";
 import { lerCurriculo, sugerirCriterios } from "@/lib/ia/copiloto";
 import { iaConfigurada } from "@/lib/ia/openai";
@@ -38,11 +39,18 @@ export type VagaParaCriterios = {
   cnh: string | null;
   jornada: string | null;
   perguntas: unknown;
+  /** na vaga de estágio, quem pode se candidatar (migração 20271120120000) */
+  estagio?: unknown;
 };
 
 export function textoDaVagaParaCriterios(a: VagaParaCriterios) {
+  // o estágio: quem pode se candidatar toma o lugar da escolaridade (02/12/2026)
+  const estagio = requisitoDaVaga(a);
   const pede = [
-    a.escolaridade_minima && `Escolaridade mínima: ${nomeEscolaridade(a.escolaridade_minima) ?? a.escolaridade_minima}`,
+    estagio
+      ? `Estágio: ${textoDoEstagio(estagio)}. Só quem está estudando pode ser estagiário; a experiência não é exigida.`
+      : a.escolaridade_minima &&
+        `Escolaridade mínima: ${nomeEscolaridade(a.escolaridade_minima) ?? a.escolaridade_minima}`,
     a.experiencia && `Experiência: ${nomeExperiencia(a.experiencia) ?? a.experiencia}`,
     a.cnh && `CNH: ${a.cnh}`,
     a.jornada && `Jornada: ${nomeJornada(a.jornada) ?? a.jornada}`,
@@ -78,15 +86,21 @@ export function criteriosDaPropriaVaga(a: {
   experiencia: string | null;
   cnh: string | null;
   jornada: string | null;
+  regime?: string | null;
+  estagio?: unknown;
 }): CriterioCopiloto[] {
   const experiencia = a.experiencia && a.experiencia !== "sem" ? nomeExperiencia(a.experiencia) : null;
   const titulo = a.titulo.replace(/\s+/g, " ").trim().slice(0, 80);
+  // o estágio: estudar o que a vaga pede, no lugar da experiência e da escolaridade (02/12/2026)
+  const estagio = requisitoDaVaga(a);
   const lista = [
-    {
-      texto: `Experiência como ${titulo.charAt(0).toLowerCase()}${titulo.slice(1)}${experiencia ? ` (${experiencia.toLowerCase()})` : ""}`,
-      obrigatorio: Boolean(experiencia),
-    },
-    a.escolaridade_minima && nomeEscolaridade(a.escolaridade_minima)
+    estagio
+      ? { texto: criterioDoEstagio(estagio), obrigatorio: true }
+      : {
+          texto: `Experiência como ${titulo.charAt(0).toLowerCase()}${titulo.slice(1)}${experiencia ? ` (${experiencia.toLowerCase()})` : ""}`,
+          obrigatorio: Boolean(experiencia),
+        },
+    !estagio && a.escolaridade_minima && nomeEscolaridade(a.escolaridade_minima)
       ? { texto: `Escolaridade: ${nomeEscolaridade(a.escolaridade_minima)} ou mais`, obrigatorio: true }
       : null,
     a.cnh ? { texto: `CNH ${a.cnh}`, obrigatorio: true } : null,

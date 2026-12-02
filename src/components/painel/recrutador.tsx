@@ -44,7 +44,7 @@ import { TabelaDasVagas, type GrupoDeVagas, type LinhaDaVaga } from "./tabela-va
 import { DicaDeNovidade } from "@/components/ui/dica-de-novidade";
 import { AceiteWhatsapp } from "@/components/whatsapp/aceite-whatsapp";
 import { meuWhatsapp } from "@/lib/acoes/whatsapp";
-import { linkDosProntos, prontosDasMinhasVagas } from "@/lib/servidor/prontos";
+import { linkDosProntos, prontosDasMinhasVagas, quemCombina, vagasDeEstagioComProntos } from "@/lib/servidor/prontos";
 /** "29/11", no horário de Brasília (o prazo da resposta). */
 const diaEMes = (iso: string) =>
   new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(iso));
@@ -157,6 +157,7 @@ export async function PainelRecrutador({
     paraConfirmar,
     whatsapp,
     prontos,
+    estagios,
     selos,
     quemContratou,
     noPrazoDaResposta,
@@ -182,6 +183,8 @@ export async function PainelRecrutador({
     noAr.length > 0 ? meuWhatsapp().catch(() => null) : Promise.resolve(null),
     // a chamada dos prontos para assumir (migração 20270922120000; sem ela, nenhuma)
     noAr.length > 0 ? prontosDasMinhasVagas() : Promise.resolve(new Map<string, number>()),
+    // as vagas de estágio entre elas: a chamada dos estudantes que combinam (migração 20271120120000)
+    noAr.length > 0 ? vagasDeEstagioComProntos() : Promise.resolve(new Set<string>()),
     // os selos e o que falta (migração 20271004120000; sem ela, nada): só com vaga no ar
     noAr.length > 0 ? meusSelos().catch(() => null) : Promise.resolve(null),
     // "Quem você contratou?" (migração 20271006120000; sem ela, nada): as perguntas que esperam a resposta
@@ -378,15 +381,19 @@ export async function PainelRecrutador({
   if (comProntos.length) {
     const v = comProntos[0];
     const n = prontos.get(v.id) ?? 0;
+    // a vaga de estágio: os estudantes que combinam (migração 20271120120000)
+    const estagio = estagios.has(v.id);
     cartoes.push({
       icone: BadgeCheck,
       quando: "Hoje",
-      titulo: `${plural(n, "pessoa pronta", "pessoas prontas")} para assumir ${v.titulo}`,
+      titulo: estagio ? `${quemCombina(n, true)} com ${v.titulo}` : `${quemCombina(n, false)} ${v.titulo}`,
       texto:
         (comProntos.length > 1 ? `E mais ${plural(comProntos.length - 1, "vaga", "vagas")} com gente pronta. ` : "") +
-        "A leitura do currículo indicou quem já fez esse trabalho e ainda não curtiu a vaga. Convide: o contato aparece quando a pessoa aceitar.",
+        (estagio
+          ? "Estudam o curso e estão no período que a vaga pede, e ainda não curtiram. Convide: o contato aparece quando a pessoa aceitar."
+          : "A leitura do currículo indicou quem já fez esse trabalho e ainda não curtiu a vaga. Convide: o contato aparece quando a pessoa aceitar."),
       href: linkDosProntos(v.id),
-      acao: "Ver os prontos",
+      acao: estagio ? "Ver os estudantes" : "Ver os prontos",
     });
   }
   if (paradas.length) {

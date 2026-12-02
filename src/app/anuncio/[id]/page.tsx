@@ -18,6 +18,7 @@ import {
   FileText,
   Flag,
   Gift,
+  GraduationCap,
   ListChecks,
   MessageCircleQuestion,
   MessageCircleReply,
@@ -32,6 +33,14 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ganhosDoBanco, perguntasDoBanco, respostasDoBanco, textoDoGanho } from "@/lib/vaga-extra";
+import {
+  avisoDoEstagio,
+  compararComEstagio,
+  estagioTemRequisito,
+  hojeEmBrasilia,
+  requisitoDaVaga,
+  textoDoEstagio,
+} from "@/lib/estagio";
 import Image from "next/image";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -146,6 +155,7 @@ import { nomeCurtoDoTeste } from "@/lib/testes";
 import { AvisoTesteNaVaga } from "@/components/testes/aviso-teste-na-vaga";
 import { TestesParaMim } from "@/components/testes/testes-para-mim";
 import { AvisoTriagem } from "@/components/anuncio/aviso-triagem";
+import { EstudoDoEstagio } from "@/components/anuncio/estudo-do-estagio";
 import { vagaUsaTriagem } from "@/lib/servidor/copiloto";
 
 export async function generateMetadata({ params }: PageProps<"/anuncio/[id]">): Promise<Metadata> {
@@ -429,8 +439,17 @@ async function DetalheAnuncio({
   ];
   const perguntas = vaga ? perguntasDoBanco(anuncio.perguntas) : [];
   const ganhos = vaga ? ganhosDoBanco(anuncio.ganhos_extras, anuncio.comissao) : [];
+  // o estágio: quem pode se candidatar (migração 20271120120000) toma o lugar da escolaridade
+  const estagio = vaga ? requisitoDaVaga(anuncio) : null;
+  // o estágio e o currículo de quem vê (02/12/2026): sem o período, a pergunta; não combinando, o aviso antes de se
+  // candidatar (dá para seguir). Depois do match, nada.
+  const hoje = hojeEmBrasilia(agora);
+  const avisoDoEstudo =
+    estagio && curriculo && anuncio.minha_curtida !== "match"
+      ? avisoDoEstagio(compararComEstagio(estagio, curriculo, hoje), estagio)
+      : null;
   const requisitos = [
-    anuncio.escolaridade_minima ? `${nomeEscolaridade(anuncio.escolaridade_minima)}` : null,
+    anuncio.escolaridade_minima && !estagio ? `${nomeEscolaridade(anuncio.escolaridade_minima)}` : null,
     nomeExperiencia(anuncio.experiencia),
     anuncio.cnh ? `CNH ${anuncio.cnh}` : null,
   ].filter((r): r is string => Boolean(r));
@@ -789,6 +808,11 @@ async function DetalheAnuncio({
                 {beneficios.join(", ")}
               </Fato>
             )}
+            {estagio && estagioTemRequisito(estagio) && (
+              <Fato icone={GraduationCap} rotulo="Estágio">
+                {textoDoEstagio(estagio)}
+              </Fato>
+            )}
             {vaga && requisitos.length > 0 && (
               <Fato icone={ListChecks} rotulo="Requisitos">
                 {requisitos.join(" · ")}
@@ -835,6 +859,18 @@ async function DetalheAnuncio({
               )}
             </Fato>
           </dl>
+
+          {avisoDoEstudo && curriculo && (
+            <EstudoDoEstagio
+              anuncioId={anuncio.id}
+              aviso={avisoDoEstudo}
+              inicial={curriculo.estudando ?? null}
+              escolaridade={curriculo.escolaridade ?? ""}
+              curso={curriculo.curso ?? ""}
+              hoje={hoje.slice(0, 7)}
+              className="mt-6"
+            />
+          )}
 
           {/* No celular, curtir fica logo aqui; no computador, na coluna ao lado */}
           <div id="quadro-celular" className="mt-6 scroll-mt-24 lg:hidden">

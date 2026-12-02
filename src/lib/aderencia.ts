@@ -31,11 +31,16 @@
 // itens) ou 92% (3): bater a cidade e a função diz
 // menos que bater tudo o que uma vaga completa pede. A nota sem os tetos (`bruta`) desempata.
 // Pergunta eliminatória respondida diferente: nota 0. Nada para comparar: sem nota.
+// Na vaga de estágio (02/12/2026; claude/plano-estagio-por-periodo.md), o estudo faz o papel da função: estudar o
+// curso pedido no período pedido vale 1; sem dizer o período, 0,8; o currículo só pela metade ("cursando"), 0,9; área
+// parecida, 0,75 (0,6 sem o período). Já formado, outro estudo ou fora do período não bate: vai até 45%, com o motivo.
+// A experiência e a escolaridade mínima não contam (o nível pedido já está no estágio).
 // A descrição livre da vaga só é lida para achar as habilidades e os cursos que ela cita e se ela aceita sem
 // experiência.
 
 import { trabalhaAqui, type Periodo as PeriodoDoTrabalho } from "./experiencia";
 import { DISPONIBILIDADES, ESCOLARIDADES, EXPERIENCIAS, nomeEscolaridade } from "./constantes";
+import { compararComEstagio, hojeEmBrasilia, requisitoDaVaga, textoDoEstagio, type RequisitoEstagio } from "./estagio";
 import { escolaridadeMaisAlta } from "./estudos";
 import { compararJeito } from "./jeito-de-trabalhar";
 import type { Turno } from "./filtros";
@@ -61,6 +66,8 @@ export type Criterio = {
   peso?: number;
   /** o que a vaga pede e a pessoa não tem: a nota não passa de TETO_SEM_OBRIGATORIO */
   obrigatorio?: boolean;
+  /** o selo no lugar do % quando o item não bate (o estágio: "Fora do período", "Só para estudantes") */
+  selo?: string;
 };
 
 export type Aderencia = {
@@ -95,6 +102,16 @@ export function outraArea(a: Pick<Aderencia, "criterios" | "perfil" | "funcao" |
   return a.perfil === "entrada" && a.funcao === 0 && !a.primeiroEmprego;
 }
 
+/** A nota é de uma vaga de estágio (o estudo faz o papel da função). */
+export function notaDeEstagio(a: Pick<Aderencia, "criterios">) {
+  return a.criterios.some((k) => k.funcao && k.nome.startsWith("Estágio:"));
+}
+
+/** O item que não bate e tem selo próprio (o estágio: "Fora do período"), para o lugar do %; null: nenhum. */
+export function seloQueNaoBate(a: { criterios?: Criterio[] }) {
+  return a.criterios?.find((k) => k.selo && k.ok === false) ?? null;
+}
+
 /** Por que a nota parou no teto: "Falta a CNH D: a nota vai até 45%." ou o dos poucos itens; null: não parou. */
 export function motivoDoTeto(a: { teto?: number | null; faltam?: string[] }) {
   if (!a.teto) return null;
@@ -125,7 +142,9 @@ function listaDeItens(nomes: string[]) {
         ? `a escolaridade (${n.replace(/^Escolaridade:\s*/, "")})`
         : n.startsWith("Horário")
           ? "o horário"
-          : n.toLowerCase(),
+          : n.startsWith("Estágio")
+            ? "o estudo que o estágio pede"
+            : n.toLowerCase(),
   );
   return comArtigo.length > 1 ? `${comArtigo.slice(0, -1).join(", ")} e ${comArtigo[comArtigo.length - 1]}` : comArtigo[0];
 }
@@ -169,12 +188,19 @@ type Vaga = {
   perguntas: Pergunta[];
   /** como é o dia a dia (o jeito de trabalhar, migração 20270309120000), quando a página leu */
   dia_a_dia?: string[] | null;
+  /** quem pode se candidatar, na vaga de estágio (requisitoDaVaga); fora do estágio, null */
+  estagio?: RequisitoEstagio | null;
 };
 
 export type Candidato = {
   curriculo:
     | (Pick<Curriculo, "escolaridade" | "experiencias" | "cnh"> &
-        Partial<Pick<Curriculo, "disponibilidade" | "cursos" | "estudos" | "titulo" | "habilidades" | "jeito" | "curso">>)
+        Partial<
+          Pick<
+            Curriculo,
+            "disponibilidade" | "cursos" | "estudos" | "titulo" | "habilidades" | "jeito" | "curso" | "estudando"
+          >
+        >)
     | null;
   respostas: Respostas;
   cidade: string | null;
@@ -827,11 +853,21 @@ function lista(itens: string[]) {
 
 // ---------------------------------------------------------------- a nota
 
+/** O selo de quem não combina com o estágio (no lugar do % e do "Outra área"). */
+const SELO_DO_ESTAGIO = {
+  formado: "Só para estudantes",
+  sem_estudo: "Só para estudantes",
+  outro_estudo: "Outro curso",
+  fora_do_periodo: "Fora do período",
+} as const;
+
 export function calcularAderencia(vaga: Vaga, c: Candidato, agora: number): Aderencia {
   const criterios: Criterio[] = [];
   const cv = c.curriculo;
+  const estagio = vaga.estagio ?? null;
 
-  if (vaga.escolaridade_minima) {
+  // no estágio, o nível pedido já está no estágio (e quem já se formou não pode ser estagiário)
+  if (vaga.escolaridade_minima && !estagio) {
     const pede = ESCOLARIDADES.findIndex((e) => e.valor === vaga.escolaridade_minima);
     // o mais alto de todos: o principal ou um dos outros estudos
     const maisAlta = cv ? escolaridadeMaisAlta(cv) : null;
@@ -878,10 +914,26 @@ export function calcularAderencia(vaga: Vaga, c: Candidato, agora: number): Ader
   // Experiência na função: conta (e pesa mais) quando a vaga pede experiência ou quando a pessoa
   // tem alguma experiência ou um título no currículo. Sem experiência nenhuma, numa vaga que aceita
   // sem: fica de fora (o primeiro emprego não é contado contra).
-  const perfil = perfilDaVaga(vaga);
+  const perfil = estagio ? "experiencia" : perfilDaVaga(vaga);
   let usadoNaFuncao: string | undefined;
   let evidencia: number | null = null;
-  if (funcaoDaVaga) {
+  if (estagio) {
+    // o estágio: estudar o que a vaga pede, no período pedido (a experiência na função não conta)
+    const nome = `Estágio: ${(textoDoEstagio(estagio) ?? "para estudantes").replace(/^Para /, "")}`;
+    if (!cv) criterios.push({ nome, ok: null, detalhe: "Sem currículo", funcao: true, obrigatorio: true });
+    else {
+      const e = compararComEstagio(estagio, cv, hojeEmBrasilia(agora));
+      evidencia = e.parte;
+      criterios.push({
+        nome,
+        ...(e.resultado === "nao" ? { ok: false } : comParte(e.parte)),
+        detalhe: e.detalhe,
+        funcao: true,
+        obrigatorio: true,
+        ...(e.motivo ? { selo: SELO_DO_ESTAGIO[e.motivo] } : {}),
+      });
+    }
+  } else if (funcaoDaVaga) {
     if (!cv) {
       if (meses) criterios.push({ nome: "Experiência na função", ok: null, detalhe: "Sem currículo", funcao: true });
     } else {
@@ -1071,6 +1123,9 @@ export type CamposDaVaga = {
   cbo?: string | null;
   /** como é o dia a dia (migração 20270309120000), quando o servidor já pôs */
   dia_a_dia?: string[] | null;
+  /** o regime e, no estágio, quem pode se candidatar (migração 20271120120000); sem eles, a vaga conta como antes */
+  regime?: string | null;
+  estagio?: unknown;
 };
 
 /** O que a vaga pede, para a nota (as perguntas vêm à parte: a resposta procurada é só da empresa). */
@@ -1087,6 +1142,7 @@ export function requisitosDaVaga(a: CamposDaVaga) {
     horario: horarioDoBanco(a.horario_detalhe),
     cbo: a.cbo ?? null,
     dia_a_dia: a.dia_a_dia ?? null,
+    estagio: requisitoDaVaga(a),
   };
 }
 
@@ -1108,19 +1164,18 @@ export function matchComAVaga(
   agora: number,
 ) {
   const atividades = pessoa.atividades ?? (vaga.id ? pessoa.atividadesPorVaga?.get(vaga.id) : undefined) ?? null;
-  const a = calcularAderencia(
-    { ...requisitosDaVaga(vaga), perguntas: [] },
-    { ...pessoa, atividades, respostas: {} },
-    agora,
-  );
+  const requisitos = requisitosDaVaga(vaga);
+  const a = calcularAderencia({ ...requisitos, perguntas: [] }, { ...pessoa, atividades, respostas: {} }, agora);
   const daVaga = a.criterios.filter((k) => !k.extra && k.ok !== null).length;
-  const comFuncao = dizAFuncao(vaga);
+  // no estágio, o estudo é a função: o % sai também para quem não estuda (com o motivo)
+  const estagio = Boolean(requisitos.estagio);
+  const comFuncao = estagio || dizAFuncao(vaga);
   const semFuncao = comFuncao && !a.criterios.some((k) => k.funcao && k.ok !== null);
   const tituloVago = !comFuncao && temHistorico(pessoa.curriculo);
   // o primeiro emprego sem nada da função, numa vaga de experiência que não pede tempo: sem % (como antes)
   const pedeTempo = Boolean(vaga.experiencia && MESES_PEDIDOS[vaga.experiencia]);
   const primeiroSemNada =
-    comFuncao && a.perfil === "experiencia" && !pedeTempo && !temHistorico(pessoa.curriculo) && !a.funcao;
+    !estagio && comFuncao && a.perfil === "experiencia" && !pedeTempo && !temHistorico(pessoa.curriculo) && !a.funcao;
   return a.nota !== null && daVaga >= 2 && !semFuncao && !tituloVago && !primeiroSemNada ? a : null;
 }
 

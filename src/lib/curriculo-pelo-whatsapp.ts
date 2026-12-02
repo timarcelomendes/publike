@@ -1,5 +1,6 @@
 import { AVISO_DA_IA_MONTAR } from "@/lib/aceite-da-ia";
 import { nomeDisponibilidade, nomeEscolaridade } from "@/lib/constantes";
+import { textoDoEstudando, type Estudando } from "@/lib/estagio";
 
 // O currículo pelo WhatsApp (22/11/2026; claude/plano-curriculo-otimizado.md, fase 1; migração 20270902120000): os
 // textos da conversa, os passos e a prévia. Sem nada do servidor (os testes e o admin usam). A IA e o envio ficam em
@@ -62,7 +63,7 @@ export const TEXTOS_DO_CURRICULO = {
     ].join("\n\n"),
   passo3: [
     `${MARCAS_DO_CURRICULO.passo3} quase pronto! Por último, me conta:`,
-    "• até que ano você estudou;\n• se fez algum curso (de qualquer coisa);\n• se tem carteira de motorista, e qual;\n• e quando você pode trabalhar (manhã, tarde, noite, fim de semana).",
+    "• até que ano você estudou (se ainda estuda, o curso e o período);\n• se fez algum curso (de qualquer coisa);\n• se tem carteira de motorista, e qual;\n• e quando você pode trabalhar (manhã, tarde, noite, fim de semana).",
     "O que não tiver, é só pular.",
   ].join("\n\n"),
   /**
@@ -159,7 +160,7 @@ const PERGUNTA_DE_SEMPRE: Partial<Record<PassoDoCurriculo, string>> = {
   passo1:
     "*Que trabalho você procura e onde você já trabalhou?* Vale emprego com carteira, bico, diária e trabalho por conta própria.",
   passo3:
-    "• até que ano você estudou;\n• se fez algum curso (de qualquer coisa);\n• se tem carteira de motorista, e qual;\n• e quando você pode trabalhar (manhã, tarde, noite, fim de semana).",
+    "• até que ano você estudou (se ainda estuda, o curso e o período);\n• se fez algum curso (de qualquer coisa);\n• se tem carteira de motorista, e qual;\n• e quando você pode trabalhar (manhã, tarde, noite, fim de semana).",
   falha: "Me manda qualquer mensagem que eu tento montar de novo, com tudo o que você já me contou.",
 };
 /** A pergunta do passo de agora, tirada da última mensagem do Publike (sem a marca nem a dica dos botões). */
@@ -318,6 +319,8 @@ export type CurriculoMontado = {
   cursos: string[];
   cnh: string;
   disponibilidade: string[];
+  /** o que estuda agora, se disse (as vagas de estágio pedem o curso e o período) */
+  estudando?: Estudando | null;
 };
 
 /** "cerca de 2 anos", "uns 8 meses", "desde 2023" (o tempo do jeito que a pessoa entende). */
@@ -368,6 +371,9 @@ export function previaDoCurriculo(c: CurriculoMontado, hoje: string, max = 560) 
   if (experiencias.length) partes.push(`*Experiência*\n${experiencias.join("\n")}`);
   const estudo = [c.escolaridade ? nomeEscolaridade(c.escolaridade) : "", c.curso].filter(Boolean).join(": ");
   if (estudo) partes.push(`*Estudo:* ${estudo}`);
+  // o que estuda agora (02/12/2026): "Direito · 5º período · aulas à noite"
+  const agora = c.estudando?.situacao === "sim" ? textoDoEstudando(c.estudando, `${hoje}-15`) : null;
+  if (agora) partes.push(`*Estuda agora:* ${agora}`);
   if (c.cursos.length) partes.push(`*Cursos:* ${c.cursos.join(", ")}`);
   if (c.habilidades.length) partes.push(`*Sabe fazer:* ${c.habilidades.join(", ")}`);
   const extra = [

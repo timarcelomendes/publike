@@ -1,6 +1,14 @@
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
-import { maisEmParte, motivoDoTeto, outraArea, type Aderencia, type Criterio } from "@/lib/aderencia";
+import {
+  maisEmParte,
+  motivoDoTeto,
+  notaDeEstagio,
+  outraArea,
+  seloQueNaoBate,
+  type Aderencia,
+  type Criterio,
+} from "@/lib/aderencia";
 import { CriteriosDaAderencia } from "./painel/nota-aderencia";
 import { Selo } from "./ui/basicos";
 
@@ -89,6 +97,15 @@ export function AnelDeMatch({ match }: { match: MatchResumo }) {
  */
 export function SeloMatch({ match, className = "" }: { match: MatchResumo; className?: string }) {
   if (match.nota === null) return null;
+  // o estágio que não combina: o motivo no lugar do % ("Fora do período", "Só para estudantes")
+  const naoBate = seloQueNaoBate(match);
+  if (naoBate?.selo) {
+    return (
+      <Selo variante="contorno" title={naoBate.detalhe} className={className}>
+        {naoBate.selo}
+      </Selo>
+    );
+  }
   if (ehOutraArea(match)) {
     return (
       <Selo
@@ -139,7 +156,8 @@ export function MatchDaVaga({ a, className = "" }: { a: Aderencia; className?: s
         <p className="text-body-sm text-ink-muted">
           {motivoDoTeto(a) && `${motivoDoTeto(a)} `}A conta compara o que a vaga pede com o seu currículo e o bairro
           do seu perfil
-          {semConta > 0 && ` (${itens(semConta)} sem informação no currículo ficam de fora)`}. A função vale mais
+          {semConta > 0 && ` (${itens(semConta)} sem informação no currículo ficam de fora)`}.{" "}
+          {notaDeEstagio(a) ? "O estudo (o curso e o período) vale mais" : "A função vale mais"}
           {a.perfil === "entrada" && " (nesta vaga, que aceita quem está começando, o verde é de quem já trabalhou na mesma função; sem ela, até 79%)"}
           , o que bate em parte conta em parte e os itens com “+” só somam.{" "}
           <Link href="/perfil/curriculo" className="font-semibold text-terra-text underline underline-offset-2">

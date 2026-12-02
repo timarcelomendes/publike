@@ -22,6 +22,7 @@ import {
   type LeituraDeVagas,
   type TipoDaLeitura,
 } from "@/lib/leitura-de-vagas";
+import { estagioDoBanco, estagioTemRequisito, NIVEIS_ESTAGIO } from "@/lib/estagio";
 import { ONDE_FUNCIONA } from "@/lib/pracas";
 import { temContato } from "@/lib/validacao";
 import { DIAS_SEMANA, ESCALAS } from "@/lib/vaga-extra";
@@ -62,6 +63,7 @@ const VAGA = {
     "beneficios",
     "outros_beneficios",
     "escolaridade_minima",
+    "estagio",
     "experiencia",
     "cnh",
     "jornada",
@@ -99,6 +101,20 @@ const VAGA = {
     beneficios: { type: "array", items: { type: "string", enum: BENEFICIOS.map((b) => b.valor) } },
     outros_beneficios: textos,
     escolaridade_minima: opcoes(ESCOLARIDADES.map((e) => e.valor)),
+    // quem pode se candidatar ao estágio (migração 20271120120000): só no regime estagio
+    estagio: {
+      type: "object",
+      additionalProperties: false,
+      required: ["niveis", "cursos", "parecidos", "unidade", "de", "ate"],
+      properties: {
+        niveis: { type: "array", items: { type: "string", enum: NIVEIS_ESTAGIO.map((n) => n.valor) } },
+        cursos: textos,
+        parecidos: { type: "boolean" },
+        unidade: { type: "string", enum: ["periodo", "ano"] },
+        de: { type: ["integer", "null"] },
+        ate: { type: ["integer", "null"] },
+      },
+    },
     experiencia: opcoes(EXPERIENCIAS.map((e) => e.valor)),
     cnh: opcoes(CNHS),
     jornada: opcoes(JORNADAS.map((j) => j.valor)),
@@ -180,7 +196,8 @@ As vagas (no máximo ${MAX_VAGAS_LIDAS}):
 - salario: o valor em reais, como número ("R$ 1.518,00" é 1518; "1.800 a 2.200": salario 1800 e salario_ate 2200). "A combinar", "compatível com o mercado" ou "salário mínimo" sem o número: null, e avise em "conferir". unidade: mes, dia, hora, semana ou servico ("diária de R$ 120": 120 e dia; "R$ 15 a hora": 15 e hora).
 - ganhos: o que se ganha além do salário: comissão, bônus, gorjeta, premiação, hora extra paga. "nome" curto ("Comissão") e "detalhe" se o anúncio disser ("5% das vendas").
 - beneficios: os da lista; os outros (uniforme, convênio de farmácia, participação nos lucros) em "outros_beneficios", curtos (até 40 letras).
-- escolaridade_minima: ${lista(ESCOLARIDADES as unknown as { valor: string; nome: string }[])}.
+- escolaridade_minima: ${lista(ESCOLARIDADES as unknown as { valor: string; nome: string }[])}. No estágio, deixe "" e use "estagio".
+- estagio: só quando o regime é estagio; fora dele, niveis e cursos vazios, parecidos false, unidade periodo, de e ate null. niveis: o que a pessoa precisa estar cursando (medio, tecnico, superior; "faculdade", "graduação" e "ensino superior" são superior). cursos: os cursos pedidos, com o nome do curso ("Ciências Contábeis", "Direito"). parecidos: true se aceitar "áreas relacionadas", "afins" ou "correlatas". unidade: periodo quando fala em período ou semestre; ano quando fala em ano. de e ate: os números ("do 1º ao 5º período": de 1 e ate 5; "a partir do 2º semestre": de 2 e ate null; "até o 6º período": de null e ate 6; "cursando o 3º ano": de 3 e ate 3).
 - experiencia: ${lista(EXPERIENCIAS as unknown as { valor: string; nome: string }[])}. "Não precisa de experiência" é sem.
 - cnh: a categoria da habilitação pedida (A, B, AB, C, D ou E).
 - jornada: ${lista(JORNADAS as unknown as { valor: string; nome: string }[])}.
@@ -251,6 +268,10 @@ function vagaDoRascunho(b: Bruta, empresa: { tipo: string }, alertas: string[], 
     beneficios_extras: itens(b.outros_beneficios).filter((x) => !temContato(x)),
     ganhos_extras: Array.isArray(b.ganhos) ? b.ganhos : [],
     escolaridade_minima: b.escolaridade_minima,
+    // quem pode se candidatar ao estágio: só no estágio, e só com alguma coisa dita
+    ...(texto(b.regime, 20) === "estagio" && estagioTemRequisito(estagioDoBanco(b.estagio))
+      ? { estagio: estagioDoBanco(b.estagio)! }
+      : {}),
     experiencia: b.experiencia,
     cnh: b.cnh,
     jornada: b.jornada,

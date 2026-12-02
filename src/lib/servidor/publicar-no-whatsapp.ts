@@ -183,6 +183,8 @@ export function formularioDaVagaLida(r: RascunhoConvite): FormData {
   if (r.ganhos_extras?.length) f.set("ganhos_extras", JSON.stringify(r.ganhos_extras));
   if (r.horario_detalhe) f.set("horario_detalhe", JSON.stringify(r.horario_detalhe));
   preencher("escolaridade_minima", r.escolaridade_minima);
+  // o estágio: quem pode se candidatar (só vale com o regime estagio; lerAnuncio confere)
+  if (r.estagio && r.regime === "estagio") f.set("estagio", JSON.stringify(r.estagio));
   preencher("experiencia", r.experiencia);
   preencher("cnh", r.cnh);
   preencher("jornada", r.jornada);

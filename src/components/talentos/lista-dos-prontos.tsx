@@ -53,10 +53,13 @@ export function ListaDosProntos({
   anuncioId,
   prontos,
   convidados,
+  estagio = false,
 }: {
   anuncioId: string;
   prontos: ProntoNaLista[];
   convidados: string[];
+  /** a vaga de estágio: os estudantes que combinam, com o estudo no lugar do "pronto para assumir" */
+  estagio?: boolean;
 }) {
   const [aberta, setAberta] = useState(true);
   const [todos, setTodos] = useState(false);
@@ -106,7 +109,7 @@ export function ListaDosProntos({
           {comControles && (
             <div className="flex flex-col gap-2">
               <label className="relative block">
-                <span className="sr-only">Buscar entre os prontos</span>
+                <span className="sr-only">{estagio ? "Buscar entre os estudantes" : "Buscar entre os prontos"}</span>
                 <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />
                 <input
                   type="search"
@@ -185,7 +188,7 @@ export function ListaDosProntos({
                         </span>
                       )}
                     </span>
-                    <span className="text-body-sm">{p.funcao} · pronto para assumir</span>
+                    <span className="text-body-sm">{estagio ? p.funcao : `${p.funcao} · pronto para assumir`}</span>
                     {p.resumo && <span className="text-body-sm">{p.resumo}</span>}
                     {p.porque && <span className="text-body-sm text-ink-muted">{p.porque}</span>}
                     <span className="text-body-sm">

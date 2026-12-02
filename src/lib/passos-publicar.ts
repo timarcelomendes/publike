@@ -30,7 +30,7 @@ const CAMPOS_DO_PASSO: Record<number, string[]> = {
     "jornada",
   ],
   3: ["cidade", "bairro", "cep", "endereco", "lat", "lng", "modelo"],
-  4: ["descricao", "escolaridade_minima", "experiencia", "cnh", "pcd", "perguntas", "pede_curriculo"],
+  4: ["descricao", "escolaridade_minima", "estagio", "experiencia", "cnh", "pcd", "perguntas", "pede_curriculo"],
   5: ["candidatura", "link_candidatura", "prazo_dias", "comeca_ja", "sempre_aberta", "contato_direto", "contato_por"],
 };
 

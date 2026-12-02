@@ -1,4 +1,5 @@
 import type { ValoresAnuncio } from "@/components/form-anuncio";
+import { estagioDoBanco } from "@/lib/estagio";
 import type { AnuncioCompleto, TipoAnuncio } from "@/lib/tipos";
 import {
   beneficiosAntigos,
@@ -53,6 +54,8 @@ export function valoresDoAnuncio(
     ganhos_extras: ganhosDoBanco(anuncio.ganhos_extras, anuncio.comissao),
     beneficios_lista: anuncio.beneficios_lista,
     escolaridade_minima: anuncio.escolaridade_minima,
+    // quem pode se candidatar ao estágio (migração 20271120120000; sem ela, nada)
+    estagio: estagioDoBanco(anuncio.estagio),
     experiencia: anuncio.experiencia,
     cnh: anuncio.cnh,
     jornada: anuncio.jornada,

@@ -15,6 +15,7 @@ import {
 } from "./constantes";
 import { LIMITES_EXTRA, lerBeneficiosExtras, lerGanhosExtras, lerHorario, type GanhoExtra, type HorarioDetalhe } from "./vaga-extra";
 import { escaparHtml } from "./email/montar";
+import { estagioDoBanco, estagioTemRequisito, type RequisitoEstagio } from "./estagio";
 import { paginaDeVagasDaGupy } from "./gupy";
 import { ONDE_FUNCIONA } from "@/lib/pracas";
 import { WHATSAPP_OFICIAL } from "@/lib/whatsapp-oficial";
@@ -115,6 +116,8 @@ export type RascunhoConvite = {
   beneficios_extras?: string[];
   ganhos_extras?: GanhoExtra[];
   escolaridade_minima?: string;
+  /** a vaga de estágio: quem pode se candidatar (migração 20271120120000) */
+  estagio?: RequisitoEstagio;
   experiencia?: string;
   cnh?: string;
   jornada?: string;
@@ -246,6 +249,9 @@ function extrasDoRascunho(o: Record<string, unknown>): Partial<RascunhoConvite> 
     typeof o[k] === "string" && valores.includes(o[k] as string) ? (o[k] as string) : null;
   const escolaridade = um("escolaridade_minima", VALORES_ESCOLARIDADE);
   if (escolaridade) r.escolaridade_minima = escolaridade;
+  // o estágio: só com alguma coisa dita (o regime fica conferido no formulário e no banco)
+  const estagio = estagioDoBanco(o.estagio);
+  if (estagio && estagioTemRequisito(estagio)) r.estagio = estagio;
   const experiencia = um("experiencia", VALORES_EXPERIENCIA);
   if (experiencia) r.experiencia = experiencia;
   const cnh = um("cnh", CNHS);

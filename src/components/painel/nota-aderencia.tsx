@@ -1,6 +1,14 @@
 import { Check, CircleHelp, Plus, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
-import { atendeEmParte, maisEmParte, motivoDoTeto, TETO_SEM_OBRIGATORIO, type Aderencia } from "@/lib/aderencia";
+import {
+  atendeEmParte,
+  maisEmParte,
+  motivoDoTeto,
+  notaDeEstagio,
+  seloQueNaoBate,
+  TETO_SEM_OBRIGATORIO,
+  type Aderencia,
+} from "@/lib/aderencia";
 
 const itens = (n: number) => `${n} ${n === 1 ? "item" : "itens"}`;
 
@@ -18,6 +26,18 @@ export function NotaAderencia({ a, longo = false }: { a: Aderencia; longo?: bool
     );
   }
   if (a.nota === null) return null;
+  // o estágio que não combina (02/12/2026): o motivo no lugar do % ("Fora do período", "Só para estudantes")
+  const naoBate = seloQueNaoBate(a);
+  if (naoBate?.selo) {
+    return (
+      <span
+        title={`${naoBate.detalhe}. Nota de aderência: ${a.nota}%.`}
+        className="inline-flex shrink-0 items-center rounded-pill border border-line-strong px-2 py-0.5 text-caption font-semibold text-ink"
+      >
+        {naoBate.selo}
+      </span>
+    );
+  }
   const cor =
     a.nota >= 80 ? "bg-cerrado text-on-cerrado" : a.nota >= 50 ? "bg-ipe text-on-ipe" : "bg-surface-300 text-ink";
   return (
@@ -177,9 +197,11 @@ export function DetalheDaAderencia({ a, editarVaga = null }: { a: Aderencia; edi
         <p>
           Entra o que a vaga pede comparado com o currículo, o perfil e as respostas: escolaridade, experiência (o tempo
           e a função), CNH, horário, onde mora e as perguntas com a resposta que você procura.{" "}
-          {a.perfil === "entrada"
-            ? "Esta é uma vaga de entrada (aceita quem está começando): a função vale 30% da nota, e o verde (80% ou mais) é só de quem já trabalhou na mesma função: área parecida, estudo ou curso ficam em até 79%, e nada da função em até 72%. O tempo na função também conta: 6 meses valem menos que 5 anos."
-            : "Esta é uma vaga de experiência: a função vale 60% da nota e conta pelo que o currículo mostra (o trabalho na função, uma área parecida, o estudo, um curso ou uma habilidade dela)."}{" "}
+          {notaDeEstagio(a)
+            ? "Esta é uma vaga de estágio: o estudo vale 60% da nota. Estudar o curso pedido, no período pedido, conta inteiro; sem dizer o período, um pouco menos; área parecida, menos ainda. Quem já se formou, estuda outra coisa ou está fora do período vai até 45%: pela Lei do Estágio, só quem está estudando pode ser estagiário. A experiência não conta."
+            : a.perfil === "entrada"
+              ? "Esta é uma vaga de entrada (aceita quem está começando): a função vale 30% da nota, e o verde (80% ou mais) é só de quem já trabalhou na mesma função: área parecida, estudo ou curso ficam em até 79%, e nada da função em até 72%. O tempo na função também conta: 6 meses valem menos que 5 anos."
+              : "Esta é uma vaga de experiência: a função vale 60% da nota e conta pelo que o currículo mostra (o trabalho na função, uma área parecida, o estudo, um curso ou uma habilidade dela)."}{" "}
           O que bate em parte conta em parte: parte do tempo ou do horário, morar um pouco mais longe. Faltou a
           escolaridade, a CNH ou o horário que a vaga pede, a nota vai até {TETO_SEM_OBRIGATORIO}%. Os itens com “+”
           só somam: as habilidades e os cursos que a vaga cita.

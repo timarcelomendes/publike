@@ -3,6 +3,7 @@ import { Download, FileText } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/basicos";
 import { nomeDisponibilidade } from "@/lib/constantes";
+import { textoDoEstudando } from "@/lib/estagio";
 import { textosDosEstudos } from "@/lib/estudos";
 import { mesesDoPeriodo, textoDoPeriodo } from "@/lib/experiencia";
 import type { EmpresasDosTrabalhos, EmpresaDoTrabalho } from "@/lib/servidor/empresas";
@@ -115,6 +116,9 @@ export function CurriculoResumo({
   const linhas: { rotulo: string; valor: string | string[] }[] = [];
   if (curriculo.titulo) linhas.push({ rotulo: "O que faz", valor: curriculo.titulo });
   if (estudos.length) linhas.push({ rotulo: "Estudos", valor: estudos });
+  // o que estuda agora, com o período de hoje (o estágio; migração 20271120120000)
+  const agora = textoDoEstudando(curriculo.estudando, hoje.length === 7 ? `${hoje}-15` : hoje);
+  if (agora && agora !== "não") linhas.push({ rotulo: "Estuda agora", valor: agora });
   if (curriculo.cnh) linhas.push({ rotulo: "CNH", valor: `Categoria ${curriculo.cnh}` });
   if (curriculo.disponibilidade.length)
     linhas.push({ rotulo: "Pode trabalhar", valor: curriculo.disponibilidade.map(nomeDisponibilidade).join(", ") });

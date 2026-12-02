@@ -37,7 +37,7 @@ import { propostasDaVaga } from "@/lib/servidor/proposta";
 import { padroesDaConta, processoDaConta } from "@/lib/servidor/processo";
 import { testesDaVaga } from "@/lib/servidor/testes";
 import { UUID } from "@/lib/validacao";
-import { linkDosProntos, prontosDasMinhasVagas } from "@/lib/servidor/prontos";
+import { linkDosProntos, prontosDasMinhasVagas, quemCombina, vagasDeEstagioComProntos } from "@/lib/servidor/prontos";
 import { feitasDasRegras } from "@/lib/servidor/regras-tela";
 import { DicaUmaVez } from "../ui/dica-uma-vez";
 
@@ -494,10 +494,11 @@ function EtapasNoAlto({
  * mais prontas). Leva a Talentos › Para a sua vaga, na lista dos prontos.
  */
 async function MaisGentePronta({ vaga }: { vaga: string | null }) {
-  const prontos = await prontosDasMinhasVagas();
+  const [prontos, estagios] = await Promise.all([prontosDasMinhasVagas(), vagasDeEstagioComProntos()]);
   const alvo = vaga ?? [...prontos.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   const n = alvo ? (prontos.get(alvo) ?? 0) : 0;
   if (!alvo || !n) return null;
+  const estagio = estagios.has(alvo);
   return (
     <Link
       href={linkDosProntos(alvo)}
@@ -508,7 +509,7 @@ async function MaisGentePronta({ vaga }: { vaga: string | null }) {
       <span className="flex flex-col gap-0.5">
         <span className="font-semibold text-ink">Quer mais gente?</span>
         <span className="text-ink-muted">
-          {n === 1 ? "1 pessoa pronta" : `${n} pessoas prontas`} para assumir
+          {quemCombina(n, estagio)} {estagio ? "com" : ""}
           {vaga ? " esta vaga" : " uma das suas vagas"} e ainda não {n === 1 ? "curtiu" : "curtiram"}. Ver e convidar
         </span>
       </span>

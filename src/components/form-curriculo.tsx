@@ -68,6 +68,7 @@ import {
   type Gravacao,
 } from "@/lib/gravar-fala";
 import { HABILIDADES_SUGERIDAS, MAX_HABILIDADES } from "@/lib/talentos";
+import { estudandoDoBanco, type Estudando } from "@/lib/estagio";
 import type { Curriculo, EstadoForm, Experiencia } from "@/lib/tipos";
 import { LinhaDaExperiencia } from "./curriculo/linha-da-experiencia";
 import { MesEAno } from "./curriculo/mes-e-ano";
@@ -82,6 +83,7 @@ import { AvisoAoSair } from "./ui/aviso-ao-sair";
 import { Aviso, Selo } from "./ui/basicos";
 import { Botao } from "./ui/botao";
 import { classesEntrada, MensagemErro, Seletor } from "./ui/campo";
+import { EstudandoAgora } from "./curriculo/estudando-agora";
 
 const ESTADO_INICIAL: EstadoForm = { ok: false };
 
@@ -166,6 +168,8 @@ type Retrato = {
   disponibilidade: string[];
   arquivo: string | null;
   nomePdf: string | null;
+  /** o que estuda agora (fica de fora nos rascunhos de antes de 02/12/2026) */
+  estudando?: Estudando | null;
 };
 
 // o PDF que a pessoa mandou antes e não chegou a salvar
@@ -710,6 +714,18 @@ export function FormCurriculo({
     (inicial?.estudos ?? semente?.estudos ?? []).map((e) => ({ chave: novaChave(), nivel: e.nivel, curso: e.curso })),
   );
   const [cnh, setCnh] = useState(inicial?.cnh ?? semente?.cnh ?? "");
+  // o que estuda agora (02/12/2026): o EstudandoAgora guarda o que a pessoa escolhe; aqui ficam o começo dele (que a
+  // leitura do currículo pronto, o "Desfazer" e o rascunho trocam, recomeçando o bloco) e o que ela mudou depois
+  const [estudandoBase, setEstudandoBase] = useState(() => ({
+    valor: inicial?.estudando ?? semente?.estudando ?? null,
+    versao: 0,
+  }));
+  const [estudandoMudado, setEstudandoMudado] = useState<Estudando | null | undefined>(undefined);
+  const estudando = estudandoMudado === undefined ? estudandoBase.valor : estudandoMudado;
+  function trocarEstudando(valor: Estudando | null) {
+    setEstudandoBase((b) => ({ valor, versao: b.versao + 1 }));
+    setEstudandoMudado(undefined);
+  }
   const [disponibilidade, setDisponibilidade] = useState<string[]>(
     inicial?.disponibilidade ?? semente?.disponibilidade ?? [],
   );
@@ -767,6 +783,7 @@ export function FormCurriculo({
     cnh,
     disponibilidade,
     arquivo,
+    estudando,
   ]);
   const [retratoAoAbrir] = useState(retrato);
   // tem coisa por salvar (a leitura do PDF, o que a pessoa mexeu, o convite ou o PDF que ficou
@@ -788,6 +805,7 @@ export function FormCurriculo({
       disponibilidade,
       arquivo: null,
       nomePdf: null,
+      estudando,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- o retrato resume todos os campos
   }, [semConta, retrato]);
@@ -937,6 +955,7 @@ export function FormCurriculo({
       disponibilidade,
       arquivo,
       nomePdf,
+      estudando,
     });
     if (lido.titulo) setTitulo(lido.titulo);
     if (lido.habilidades.length) setHabilidades(lido.habilidades);
@@ -951,6 +970,7 @@ export function FormCurriculo({
     if (lido.cursos.length) setCursos(lido.cursos);
     if (lido.cnh) setCnh(lido.cnh);
     if (lido.disponibilidade.length) setDisponibilidade(lido.disponibilidade);
+    if (lido.estudando) trocarEstudando(lido.estudando);
     if (pdf) {
       setArquivo(pdf.caminho);
       setNomePdf(pdf.nome);
@@ -976,6 +996,7 @@ export function FormCurriculo({
     setDisponibilidade(r.disponibilidade);
     setArquivo(r.arquivo);
     setNomePdf(r.nomePdf);
+    if (r.estudando !== estudando) trocarEstudando(r.estudando ?? null);
     setAntesDaLeitura(null);
   }
 
@@ -994,6 +1015,7 @@ export function FormCurriculo({
       disponibilidade,
       arquivo,
       nomePdf,
+      estudando,
     };
     try {
       sessionStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(retrato));
@@ -1028,6 +1050,7 @@ export function FormCurriculo({
     setDisponibilidade(r.disponibilidade ?? []);
     setArquivo(r.arquivo ?? null);
     setNomePdf(r.nomePdf ?? null);
+    if (r.estudando !== undefined) trocarEstudando(estudandoDoBanco(r.estudando));
     setRecuperado(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao abrir
   }, []);
@@ -1060,6 +1083,7 @@ export function FormCurriculo({
         disponibilidade,
         arquivo: null,
         nomePdf: null,
+        estudando,
       });
       router.push(`/entrar?next=${encodeURIComponent(VOLTA_DO_CURRICULO)}`);
       return;
@@ -1595,6 +1619,16 @@ export function FormCurriculo({
                   </div>
                 )}
               </div>
+              {/* o que estuda agora, para as vagas de estágio (migração 20271120120000) */}
+              <EstudandoAgora
+                key={estudandoBase.versao}
+                inicial={estudandoBase.valor}
+                aoMudar={setEstudandoMudado}
+                escolaridade={escolaridade}
+                curso={curso}
+                hoje={hoje}
+                erro={erros.estudando}
+              />
               {estudos.map((x, i) => {
                 const id = (c: string) => `estudo-${x.chave}-${c}`;
                 const erro = (c: string) => erros[`estudos.${i}.${c}`];

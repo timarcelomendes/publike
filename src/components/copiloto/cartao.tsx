@@ -246,7 +246,11 @@ export function CandidatoDoRanking(props: Props) {
               <span className="text-label">{pessoa.nome}</span>
               {cv?.titulo && <span className="max-w-full truncate text-body-sm text-ink-muted">{cv.titulo}</span>}
               {pessoa.origem === "candidato" && <SeloDaOrigem origem="candidato" />}
-              {pessoa.pronto && <span className="text-body-sm text-cerrado-text">pronto para assumir</span>}
+              {pessoa.pronto && (
+                <span className="text-body-sm text-cerrado-text">
+                  {pessoa.pronto === "estuda" ? "estuda o que a vaga pede" : "pronto para assumir"}
+                </span>
+              )}
               {antiga && <span className="text-body-sm text-terra-text">leitura antiga</span>}
             </span>
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">

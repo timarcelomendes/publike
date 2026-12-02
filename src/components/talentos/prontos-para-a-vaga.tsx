@@ -30,7 +30,8 @@ type Pronto = {
   porque: string;
   distancia_m: number | null;
 };
-type Resposta = { plano: boolean; funcao: boolean; total: number; prontos: Pronto[] };
+/** `estagio`: a vaga de estágio, com os estudantes que combinam no lugar dos prontos (migração 20271120120000) */
+type Resposta = { plano: boolean; funcao: boolean; total: number; prontos: Pronto[]; estagio?: boolean };
 
 type Talento = Awaited<ReturnType<typeof talentosParaVaga>>[number];
 
@@ -118,6 +119,7 @@ export async function ProntosParaAVaga({ vaga, agora }: { vaga: { id: string; ti
   const triagem = recursos?.copiloto;
   const experimentar = Boolean(triagem && !triagem.liberado && triagem.pode_experimentar);
   const lista = await comPrioridade(vaga.id, r.prontos, talentos ?? [], agora);
+  const estagio = r.estagio === true;
   return (
     <section
       aria-labelledby="prontos-titulo"
@@ -126,14 +128,17 @@ export async function ProntosParaAVaga({ vaga, agora }: { vaga: { id: string; ti
       <div className="flex flex-col gap-1">
         <h2 id="prontos-titulo" className="flex scroll-mt-32 items-center gap-2 font-display text-h3">
           <BadgeCheck aria-hidden className="size-5 text-cerrado-text" />
-          {plural(r.total, "pessoa pronta", "pessoas prontas")} para assumir “{vaga.titulo}”
+          {estagio
+            ? `${plural(r.total, "estudante que combina", "estudantes que combinam")} com “${vaga.titulo}”`
+            : `${plural(r.total, "pessoa pronta", "pessoas prontas")} para assumir “${vaga.titulo}”`}
         </h2>
         <p className="text-body-sm text-ink-muted">
-          A leitura do currículo indicou quem já fez esse trabalho. Primeiro quem atende tudo o que a vaga pede, depois
-          pela nota com a vaga e pela distância. Convide quem combinar: o contato aparece quando a pessoa aceitar.
+          {estagio
+            ? "Quem estuda o que o estágio pede: primeiro quem disse o curso e o período, depois quem ainda não disse o período, e as áreas parecidas por último. Quem já se formou não aparece. Convide quem combinar: o contato aparece quando a pessoa aceitar."
+            : "A leitura do currículo indicou quem já fez esse trabalho. Primeiro quem atende tudo o que a vaga pede, depois pela nota com a vaga e pela distância. Convide quem combinar: o contato aparece quando a pessoa aceitar."}
         </p>
       </div>
-      <ListaDosProntos anuncioId={vaga.id} prontos={lista} convidados={convidados} />
+      <ListaDosProntos anuncioId={vaga.id} prontos={lista} convidados={convidados} estagio={estagio} />
       <p className="text-body-sm">
         Quer saber quem atende o que a sua vaga pede, com o trecho do currículo?{" "}
         <Link href={`/painel/anuncio/${vaga.id}/copiloto`} className="text-label underline underline-offset-2">
@@ -143,7 +148,14 @@ export async function ProntosParaAVaga({ vaga, agora }: { vaga: { id: string; ti
       </p>
       {!r.plano && faltam > 0 && (
         <p className="text-body-sm">
-          {faltam === 1 ? "Mais 1 pessoa pronta" : `Mais ${faltam} pessoas prontas`} para esta vaga com a assinatura.{" "}
+          {estagio
+            ? faltam === 1
+              ? "Mais 1 estudante que combina"
+              : `Mais ${faltam} estudantes que combinam`
+            : faltam === 1
+              ? "Mais 1 pessoa pronta"
+              : `Mais ${faltam} pessoas prontas`}{" "}
+          para esta vaga com a assinatura.{" "}
           <Link href="/painel/planos" className="text-label underline underline-offset-2">
             Ver os planos
           </Link>
@@ -164,6 +176,7 @@ export async function FaixaDosProntos({ anuncioId }: { anuncioId: string }) {
   if (error || !data) return null;
   const r = data as unknown as Resposta;
   if (!r.funcao || !r.total) return null;
+  const estagio = r.estagio === true;
   return (
     <Link
       href={`/talentos?vaga=${anuncioId}#prontos-titulo`}
@@ -174,10 +187,14 @@ export async function FaixaDosProntos({ anuncioId }: { anuncioId: string }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-label">
-          {plural(r.total, "pessoa pronta", "pessoas prontas")} para assumir esta vaga
+          {estagio
+            ? `${plural(r.total, "estudante que combina", "estudantes que combinam")} com esta vaga`
+            : `${plural(r.total, "pessoa pronta", "pessoas prontas")} para assumir esta vaga`}
         </span>
         <span className="block text-body-sm text-ink-muted">
-          A leitura do currículo indicou quem já fez esse trabalho. Ver e convidar em Talentos.
+          {estagio
+            ? "Estudam o curso e estão no período que o estágio pede. Ver e convidar em Talentos."
+            : "A leitura do currículo indicou quem já fez esse trabalho. Ver e convidar em Talentos."}
         </span>
       </span>
       <ChevronRight aria-hidden className="size-4 shrink-0 text-cerrado-text" />

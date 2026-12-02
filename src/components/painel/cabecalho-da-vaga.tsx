@@ -19,7 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Suspense } from "react";
-import { linkDosProntos, prontosDasMinhasVagas } from "@/lib/servidor/prontos";
+import { linkDosProntos, prontosDasMinhasVagas, quemCombina, vagasDeEstagioComProntos } from "@/lib/servidor/prontos";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SITE_URL } from "@/lib/config";
@@ -478,23 +478,29 @@ export function OrdemPeloCopiloto({ ativo, href }: { ativo: boolean; href: strin
  * currículo indicou para a função e ainda não curtiu. Leva a Talentos › Para a sua vaga, na lista dos prontos.
  */
 async function ProntosDaVaga({ id }: { id: string }) {
-  const n = (await prontosDasMinhasVagas()).get(id) ?? 0;
+  const [prontos, estagios] = await Promise.all([prontosDasMinhasVagas(), vagasDeEstagioComProntos()]);
+  const n = prontos.get(id) ?? 0;
   if (!n) return null;
+  // a vaga de estágio: os estudantes que combinam (migração 20271120120000)
+  const estagio = estagios.has(id);
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border-2 border-cerrado bg-surface-200 px-4 py-3">
       <BadgeCheck aria-hidden className="size-5 shrink-0 text-cerrado-text" />
       <p className="min-w-0 flex-[1_1_16rem] text-body-sm">
-        <strong className="font-semibold">{n === 1 ? "1 pessoa pronta" : `${n} pessoas prontas`} para assumir esta vaga.</strong>{" "}
+        <strong className="font-semibold">
+          {quemCombina(n, estagio)} {estagio ? "com esta vaga" : "esta vaga"}.
+        </strong>{" "}
         <span className="text-ink-muted">
-          A leitura do currículo indicou quem já fez esse trabalho e ainda não curtiu. Convide: o contato aparece quando a
-          pessoa aceitar.
+          {estagio
+            ? "Estudam o curso e estão no período que a vaga pede, e ainda não curtiram. Convide: o contato aparece quando a pessoa aceitar."
+            : "A leitura do currículo indicou quem já fez esse trabalho e ainda não curtiu. Convide: o contato aparece quando a pessoa aceitar."}
         </span>
       </p>
       <Link
         href={linkDosProntos(id)}
         className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-pill bg-cerrado px-4 text-label text-white hover:bg-cerrado/90"
       >
-        Ver os prontos
+        {estagio ? "Ver os estudantes" : "Ver os prontos"}
         <ChevronRight aria-hidden className="size-4" />
       </Link>
     </div>

@@ -4,7 +4,7 @@ import { PERGUNTAS_DE_SEMPRE } from "@/lib/curriculo-pelo-whatsapp";
 import { ocupacao } from "@/lib/cbo";
 import { ONDE_FUNCIONA } from "@/lib/pracas";
 import { temContatoNoTexto } from "@/lib/validacao";
-import { ESQUEMA_DO_CURRICULO, limparCurriculoLido, type RespostaDoCurriculo } from "./curriculo-do-arquivo";
+import { ESQUEMA_DO_CURRICULO, limparCurriculoLido, regraDoEstudando, type RespostaDoCurriculo } from "./curriculo-do-arquivo";
 import { resumoLimpo } from "./leitura-curriculo";
 import { chamarIA, ErroIA, lerJson } from "./openai";
 
@@ -223,6 +223,7 @@ Regras:
 - "cursos": cursos livres, NR, informática, idiomas, manipulação de alimentos (até 80 letras cada).
 - "cnh": a categoria, só se ela disser ("carteira B"; "A e B" é "AB"; "não tenho" fica "").
 - "disponibilidade": só o que ela disser, desta lista: "manha", "tarde", "noite", "fim_de_semana", "escala". "Qualquer horário" ou "integral" é manhã e tarde.
+${regraDoEstudando("dito")}
 - "resumo": uma linha para a empresa entender a pessoa em 5 segundos, com partes separadas por " · ", até 160 letras, só fatos que ela disse: o trabalho que procura · o tempo de experiência · o que faz de mais importante · um curso que conta. Ex.: "Auxiliar de cozinha · cerca de 2 anos em lanchonete · chapa, fritura e pré-preparo · curso de manipulação de alimentos". Sem experiência nenhuma: "Primeiro emprego · ..." com o que ela contou.
 - Hoje é ${hoje} (AAAA-MM).`;
 }

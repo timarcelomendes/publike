@@ -1,6 +1,7 @@
 import "server-only";
 import { lerReputacao, reputacaoNoEmail } from "@/lib/reputacao";
 import { matchComAVaga, outraArea, type Aderencia, type CamposDaVaga, type Candidato } from "@/lib/aderencia";
+import { estudandoDoBanco } from "@/lib/estagio";
 import { formatarLugar } from "@/lib/formato";
 import { pracaDaCidade } from "@/lib/pracas";
 import { distanciaCurta, funcoesDoCurriculo } from "@/lib/rota-curriculo";
@@ -135,6 +136,8 @@ export function comoCurriculo(dado: unknown): Curriculo | null {
     estudos: Array.isArray(c.estudos) ? (c.estudos as Curriculo["estudos"]) : [],
     titulo: (c.titulo as string | null) ?? null,
     habilidades: Array.isArray(c.habilidades) ? (c.habilidades as string[]) : [],
+    // o que estuda agora: a nota da vaga de estágio (migração 20271120120000)
+    estudando: estudandoDoBanco(c.estudando),
   } as Curriculo;
 }
 

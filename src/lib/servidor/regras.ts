@@ -2,6 +2,7 @@ import "server-only";
 import { calcularAderencia, requisitosDaVaga, type CamposDaVaga } from "@/lib/aderencia";
 import { lerExperiencias } from "@/lib/dados";
 import { lerFaixas, proximosHorarios } from "@/lib/etapas-proprias";
+import { estudandoDoBanco } from "@/lib/estagio";
 import { estudosDoBanco } from "@/lib/estudos";
 import {
   confereRegra,
@@ -76,6 +77,8 @@ function contextoDe(p: Pendente, agora: number): ContextoDaPessoa {
         estudos: estudosDoBanco(p.curriculo.estudos),
         titulo: (p.curriculo.titulo as string | null) ?? null,
         habilidades: (p.curriculo.habilidades as string[] | null) ?? [],
+        // o que estuda agora: a nota da vaga de estágio (migração 20271120120000)
+        estudando: estudandoDoBanco(p.curriculo.estudando),
       }
     : null;
   const combina =

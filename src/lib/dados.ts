@@ -37,6 +37,7 @@ import type {
   Usuario,
   VagaDescobrir,
 } from "./tipos";
+import { estudandoDoBanco } from "./estagio";
 import { estudosDoBanco } from "./estudos";
 import { UUID } from "./validacao";
 import { perguntasDoBanco, respostasDoBanco, type Pergunta, type Respostas } from "./vaga-extra";
@@ -489,6 +490,7 @@ export async function talentosParaVaga(anuncioId: string) {
     ...t,
     experiencias: lerExperiencias(t.experiencias),
     estudos: estudosDoBanco(t.estudos),
+    estudando: estudandoDoBanco(t.estudando),
     resumo: resumos.get(t.perfil_id) ?? null,
   }));
 }
@@ -628,13 +630,19 @@ export const obterMeuCurriculo = cache(async (): Promise<Curriculo | null> => {
   const { data, error } = await supabase
     .from("curriculos")
     .select(
-      "escolaridade, curso, experiencias, cursos, cnh, disponibilidade, arquivo, atualizado_em, titulo, habilidades, estudos",
+      "escolaridade, curso, experiencias, cursos, cnh, disponibilidade, arquivo, atualizado_em, titulo, habilidades, estudos, estudando",
     )
     .eq("perfil_id", usuario.id)
     .maybeSingle();
   if (error) falha("seu currículo", error);
   return data
-    ? { ...data, experiencias: lerExperiencias(data.experiencias), estudos: estudosDoBanco(data.estudos) }
+    ? {
+        ...data,
+        experiencias: lerExperiencias(data.experiencias),
+        estudos: estudosDoBanco(data.estudos),
+        // o que estuda agora (o estágio; migração 20271120120000)
+        estudando: estudandoDoBanco(data.estudando),
+      }
     : null;
 });
 
@@ -695,7 +703,7 @@ export type DetalhesDaVaga = CamposDaVaga & {
 };
 
 const COLUNAS_DOS_REQUISITOS =
-  "id, titulo, descricao, escolaridade_minima, experiencia, cnh, cidade, bairro, jornada, horario_detalhe, horario, pede_curriculo, beneficios_lista, vagas, expira_em, preenchida_em, ganhos_extras, contato_direto";
+  "id, titulo, descricao, escolaridade_minima, experiencia, cnh, cidade, bairro, jornada, horario_detalhe, horario, pede_curriculo, beneficios_lista, vagas, expira_em, preenchida_em, ganhos_extras, contato_direto, regime";
 
 /** O que cada vaga pede (escolaridade, experiência, CNH, horário...), para o % de match e o cartão da busca. */
 export async function requisitosDasVagas(ids: string[]): Promise<DetalhesDaVaga[]> {
@@ -704,7 +712,9 @@ export async function requisitosDasVagas(ids: string[]): Promise<DetalhesDaVaga[
   const ler = (colunas: string) => supabase.from("anuncios").select(colunas).in("id", ids).returns<DetalhesDaVaga[]>();
   const [lidas, continua, selos] = await Promise.all([
     (async () => {
-      let { data, error } = await ler(`${COLUNAS_DOS_REQUISITOS}, comeca_ja`);
+      // o estágio (migração 20271120120000): a nota conta o estudo; sem a coluna, a vaga conta como antes
+      let { data, error } = await ler(`${COLUNAS_DOS_REQUISITOS}, comeca_ja, estagio`);
+      if (faltaColuna(error, "estagio")) ({ data, error } = await ler(`${COLUNAS_DOS_REQUISITOS}, comeca_ja`));
       // sem a migração 20261212 (a coluna comeca_ja): lê sem ela (nenhuma vaga com "Começa já")
       if (faltaColuna(error, "comeca_ja")) ({ data, error } = await ler(COLUNAS_DOS_REQUISITOS));
       if (error) falha("o que as vagas pedem", error);
@@ -824,6 +834,7 @@ export async function listarCurriculosDosInteressados(anuncioId: string): Promis
         ...l,
         experiencias: lerExperiencias(l.experiencias),
         estudos: estudosDoBanco(l.estudos),
+        estudando: estudandoDoBanco(l.estudando),
         link_pdf: l.arquivo ? (links.get(l.arquivo) ?? null) : null,
         resumo: resumos.get(l.perfil_id) ?? null,
       },

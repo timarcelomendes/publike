@@ -13,6 +13,7 @@ import {
 } from "@/lib/copiloto";
 import { listarCurriculosDosInteressados, talentosParaVaga } from "@/lib/dados";
 import { lerGratis, type GratisDoMes } from "@/lib/recursos-pagos";
+import { hojeEmBrasilia, textoDoEstudando } from "@/lib/estagio";
 import { textosDosEstudos } from "@/lib/estudos";
 import { textoDoPeriodo } from "@/lib/experiencia";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
@@ -167,6 +168,8 @@ export function textoDoCurriculo(
     cv.titulo ? `O que faz: ${cv.titulo}` : "",
     cv.habilidades?.length ? `Habilidades: ${cv.habilidades.join(", ")}` : "",
     `Escolaridade: ${textosDosEstudos({ escolaridade: cv.escolaridade, curso: cv.curso, estudos: cv.estudos }).join("; ") || nomeEscolaridade(cv.escolaridade) || "não informou"}`,
+    // o que estuda agora (as vagas de estágio pedem o curso e o período; migração 20271120120000)
+    cv.estudando ? `Estuda agora: ${textoDoEstudando(cv.estudando, hojeEmBrasilia(Date.now()))}` : "",
     `CNH: ${cv.cnh ?? "não informou"}`,
     `Pode trabalhar: ${cv.disponibilidade.map(nomeDisponibilidade).join(", ") || "não informou"}`,
     `Cursos: ${cv.cursos.join(", ") || "nenhum informado"}`,
@@ -232,8 +235,11 @@ export type PessoaDoCopiloto = {
   /** candidato: ficou fora por uma pergunta eliminatória (a IA não lê) */
   eliminado: boolean;
   curtido_em: string | null;
-  /** talento: a leitura do currículo indicou como pronto para a função da vaga ("mesma" ocupação ou da "familia") */
-  pronto?: "mesma" | "familia" | null;
+  /**
+   * talento: a leitura do currículo indicou como pronto para a função da vaga ("mesma" ocupação ou da "familia"); na
+   * vaga de estágio, "estuda" o que a vaga pede (migração 20271120120000)
+   */
+  pronto?: "mesma" | "familia" | "estuda" | null;
 };
 
 /** Os prontos para a função da vaga, pela leitura do currículo (migração 20270828120000); sem a migração, nenhum. */
@@ -243,7 +249,8 @@ async function prontosDaTriagem(anuncioId: string): Promise<Map<string, "mesma" 
   if (error) return new Map();
   return new Map((data ?? []).map((l) => [l.perfil_id, l.mesma ? "mesma" : "familia"] as const));
 }
-const pesoDoPronto = (p: PessoaDoCopiloto) => (p.pronto === "mesma" ? 2 : p.pronto === "familia" ? 1 : 0);
+const pesoDoPronto = (p: PessoaDoCopiloto) =>
+  p.pronto === "mesma" || p.pronto === "estuda" ? 2 : p.pronto === "familia" ? 1 : 0;
 
 /**
  * Quem o copiloto pode ler na vaga: os talentos (até 500, os prontos para a função primeiro) ou os candidatos com
@@ -279,6 +286,7 @@ export async function pessoasDoCopiloto(
           titulo: t.titulo,
           habilidades: t.habilidades,
           atualizado_em: t.atualizado_em,
+          estudando: t.estudando,
         };
         const nota = calcularAderencia(
           requisitos,
@@ -305,7 +313,10 @@ export async function pessoasDoCopiloto(
           status: null,
           eliminado: false,
           curtido_em: null,
-          pronto: prontos.get(t.perfil_id) ?? null,
+          // na vaga de estágio, quem a Triagem pôs na frente estuda o que a vaga pede
+          pronto: (prontos.has(t.perfil_id) && anuncio.regime === "estagio"
+            ? "estuda"
+            : (prontos.get(t.perfil_id) ?? null)) as PessoaDoCopiloto["pronto"],
         };
       })
       // primeiro quem a leitura do currículo indicou como pronto para a função da vaga, depois pela pré-nota
