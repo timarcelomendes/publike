@@ -21,7 +21,7 @@ export const FERRAMENTAS = [
   {
     name: "buscar_vagas",
     title: "Buscar vagas de emprego",
-    description: `Procura as vagas de emprego no ar no Publike, o site de vagas de ${ONDE_FUNCIONA} (Goiás, Brasil). Use quando a pessoa procura emprego nessa região. Devolve até 10 vagas, das mais perto do lugar, com o link de cada uma para ver e se candidatar de graça.`,
+    description: `Procura as vagas de emprego no ar no Publike, o site de vagas de ${ONDE_FUNCIONA} (Goiás, Brasil). Use quando a pessoa procura emprego nessa região. Devolve até 10 vagas, das mais perto do lugar, com o link de cada uma para ver e se candidatar.`,
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -149,7 +149,9 @@ export async function chamarFerramenta(nome: string, argumentos: unknown): Promi
   return null;
 }
 
-export const INSTRUCOES = `O Publike é um site grátis de vagas de emprego em ${ONDE_FUNCIONA} (Goiás, Brasil). ${CIDADES_ATENDIDAS} Use buscar_vagas para mostrar as vagas no ar perto de onde a pessoa mora e ver_vaga para os detalhes. Mostre sempre o link de cada vaga: é por ele que a pessoa se candidata, de graça.`;
+// sem "grátis" nas descrições e nas instruções: a OpenAI não aceita preço nos textos do app (o aviso de que se
+// candidatar é grátis fica nas respostas, que ajudam contra golpe de quem cobra para dar emprego)
+export const INSTRUCOES = `O Publike é um site de vagas de emprego em ${ONDE_FUNCIONA} (Goiás, Brasil). ${CIDADES_ATENDIDAS} Use buscar_vagas para mostrar as vagas no ar perto de onde a pessoa mora e ver_vaga para os detalhes. Mostre sempre o link de cada vaga: é por ele que a pessoa se candidata.`;
 
 export const PROTOCOLO = (pedido: unknown) =>
   typeof pedido === "string" && PROTOCOLOS.includes(pedido) ? pedido : VERSAO_DO_PROTOCOLO;

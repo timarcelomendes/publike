@@ -43,3 +43,6 @@ next-env.d.ts
 
 # worker do mapa (copiado de node_modules por scripts/copiar-worker-mapa.mjs)
 /public/vendor/
+
+# o pacote do app no ChatGPT, montado a partir de chatgpt/ (AGENTS.md)
+/publike-chatgpt-*.zip

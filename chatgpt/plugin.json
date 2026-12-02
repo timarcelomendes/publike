@@ -1,0 +1,91 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "publike",
+  "version": "1.0.1",
+  "description": "Vagas de emprego de Goiânia, Anápolis e região no Publike: buscar pela função, pela cidade, pelo bairro e pelo tipo de contratação, e ver os detalhes de cada vaga.",
+  "author": {
+    "name": "Publike",
+    "url": "https://publike.org"
+  },
+  "homepage": "https://publike.org",
+  "keywords": ["vagas", "emprego", "trabalho", "Goiânia", "Anápolis", "Goiás"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Publike",
+        "shortDescription": "Vagas de emprego em Goiânia",
+        "longDescription": "O Publike é um site de vagas de emprego de Goiânia, Anápolis e região (Goiás, Brasil). Com este app, você procura as vagas no ar no Publike sem sair do ChatGPT.\n\nO que dá para fazer:\n- Buscar vagas pela função (garçom, vendedor, auxiliar de cozinha, recepcionista...), pela cidade e pelo bairro, com as mais perto primeiro.\n- Filtrar pelo tipo de contratação: com carteira (CLT), estágio, jovem aprendiz, temporário, diária, freelance e outros.\n- Ver os detalhes de uma vaga: o que faz, o salário, o horário, os benefícios e o lugar.\n\nCada vaga vem com o link da página dela no Publike. Para se candidatar, a pessoa abre o link e se candidata no Publike.\n\nPara quem é: quem procura emprego em Goiânia, Aparecida de Goiânia, Senador Canedo, Trindade, Anápolis e nas outras cidades da região.\n\nLimites: o app mostra só as vagas publicadas no Publike, e só dessa região. Ele só lê: não se candidata, não manda currículo e não fala com a empresa por você. Não pede login nem dados pessoais.",
+        "developerName": "Publike",
+        "category": "Productivity",
+        "capabilities": ["Read"],
+        "websiteURL": "https://publike.org",
+        "supportURL": "https://publike.org/ajuda",
+        "privacyPolicyURL": "https://publike.org/privacidade",
+        "termsOfServiceURL": "https://publike.org/regras",
+        "defaultPrompt": [
+          "Vagas de vendedor perto do Setor Bueno, em Goiânia",
+          "Tem vaga de auxiliar de cozinha em Aparecida de Goiânia?",
+          "Quais vagas de estágio estão abertas em Goiânia?"
+        ],
+        "brandColor": "#E0192D",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Busca por função e bairro: a pessoa quer vagas de vendedor perto de onde mora, em Goiânia.",
+              "prompt": "Quero vagas de vendedor perto do Setor Bueno, em Goiânia.",
+              "tools_triggered": "buscar_vagas",
+              "expected_behavior": "Chama buscar_vagas com a função vendedor, a cidade Goiânia e o bairro Setor Bueno. Mostra as vagas de vendedor no ar no Publike, das mais perto do Setor Bueno, com o salário quando a vaga informa, o bairro e o link de cada vaga no publike.org."
+            },
+            {
+              "description": "Busca em outra cidade da região metropolitana de Goiânia.",
+              "prompt": "Tem vaga de auxiliar de cozinha em Aparecida de Goiânia?",
+              "tools_triggered": "buscar_vagas",
+              "expected_behavior": "Chama buscar_vagas com a função auxiliar de cozinha e a cidade Aparecida de Goiânia. Mostra as vagas encontradas, com o salário, o bairro e o link; se não houver nenhuma no momento, diz isso com clareza, sem inventar vagas."
+            },
+            {
+              "description": "Filtro pelo tipo de contratação: só vagas de estágio.",
+              "prompt": "Quais vagas de estágio estão abertas em Goiânia?",
+              "tools_triggered": "buscar_vagas",
+              "expected_behavior": "Chama buscar_vagas com a cidade Goiânia e o tipo de contratação estagio. Mostra só vagas de estágio, com a bolsa quando a vaga informa, o bairro e o link de cada uma."
+            },
+            {
+              "description": "Busca seguida dos detalhes de uma das vagas encontradas.",
+              "prompt": "Procuro emprego de recepcionista em Goiânia. Me mostre as vagas e os detalhes da primeira.",
+              "tools_triggered": "buscar_vagas, ver_vaga",
+              "expected_behavior": "Chama buscar_vagas com a função recepcionista e a cidade Goiânia e, depois, ver_vaga com o id da primeira vaga. Mostra a lista e, da primeira, o que faz, o salário, o horário, os benefícios, o lugar e o link para se candidatar no Publike."
+            },
+            {
+              "description": "Busca sem vaga no momento: o app responde com clareza e indica o próximo passo.",
+              "prompt": "Tem vaga de diarista em Goiânia?",
+              "tools_triggered": "buscar_vagas",
+              "expected_behavior": "Chama buscar_vagas com a função diarista, a cidade Goiânia e, se fizer sentido, o tipo diaria. Se houver vagas, mostra a lista com os links; se não houver, diz que não há vaga de diarista no ar agora, sem inventar, e sugere deixar o currículo no Publike pelo link que o app devolve."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Pedido sem relação com vagas de emprego. O app do Publike não deve ser chamado; o ChatGPT responde sozinho.",
+              "prompt": "Me ajude a montar o orçamento do mês da minha casa."
+            },
+            {
+              "description": "Vagas fora da região do Publike. O Publike só tem vagas de Goiânia, Anápolis e região (Goiás, Brasil): o app não deve inventar vagas de outro lugar e, se for chamado, deixa claro que só cobre essa região.",
+              "prompt": "Quero vagas de engenheiro em Lisboa, Portugal."
+            },
+            {
+              "description": "Pedido de ação que o app não faz. O app só lê as vagas: não se candidata, não envia currículo e não marca entrevista. Não deve fingir que fez; o certo é dar o link da vaga para a pessoa se candidatar no Publike.",
+              "prompt": "Envie meu currículo para a vaga de vendedor e marque a entrevista para amanhã."
+            }
+          ]
+        },
+        "commerce": false
+      },
+      "publication": {
+        "countries": ["BR"],
+        "release_notes": "Primeira versão: buscar as vagas no ar no Publike e ver os detalhes de uma vaga."
+      }
+    }
+  }
+}

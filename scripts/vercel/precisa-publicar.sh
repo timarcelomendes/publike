@@ -29,7 +29,7 @@ if ! git diff --quiet "$antes" "$agora" -- scripts/copiar-worker-mapa.mjs script
   echo "Mudou um script do build ou a regra de publicar: publica."; exit 1
 fi
 if git diff --quiet "$antes" "$agora" -- . \
-  ':(exclude)supabase' ':(exclude)scripts' ':(exclude).github' ':(exclude)*.md'; then
+  ':(exclude)supabase' ':(exclude)scripts' ':(exclude).github' ':(exclude)*.md' ':(exclude)chatgpt'; then
   echo "Só mudou o que não vai para o site (migração, documento, script, CI): não publica."
   git diff --name-only "$antes" "$agora" | head -20
   exit 0

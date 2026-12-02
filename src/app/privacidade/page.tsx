@@ -129,6 +129,18 @@ export default function Privacidade() {
         />
       </Secao>
 
+      <Secao id="chatgpt" titulo="O Publike no ChatGPT e em outras IAs">
+        <Lista
+          itens={[
+            "O app do Publike no ChatGPT (e nas outras IAs que usam o mesmo padrão, o MCP) mostra só o que qualquer visitante vê no site: as vagas no ar e os detalhes de cada uma. Ele não pede login e não recebe o seu nome, a sua conta nem a conversa com a IA.",
+            "Para buscar, o app recebe só o que a IA manda: a função, a cidade, o bairro e o tipo de contratação. Isso serve só para devolver as vagas e não fica guardado.",
+            "Para evitar abuso, o endereço de internet de quem chama o app vira um código, que fica só na memória do servidor por um minuto, para limitar a 60 buscas por minuto. Ele não é gravado.",
+            "Os links das vagas levam a marca de origem “chatgpt”, para o Publike saber quantas pessoas chegam pelo app (veja Que dados guardamos).",
+            "O app não se candidata por você: para se candidatar, você abre a vaga no Publike e entra na sua conta, como no site.",
+          ]}
+        />
+      </Secao>
+
       <Secao id="cpf" titulo="O CPF de quem contrata">
         <Lista
           itens={[
