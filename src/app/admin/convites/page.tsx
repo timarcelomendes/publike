@@ -16,7 +16,7 @@ import { ListaDaReceitaAdmin } from "@/components/admin/listas-da-receita";
 import { ManterContato } from "@/components/admin/manter-contato";
 import { Secao } from "@/components/admin/ui";
 import { Aviso } from "@/components/ui/basicos";
-import type { Convite } from "@/lib/convites";
+import { contasDosConvites, type Convite } from "@/lib/convites";
 import { primeiro } from "@/lib/formato";
 import { urlDosEmails } from "@/lib/servidor/ambiente";
 import { empresasParaContato } from "@/lib/servidor/manter-contato";
@@ -125,7 +125,7 @@ async function Conteudo({ aba, sp }: { aba: Aba; sp: Record<string, string | und
   const c = await exigirAdminLocal();
   // a lista inteira (1.300 convites, 1,2 MB em 28/11/2026) só na aba da lista; nas outras, só o total para a sub-aba
   const naLista = aba === "lista";
-  const [{ data, error }, total, agora, emailDoDia, peloWhatsapp] = await Promise.all([
+  const [{ data, error }, total, agora, emailDoDia, peloWhatsapp, comConta] = await Promise.all([
     naLista ? todosOsConvites(c) : Promise.resolve({ data: null, error: null }),
     naLista
       ? Promise.resolve(null)
@@ -142,6 +142,10 @@ async function Conteudo({ aba, sp }: { aba: Aba; sp: Record<string, string | und
     naLista
       ? c.rpc("admin_convites_whatsapp").then((r) => (r.error ? null : (r.data as unknown as SituacaoConvitesWhatsapp)))
       : Promise.resolve(null),
+    // a empresa que já tem conta de quem contrata (migração 20271119120000; sem ela, nenhuma)
+    naLista
+      ? c.rpc("admin_convites_com_conta").then((r) => (r.error ? {} : contasDosConvites(r.data)))
+      : Promise.resolve({}),
   ]);
   return (
     <div className="flex flex-col gap-6">
@@ -163,6 +167,7 @@ async function Conteudo({ aba, sp }: { aba: Aba; sp: Record<string, string | und
               agora={agora}
               site={urlDosEmails() ?? "https://publike.org"}
               emailDoDia={emailDoDia}
+              comConta={comConta}
               buscaInicial={sp.busca}
             />
             </>

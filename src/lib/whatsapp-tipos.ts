@@ -130,6 +130,15 @@ export const TIPOS_WHATSAPP: { tipo: string; nome: string; curto: string; para: 
     para: "Conversa",
     economico: true,
   },
+  // o obrigado de quem publicou a vaga, umas 2 horas depois do contato (migração 20271119120000): o robô das filas
+  // manda, dentro das 24 horas (de graça), no máximo um a cada 30 dias por conversa
+  {
+    tipo: "agradecimento_publicacao",
+    nome: "Obrigado depois de publicar a vaga, com o canal aberto",
+    curto: "Obrigado da vaga",
+    para: "Quem contrata",
+    economico: true,
+  },
   // o convite com a vaga pronta para a empresa que está contratando (migração 20271011120000): o robô das filas manda,
   // em lote, com o teto de Admin › Convites (desligado até a equipe ligar). Modelo de marketing
   // a entrevista marcada pelo WhatsApp (migração 20271013120000): o robô das filas manda o convite e os lembretes da

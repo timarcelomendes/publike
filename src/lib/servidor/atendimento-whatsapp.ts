@@ -4,7 +4,8 @@ import { fraseDaEntrevista } from "@/lib/whatsapp";
 import { vagaDaAreaContabil } from "@/lib/paginas-busca";
 import { textoDaAjuda } from "@/lib/ajuda";
 import { BAIRROS } from "@/lib/bairros";
-import { REDES_DO_PUBLIKE, SITE_URL } from "@/lib/config";
+import { LOGIN_CELULAR, REDES_DO_PUBLIKE, SITE_URL } from "@/lib/config";
+import { respostaAutomaticaDaEmpresa, semRespostasAutomaticas } from "@/lib/resposta-automatica";
 import { CATEGORIAS, CIDADES, LIMITES_CONTA, REGIMES, type Cidade } from "@/lib/constantes";
 import { formatarLugar, valorDoAnuncio } from "@/lib/formato";
 import { modeloPara } from "@/lib/ia/funcionalidades";
@@ -2451,6 +2452,17 @@ export async function atenderConversa(
   // ou escreveu, a janela abriu, e a resposta sai agora (o automático não responde por cima)
   if (!opcoes.retomada && (await entregarRespostasGuardadas(cfg, banco, chave, e.chave, m.numero))) return;
   if (m.payload === PAYLOAD_VER_RESPOSTA) return;
+  // a resposta automática da empresa (02/12/2026, migração 20271119120000; Marcelo, com a Oliver Consultoria: o
+  // "agradece seu contato" do WhatsApp Business dela levou o "Não achei uma vaga nessa mensagem"): fica guardada e
+  // marcada, sem resposta e sem "lida"; o lembrete da vaga preparada e o obrigado não contam com ela
+  if (!opcoes.retomada && !m.payload && respostaAutomaticaDaEmpresa(m.texto, e.historico)) {
+    await banco.rpc("servidor_whatsapp_resposta_automatica", {
+      p_chave: chave,
+      p_conversa: e.chave,
+      p_wamid: m.wamid ?? null,
+    });
+    return;
+  }
 
   // o "👍", o "ok" ou a figurinha depois de conversar não vão ter resposta: só "lida", sem o "digitando…"
   const conversando = e.historico.some((x) => x.de !== "pessoa");
@@ -2484,6 +2496,9 @@ export async function atenderConversa(
     e.historico = u.historico;
     e.perfil = u.perfil ?? e.perfil;
   }
+  // o que o atendimento lê é o que a pessoa disse: as respostas automáticas da empresa saem (a de antes da mensagem de
+  // agora, como o "agradece seu contato" que chegou junto do "bom dia")
+  e.historico = semRespostasAutomaticas(e.historico);
   // sem a função (a migração 20270803120000 ainda não rodou), segue com a conversa da entrada
 
   const agora = opcoes.agora ?? new Date();
@@ -4708,6 +4723,81 @@ export async function enviarLembretesDeCurriculo(limite = 20): Promise<Lembretes
     await banco.rpc("servidor_lembrete_de_curriculo_mandado", {
       p_chave: chave,
       p_conversa: l.conversa,
+      p_falhou: s.ok ? null : s.erro.slice(0, 300),
+    });
+    if (s.ok) r.enviados++;
+    else r.falhas++;
+  }
+  return r;
+}
+
+// --- O obrigado depois de publicar (02/12/2026; migração 20271119120000) ---------------------------------------------
+//
+// Marcelo: "depois de umas 2h do contato ver se houve publicação e agradecer e deixar o canal aberto". Na conversa em que
+// a conta do número publicou vaga, umas 2 horas depois do contato e com a conversa parada há 1 hora: o obrigado, os
+// candidatos de até agora e o convite para mandar a próxima vaga por aqui. De graça (dentro das 24 horas), no máximo um
+// a cada 30 dias por conversa.
+
+/** O texto do obrigado: a vaga (ou quantas), os candidatos e o canal aberto. */
+export function textoDoAgradecimento(nome: string | null, titulo: string | null, vagas: number, candidatos: number) {
+  const oi = primeiroNome(nome) ? `Oi, ${primeiroNome(nome)}!` : "Oi!";
+  const varias = vagas > 1;
+  const qual = varias ? `as ${vagas} vagas` : titulo ? `a vaga de *${titulo}*` : "a sua vaga";
+  const agora =
+    candidatos > 0
+      ? `${candidatos === 1 ? "1 pessoa já se candidatou" : `${candidatos} pessoas já se candidataram`}. Toque em *Ver os candidatos* para ver os currículos.`
+      : `${varias ? "Elas já aparecem" : "Ela já aparece"} para quem procura trabalho perto. Quando alguém se candidatar, os currículos chegam no seu painel do Publike.`;
+  return `${oi} Obrigado por publicar ${qual} no Publike 🙏\n\n${agora}\n\nQuando tiver outra vaga, é só mandar a foto do anúncio aqui que eu preparo para você. E se precisar de qualquer coisa, é só chamar por aqui.`;
+}
+
+export type AgradecimentosDePublicacao = { enviados: number; falhas: number; motivo?: string };
+
+/** O /api/filas: os obrigados que estão na hora (o banco escolhe e reserva). */
+export async function enviarAgradecimentosDePublicacao(limite = 20): Promise<AgradecimentosDePublicacao> {
+  const r: AgradecimentosDePublicacao = { enviados: 0, falhas: 0 };
+  const cfg = configMeta();
+  const acesso = acessoFila();
+  if (!cfg || !acesso) return r;
+  const { cliente: banco, chave } = acesso;
+  const { data, error } = await banco.rpc("servidor_agradecimentos_de_publicacao", { p_chave: chave, p_limite: limite });
+  if (error) {
+    // sem a migração, nada
+    if (error.code !== "PGRST202") r.motivo = `Não deu para ler os obrigados das vagas: ${error.message}`;
+    return r;
+  }
+  const lista = (data ?? []) as {
+    id: string;
+    conversa: string;
+    numero: string;
+    nome: string | null;
+    anuncio_id: string | null;
+    titulo: string | null;
+    vagas: number;
+    candidatos: number;
+  }[];
+  for (const g of lista) {
+    const candidatos = Number(g.candidatos) || 0;
+    // com candidatos, o quadro da vaga (com o entrar de um toque, como o "Acompanhar no Publike"); sem, a vaga
+    const destino = g.anuncio_id ? `/painel/anuncio/${g.anuncio_id}/quadro` : "/painel";
+    const entrar = candidatos > 0 && LOGIN_CELULAR ? await caminhoDeEntrar(g.numero, destino).catch(() => null) : null;
+    const botao: Botao | null =
+      candidatos > 0
+        ? { titulo: "Ver os candidatos", caminho: entrar ?? destino }
+        : g.anuncio_id
+          ? { titulo: "Ver a vaga", caminho: `/anuncio/${g.anuncio_id}` }
+          : null;
+    const s = await mandarDoRobo(
+      cfg,
+      banco,
+      chave,
+      g.conversa,
+      g.numero,
+      textoDoAgradecimento(g.nome, g.titulo, Number(g.vagas) || 1, candidatos),
+      botao,
+    );
+    await banco.rpc("servidor_agradecimento_mandado", {
+      p_chave: chave,
+      p_id: g.id,
       p_falhou: s.ok ? null : s.erro.slice(0, 300),
     });
     if (s.ok) r.enviados++;

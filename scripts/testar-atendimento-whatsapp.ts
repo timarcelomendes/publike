@@ -789,6 +789,44 @@ async function main() {
   });
   conferir(r.msgs.length === 0 && r.lidas.length === 0 && saidas.length === 0, "código da Meta: sem resposta");
 
+  // 9b. a resposta automática da empresa ao convite (02/12/2026, a Oliver Consultoria): guardada e marcada, sem resposta
+  const conviteDaVaga = {
+    de: "robo",
+    texto:
+      "Oi, Oliverh Consultoria! Vi que vocês estão contratando e deixei a vaga pronta no Publike. [Botões: Publicar a vaga · Conferir no site]",
+  };
+  const automatica =
+    "Oliver Consultoria agradece seu contato.\nEstaremos avaliando seu currículo e caso tenha aderência aos requisitos da vaga, entraremos em contato.😊";
+  r = await rodar(automatica, { perfil: "contratar", historico: [conviteDaVaga, { de: "pessoa", texto: automatica }] });
+  conferir(
+    r.msgs.length === 0 &&
+      r.lidas.length === 0 &&
+      saidas.some((s) => s.nome === "servidor_whatsapp_resposta_automatica" && s.p_wamid === "w1") &&
+      pedidosIA.length === 0,
+    "resposta automática da empresa: marcada, sem resposta, sem lida e sem IA",
+    { msgs: r.msgs, saidas },
+  );
+  // quem escreve primeiro com a mesma cara não é resposta automática ao Publike
+  respostaIA = ia("Oi! Em que posso te ajudar?", { perfil: "contratar" });
+  r = await rodar(automatica, { historico: [{ de: "pessoa", texto: automatica }] });
+  conferir(
+    !saidas.some((s) => s.nome === "servidor_whatsapp_resposta_automatica"),
+    "a primeira mensagem da conversa não é resposta automática",
+  );
+  // a pessoa de verdade depois da resposta automática: o atendimento responde e não lê a automática
+  respostaIA = ia("Oi! Sou o atendimento do Publike. Quer publicar a vaga?", { perfil: "contratar" });
+  r = await rodar("oie, bom dia! com quem eu falo?", {
+    perfil: "contratar",
+    historico: [conviteDaVaga, { de: "pessoa", texto: automatica }, { de: "pessoa", texto: "oie, bom dia! com quem eu falo?" }],
+  });
+  conferir(
+    r.msgs.length === 1 &&
+      !corpo(r.msgs[0]).startsWith("Não achei uma vaga") &&
+      !JSON.stringify(pedidosIA).includes("agradece seu contato"),
+    "depois da resposta automática: responde à pessoa, sem a automática no que lê",
+    { msg: corpo(r.msgs[0]), ia: pedidosIA.length },
+  );
+
   // 10. o áudio vira texto e segue como se fosse escrito
   falaTranscrita = "Oi, tudo bem? Queria saber como funciona";
   entrada = base({});
@@ -3468,6 +3506,68 @@ async function main() {
       "lembrete do currículo: sem nome, sem vaga e sem os botões",
       sem,
     );
+  }
+
+  // a resposta automática da empresa (migração 20271119120000): o texto
+  {
+    const ra = await import("../src/lib/resposta-automatica");
+    const automaticas = [
+      "Oliver Consultoria agradece seu contato. Estaremos avaliando seu currículo e caso tenha aderência aos requisitos da vaga, entraremos em contato.😊",
+      "Oliverh Consultoria agradece seu contato. Estaremos avaliando o seu currículo e caso tenha adeerência aos requisitos da vaga, entraremos em contato.😊",
+      "Olá! Agradecemos o seu contato. Em breve retornaremos.",
+      "Obrigado por entrar em contato com a Padaria Pão de Ouro! Em breve um atendente vai te responder.",
+      "Esta é uma mensagem automática. Nosso horário de atendimento é de segunda a sexta, das 8h às 18h.",
+      "Olá! No momento estamos fora do horário de atendimento. Assim que possível responderemos.",
+      "Seja bem-vindo à Drogaria Saúde! Aguarde um momento que já vamos te atender.",
+    ];
+    for (const x of automaticas) conferir(ra.pareceRespostaAutomatica(x), `resposta automática: ${x.slice(0, 40)}`);
+    const deGente = [
+      "oie, bom diua!",
+      "Com quem eu falo?",
+      "Com carteira (CLT)",
+      "Obrigado pelo contato, mas já preenchemos a vaga.",
+      "Agradeço o contato, vou ver com o meu chefe e te retorno.",
+      "Bom dia! Em breve te mando a vaga certinha.",
+      "Sim, pode publicar",
+      "Estamos contratando vendedora para a loja do shopping, salário de R$ 2.000 mais comissão",
+    ];
+    for (const x of deGente) conferir(!ra.pareceRespostaAutomatica(x), `não é resposta automática: ${x.slice(0, 40)}`);
+    const conversa = [
+      { de: "robo", texto: "Oi! Deixei a vaga pronta." },
+      { de: "pessoa", texto: automaticas[0] },
+      { de: "pessoa", texto: "oie, bom dia!" },
+    ];
+    conferir(
+      JSON.stringify(ra.semRespostasAutomaticas(conversa)) === JSON.stringify([conversa[0], conversa[2]]),
+      "a conversa sem a resposta automática",
+    );
+    conferir(
+      ra.semRespostasAutomaticas([{ de: "pessoa", texto: automaticas[2] }]).length === 1 &&
+        ra.semRespostasAutomaticas([...conversa.slice(0, 1), { de: "pessoa", texto: automaticas[2] }]).length === 2,
+      "a mensagem de agora e a primeira da conversa ficam",
+    );
+  }
+
+  // o obrigado depois de publicar (migração 20271119120000)
+  {
+    const um = a.textoDoAgradecimento("Kele Oliveira Consultoria - Oliverh", "Vendedora(a)", 1, 0);
+    conferir(
+      um.startsWith("Oi, Kele! Obrigado por publicar a vaga de *Vendedora(a)* no Publike 🙏") &&
+        um.includes("Ela já aparece para quem procura trabalho perto") &&
+        um.includes("é só mandar a foto do anúncio aqui") &&
+        um.length < 1024,
+      "obrigado: uma vaga, sem candidatos, com o canal aberto",
+      um,
+    );
+    const varias = a.textoDoAgradecimento(null, null, 3, 2);
+    conferir(
+      varias.startsWith("Oi! Obrigado por publicar as 3 vagas no Publike") &&
+        varias.includes("2 pessoas já se candidataram") &&
+        varias.includes("*Ver os candidatos*"),
+      "obrigado: várias vagas, com candidatos",
+      varias,
+    );
+    conferir(a.textoDoAgradecimento("Ana", "Caixa", 1, 1).includes("1 pessoa já se candidatou."), "obrigado: 1 candidato");
   }
 
   console.log(falhas ? `\n${falhas} de ${total} conferências falharam.` : `${total} conferências, todas certas.`);

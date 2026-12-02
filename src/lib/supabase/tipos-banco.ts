@@ -1932,6 +1932,25 @@ export type Database = {
       servidor_ramos_salvar: { Args: { p_chave: string; p_linhas: Json }; Returns: number };
       servidor_empresas_fim: { Args: { p_chave: string; p_mes: string; p_resumo: Json }; Returns: Json };
       admin_empresas_receita: { Args: Record<string, never>; Returns: Json };
+      admin_convites_com_conta: { Args: Record<string, never>; Returns: Json };
+      servidor_whatsapp_resposta_automatica: {
+        Args: { p_chave: string; p_conversa: string; p_wamid: string | null };
+        Returns: undefined;
+      };
+      servidor_agradecimentos_de_publicacao: {
+        Args: { p_chave: string; p_limite?: number; p_agora?: boolean };
+        Returns: {
+          id: string;
+          conversa: string;
+          numero: string;
+          nome: string | null;
+          anuncio_id: string | null;
+          titulo: string | null;
+          vagas: number;
+          candidatos: number;
+        }[];
+      };
+      servidor_agradecimento_mandado: { Args: { p_chave: string; p_id: string; p_falhou: string | null }; Returns: undefined };
       admin_agenda_receita: { Args: Record<string, never>; Returns: Json };
       admin_agenda_receita_salvar: { Args: { p_dias: number[]; p_pausada: boolean }; Returns: undefined };
       admin_receita_pedir: { Args: { p_refazer: boolean; p_cancelar?: boolean }; Returns: undefined };

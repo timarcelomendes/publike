@@ -40,6 +40,29 @@ export type TipoConvite = "empresa" | "agencia" | "prestador";
 export const MENSAGENS_CONVITE = ["publike", "site", "retomar"] as const;
 export type MensagemConvite = (typeof MENSAGENS_CONVITE)[number];
 
+/**
+ * A conta de quem contrata da empresa do convite (migração 20271119120000): achada por um dos números, pelo e-mail ou
+ * pelo CNPJ. O WhatsApp do Publike não manda convite para ela; Admin › Convites mostra "Já tem conta".
+ */
+export type ContaDoConvite = { nome: string; por: "whatsapp" | "email" | "cnpj" };
+
+/** O que public.admin_convites_com_conta devolve, pelo id do convite (o que não tem forma de conta fica de fora). */
+export function contasDosConvites(dados: unknown): Record<string, ContaDoConvite> {
+  const r: Record<string, ContaDoConvite> = {};
+  if (!Array.isArray(dados)) return r;
+  for (const x of dados) {
+    const o = (x ?? {}) as Record<string, unknown>;
+    const por = o.por === "whatsapp" || o.por === "email" || o.por === "cnpj" ? o.por : null;
+    if (typeof o.convite === "string" && por) r[o.convite] = { nome: typeof o.nome === "string" ? o.nome : "", por };
+  }
+  return r;
+}
+
+/** "pelo WhatsApp", "pelo e-mail", "pelo CNPJ". */
+export function porOndeAchouAConta(por: ContaDoConvite["por"]) {
+  return por === "whatsapp" ? "pelo WhatsApp" : por === "email" ? "pelo e-mail" : "pelo CNPJ";
+}
+
 export type Convite = {
   id: string;
   nome: string;

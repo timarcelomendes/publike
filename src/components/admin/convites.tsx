@@ -53,7 +53,9 @@ import {
   mensagemDoConvite,
   mensagensDoConvite,
   nomeDaMensagem,
+  porOndeAchouAConta,
   vagasNaGupy,
+  type ContaDoConvite,
   type Convite,
   type MensagemConvite,
   type NovoConvite,
@@ -476,6 +478,7 @@ export function ListaConvites({
   emailDoDia,
   buscaInicial,
   envio,
+  comConta = {},
 }: {
   /** o painel do envio pelo WhatsApp do Publike (fica junto dos limites, recolhido) */
   envio?: { painel: ReactNode; ligado: boolean } | null;
@@ -486,6 +489,8 @@ export function ListaConvites({
   buscaInicial?: string;
   /** os convites por e-mail de hoje e o limite (migração 20270913120000; sem ela, null) */
   emailDoDia?: { hoje: number; por_dia: number } | null;
+  /** os convites da empresa que já tem conta de quem contrata, pelo id (migração 20271119120000; sem ela, vazio) */
+  comConta?: Record<string, ContaDoConvite>;
 }) {
   // com convite a mandar, a lista abre neles; senão, em todos
   const [filtro, setFiltro] = useState<StatusConvite | "todos">(() =>
@@ -528,7 +533,8 @@ export function ListaConvites({
     const n = c.whatsapp.find((x) => grupos.has(x));
     return n ? { numero: n, convites: grupos.get(n)! } : null;
   };
-  const temMarca = (m: Marca, c: Convite) => (m === "mesmo_whatsapp" ? Boolean(grupoDe(c)) : MARCAS[m].tem(c));
+  const temMarca = (m: Marca, c: Convite) =>
+    m === "mesmo_whatsapp" ? Boolean(grupoDe(c)) : m === "com_conta" ? Boolean(comConta[c.id]) : MARCAS[m].tem(c);
   // a busca filtra sem travar a digitação
   const buscaAdiada = useDeferredValue(busca);
   const termo = semAcento(buscaAdiada.trim());
@@ -797,6 +803,7 @@ export function ListaConvites({
               aoMarcar={(s) => marcar(c, s)}
               aoEscolherMensagem={(q) => escolherMensagem(c, q)}
               grupo={grupoDe(c)}
+              conta={comConta[c.id] ?? null}
               aoAbrirGrupo={(l) => setTocou((t) => new Set([...t, ...l.map((x) => x.id)]))}
               aoMarcarGrupo={(l) => l.forEach((x) => marcar(x, "enviada"))}
             />
@@ -827,6 +834,8 @@ const MARCAS = {
   site: { nome: "Com link das vagas", tem: (c: Convite) => Boolean(c.link_vagas) },
   // depende das outras empresas da lista (calculado na lista)
   mesmo_whatsapp: { nome: "Mesmo WhatsApp", tem: () => false },
+  // a empresa que já tem conta de quem contrata (migração 20271119120000; calculado na lista)
+  com_conta: { nome: "Já tem conta", tem: () => false },
 } as const;
 type Marca = keyof typeof MARCAS;
 const LISTA_MARCAS = Object.keys(MARCAS) as Marca[];
@@ -915,6 +924,7 @@ function CartaoConvite({
   aoMarcar,
   aoEscolherMensagem,
   grupo,
+  conta,
   aoAbrirGrupo,
   aoMarcarGrupo,
 }: {
@@ -928,6 +938,8 @@ function CartaoConvite({
   aoEscolherMensagem: (q: MensagemConvite) => void;
   /** outras empresas da lista com o mesmo WhatsApp (a convidar): enviar numa mensagem só */
   grupo: { numero: string; convites: Convite[] } | null;
+  /** a conta de quem contrata da mesma empresa (o WhatsApp do Publike não manda convite para ela) */
+  conta: ContaDoConvite | null;
   aoAbrirGrupo: (l: Convite[]) => void;
   aoMarcarGrupo: (l: Convite[]) => void;
 }) {
@@ -1015,6 +1027,7 @@ function CartaoConvite({
           {c.tipo === "agencia" && <Selo variante="aviso">Agência</Selo>}
           {c.tipo === "prestador" && <Selo variante="aviso">Prestador</Selo>}
           {c.status === "autorizou" && <Selo variante="match">Autorizou</Selo>}
+          {conta && <Selo variante="match">Já tem conta</Selo>}
           {c.origem === "imagem" && <Selo variante="contorno">Lida da imagem</Selo>}
           {c.origem === "indicacao" && <Selo variante="contorno">Mandada por candidato</Selo>}
           {c.enviada_por === "whatsapp_oficial" && <Selo variante="contorno">WhatsApp do Publike</Selo>}
@@ -1022,6 +1035,13 @@ function CartaoConvite({
           {!c.whatsapp.length && !c.email && <Selo variante="contorno">Só telefone</Selo>}
         </div>
       </div>
+
+      {conta && (c.status === "a_enviar" || c.status === "enviada") && (
+        <Aviso tipo="info" titulo={`Já tem conta no Publike: ${conta.nome || "sem nome"}`}>
+          Achada {porOndeAchouAConta(conta.por)}. O WhatsApp do Publike não manda convite para ela. Antes de mandar pelo
+          seu celular, confira se não é a mesma empresa.
+        </Aviso>
+      )}
 
       {opcoes.length > 1 && (
         <div role="group" aria-label={`Mensagem para ${c.nome}`} className="flex flex-wrap items-center gap-1.5">

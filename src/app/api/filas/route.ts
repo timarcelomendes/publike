@@ -60,6 +60,7 @@ import { enviarWhatsappPendentes } from "@/lib/servidor/whatsapp";
 import {
   enviarAvisosDeVagaNova,
   enviarConvitesProntos,
+  enviarAgradecimentosDePublicacao,
   enviarLembretesDeCurriculo,
   enviarLembretesWhatsapp,
   type AvisosDeVagaNova,
@@ -266,6 +267,16 @@ export async function GET(request: Request) {
           falhas: 0,
           motivo: `Lembrete do currículo: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300),
         }));
+  // o obrigado de quem publicou a vaga, umas 2 horas depois do contato (migração 20271119120000): de graça, um a cada 30
+  // dias por conversa; com pouco tempo, fica para a próxima volta
+  const agradecimentos =
+    Date.now() - inicio > 47_000
+      ? { enviados: 0, falhas: 0 }
+      : await enviarAgradecimentosDePublicacao(20).catch((e) => ({
+          enviados: 0,
+          falhas: 0,
+          motivo: `Obrigado da vaga: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300),
+        }));
   // o convite com a vaga pronta pelo WhatsApp oficial (migração 20271011120000): só com o envio ligado em Admin ›
   // Convites, até o teto do dia; com pouco tempo, fica para a próxima volta
   const semConvite: ConvitesPeloWhatsapp = { enviados: 0, falhas: 0, esperando: 0 };
@@ -295,6 +306,7 @@ export async function GET(request: Request) {
     avisosDeVaga.motivo,
     convitesProntos.motivo,
     "motivo" in lembretesCurriculo ? lembretesCurriculo.motivo : undefined,
+    "motivo" in agradecimentos ? agradecimentos.motivo : undefined,
     convitesWhatsapp.motivo,
     ia.motivo,
     avaliacoes.motivo,
@@ -405,6 +417,7 @@ export async function GET(request: Request) {
       agendas: { convites: agendas.convites, lembretes: agendas.lembretes, falhas: agendas.falhas },
       convites_prontos: { pela_conversa: convitesProntos.pela_conversa, falhas: convitesProntos.falhas },
       lembretes_curriculo: { enviados: lembretesCurriculo.enviados, falhas: lembretesCurriculo.falhas },
+      agradecimentos_publicacao: { enviados: agradecimentos.enviados, falhas: agradecimentos.falhas },
       avisos_de_vaga: {
         enviados: avisosDeVaga.enviados,
         pelo_modelo: avisosDeVaga.pelo_modelo,
