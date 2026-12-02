@@ -88,8 +88,12 @@ import { caminhoDeEntrar, ultimoDestinoDeEntrar } from "./entrar-pelo-whatsapp";
 import {
   configVagasWhatsapp,
   confirmarVagaPublicada,
+  COMBINADO_DO_LUGAR,
   deveTentarVaga,
+  lugarDoPontoRespondido,
   lugarRespondido,
+  perguntaDoLugarDeNovo,
+  proximoPassoDaVaga,
   respostaDaOferta,
   lembreteDaVagaPreparada,
   tentarVagaPeloWhatsapp,
@@ -105,7 +109,16 @@ import {
   type VagaDoLugar,
   type VagaSemPublicar,
 } from "./vaga-pelo-whatsapp";
-import { caminhoDaVagaDoWhatsapp, MARCA_DO_LUGAR, perguntaDoLugar } from "@/lib/vagas-pelo-whatsapp";
+import {
+  caminhoDaVagaDoWhatsapp,
+  MARCA_DO_LUGAR,
+  ofereceuOLote,
+  ofereceuPublicar,
+  perguntaDoLugar,
+  perguntouSePublica,
+  recusaAVaga,
+  respostaAOferta,
+} from "@/lib/vagas-pelo-whatsapp";
 import { textoForaDaRegiao } from "@/lib/fora-da-regiao";
 import {
   BOTOES_DO_CURRICULO,
@@ -129,6 +142,7 @@ import {
   MARCA_DO_REGIME,
   MARCA_DO_REGIME_E_LUGAR,
   PERGUNTA_DO_NOME,
+  PERGUNTA_DO_NOME_DE_NOVO,
   PERGUNTA_DO_OUTRO_REGIME,
   PERGUNTA_DO_REGIME,
   PERGUNTA_DO_REGIME_E_LUGAR,
@@ -139,6 +153,8 @@ import {
   publicarPeloWhatsapp,
   regimeDaResposta,
   tokensDoLote,
+  vagaPendente,
+  type VagaPendente,
 } from "./publicar-no-whatsapp";
 
 // O atendimento pelo WhatsApp (18/11/2026, claude/plano-whatsapp-atendimento.md; migrações 20270801120000,
@@ -2286,7 +2302,7 @@ ${textoDaAjuda()}`;
  * O que muda de uma conversa para outra: vai na mensagem, antes da conversa. `vagasPorAqui`: o Publicar pelo WhatsApp
  * está ligado (migração 20270806120000), e quem quer publicar pode mandar a vaga aqui mesmo.
  */
-function contexto(e: Entrada, jaFalou: boolean, agora: Date, vagasPorAqui = false) {
+function contexto(e: Entrada, jaFalou: boolean, agora: Date, vagasPorAqui = false, pendente: VagaPendente | null = null) {
   const nome = primeiroNome(e.nome);
   // já perguntou o que ela faz, e ainda não mandou vaga: não perguntar de novo (20/11/2026)
   const minhas = e.historico.filter((x) => x.de !== "pessoa");
@@ -2317,8 +2333,12 @@ function contexto(e: Entrada, jaFalou: boolean, agora: Date, vagasPorAqui = fals
     jaPerguntou
       ? "- Você já perguntou o que ela faz. Não pergunte de novo: se ela ainda não disse a função, use buscar_vagas sem a função (vão as vagas mais perto dela, de todas as funções), com a cidade e o bairro que ela disse."
       : null,
-    vagasPorAqui
+    vagasPorAqui && !pendente
       ? "- Quem quer publicar uma vaga pode mandar aqui mesmo, nesta conversa, a foto do anúncio, o PDF ou o texto da vaga (o cargo, o salário, o horário e o bairro): o Publike lê, prepara a vaga e publica ali mesmo, quando a pessoa toca em “Sim, publicar” (sem cadastro no site; a conta é criada com o número do WhatsApp), ou ela confere no site antes. Diga isso quando a pessoa quiser publicar, em vez de mandar para o site."
+      : null,
+    // a vaga preparada esperando (01/12/2026): o próximo passo dela vai junto da resposta, com os botões
+    pendente
+      ? `- O Publike já preparou a vaga de *${(pendente.rascunho.titulo ?? "").trim() || "emprego"}* para esta empresa (é grátis), e ela ainda não está no ar. Logo depois da sua resposta, na mesma mensagem, o Publike manda sozinho o próximo passo para publicar, com os botões. Responda só o que a pessoa disse, em até 3 frases curtas: não peça dados da vaga, não fale de botão nem de link e não mande tocar em nada.`
       : null,
   ]
     .filter(Boolean)
@@ -2600,6 +2620,21 @@ export async function atenderConversa(
   const novas = semResposta(e.historico);
   const textos = novas.length ? novas.map((x) => x.texto) : [m.texto];
   const midias = textos.map(midiaDaMensagem);
+  // no meio da vaga preparada (01/12/2026; Marcelo, com a Isidória Pneus: "o chat não está funcionando após esse
+  // momento"): a última do Publike ofereceu publicar (o convite com a vaga pronta, o "Posso publicar assim?", o
+  // lembrete) ou perguntou o que falta (o lugar, o tipo de contratação, o nome). O que a pessoa responde fora do
+  // esperado volta ao próximo passo da vaga, com os botões dela, em vez de se perder dela
+  const naVaga =
+    e.perfil !== "trabalho" &&
+    (ofereceuPublicar(minhaUltima) ||
+      MARCA_DO_LUGAR.test(minhaUltima) ||
+      minhaUltima.includes(MARCA_DO_REGIME) ||
+      minhaUltima.includes(MARCA_DO_REGIME_E_LUGAR) ||
+      minhaUltima.includes(MARCA_DA_PERGUNTA_DO_NOME));
+  const passoDaVagaPendente = async () => {
+    const v = await vagaPendente(banco, chave, e.chave);
+    return v ? { vaga: v, passo: await proximoPassoDaVaga(v).catch(() => null) } : null;
+  };
 
   // --- a denúncia e a conversa com a equipe (migração 20271102120000) ---
   // o que a conversa recebeu desde que foi para a equipe (uma vez por mensagem; null sem a migração)
@@ -2896,17 +2931,61 @@ export async function atenderConversa(
     const conferir = PAYLOAD_CONFERIR.exec(m.payload ?? "")?.[1] ?? null;
     const conferirLote = PAYLOAD_CONFERIR_LOTE.exec(m.payload ?? "")?.[1] ?? null;
     const escrito = textos.join(" ").trim();
+    // o "ok", o "bom dia" ou o "sim" na pergunta do nome não são o nome (antes, a vaga saía com o nome "Ok")
+    const naoENome = (t: string) => soCumprimento(t) || soConfirmacao(t) || soAgradecimento(t) || respostaAOferta(t) !== null;
     const nomeRespondido =
       !m.payload &&
       minhaUltima.includes(MARCA_DA_PERGUNTA_DO_NOME) &&
       Boolean(escrito) &&
       !midias.some(Boolean) &&
-      !escrito.endsWith("?");
+      !escrito.endsWith("?") &&
+      !naoENome(escrito);
+    if (
+      !m.payload &&
+      minhaUltima.includes(MARCA_DA_PERGUNTA_DO_NOME) &&
+      escrito &&
+      !midias.some(Boolean) &&
+      naoENome(escrito) &&
+      !minhaUltima.startsWith(PERGUNTA_DO_NOME_DE_NOVO)
+    )
+      return saida(PERGUNTA_DO_NOME_DE_NOVO, { perfil: "contratar" });
     const peloSite = (token: string, texto: string) =>
       saida(texto, {
         perfil: "contratar",
         botao: { titulo: "Conferir e publicar", caminho: caminhoDaVagaDoWhatsapp(token) },
       });
+    // a localização na pergunta do lugar, ou logo depois da oferta de publicar (01/12/2026; antes: "Por aqui eu não
+    // consigo publicar", com o publicar em branco): o bairro do ponto completa a vaga
+    if (m.local && midias.at(-1) === "localizacao" && (MARCA_DO_LUGAR.test(minhaUltima) || ofereceuPublicar(minhaUltima))) {
+      const r = await lugarDoPontoRespondido(banco, chave, e.chave, m.local);
+      if (r) return saida(r.texto, { perfil: "contratar", botoes: r.botoes, botao: r.botao ?? null });
+    }
+    // a resposta escrita à oferta de publicar (01/12/2026; a Isidória Pneus respondeu o convite escrevendo e a IA mandou
+    // o publicar em branco): "sim", "pode publicar" e "está certo" valem o botão (o "ok" e o "👍", só no "Posso
+    // publicar assim?"; no convite e no lembrete, o "ok" ouve o próximo passo, com os botões); o lugar escrito completa a
+    // vaga
+    if (!m.payload && !publicar && escrito && !midias.some(Boolean) && ofereceuPublicar(minhaUltima)) {
+      const resposta = respostaAOferta(escrito);
+      if (resposta === "sim" || (resposta === "ok" && perguntouSePublica(minhaUltima))) {
+        const pendente = await vagaPendente(banco, chave, e.chave);
+        if (pendente) {
+          publicar = pendente.token;
+          if (pendente.n > 1 && ofereceuOLote(minhaUltima)) doLote = pendente.token;
+        }
+      } else if (resposta === "ok") {
+        const p = await passoDaVagaPendente();
+        if (p?.passo)
+          return saida(p.passo.texto, {
+            perfil: "contratar",
+            botoes: p.passo.botoes,
+            botao: p.passo.botoes ? null : (p.passo.botao ?? null),
+          });
+      } else {
+        // sem a pergunta do lugar antes: só o que mostra que é lugar ("Quem é você" não vira o bairro)
+        const r = await lugarRespondido(banco, chave, e.chave, escrito, true);
+        if (r) return saida(r.texto, { perfil: "contratar", botoes: r.botoes, botao: r.botao ?? null });
+      }
+    }
     // a resposta à pergunta do lugar (migração 20270916150000): completa a vaga e vem o "Sim, publicar"; o que não
     // parece um lugar segue o atendimento de sempre
     if (!m.payload && MARCA_DO_LUGAR.test(minhaUltima) && escrito && !midias.some(Boolean)) {
@@ -2934,6 +3013,21 @@ export async function atenderConversa(
     } else if (respondeuORegime && escrito.length <= 60 && !escrito.includes("?") && minhaUltima.includes("com carteira assinada (CLT)?")) {
       // o "não" à carteira, ou o que não deu para entender: qual é, com a lista
       return saida(PERGUNTA_DO_OUTRO_REGIME.replace(/^Certo! /, ""), { perfil: "contratar" });
+    }
+    // "sim", "ok", "pode publicar" na pergunta do lugar (01/12/2026; antes, o "ok" ficava sem resposta e o "pode
+    // publicar" ia para a IA, com o publicar em branco): ainda falta o lugar, e a pergunta vem de novo, uma vez
+    if (
+      !m.payload &&
+      !publicar &&
+      MARCA_DO_LUGAR.test(minhaUltima) &&
+      !respondeuORegime &&
+      !minhaUltima.startsWith(COMBINADO_DO_LUGAR) &&
+      escrito &&
+      !midias.some(Boolean) &&
+      (respostaAOferta(escrito) !== null || soConfirmacao(escrito))
+    ) {
+      const r = await perguntaDoLugarDeNovo(banco, chave, e.chave);
+      if (r) return saida(r.texto, { perfil: "contratar", botoes: r.botoes });
     }
     if (conferir) return peloSite(conferir, "Aqui você confere tudo, muda o que precisar e publica. É grátis e leva um minuto.");
     if (conferirLote)
@@ -3053,12 +3147,15 @@ export async function atenderConversa(
           "Não consegui usar esse nome. Pode mandar de novo: qual é o nome da empresa? Só o nome, sem telefone nem link (por exemplo: _Padaria Pão Quente_).",
           { perfil: "contratar" },
         );
-      // quem publica sem CNPJ confirma o CPF antes (migração 20271029120000): no site, com a vaga já preenchida
-      if (r.tipo === "cpf")
-        return peloSite(
-          r.token,
-          "Falta só um passo: confirmar o seu CPF, uma vez só. Com ele, a vaga mostra quem a publicou, e o candidato se candidata com mais confiança. Toque em *Conferir e publicar*: no site você confirma o CPF e a vaga vai ao ar, já preenchida.",
+      // quem publica sem CNPJ confirma o CPF antes (migração 20271029120000): no site, com a vaga já preenchida. O botão
+      // já entra com este WhatsApp, sem o código (01/12/2026: antes a pessoa parava no entrar do site, antes do CPF)
+      if (r.tipo === "cpf") {
+        const entrar = await caminhoDeEntrar(m.numero, caminhoDaVagaDoWhatsapp(r.token)).catch(() => null);
+        return saida(
+          `Falta só um passo: confirmar o seu CPF, uma vez só. Com ele, a vaga mostra quem a publicou, e o candidato se candidata com mais confiança. Toque em *Conferir e publicar*: ${entrar ? "você entra com este WhatsApp, sem código, confirma o CPF e a vaga vai ao ar, já preenchida." : "no site você confirma o CPF e a vaga vai ao ar, já preenchida."}`,
+          { perfil: "contratar", botao: { titulo: "Conferir e publicar", caminho: entrar ?? caminhoDaVagaDoWhatsapp(r.token) } },
         );
+      }
       if (r.tipo === "site")
         return peloSite(
           r.token,
@@ -3410,6 +3507,17 @@ export async function atenderConversa(
     if (!jaFalou && doAnuncio && anuncioDeVagas(e.origem))
       return saida(`${oi(nome, comeco)} ${PARA_QUEM_PROCURA.replace(/^Que bom! 😊 /, "")}`, { perfil: "trabalho" });
     if (!jaFalou) return saida(boasVindas(nome, comeco, doAnuncio), { menu: semPerfil });
+    // o "Bom dia" depois do convite com a vaga pronta, ou no meio dela (01/12/2026; ouvia "Estou por aqui!", e a vaga
+    // ficava para trás): o próximo passo da vaga, com os botões dela
+    if (naVaga) {
+      const p = await passoDaVagaPendente();
+      if (p?.passo)
+        return saida(`${oi(nome, comeco)} 😊 ${p.passo.texto}`, {
+          perfil: "contratar",
+          botoes: p.passo.botoes,
+          botao: p.passo.botoes ? null : (p.passo.botao ?? null),
+        });
+    }
     const deNovo = /^(Oi|Bom dia|Boa tarde|Boa noite|Estou por aqui)\b/.test(minhaUltima);
     // quem procura trabalho e volta com "Oi" (22/11/2026; Marcelo, com "Oi, Raimundo! Em que posso te ajudar?": "certamente
     // quer vagas"): as vagas novas do que ela já disse (a função e o bairro, lidos da conversa); sem a função, a pergunta
@@ -3550,12 +3658,17 @@ export async function atenderConversa(
 
   let plano: Plano;
   const vagasPorAqui = Boolean(await configVagasWhatsapp(banco, chave).catch(() => null));
+  // no meio da vaga preparada (01/12/2026; a Isidória Pneus respondeu o convite e a IA mandou o botão do publicar em
+  // branco, longe da vaga pronta): a IA responde o que a pessoa disse, e o próximo passo da vaga vai junto, com os botões
+  // dela. Quem não quer a vaga ("não, obrigado", "já contratamos") ouve só a resposta
+  const vagaEsperando = naVaga && !recusaAVaga(textos.join(" ")) ? await passoDaVagaPendente() : null;
+  const passoDaVaga = vagaEsperando?.passo ?? null;
   try {
     const { texto } = await chamarIA({
       uso: "whatsapp_atendimento",
       modelo,
       sistema: instrucoes(),
-      mensagem: `${contexto(e, jaFalou, agora, vagasPorAqui)}\n\n${transcricao(e.historico.length ? e.historico : [{ de: "pessoa", texto: m.texto }])}`,
+      mensagem: `${contexto(e, jaFalou, agora, vagasPorAqui, passoDaVaga ? vagaEsperando!.vaga : null)}\n\n${transcricao(e.historico.length ? e.historico : [{ de: "pessoa", texto: m.texto }])}`,
       maxTokens: 600,
       esquema: ESQUEMA,
       tempoLimite: 20_000,
@@ -3669,6 +3782,20 @@ export async function atenderConversa(
       r.botao,
     );
     return saidaDasVagas(c.texto, { perfil: perfil ?? "trabalho", ...c.extra }, r.vagas, r.avisa);
+  }
+
+  // a vaga preparada esperando: a resposta da IA e, junto, o próximo passo da vaga com os botões dela (no lugar do
+  // publicar em branco); comprido demais para uma mensagem, vão as duas, uma depois da outra
+  if (passoDaVaga && (perfil ?? e.perfil) !== "trabalho") {
+    const extra = {
+      perfil: "contratar",
+      botoes: passoDaVaga.botoes,
+      botao: passoDaVaga.botoes ? null : (passoDaVaga.botao ?? null),
+    };
+    const junto = `${resposta}\n\n${passoDaVaga.texto}`;
+    if (junto.length <= 1000) return saida(junto, extra);
+    await saida(resposta, { perfil: "contratar" });
+    return saida(passoDaVaga.texto, extra);
   }
 
   // o botão que abre o site, quando a conversa leva até ele; senão, os botões do começo, uma vez, enquanto não se sabe

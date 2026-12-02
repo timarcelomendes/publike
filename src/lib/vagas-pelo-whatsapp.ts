@@ -125,6 +125,96 @@ export function semLugar(v: RascunhoConvite) {
   return !(v.bairro ?? "").trim() || !(v.cidade ?? "").trim();
 }
 
+// --- A resposta escrita à vaga preparada (01/12/2026) -------------------------------------------------------------
+// Marcelo, com a conversa da Isidória Pneus: "tem vários iniciados e não terminados… o chat não está funcionando após
+// esse momento". A empresa respondeu o convite com a vaga pronta escrevendo, em vez de tocar em "Publicar a vaga": a IA
+// mandou o botão do publicar em branco (a vaga preparada ficou para trás), o "Bom dia" ouvia "Estou por aqui!" e o
+// "Pode"/"Ok" não tinha resposta. Agora o "sim" escrito vale o botão, e a conversa volta sempre ao próximo passo.
+
+const semAcento = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase();
+
+/**
+ * A mensagem do Publike que oferece publicar a vaga preparada: o convite com a vaga pronta ("toque em *Publicar a
+ * vaga*"), a vaga preparada ("Posso publicar assim?", também "as duas" e "as N") e o lembrete ("Conseguiu publicar?").
+ */
+export function ofereceuPublicar(texto: string) {
+  return /toque em \*Publicar a vaga\*|Posso publicar (?:assim|as duas assim|as \d+ assim)\?|Conseguiu publicar\?/i.test(texto);
+}
+
+/** A oferta é das várias vagas do mesmo anúncio ("Posso publicar as duas assim?", "As 3 vagas que eu preparei"). */
+export function ofereceuOLote(texto: string) {
+  return /Posso publicar (?:as duas|as \d+) assim\?|As \d+ vagas que eu preparei/i.test(texto);
+}
+
+/** A pergunta direta da vaga preparada ("Posso publicar assim?"): aqui o "ok" e o "👍" também são o sim. */
+export function perguntouSePublica(texto: string) {
+  return /Posso publicar (?:assim|as duas assim|as \d+ assim)\?/i.test(texto);
+}
+
+/** O sim claro: "sim", "pode", "pode publicar", "quero", "isso", "está certo", "Publicar a vaga". */
+const SIM_DE_PUBLICAR = new Set(
+  (
+    "sim s ss siim pode podem podemos publicar publica publique publicaa postar posta poste coloca colocar coloque " +
+    "quero queremos isso claro certo certinho correto perfeito otimo bora vamos fechado combinado positivo afirmativo " +
+    "exato exatamente certeza manda mande"
+  ).split(" "),
+);
+/** O "ok" de quem só confirma que leu: vale o sim só na pergunta direta (`perguntouSePublica`). */
+const OK_DE_LEITURA = new Set("ok okay okk oks blz beleza show top legal joia massa".split(" "));
+const MIOLO_DO_SIM = new Set(
+  (
+    "a o as os e de da do no na ao pra para por favor pfv pf vaga ela ele mesmo mesma ser esta ta tah tudo bem ai " +
+    "entao ja agora gente moco moca marcelo obrigado obrigada obg grato grata valeu oi ola bom boa dia tarde noite com " +
+    "sem problema problemas nossa nosso essa esse"
+  ).split(" "),
+);
+
+/**
+ * A resposta escrita à oferta de publicar a vaga preparada: "sim" ("Sim", "Pode publicar", "Está certo", "Publicar a
+ * vaga": vale o botão), "ok" ("Ok", "Beleza", "👍": só confirma que leu, e vale o botão só na pergunta direta), ou
+ * `null`. Não vale com pergunta, com "não"/"depois", nem com algo a mais sobre a vaga ("mas o salário é 2.000"): esse
+ * vai para a conversa.
+ */
+export function respostaAOferta(texto: string): "sim" | "ok" | null {
+  if (/^(?:\s*(?:👍|👌|✅)[\u{1F3FB}-\u{1F3FF}]?)+\s*$/u.test(texto)) return "ok";
+  const t = semAcento(texto)
+    .replace(/🎤/gu, " ")
+    // o cumprimento com pergunta ("tudo bem?") não é dúvida sobre a vaga
+    .replace(/\b(tudo bem|td bem|tudo bom|como vai)\s*\?/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!t || t.length > 90 || t.includes("?")) return null;
+  if (/\b(nao|nunca|depois|espera|aguarda|calma|pera|mais tarde|ainda)\b/.test(t)) return null;
+  // o que muda a vaga (o salário, o horário, o lugar) não é só o "sim"
+  if (/\b(mas|porem|entretanto|so que|salario|valor|horario|endereco|bairro|rua|avenida|av|setor)\b|\d|r\$/.test(t)) return null;
+  const p = t.replace(/[^a-z0-9 ]+/g, " ").split(" ").filter(Boolean);
+  if (!p.length || p.length > 14) return null;
+  if (
+    /\b(pode (sim|publicar|postar|colocar|por|ser)|sim,? pode|(quero|queremos|vamos|bora) publicar|publica(r)? (a|essa|esta|nossa) vaga|(ta|tah|esta) (bom|certo|otimo|perfeito|correto))\b/.test(
+      t,
+    )
+  )
+    return "sim";
+  if (p.length > 10 || !p.every((x) => SIM_DE_PUBLICAR.has(x) || OK_DE_LEITURA.has(x) || MIOLO_DO_SIM.has(x))) return null;
+  if (p.some((x) => SIM_DE_PUBLICAR.has(x))) return "sim";
+  return p.some((x) => OK_DE_LEITURA.has(x)) ? "ok" : null;
+}
+
+/** "Não, obrigado", "Já contratamos", "Não estamos contratando": a empresa não quer a vaga no ar (sem insistir). */
+export function recusaAVaga(texto: string) {
+  const t = semAcento(texto).replace(/\s+/g, " ").trim();
+  return (
+    /^(nao|n)[\s!.,]*(obrigad[oa]|valeu)?[\s!.]*$/.test(t) ||
+    /\b(nao (quero|queremos|precisa|precisamos|preciso|tenho interesse|temos interesse|estamos contratando|estou contratando|contratamos|vamos publicar|vou publicar|e mais|eh mais|e daqui|e aqui|somos)|ja (preench|contrat|fech|consegu|achamos|arrumamos|encontr)|sem interesse|engano|numero errado|pode tirar|pode remover|nao,? obrigad)/.test(
+      t,
+    )
+  );
+}
+
 /**
  * As vagas do mesmo anúncio ficam no mesmo lugar: quando as que dizem o lugar dizem o mesmo (um bairro e uma cidade),
  * as que não dizem ficam com ele. Com lugares diferentes, nada muda.

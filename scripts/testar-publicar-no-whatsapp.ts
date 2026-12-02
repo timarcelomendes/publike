@@ -109,6 +109,11 @@ async function main() {
     ["62 98477-1907", null, null],
     ["https://publike.org", null, null],
     ["[a pessoa mandou uma foto]", null, null],
+    // 01/12/2026: o que não é lugar não vira o bairro, e o áudio sai sem o 🎤
+    ["Já temos alguém", "Goiânia", null],
+    ["Quem é você", "Goiânia", null],
+    ["Já contratamos", "Goiânia", null],
+    ["🎤 Fica no Setor Bueno", null, { bairro: "Setor Bueno", cidade: "Goiânia" }],
   ];
   for (const [texto, daVaga, esperado] of lugares) {
     const lido = lugarDaResposta(texto, daVaga);

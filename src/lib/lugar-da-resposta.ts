@@ -71,6 +71,13 @@ const CARA_DE_LUGAR =
 const NAO_E_LUGAR =
   /\b(sim|n[aã]o|ok|okay|beleza|blz|certo|isso|perfeito|show|top|j[oó]ia|t[aá] bom|tudo bem|entendi|aguardo|quanto|como|qual|quando|onde|porque|preciso|quero|posso|pode|tem|sei|obrigad[oa]|valeu|bom dia|boa tarde|boa noite|oi|ol[aá]|vaga|vagas|candidat\w*|publicar|publica|site|link|whatsapp|zap|cnpj|pagar|paga|custa|gr[aá]tis|curr[ií]culo|emprego|sal[aá]rio|hor[aá]rio|depois|amanh[aã]|aguarda|espera)\b/i;
 
+/**
+ * Mais palavras que nunca são o lugar (01/12/2026: "Já temos alguém" e "Quem é você" viravam o bairro). As que
+ * terminam com acento não fecham com o \b, por isso a busca é por espaço ou pontuação.
+ */
+const NAO_E_LUGAR_2 =
+  /(?:^|[\s,.;!])(quem|voc[eê]s?|vcs?|j[aá]|temos|tenho|contratamos|contratei|contratad[oa]s?|preenchid[oa]s?|interess\w*|conseguimos|consegui|achamos|ningu[eé]m|algu[eé]m)(?=$|[\s,.;!?])/i;
+
 function limparBairro(b: string) {
   return b
     .replace(/^[\s,;:/–.-]+|[\s,;:/–.-]+$/g, "")
@@ -91,8 +98,15 @@ export function lugarDaResposta(
   texto: string,
   cidadeDaVaga?: string | null,
   contexto: ContextoDoLugar = "lugar",
+  /**
+   * sem a pergunta do lugar antes (a resposta ao convite, 01/12/2026): só vale o que mostra que é lugar (uma cidade
+   * daqui, um bairro da lista, um "Setor…", "Rua…"); "Quem é você" não vira o bairro
+   */
+  exigente = false,
 ): RespostaDoLugar | null {
   const t = texto
+    // o lugar falado: o áudio vira texto com o 🎤 na frente (01/12/2026)
+    .replace(/^\s*🎤\s*/u, "")
     .replace(/\s+/g, " ")
     .trim()
     // o "bom dia" antes do lugar
@@ -148,13 +162,13 @@ export function lugarDaResposta(
   }
   const bairro = limparBairro(resto);
   if (bairro) {
-    if (bairro.length > 60 || !/\p{L}{2}/u.test(bairro) || NAO_E_LUGAR.test(bairro)) return null;
+    if (bairro.length > 60 || !/\p{L}{2}/u.test(bairro) || NAO_E_LUGAR.test(bairro) || NAO_E_LUGAR_2.test(bairro)) return null;
     // na pergunta da cidade, o nome que não é de uma cidade das praças (nem um "Setor…", que diz o bairro) é de fora
-    if (contexto === "cidade" && !cidade && !CARA_DE_LUGAR.test(bairro)) return { fora: rotuloDoLugar(bairro) };
+    if (contexto === "cidade" && !cidade && !CARA_DE_LUGAR.test(bairro) && !exigente) return { fora: rotuloDoLugar(bairro) };
     // sem a cidade, só vale o que tem cara de lugar: um bairro da lista, um "Setor…", "Shopping…", "Rua…", ou um
     // nome curto (até 6 palavras)
     const daLista = cidadesDoBairro(bairro);
-    if (!cidade && !daLista.length && !CARA_DE_LUGAR.test(bairro) && bairro.split(" ").length > 6) return null;
+    if (!cidade && !daLista.length && !CARA_DE_LUGAR.test(bairro) && (exigente || bairro.split(" ").length > 6)) return null;
     if (!cidade) {
       if (daLista.length === 1) cidade = daLista[0];
       else {

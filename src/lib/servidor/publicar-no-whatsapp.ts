@@ -80,7 +80,8 @@ const TIPOS_ESCRITOS: [RegExp, Regime][] = [
  * para saber (uma pergunta, um "não", outra coisa).
  */
 export function regimeDaResposta(texto: string): Regime | null {
-  const t = texto.replace(/\s+/g, " ").trim();
+  // o áudio vira texto com o 🎤 na frente
+  const t = texto.replace(/^\s*🎤\s*/u, "").replace(/\s+/g, " ").trim();
   if (!t || t.length > 80 || t.includes("?")) return null;
   for (const [re, regime] of TIPOS_ESCRITOS) if (re.test(t)) return regime;
   if (/^(?:sim|isso|isso mesmo|exato|correto|positivo|[eé] sim|sim,? [eé])[\s!.]*$/i.test(t)) return "clt";
@@ -100,12 +101,20 @@ export async function guardarRegime(
   token: string | null,
   regime: Regime,
 ): Promise<{ token: string; n: number } | null> {
-  const { data, error } = await banco.rpc("servidor_whatsapp_regime_das_vagas", {
-    p_chave: chave,
-    p_conversa: conversa,
-    p_token: token,
-    p_regime: regime,
-  });
+  const gravar = (doToken: string | null) =>
+    banco.rpc("servidor_whatsapp_regime_das_vagas", {
+      p_chave: chave,
+      p_conversa: conversa,
+      p_token: doToken,
+      p_regime: regime,
+    });
+  let { data, error } = await gravar(token);
+  // o tipo escrito (sem o botão) e a vaga do convite com mais de 48 horas, que o banco não acha sem o token
+  // (01/12/2026): o token da vaga pendente da conversa
+  if (!error && !token && (data as { erro?: string } | null)?.erro === "nao_achou") {
+    const pendente = await vagaPendente(banco, chave, conversa);
+    if (pendente) ({ data, error } = await gravar(pendente.token));
+  }
   if (error) {
     if (error.code !== "PGRST202") console.error("Publike: o tipo de contratação da vaga do WhatsApp não foi gravado:", error.message);
     return null;
@@ -118,6 +127,9 @@ export async function guardarRegime(
 export const PERGUNTA_DO_NOME =
   "Última coisa: qual é o nome da empresa? É o nome que aparece na vaga para os candidatos. Se for para a sua casa, pode mandar o seu nome.";
 export const MARCA_DA_PERGUNTA_DO_NOME = "qual é o nome da empresa?";
+/** A pergunta do nome de novo, quando a resposta foi "ok", "sim" ou "bom dia" (uma vez só). */
+export const PERGUNTA_DO_NOME_DE_NOVO =
+  "Para publicar, só falta o nome: qual é o nome da empresa? Só o nome, do jeito que vai aparecer na vaga (por exemplo: _Padaria Pão Quente_).";
 
 /** Dá para tentar publicar aqui: o cargo e o bairro vieram (sem o bairro, a vaga não tem lugar no mapa). */
 export function podePublicarAqui(v: RascunhoConvite) {
@@ -130,6 +142,8 @@ export function podePublicarAqui(v: RascunhoConvite) {
  */
 export function nomeDaEmpresa(bruto: string | null | undefined): string | null {
   const n = (bruto ?? "")
+    // o nome falado: o áudio vira texto com o 🎤 na frente
+    .replace(/^\s*🎤\s*/u, "")
     .replace(/\s+/g, " ")
     // "Nome: Padaria Pão Quente", "É Padaria Pão Quente"
     .replace(/^(nome da empresa|nome|empresa)\s*[:\-–]\s*/i, "")
@@ -248,6 +262,42 @@ type VagaParaPublicar = {
   convite?: boolean;
 };
 
+/** A vaga preparada da conversa que ainda não foi ao ar (`n`: as vagas do anúncio dela). */
+export type VagaPendente = { token: string; rascunho: RascunhoConvite; empresa: string | null; n: number };
+
+/**
+ * A vaga preparada da conversa que ainda não foi ao ar, para a resposta escrita (sem o token do botão): a mais nova
+ * das últimas 24 horas e, sem ela, o último anúncio sem publicar dos últimos 30 dias (01/12/2026: a vaga do convite,
+ * preparada pela equipe, pode ter dias quando a empresa responde; a busca do lugar já acha até 30, migração
+ * 20271107120000). `null`: nenhuma, ou o Publicar aqui desligado.
+ */
+export async function vagaPendente(banco: ClienteBanco, chave: string, conversa: string): Promise<VagaPendente | null> {
+  const { data, error } = await banco.rpc("servidor_whatsapp_vaga_para_publicar", {
+    p_chave: chave,
+    p_conversa: conversa,
+    p_token: "",
+  });
+  if (error) {
+    if (error.code !== "PGRST202") console.error("Publike: a vaga pendente do WhatsApp não veio:", error.message);
+    return null;
+  }
+  const v = (data ?? { ligado: false }) as unknown as VagaParaPublicar & { no_lote?: number };
+  if (!v.ligado) return null;
+  if (v.achou && v.token && v.rascunho && !v.publicada)
+    return { token: v.token, rascunho: v.rascunho, empresa: v.empresa ?? null, n: Math.max(1, Number(v.no_lote) || 1) };
+  const { data: doLugar, error: erroDoLugar } = await banco.rpc("servidor_whatsapp_lugar_das_vagas", {
+    p_chave: chave,
+    p_conversa: conversa,
+    p_bairro: null,
+    p_cidade: null,
+  });
+  if (erroDoLugar) return null;
+  const l = (doLugar ?? {}) as { ligado?: boolean; ok?: boolean; vagas?: { token: string; rascunho: RascunhoConvite }[] };
+  const vagas = l.ligado && l.ok ? (l.vagas ?? []) : [];
+  if (!vagas[0]?.token || !vagas[0].rascunho) return null;
+  return { token: vagas[0].token, rascunho: vagas[0].rascunho, empresa: null, n: vagas.length };
+}
+
 /**
  * Publica a vaga preparada na conversa. `token`: a do botão; sem ele, a última ainda não publicada (a resposta do
  * nome). `nome`: o que a pessoa respondeu à pergunta do nome.
@@ -259,16 +309,18 @@ export async function publicarPeloWhatsapp(p: {
   token: string | null;
   nome: string | null;
 }): Promise<ResultadoPublicar> {
+  // sem o botão (a resposta do nome): a vaga pendente da conversa, também a do convite com mais de 24 horas
+  const token = p.token ?? (await vagaPendente(p.banco, p.chave, p.conversa))?.token ?? null;
   const { data, error } = await p.banco.rpc("servidor_whatsapp_vaga_para_publicar", {
     p_chave: p.chave,
     p_conversa: p.conversa,
-    p_token: p.token ?? "",
+    p_token: token ?? "",
   });
   if (error) {
     // sem a migração: fica como antes (o link)
     if (error.code === "PGRST202") return { tipo: "desligado" };
     console.error("Publike: a vaga para publicar pelo WhatsApp não veio:", error.message);
-    return { tipo: "erro", token: p.token, mensagem: "Não consegui abrir a vaga agora." };
+    return { tipo: "erro", token, mensagem: "Não consegui abrir a vaga agora." };
   }
   const v = (data ?? { ligado: false }) as unknown as VagaParaPublicar;
   if (!v.ligado) return { tipo: "desligado" };

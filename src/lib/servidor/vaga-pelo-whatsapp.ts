@@ -16,6 +16,7 @@ import { ONDE_FUNCIONA } from "@/lib/pracas";
 import {
   caminhoDaVagaDoWhatsapp,
   contextoDoLugar,
+  FIM_PUBLICAR_AQUI,
   lugarDoLote,
   perguntaDoLugar,
   respostaDasVagas,
@@ -24,6 +25,7 @@ import {
   type ChaveTextoVagas,
 } from "@/lib/vagas-pelo-whatsapp";
 import { urlDosEmails } from "./ambiente";
+import { enderecoDoPonto } from "./cep";
 import { caminhoDeEntrar } from "./entrar-pelo-whatsapp";
 import { acessoFila } from "./filas";
 import {
@@ -32,9 +34,11 @@ import {
   botoesDoLugar,
   botoesDoRegime,
   PERGUNTA_DO_REGIME,
+  PERGUNTA_DO_REGIME_E_LUGAR,
   podePublicarAqui,
   registroDaVagaLida,
   soFaltaORegime,
+  type VagaPendente,
 } from "./publicar-no-whatsapp";
 import {
   baixarFotoOuPdf,
@@ -401,6 +405,8 @@ export async function lugarRespondido(
   chave: string,
   conversa: string,
   texto: string,
+  /** sem a pergunta do lugar antes (a resposta ao convite): só o que mostra que é lugar (`lugarDaResposta`) */
+  exigente = false,
 ): Promise<{ texto: string; botoes?: { id: string; titulo: string }[]; botao?: { titulo: string; caminho: string } } | null> {
   const antes = await vagasParaOLugar(banco, chave, conversa);
   if (!antes || !antes.some((v) => semLugar(v.rascunho) || v.rascunho.fora)) return null;
@@ -411,6 +417,7 @@ export async function lugarRespondido(
     texto,
     !eraDeFora && cidades.length === 1 ? cidades[0] : null,
     eraDeFora ? "lugar" : contextoDoLugar(antes.map((v) => v.rascunho)),
+    exigente,
   );
   if (!lugar) return null;
   // "Goiás", "GO": falta a cidade
@@ -445,9 +452,12 @@ export async function lugarRespondido(
   };
 }
 
-/** O começo da vaga mandada de novo pela equipe (Admin › Publicar pelo WhatsApp › Mandar de novo). */
+/**
+ * O começo da vaga mandada de novo pela equipe (Admin › Publicar pelo WhatsApp › Mandar de novo). Sem "que você mandou"
+ * (01/12/2026): a vaga do convite foi a equipe que preparou.
+ */
 export const COMECO_DE_NOVO =
-  "Oi! Aqui é o Marcelo, do Publike. A vaga que você mandou ainda não está no ar, e agora dá para publicar aqui mesmo, sem entrar no site.";
+  "Oi! Aqui é o Marcelo, do Publike. A sua vaga ainda não está no ar, e dá para publicar aqui mesmo, sem entrar no site.";
 
 /**
  * A vaga preparada, mandada de novo pela equipe (migração 20270916160000): com o "Sim, publicar" (ou "Sim, publicar
@@ -483,7 +493,7 @@ export async function vagaPreparadaDeNovo(
     const r = respostaDasVagas(textos, rascunhos, n, COMECO_DE_NOVO, [], { perguntarLugar: true });
     return { texto: r.texto, botoes: botoesDoLugar(primeiro, n) };
   }
-  const r = respostaDasVagas(textos, rascunhos, n, COMECO_DE_NOVO.replace(", e agora dá para publicar aqui mesmo, sem entrar no site", ""));
+  const r = respostaDasVagas(textos, rascunhos, n, COMECO_DE_NOVO.replace(", e dá para publicar aqui mesmo, sem entrar no site", ""));
   return { texto: r.texto, botao: { titulo: r.botao, caminho: caminhoDaVagaDoWhatsapp(primeiro, r.lote) } };
 }
 
@@ -548,6 +558,96 @@ export async function lembreteDaVagaPreparada(v: VagaSemPublicar, oi: string): P
       `Se travou em algum passo, eu publico daqui mesmo: é só tocar em *${sim}*. Se preferir, me conta o que aconteceu que eu te ajudo. 😊`,
     ].join("\n\n"),
     botoes: varias ? botoesDoLotePreparado(v.token, v.no_lote) : botoesDaVagaPreparada(v.token),
+  };
+}
+
+// --- O próximo passo da vaga, no meio da conversa (01/12/2026) -----------------------------------------------------
+// Marcelo, com a conversa da Isidória Pneus: "tem vários iniciados e não terminados… o chat não está funcionando após
+// esse momento". A empresa respondeu o convite escrevendo, e a conversa se perdia da vaga preparada (a IA mandava o
+// publicar em branco; o "Bom dia" ouvia "Estou por aqui!"). Agora o que não é a resposta esperada volta ao que falta
+// para publicar, com os botões da vaga.
+
+/**
+ * O que falta para a vaga preparada ir ao ar, como no "Sim, publicar" (`publicarPeloWhatsapp`): a pergunta do tipo de
+ * contratação, a do lugar, o "Posso publicar assim?" com o "Sim, publicar", ou o site (o que só se acerta lá). `null`:
+ * a vaga de fora de onde o Publike funciona (a conversa já explica).
+ */
+export async function proximoPassoDaVaga(v: VagaPendente): Promise<MensagemDoLembrete | null> {
+  const r = v.rascunho;
+  if (r.fora || foraDoRascunho(r)) return null;
+  const varias = v.n > 1;
+  const cargo = (r.titulo ?? "").trim();
+  const aVaga = varias ? `As ${v.n} vagas que eu preparei` : cargo ? `A vaga de *${cargo}*` : "A vaga que eu preparei";
+  const quase = varias ? "estão quase prontas" : "está quase pronta";
+  const conferida = await registroDaVagaLida(r);
+  if (!conferida.ok) {
+    const naConversa = conferida.campos.every((c) => c === "regime" || c === "bairro" || c === "cidade");
+    if (naConversa && conferida.campos.includes("regime") && !r.regime)
+      return {
+        texto: `${aVaga} ${quase}.\n\n${semLugar(r) ? PERGUNTA_DO_REGIME_E_LUGAR : PERGUNTA_DO_REGIME}`,
+        botoes: botoesDoRegime(v.token),
+      };
+    if (!naConversa || !semLugar(r)) {
+      const titulo = varias ? "Conferir as vagas" : "Conferir e publicar";
+      return {
+        texto: `${aVaga} ${quase}: falta acertar uma coisa que só dá para mudar no site${conferida.erros.length ? ` (${conferida.erros.join(" ")})` : ""}. Toque em *${titulo}*: ${varias ? "elas já vão preenchidas" : "ela já vai preenchida"}.`,
+        botao: { titulo, caminho: caminhoDaVagaDoWhatsapp(v.token, varias) },
+      };
+    }
+  }
+  if (semLugar(r)) return { texto: `${aVaga} ${quase}.\n\n${perguntaDoLugar([r])}`, botoes: botoesDoLugar(v.token, v.n) };
+  const fim = varias
+    ? FIM_PUBLICAR_AQUI.replace("Posso publicar assim?", `Posso publicar ${v.n === 2 ? "as duas" : `as ${v.n}`} assim?`)
+    : FIM_PUBLICAR_AQUI;
+  return {
+    texto: `${aVaga} ${varias ? "estão prontas" : "está pronta"}. ${fim}`,
+    botoes: varias ? botoesDoLotePreparado(v.token, v.n) : botoesDaVagaPreparada(v.token),
+  };
+}
+
+/** O começo da pergunta do lugar repetida (a resposta não era o lugar): repete uma vez só. */
+export const COMBINADO_DO_LUGAR = "Combinado!";
+
+/**
+ * "Sim", "ok", "pode publicar" na pergunta do lugar: ainda falta o lugar, e a pergunta vem de novo, com a localização
+ * de opção. `null`: nenhuma vaga esperando o lugar (ou a de fora, que a conversa já explicou).
+ */
+export async function perguntaDoLugarDeNovo(
+  banco: ClienteBanco,
+  chave: string,
+  conversa: string,
+): Promise<{ texto: string; botoes: { id: string; titulo: string }[] } | null> {
+  const antes = await vagasParaOLugar(banco, chave, conversa);
+  if (!antes || antes.some((v) => v.rascunho.fora) || !antes.some((v) => semLugar(v.rascunho))) return null;
+  return {
+    texto: `${COMBINADO_DO_LUGAR} ${perguntaDoLugar(antes.map((v) => v.rascunho))} Se estiver no local, pode mandar a localização 📍.`,
+    botoes: botoesDoLugar(antes[0].token, antes.length),
+  };
+}
+
+/**
+ * A localização mandada na pergunta do lugar (antes: "Por aqui eu não consigo publicar", com o publicar em branco): o
+ * bairro e a cidade do ponto, pelo mapa, completam a vaga como a resposta escrita. Sem achar o bairro, pede escrito.
+ * `null`: nenhuma vaga esperando o lugar.
+ */
+export async function lugarDoPontoRespondido(
+  banco: ClienteBanco,
+  chave: string,
+  conversa: string,
+  ponto: { lat: number; lng: number },
+): Promise<{ texto: string; botoes?: { id: string; titulo: string }[]; botao?: { titulo: string; caminho: string } } | null> {
+  const antes = await vagasParaOLugar(banco, chave, conversa);
+  if (!antes || !antes.some((v) => semLugar(v.rascunho) || v.rascunho.fora)) return null;
+  const achado = await enderecoDoPonto(ponto.lat, ponto.lng).catch(() => null);
+  const e = achado?.ok ? achado.endereco : null;
+  if (e?.bairro && e.cidade) {
+    const r = await lugarRespondido(banco, chave, conversa, `${e.bairro}, ${e.cidade}`);
+    if (r) return r;
+  }
+  return {
+    texto:
+      "Recebi a localização, mas não consegui ver o bairro desse ponto no mapa. Para publicar aqui mesmo, me diga o nome do bairro por escrito. Por exemplo: _Setor Bueno_.",
+    botoes: botoesDoLugar(antes[0].token, antes.length),
   };
 }
 

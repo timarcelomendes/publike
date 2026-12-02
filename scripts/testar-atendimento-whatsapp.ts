@@ -112,6 +112,9 @@ globalThis.fetch = (async (url: any, init: any) => {
     const codigo = /id=gte\.([0-9a-f]{8})-/.exec(u)?.[1];
     return json(codigo ? [{ id: `${codigo}-1111-4111-8111-111111111111` }] : []);
   }
+  // o mapa (OpenStreetMap): o bairro do ponto da localização mandada na pergunta do lugar (01/12/2026)
+  if (u.includes("/reverse?"))
+    return json({ address: { suburb: "Setor Campinas", city: "Goiânia", postcode: "74515-030", road: "Avenida Anhanguera" } });
   if (u.includes("/rpc/config_publica"))
     return json([{ ia_melhorar_texto: true, ia_modelo: modeloEscolhido, ia_modelos: {}, ia_apelido: null }]);
   if (u.includes("/rpc/ia_reserva")) return json(false);
@@ -205,6 +208,8 @@ async function main() {
   let wamidAtual = "w1";
   // publicar aqui mesmo (migração 20270914120000)
   let paraPublicar: any = { ligado: false };
+  // a vaga do convite com mais de 24 horas: sem o token, o banco não acha (01/12/2026)
+  let semTokenAchaNada = false;
   let publicados: any[] = [];
   let restantesDoLote = 0;
   let tokensDoLoteMock: string[] = [];
@@ -302,7 +307,8 @@ async function main() {
         };
       // o Publicar pelo WhatsApp (migração 20270806120000) fica desligado nesta bateria: não é uma saída
       if (nome === "servidor_whatsapp_vagas_config") return { data: { ligado: false }, error: null };
-      if (nome === "servidor_whatsapp_vaga_para_publicar") return { data: paraPublicar, error: null };
+      if (nome === "servidor_whatsapp_vaga_para_publicar")
+        return { data: semTokenAchaNada && !args.p_token && paraPublicar?.ligado ? { ligado: true, achou: false } : paraPublicar, error: null };
       if (nome === "servidor_whatsapp_lugar_das_vagas") {
         pedidosDoLugar.push(args);
         if (lugarLigado === "sem") return { data: null, error: { code: "PGRST202", message: "sem a função" } };
@@ -397,6 +403,8 @@ async function main() {
       }
       if (nome === "servidor_whatsapp_regime_das_vagas") {
         regimes.push(args);
+        // a vaga do convite com mais de 48 horas: sem o token, o banco não acha (01/12/2026)
+        if (semTokenAchaNada && !args.p_token) return { data: { ok: false, erro: "nao_achou" }, error: null };
         if (paraPublicar?.rascunho) paraPublicar = { ...paraPublicar, rascunho: { ...paraPublicar.rascunho, regime: args.p_regime } };
         return { data: { ok: true, token: args.p_token || paraPublicar?.token || "f".repeat(64), n: regimeN }, error: null };
       }
@@ -2544,6 +2552,187 @@ async function main() {
       regimeN = 1;
       restantesDoLote = 0;
       tokensDoLoteMock = [];
+    }
+
+    // --- O convite com a vaga pronta e a resposta escrita (01/12/2026; Marcelo, com a Isidória Pneus: "o chat não está
+    // funcionando após esse momento"). Antes: a IA respondia com o publicar em branco, o "Bom dia" ouvia "Estou por
+    // aqui!", o "ok" ficava sem resposta, e a localização ouvia "Por aqui eu não consigo publicar"
+    {
+      const cvw = await import("../src/lib/servidor/convites-whatsapp");
+      const ids = (e: any) => (e?.interactive?.action?.buttons ?? []).map((b: any) => b?.reply?.id);
+      const borracheiro = { ...rascunho, titulo: "Borracheiro", bairro: "", cidade: "Goiânia", regime: "clt" };
+      const convite = {
+        de: "robo",
+        texto: cvw.textoDoConviteDoModelo("Isidória Pneus", "Borracheiro · CLT · Local: Goiânia", "publicar?convite=abc", "https://publike.org"),
+      };
+      const depoisDoConvite = (texto: string) => ({ perfil: "contratar", historico: [convite, { de: "pessoa", texto }] });
+      const comVaga = (r2: any) => {
+        paraPublicar = { ligado: true, achou: true, token, rascunho: r2, empresa: "Isidória Pneus", publicada: false, conta: null, tem_perfil: false };
+        vagasDoLugar = [{ token, rascunho: r2 }];
+      };
+      lugarLigado = true;
+      comVaga(borracheiro);
+      // o "sim" e o "pode publicar" escritos valem o botão "Publicar a vaga": falta o bairro, e vem a pergunta (sem a IA)
+      for (const t of ["Sim", "Pode publicar!", "Está certo, pode", "Publicar a vaga"]) {
+        publicados = [];
+        r = await rodar(t, depoisDoConvite(t));
+        conferir(
+          corpo(r.msgs[0]).startsWith("Para publicar aqui mesmo, só falta o bairro") && pedidosIA.length + pedidosClaude.length === 0 && publicados.length === 0,
+          `convite: "${t}" escrito vale o botão (a pergunta do bairro)`,
+          corpo(r.msgs[0]),
+        );
+      }
+      // o "ok" no convite só confirma que leu: o próximo passo da vaga, com os botões (não publica)
+      r = await rodar("Ok", depoisDoConvite("Ok"));
+      conferir(
+        corpo(r.msgs[0]).startsWith("A vaga de *Borracheiro* está quase pronta.") && vw.MARCA_DO_LUGAR.test(corpo(r.msgs[0])) &&
+          ids(r.msgs[0])[0] === `a:conferir:${token}` && pedidosIA.length + pedidosClaude.length === 0,
+        "convite: o ok ouve o próximo passo, com os botões",
+        corpo(r.msgs[0]),
+      );
+      // o "Bom dia": o próximo passo da vaga, e não o "Estou por aqui!"
+      r = await rodar("Bom dia", depoisDoConvite("Bom dia"));
+      conferir(
+        corpo(r.msgs[0]).startsWith("Bom dia, Raphael! 😊 A vaga de *Borracheiro* está quase pronta.") && vw.MARCA_DO_LUGAR.test(corpo(r.msgs[0])) &&
+          pedidosIA.length + pedidosClaude.length === 0,
+        "convite: o bom dia volta à vaga",
+        corpo(r.msgs[0]),
+      );
+      // o bairro escrito logo depois do convite completa a vaga, com o "Sim, publicar"
+      r = await rodar("Fica no Setor Campinas", depoisDoConvite("Fica no Setor Campinas"));
+      conferir(
+        corpo(r.msgs[0]).startsWith("Anotado! ✅") && ids(r.msgs[0])[0] === `a:publicar:${token}` && vagasDoLugar[0].rascunho.bairro === "Setor Campinas",
+        "convite: o bairro escrito completa a vaga",
+        corpo(r.msgs[0]),
+      );
+      comVaga(borracheiro);
+      // a pergunta: a IA responde, e o próximo passo vai junto, com os botões da vaga (e não o publicar em branco)
+      respostaIA = ia("O Publike é um site grátis de vagas de Goiânia. Vimos o anúncio de vocês no Instagram.", { perfil: "contratar", link: "publicar" });
+      r = await rodar("Quem é?", depoisDoConvite("Quem é?"));
+      const pedidoDaIA = JSON.stringify(pedidosIA[0] ?? pedidosClaude[0] ?? {});
+      conferir(
+        r.msgs.length === 1 && corpo(r.msgs[0]).startsWith("O Publike é um site grátis") && corpo(r.msgs[0]).includes("A vaga de *Borracheiro* está quase pronta") &&
+          vw.MARCA_DO_LUGAR.test(corpo(r.msgs[0])) && ids(r.msgs[0])[0] === `a:conferir:${token}` && !botao(r.msgs[0]) &&
+          pedidoDaIA.includes("já preparou a vaga de *Borracheiro*"),
+        "convite: a IA responde e o próximo passo vai junto, com os botões da vaga",
+        { msg: corpo(r.msgs[0]), ids: ids(r.msgs[0]) },
+      );
+      // sem o "?", a pergunta não vira o bairro (depois do convite, só o que mostra que é lugar)
+      comVaga(borracheiro);
+      respostaIA = ia("Aqui é o Marcelo, do Publike, um site grátis de vagas de Goiânia.", { perfil: "contratar" });
+      r = await rodar("Quem é você", depoisDoConvite("Quem é você"));
+      conferir(
+        !corpo(r.msgs[0]).startsWith("Anotado") && vagasDoLugar[0].rascunho.bairro === "" && vw.MARCA_DO_LUGAR.test(corpo(r.msgs[0])),
+        "convite: “Quem é você” não vira o bairro",
+        { msg: corpo(r.msgs[0]), bairro: vagasDoLugar[0].rascunho.bairro },
+      );
+      // o que vale como sim, como "ok", e o que não vale
+      const oferta1 = (t: string) => vw.respostaAOferta(t);
+      for (const [t, esperado] of [
+        ["sim", "sim"],
+        ["Sim, pode publicar a vaga de borracheiro", "sim"],
+        ["Pode", "sim"],
+        ["Está certo", "sim"],
+        ["Tá bom", "sim"],
+        ["Ok", "ok"],
+        ["👍", "ok"],
+        ["Ok obrigada", "ok"],
+        ["Bom dia", null],
+        ["Ok, vou ver depois", null],
+        ["Pode publicar? Quanto custa?", null],
+        ["Pode publicar, mas o salário é 2000", null],
+        ["Quero saber mais", null],
+        ["Não", null],
+      ] as const)
+        conferir(oferta1(t) === esperado, `a resposta à oferta: "${t}" é ${esperado}`, oferta1(t));
+      conferir(vw.recusaAVaga("Não, obrigado") && vw.recusaAVaga("Já contratamos") && vw.recusaAVaga("não estamos contratando"), "recusa: não, já contratamos");
+      conferir(!vw.recusaAVaga("Não sei o bairro") && !vw.recusaAVaga("Sim"), "recusa: não sei o bairro e sim não são recusa");
+      // "Não, obrigado": só a resposta, sem insistir
+      respostaIA = ia("Tudo bem! Se precisar, é só chamar.", { perfil: "contratar" });
+      r = await rodar("Não, obrigado", depoisDoConvite("Não, obrigado"));
+      conferir(r.msgs.length === 1 && corpo(r.msgs[0]) === "Tudo bem! Se precisar, é só chamar.", "convite: o não ouve só a resposta", r.msgs.map(corpo));
+
+      // a pergunta do bairro (o lembrete): o "ok" e o "pode publicar" perguntam de novo, uma vez, com a localização
+      const doLugar = {
+        de: "robo",
+        texto: `Oi, Raphael! A vaga de *Borracheiro* que eu preparei ainda não foi ao ar.\n\n${vw.perguntaDoLugar([borracheiro as any])}\n\n[Botões: Conferir no site · Procuro emprego]`,
+      };
+      const naPergunta = (texto: string, antes: any[] = [doLugar]) => ({ perfil: "contratar", historico: [...antes, { de: "pessoa", texto }] });
+      r = await rodar("ok", naPergunta("ok"));
+      conferir(
+        corpo(r.msgs[0]).startsWith("Combinado! Para publicar aqui mesmo, só falta o bairro") && corpo(r.msgs[0]).includes("localização") &&
+          ids(r.msgs[0])[0] === `a:conferir:${token}`,
+        "o ok na pergunta do bairro: a pergunta de novo",
+        corpo(r.msgs[0]),
+      );
+      const combinado = { de: "robo", texto: `${corpo(r.msgs[0])}\n\n[Botões: Conferir no site · Procuro emprego]` };
+      r = await rodar("ok", naPergunta("ok", [doLugar, { de: "pessoa", texto: "ok" }, combinado]));
+      conferir(r.msgs.length === 0, "o ok de novo: sem repetir a pergunta", r.msgs.map(corpo));
+      r = await rodar("Pode publicar", naPergunta("Pode publicar"));
+      conferir(corpo(r.msgs[0]).startsWith("Combinado!") && pedidosIA.length + pedidosClaude.length === 0, "pode publicar na pergunta do bairro: a pergunta de novo, sem a IA", corpo(r.msgs[0]));
+      // o bairro falado (o áudio vira "🎤 …")
+      r = await rodar("🎤 Fica no Setor Campinas", naPergunta("🎤 Fica no Setor Campinas"));
+      conferir(
+        corpo(r.msgs[0]).startsWith("Anotado! ✅") && vagasDoLugar[0].rascunho.bairro === "Setor Campinas",
+        "o bairro falado, sem o 🎤",
+        { msg: corpo(r.msgs[0]), bairro: vagasDoLugar[0].rascunho.bairro },
+      );
+      comVaga(borracheiro);
+      // a localização: o bairro do ponto (antes: "Por aqui eu não consigo publicar")
+      r = await rodar("[a pessoa mandou uma localização]", naPergunta("[a pessoa mandou uma localização]"), { local: { lat: -16.6655, lng: -49.2875 } });
+      conferir(
+        corpo(r.msgs[0]).startsWith("Anotado! ✅") && vagasDoLugar[0].rascunho.bairro === "Setor Campinas" && ids(r.msgs[0])[0] === `a:publicar:${token}`,
+        "a localização na pergunta do bairro: o bairro do ponto",
+        { msg: corpo(r.msgs[0]), vaga: vagasDoLugar[0] },
+      );
+
+      // "Posso publicar assim?": o "sim", o "ok" e o "👍" escritos publicam, com o nome do convite
+      const completa = { ...borracheiro, bairro: "Setor Campinas" };
+      comVaga(completa);
+      const pronta = vw.respostaDasVagas({}, [completa as any], 1, "Anotado! ✅", [], { publicarAqui: true });
+      const oferta = { de: "robo", texto: `${pronta.texto}\n\n[Botões: Sim, publicar · Conferir no site · Procuro emprego]` };
+      for (const t of ["sim", "Ok", "👍", "Pode sim, obrigada"]) {
+        publicados = [];
+        r = await rodar(t, { perfil: "contratar", historico: [oferta, { de: "pessoa", texto: t }] });
+        conferir(
+          publicados.length === 1 && publicados[0].p_token === token && publicados[0].p_nome === "Isidória Pneus",
+          `Posso publicar assim? + "${t}": publica`,
+          { publicados, msg: corpo(r.msgs[0]) },
+        );
+      }
+      publicados = [];
+      r = await rodar("Ok, vou ver depois", { perfil: "contratar", historico: [oferta, { de: "pessoa", texto: "Ok, vou ver depois" }] });
+      conferir(publicados.length === 0, "Ok, vou ver depois: não publica", publicados);
+      // a vaga do convite com mais de 24 horas: o "sim" acha a vaga pela busca de 30 dias
+      semTokenAchaNada = true;
+      publicados = [];
+      r = await rodar("sim", { perfil: "contratar", historico: [oferta, { de: "pessoa", texto: "sim" }] });
+      conferir(publicados.length === 1 && publicados[0].p_token === token, "a vaga com mais de 24 horas: o sim escrito publica", { publicados, msg: corpo(r.msgs[0]) });
+
+      // a pergunta do nome: "ok" e "bom dia" não são o nome; o nome falado sai sem o 🎤 (e acha a vaga de mais de 24 horas)
+      paraPublicar = { ...paraPublicar, empresa: null };
+      const nomeP = { de: "robo", texto: pn.PERGUNTA_DO_NOME };
+      publicados = [];
+      r = await rodar("ok", { perfil: "contratar", historico: [nomeP, { de: "pessoa", texto: "ok" }] });
+      conferir(publicados.length === 0 && corpo(r.msgs[0]) === pn.PERGUNTA_DO_NOME_DE_NOVO, "o ok na pergunta do nome: pergunta de novo", corpo(r.msgs[0]));
+      r = await rodar("Bom dia", { perfil: "contratar", historico: [nomeP, { de: "pessoa", texto: "Bom dia" }] });
+      conferir(publicados.length === 0, "o bom dia na pergunta do nome não é o nome", publicados);
+      r = await rodar("🎤 Isidória Pneus", { perfil: "contratar", historico: [nomeP, { de: "pessoa", texto: "🎤 Isidória Pneus" }] });
+      conferir(publicados.length === 1 && publicados[0].p_nome === "Isidória Pneus", "o nome falado, sem o 🎤", publicados[0]?.p_nome);
+      // o tipo escrito numa vaga do convite com mais de 48 horas: sem o token, o banco não acha; com o da vaga pendente, guarda e publica
+      paraPublicar = { ...paraPublicar, empresa: "Isidória Pneus", rascunho: { ...completa, regime: "" } };
+      comVaga({ ...completa, regime: "" });
+      semTokenAchaNada = true;
+      publicados = [];
+      regimes = [];
+      r = await rodar("CLT", { perfil: "contratar", historico: [{ de: "robo", texto: `${pn.PERGUNTA_DO_REGIME}\n\n[Botões: Com carteira (CLT) · Diária · Outro tipo]` }, { de: "pessoa", texto: "CLT" }] });
+      conferir(
+        regimes.length === 2 && regimes[0].p_token === null && regimes[1].p_token === token && regimes[1].p_regime === "clt" && publicados.length === 1,
+        "o tipo escrito na vaga com mais de 48 horas: acha pela vaga pendente e publica",
+        { regimes, publicados: publicados.length, msg: corpo(r.msgs[0]) },
+      );
+      semTokenAchaNada = false;
+      vagasDoLugar = [];
     }
     paraPublicar = { ligado: false };
   }
