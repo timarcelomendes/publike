@@ -6,7 +6,9 @@ Mendes Organization). O servidor é o `/api/mcp` do site (`src/lib/servidor/mcp.
 - `plugin.json`: o nome, as descrições, a categoria, os links, as sugestões de pergunta, os casos de teste da revisão e os
   países (só o Brasil). Sem preço nem "grátis" nos textos: a OpenAI recusa. Categorias aceitas: Productivity, Creativity,
   Developer Tools, Business & Operations, Data & Analytics, Communication, Education & Research, Security, Finance,
-  Healthcare, Travel, Entertainment, Other.
+  Healthcare, Travel, Entertainment, Other. Nenhuma é "vagas": a checagem da OpenAI não aceitou Productivity (02/12)
+  e ficou Business & Operations, onde as lojas de app põem os apps de vagas (Indeed, LinkedIn). Se recusar de novo,
+  use Other.
 - `mcp.json`: o servidor `https://publike.org/api/mcp`, sem autenticação.
 - `assets/`: o logo (1024 px) e o ícone pequeno (256 px), o pino vermelho com o ✓.
 

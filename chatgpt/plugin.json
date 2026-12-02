@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "publike",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Vagas de emprego de Goiânia, Anápolis e região no Publike: buscar pela função, pela cidade, pelo bairro e pelo tipo de contratação, e ver os detalhes de cada vaga.",
   "author": {
     "name": "Publike",
@@ -16,7 +16,7 @@
         "shortDescription": "Vagas de emprego em Goiânia",
         "longDescription": "O Publike é um site de vagas de emprego de Goiânia, Anápolis e região (Goiás, Brasil). Com este app, você procura as vagas no ar no Publike sem sair do ChatGPT.\n\nO que dá para fazer:\n- Buscar vagas pela função (garçom, vendedor, auxiliar de cozinha, recepcionista...), pela cidade e pelo bairro, com as mais perto primeiro.\n- Filtrar pelo tipo de contratação: com carteira (CLT), estágio, jovem aprendiz, temporário, diária, freelance e outros.\n- Ver os detalhes de uma vaga: o que faz, o salário, o horário, os benefícios e o lugar.\n\nCada vaga vem com o link da página dela no Publike. Para se candidatar, a pessoa abre o link e se candidata no Publike.\n\nPara quem é: quem procura emprego em Goiânia, Aparecida de Goiânia, Senador Canedo, Trindade, Anápolis e nas outras cidades da região.\n\nLimites: o app mostra só as vagas publicadas no Publike, e só dessa região. Ele só lê: não se candidata, não manda currículo e não fala com a empresa por você. Não pede login nem dados pessoais.",
         "developerName": "Publike",
-        "category": "Productivity",
+        "category": "Business & Operations",
         "capabilities": ["Read"],
         "websiteURL": "https://publike.org",
         "supportURL": "https://publike.org/ajuda",
