@@ -36,6 +36,19 @@ const ENDERECO_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d{2,5})?$/i;
 // Páginas de busca (/vagas/goiania/limpeza): cidade ou área que não existe responde 404
 // de verdade (a página lê o endereço dentro de um Suspense e não consegue mudar o status).
 const BUSCA = /^\/(?:vagas|servicos)\/([^/]+)(?:\/([^/]+))?\/?$/;
+
+// Vendo como o dono, o pedido que grava parou aqui. Para o navegador (formulário), uma página com a saída: antes, só o
+// texto, sem caminho de volta (02/12/2026, o Marcelo no admin do computador dele). Para a API, o texto de sempre.
+const SO_OLHAR = "Só olhar: vendo como o dono, nada é salvo.";
+const PAGINA_SO_OLHAR = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Só olhar | Publike</title></head>
+<body style="font-family:system-ui,sans-serif;max-width:34rem;margin:3rem auto;padding:0 1rem;line-height:1.5;color:#1f1a14;background:#fbf7ef">
+<h1 style="font-size:1.4rem;margin:0 0 .5rem">Você está vendo como o dono</h1>
+<p style="margin:0 0 1.25rem">Enquanto você olha a conta como o dono, nada é salvo. Para fazer isso, pare de olhar e tente de novo.</p>
+<form method="post" action="/admin/olhar/parar" style="margin:0 0 1rem"><button type="submit"
+style="font:inherit;font-weight:600;padding:.7rem 1.2rem;border-radius:.5rem;border:0;background:#c2410c;color:#fff;cursor:pointer">Parar de olhar</button></form>
+<p style="margin:0"><a href="/painel" style="color:#9a3412">Voltar ao painel da conta</a></p>
+</body></html>`;
 function buscaInexistente(pathname: string) {
   const m = BUSCA.exec(pathname);
   if (!m) return false;
@@ -238,11 +251,17 @@ export async function proxy(request: NextRequest, evento: NextFetchEvent) {
     request.method !== "GET" &&
     request.method !== "HEAD" &&
     !request.headers.has("next-action") &&
-    request.nextUrl.pathname !== "/admin/olhar/parar"
+    request.nextUrl.pathname !== "/admin/olhar/parar" &&
+    // olhar outra conta (ou a mesma de novo) sem parar antes: a rota para a de agora e começa a nova
+    request.nextUrl.pathname !== "/admin/olhar"
   ) {
-    return new NextResponse("Só olhar: vendo como o dono, nada é salvo.", {
+    const pagina = (request.headers.get("accept") ?? "").includes("text/html");
+    return new NextResponse(pagina ? PAGINA_SO_OLHAR : SO_OLHAR, {
       status: 403,
-      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+      headers: {
+        "Content-Type": `${pagina ? "text/html" : "text/plain"}; charset=utf-8`,
+        "Cache-Control": "no-store",
+      },
     });
   }
 
