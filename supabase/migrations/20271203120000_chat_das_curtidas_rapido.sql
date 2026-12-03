@@ -63,3 +63,5 @@ revoke execute on function public.admin_chat_das_curtidas(uuid[]) from public, a
 grant execute on function public.admin_chat_das_curtidas(uuid[]) to authenticated, service_role;
 
 notify pgrst, 'reload schema';
+
+select privado.migracao_aplicada('20271203120000_chat_das_curtidas_rapido');
