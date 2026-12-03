@@ -132,12 +132,15 @@ export async function vigiar(onde: OndeFalha, executar: (vigia: Vigia) => Promis
 
   if (!resultado.ok && resultado.erro !== MENSAGEM_DEMO) {
     const campos = Object.keys(resultado.erros ?? {});
+    // o pedido do CPF não é erro do banco (03/12/2026: o e-mail "Erro ao publicar vaga · banco de dados" a cada um): conta
+    // como preenchimento e só avisa quando a conta travou nele (3 vezes em 30 minutos)
     await registrarFalha({
       onde,
-      etapa: marca.etapa ?? (campos.length ? "validacao" : "banco"),
+      etapa: resultado.conferirCpf ? "validacao" : (marca.etapa ?? (campos.length ? "validacao" : "banco")),
       mensagem: resultado.erro ?? "(sem mensagem)",
       detalhe:
         marca.detalhe ??
+        (resultado.conferirCpf ? "hint: conferir_cpf (a conta ainda não confirmou o CPF)" : null) ??
         (campos.length
           ? Object.entries(resultado.erros ?? {})
               .map(([campo, msg]) => `${campo}: ${msg}`)
