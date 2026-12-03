@@ -6,20 +6,19 @@ import { estadosDeConexao } from "@/lib/servidor/conexoes";
 import { contasPerto, nomeNaLista, oQueE } from "@/lib/servidor/contas-perto";
 import { BotaoConectarCompacto } from "../conexoes/botao-conectar-compacto";
 import { SeloVerificado } from "../selo-verificado";
-import { Avatar, Container } from "../ui/basicos";
-import { BotaoLink } from "../ui/botao";
-import { cidadeDaVisita } from "@/lib/servidor/cidade";
+import { Avatar } from "../ui/basicos";
 
 const DIAS = 30;
 
 /**
- * Onde a lista aparece: "coluna", embaixo do cartão da conta (computador); "faixa", uma linha que
- * rola de lado (no meio da linha do tempo no celular e na home de quem contrata); "vitrine", a
- * seção da home do visitante (só quantas contas chegaram, com o convite para entrar).
+ * Onde a lista aparece, só para quem entrou: "coluna", embaixo do cartão da conta (computador); "faixa", uma linha
+ * que rola de lado (no meio da linha do tempo no celular e na home de quem contrata). A home do visitante tinha o
+ * "N pessoas e empresas chegaram" num quadro próprio; desde 03/12/2026 o número fica no quadro amarelo da arte da
+ * vaga (FaixaArte), para quem contrata.
  */
-type Jeito = "coluna" | "faixa" | "vitrine";
+type Jeito = "coluna" | "faixa";
 // a coluna fica presa ao rolar: 4 contas para caber na tela junto do cartão da conta
-const QUANTOS: Record<Jeito, number> = { coluna: 4, faixa: 10, vitrine: 10 };
+const QUANTOS: Record<Jeito, number> = { coluna: 4, faixa: 10 };
 
 /**
  * Quem entrou no Publike nos últimos 30 dias, do mais perto para o mais longe, com o Conectar.
@@ -32,48 +31,12 @@ async function contasNovas(quantos: number) {
   return { novos, total, estados, agora, logado: Boolean(usuario) };
 }
 
-/** "8 contas novas nos últimos 30 dias" (só quando há mais do que a lista mostra). */
-function textoDoTotal(total: number, mostrados: number) {
-  return total > mostrados ? `${total} contas novas nos últimos ${DIAS} dias.` : null;
-}
-
 export async function NovosPerto({ jeito = "coluna" }: { jeito?: Jeito }) {
   if (MODO_DEMO) return null;
   const { novos, total, estados, agora, logado } = await contasNovas(QUANTOS[jeito]);
-  // a coluna e a faixa são de quem entrou; a vitrine, de quem ainda não entrou
-  if ((jeito === "vitrine") === logado || !novos.length) return null;
-  // quem entrou não vê o número de contas novas (24/11/2026, Marcelo: "remover esse quantitativo na home da área logada")
-  const totalTexto = logado ? null : textoDoTotal(total, novos.length);
-
-  // na vitrine, só o número (02/11/2026, claude/plano-home-visitante.md, item 6): os nomes das pessoas, com um
-  // Conectar que o visitante não usa, não convenciam ninguém. Com menos de 20, nada (número pequeno parece vazio).
-  if (jeito === "vitrine") {
-    if (total < 20) return null;
-    const { praca } = await cidadeDaVisita();
-    return (
-      <Container className="mt-12 sm:mt-16">
-        <section
-          aria-labelledby="novos-no-publike"
-          className="flex flex-col gap-4 rounded-lg border border-line bg-surface-200 p-5 shadow-card sm:flex-row sm:items-center sm:gap-6 sm:p-6"
-        >
-          <p className="font-display text-[48px] leading-none font-extrabold tracking-[-0.02em] tabular-nums sm:text-[56px]">
-            {total}
-          </p>
-          <div className="min-w-0 flex-1">
-            <h2 id="novos-no-publike" className="text-h3">
-              Pessoas e empresas chegaram no Publike em {praca.nome} nos últimos {DIAS} dias
-            </h2>
-            <p className="mt-1 text-body text-ink-muted">
-              Quem procura trabalho, quem contrata e quem presta serviço. Entrar é grátis.
-            </p>
-          </div>
-          <BotaoLink rel="nofollow" href="/entrar" variante="secundario" className="shrink-0 self-start sm:self-center">
-            Criar minha conta grátis
-          </BotaoLink>
-        </section>
-      </Container>
-    );
-  }
+  // só para quem entrou, e sem o número de contas novas (24/11/2026, Marcelo: "remover esse quantitativo na home da
+  // área logada"; o "todas as N" do último quadrinho é o link para a lista)
+  if (!logado || !novos.length) return null;
 
   if (jeito === "coluna") {
     return (
@@ -86,7 +49,6 @@ export async function NovosPerto({ jeito = "coluna" }: { jeito?: Jeito }) {
             <Sparkles aria-hidden className="size-4 text-terra-text" />
             Chegaram perto de você
           </h2>
-          {totalTexto && <p className="mt-0.5 text-[13px] leading-[18px] text-ink-muted">{totalTexto}</p>}
         </div>
         <ul className="flex flex-col gap-3">
           {novos.map((n) => (
@@ -203,7 +165,6 @@ export async function NovosPerto({ jeito = "coluna" }: { jeito?: Jeito }) {
           Ver todas
         </Link>
       </div>
-      {totalTexto && <p className="mt-0.5 text-body-sm text-ink-muted">{totalTexto}</p>}
       {cartoes}
     </section>
   );

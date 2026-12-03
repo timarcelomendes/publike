@@ -145,10 +145,10 @@ async function SecoesDaVitrine({ searchParams }: { searchParams: Parametros }) {
     <>
       <NovasHoje local={local} />
       <EmpresasContratando local={local} />
+      {/* com as pessoas que chegaram à praça de quem visita (o número que era um quadro próprio, 03/12/2026) */}
       <Suspense fallback={null}>
-        <NovosPerto jeito="vitrine" />
+        <FaixaArte logado={false} />
       </Suspense>
-      <FaixaArte logado={false} />
       <ServicosDoBairro />
     </>
   );

@@ -141,3 +141,20 @@ export async function contasPerto({
     }));
   return { contas, total: Math.max(count ?? 0, ativos.length), agora, usuario };
 }
+
+/**
+ * Quantas pessoas chegaram ao Publike nos últimos `dias` dias nestas cidades (a praça de quem visita), sem as
+ * suspensas. Só a contagem, contada no banco. Nulo quando não deu para contar.
+ */
+export async function pessoasQueChegaram({ dias, cidades }: { dias: number; cidades: readonly string[] }) {
+  const agora = await agoraDaRequisicao();
+  const supabase = await criarClienteServidor();
+  const { count, error } = await supabase
+    .from("perfis")
+    .select("id", { count: "exact", head: true })
+    .eq("tipo", "pessoa")
+    .gte("criado_em", new Date(agora - dias * 24 * 3600 * 1000).toISOString())
+    .or(`suspenso_ate.is.null,suspenso_ate.lt.${new Date(agora).toISOString()}`)
+    .in("cidade", [...cidades]);
+  return error ? null : count;
+}
