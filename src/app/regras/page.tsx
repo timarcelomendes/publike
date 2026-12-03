@@ -33,7 +33,7 @@ export default function Regras() {
             "Trabalho de menores de 16 anos é proibido, exceto como aprendiz a partir dos 14. Trabalho noturno, perigoso ou insalubre, só a partir dos 18.",
             // o selo com base e a resposta no prazo (migrações 20271008120000 e 20271123120000)
             "O CNPJ no perfil mostra que a empresa existe e está ativa, mas não garante quem está por trás da conta. O selo de verificado vai para a conta com CNPJ que mostra quem cuida dela (o CPF conferido na Receita ou o e-mail da empresa), depois que a equipe do Publike confere.",
-            "Quem publica vaga responde quem se candidata. Com alguém esperando a resposta há mais de 5 dias, chega um aviso com prazo de 3 dias; passado o prazo, a vaga fica suspensa até a resposta. A conta com o selo de verificado que deixa candidatos sem resposta mais de uma vez pode perder o selo.",
+            "Quem publica vaga responde quem se candidata. Com alguém esperando a resposta há mais de 5 dias, chega um aviso com prazo de 3 dias; passado o prazo, a vaga continua no ar, mas desce na busca e mostra “Responde devagar” até a resposta. A conta com o selo de verificado que deixa candidatos sem resposta mais de uma vez pode perder o selo.",
             "Quem não seguir as regras pode ter anúncios removidos e a conta suspensa por um tempo ou de vez. A pessoa recebe o motivo por e-mail.",
           ]}
         />

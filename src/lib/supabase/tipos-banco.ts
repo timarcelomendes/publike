@@ -2973,6 +2973,9 @@ export type Database = {
       minha_vitrine: { Args: Record<string, never>; Returns: Json | null };
       marcar_aberto_a_propostas: { Args: { p_aberto: boolean }; Returns: boolean | null };
       abertos_a_propostas: { Args: { p_ids: string[] }; Returns: { perfil_id: string }[] };
+      /** responde devagar (migração 20271205120000) */
+      responde_devagar: { Args: { p_anuncio: string }; Returns: boolean };
+      vagas_que_respondem_devagar: { Args: { p_ids: string[] }; Returns: string[] };
       emprego_da_conquista_no_curriculo: { Args: { p_anuncio: string; p_aberto?: boolean | null }; Returns: Json };
       /** a resposta de quem publicou que vira notícia no feed (migração 20270324120000) */
       respostas_recentes_das_vagas: {
@@ -3034,7 +3037,7 @@ export type Database = {
       // A resposta no prazo: o alerta, a suspensão e a volta ao ar (migração 20271008120000)
       servidor_respostas_no_prazo: {
         Args: { p_chave: string; p_limite?: number; p_agora?: boolean };
-        Returns: { alertas: number; suspensas: number; resolvidas: number; religadas: number; avisados: number };
+        Returns: { alertas: number; devagar?: number; suspensas: number; resolvidas: number; religadas: number; avisados: number };
       };
       // Mais empresas publicando (migração 20271011120000): a vaga indicada e o convite pelo WhatsApp oficial
       servidor_vaga_indicada: { Args: { p_chave: string; p_conversa: string; p_empresa: Json; p_vagas: Json }; Returns: Json };

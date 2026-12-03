@@ -34,7 +34,7 @@ export default function PaginaSelos() {
 function motivoDe(r: Reincidente) {
   const vagas = r.vagas.map((v) => `“${v.titulo}” (${formatarDataCurta(v.quando)})`);
   const lista = vagas.length > 1 ? `${vagas.slice(0, -1).join(", ")} e ${vagas[vagas.length - 1]}` : vagas[0];
-  return `${r.vagas.length} vagas suspensas por falta de resposta aos candidatos nos últimos ${DIAS_DAS_SUSPENSAS} dias: ${lista}.`.slice(
+  return `${r.vagas.length} vagas que passaram o prazo sem retorno aos candidatos (suspensas ou “Responde devagar”) nos últimos ${DIAS_DAS_SUSPENSAS} dias: ${lista}.`.slice(
     0,
     300,
   );
@@ -51,7 +51,7 @@ function BaseDoPedido({ p }: { p: PedidoNoAdmin }) {
       {p.emails.length > 0 && <li className="break-words">E-mail da empresa: {p.emails.join(", ")}</li>}
       {p.suspensas > 0 && (
         <li className="text-danger">
-          {plural(p.suspensas, "vaga suspensa", "vagas suspensas")} por falta de resposta nos últimos{" "}
+          {plural(p.suspensas, "vaga", "vagas")} sem retorno no prazo (suspensa ou “Responde devagar”) nos últimos{" "}
           {DIAS_DAS_SUSPENSAS} dias
         </li>
       )}

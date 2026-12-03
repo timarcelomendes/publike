@@ -14,6 +14,7 @@ import {
   obterMeuPerfil,
   obterUsuario,
   respostaDeQuemPublica,
+  vagasQueRespondemDevagar,
   temAnuncioNoAr,
   vagasSalvasEntre,
 } from "@/lib/dados";
@@ -338,9 +339,11 @@ export async function Explorar({
   const base = doCartao ?? encontrados;
   const deOutros = base.filter((a) => a.tipo === "vaga" && a.autor_id !== usuario?.id);
   const temMinhas = Boolean(usuario) && base.some((a) => a.autor_id === usuario?.id);
-  const [requisitos, resposta, curtidas, salvasAgora, minhas, logos, comentarios] = await Promise.all([
+  const [requisitos, resposta, devagar, curtidas, salvasAgora, minhas, logos, comentarios] = await Promise.all([
     requisitosDaLista(base).catch(() => null),
     respostaDeQuemPublica(deOutros.map((a) => a.autor_id)).catch(() => new Map()),
+    // o "Responde devagar" (migração 20271205120000)
+    vagasQueRespondemDevagar(deOutros.map((a) => a.id)).catch(() => new Set<string>()),
     // "12 já curtiram" no cartão, também para quem está sem conta (só o número, e só a partir de 3)
     curtidasDasVagas(deOutros.map((a) => a.id)).catch(() => new Map()),
     usuario ? vagasSalvasEntre(deOutros.map((a) => a.id)).catch(() => null) : Promise.resolve(null),
@@ -576,6 +579,7 @@ export async function Explorar({
               pedirOrigem={!tempoDe}
               match={matches.get(a.id) ?? null}
               resposta={a.tipo === "vaga" ? (resposta.get(a.autor_id) ?? null) : null}
+              devagar={devagar.has(a.id)}
               curtidas={a.tipo === "vaga" ? (curtidas.get(a.id)?.total ?? null) : null}
               ultimaCurtida={a.tipo === "vaga" ? (curtidas.get(a.id)?.ultima ?? null) : null}
               comentarios={a.tipo === "vaga" ? (comentarios.get(a.id) ?? SEM_COMENTARIOS) : null}

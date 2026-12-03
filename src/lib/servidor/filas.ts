@@ -655,13 +655,14 @@ export async function perguntarQuemContratou(limite = 30, agora = false): Promis
 }
 
 /**
- * A resposta no prazo (migração 20271008120000): candidatura sem resposta há 5 dias numa vaga no ar dá o alerta a
- * quem publicou, com 3 dias de prazo; vencido o prazo com gente esperando, a vaga é suspensa (e quem esperava recebe o
- * retorno); respondeu, volta ao ar. Os avisos das 8h às 20h. Sem a migração, nada (e sem `motivo`).
+ * A resposta no prazo (migrações 20271008120000 e 20271205120000): candidatura sem resposta há 5 dias numa vaga no ar
+ * dá o alerta a quem publicou, com 3 dias de prazo; vencido o prazo com gente esperando, a vaga desce na busca e mostra
+ * "Responde devagar" (antes, era suspensa), e quem espera há 10 dias recebe o aviso; com o retorno, o aviso sai. Os
+ * avisos das 8h às 20h. Sem a migração, nada (e sem `motivo`).
  */
 export async function cobrarRespostasNoPrazo(
   limite = 50,
-): Promise<{ alertas: number; suspensas: number; religadas: number; motivo?: string }> {
+): Promise<{ alertas: number; devagar?: number; suspensas: number; religadas: number; motivo?: string }> {
   const acesso = acessoFila();
   if (!acesso) return { alertas: 0, suspensas: 0, religadas: 0 };
   const { data, error } = await acesso.cliente.rpc("servidor_respostas_no_prazo", {
@@ -673,7 +674,12 @@ export async function cobrarRespostasNoPrazo(
     console.error("Publike: falha ao cobrar as respostas no prazo:", error.message);
     return { alertas: 0, suspensas: 0, religadas: 0, motivo: "Não foi possível cobrar as respostas no prazo." };
   }
-  return { alertas: Number(data?.alertas ?? 0), suspensas: Number(data?.suspensas ?? 0), religadas: Number(data?.religadas ?? 0) };
+  return {
+    alertas: Number(data?.alertas ?? 0),
+    devagar: Number(data?.devagar ?? 0),
+    suspensas: Number(data?.suspensas ?? 0),
+    religadas: Number(data?.religadas ?? 0),
+  };
 }
 
 export async function perguntarSeContinua(limite = 50): Promise<{ perguntas: number; motivo?: string }> {

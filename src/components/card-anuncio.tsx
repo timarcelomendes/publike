@@ -107,6 +107,7 @@ export function CardAnuncio({
   pedirOrigem = false,
   match = null,
   resposta = null,
+  devagar = false,
   curtidas = null,
   ultimaCurtida = null,
   extras = null,
@@ -135,6 +136,8 @@ export function CardAnuncio({
   match?: MatchResumo | null;
   /** Vaga: quanto quem publicou costuma responder as curtidas (só com 5 curtidas ou mais). */
   resposta?: Resposta | null;
+  /** o prazo da resposta passou com gente esperando o retorno (migração 20271205120000): "Responde devagar" */
+  devagar?: boolean;
   /** Vaga: quantas pessoas já curtiram (só a partir de 3; quem curtiu nunca aparece). */
   curtidas?: number | null;
   /** Vaga: quando foi a última curtida (o movimento da vaga: "a última há 2 horas", nas últimas 24 horas). */
@@ -194,7 +197,12 @@ export function CardAnuncio({
   // os selos de quem publicou (de outra conta, na vaga que não foi preenchida)
   const selos = !proprio && !preenchida && temSelos(extras?.selos) ? extras.selos : null;
   // com o "Responde rápido", o "Responde em 2 dias" do rodapé sobra
-  const respostaDaVaga = resposta && !proprio && !selos?.respondeRapido ? comoResponde(resposta) : null;
+  const respostaDaVaga =
+    devagar && !proprio
+      ? { texto: "Responde devagar", bom: false }
+      : resposta && !proprio && !selos?.respondeRapido
+        ? comoResponde(resposta)
+        : null;
   // só a partir de 3 (o banco já não manda menos), e não na própria vaga (lá vai o botão dos candidatos)
   const curtidasDeOutros = curtidas !== null && curtidas >= 3 && !proprio ? curtidas : null;
   // o movimento da vaga: a última curtida, se foi nas últimas 24 horas (26/11/2026; Marcelo: "informar quem estiver

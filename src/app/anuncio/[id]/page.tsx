@@ -115,6 +115,7 @@ import {
   obterNotaDoProfissional,
   obterUsuario,
   respostaDeQuemPublica,
+  vagasQueRespondemDevagar,
   vagaSalva,
 } from "@/lib/dados";
 import { comoResponde } from "@/lib/resposta";
@@ -428,7 +429,16 @@ async function DetalheAnuncio({
     vaga && !proprio
       ? ((await respostaDeQuemPublica([anuncio.autor_id]).catch(() => null))?.get(anuncio.autor_id) ?? null)
       : null;
-  const responde = resposta ? comoResponde(resposta, true) : null;
+  // o prazo da resposta passou com gente esperando (migração 20271205120000): "Responde devagar", no lugar do de sempre
+  const devagar = vaga && !proprio ? (await vagasQueRespondemDevagar([anuncio.id])).has(anuncio.id) : false;
+  const responde = devagar
+    ? {
+        texto: "Responde devagar: há candidatos esperando o retorno desta vaga há mais de uma semana.",
+        bom: false,
+      }
+    : resposta
+      ? comoResponde(resposta, true)
+      : null;
   const agencia = anuncio.autor_tipo === "agencia";
   // tempo de casa até o trabalho (só com o CEP de casa: o ponto da pessoa)
   const local = vaga && !proprio ? await obterLocal() : null;

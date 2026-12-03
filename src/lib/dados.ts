@@ -721,6 +721,22 @@ export async function respostaDeQuemPublica(autores: string[]): Promise<Map<stri
   );
 }
 
+/**
+ * As vagas que respondem devagar (migração 20271205120000): o prazo do alerta passou com gente esperando o retorno. Na
+ * falha (ou sem a migração), nenhuma: o aviso some, a vaga não.
+ */
+export async function vagasQueRespondemDevagar(ids: string[]): Promise<Set<string>> {
+  const lista = [...new Set(ids)].filter((id) => UUID.test(id)).slice(0, 200);
+  if (MODO_DEMO || !lista.length) return new Set();
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("vagas_que_respondem_devagar", { p_ids: lista });
+  if (error) {
+    if (error.code !== "PGRST202") console.error(`Publike: falha ao ler as vagas que respondem devagar: ${error.message}`);
+    return new Set();
+  }
+  return new Set((data ?? []).map((id) => String(id)));
+}
+
 /** As buscas com aviso de quem está logado (no máximo 10). */
 export async function minhasBuscasSalvas() {
   if (MODO_DEMO) return [];

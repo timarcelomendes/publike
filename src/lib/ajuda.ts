@@ -430,7 +430,7 @@ export const TEMAS_AJUDA: TemaAjuda[] = [
       },
       {
         p: "O que é o selo de verificado?",
-        r: "É o selo verde ao lado do nome da empresa, do comércio ou da agência. A equipe do Publike dá o selo à conta com CNPJ que mostra quem cuida dela: o CPF conferido na Receita ou o e-mail de login com o domínio da empresa (Gmail, Hotmail e outros e-mails grátis não valem). Para pedir, vá em Perfil › Conta › Selo de verificado. A conta que deixa candidatos sem resposta mais de uma vez (a vaga é suspensa quando alguém espera a resposta há mais de 5 dias e o prazo de 3 dias do aviso passa) pode perder o selo: quem decide é a equipe. Quem já tinha o selo continua com ele.",
+        r: "É o selo verde ao lado do nome da empresa, do comércio ou da agência. A equipe do Publike dá o selo à conta com CNPJ que mostra quem cuida dela: o CPF conferido na Receita ou o e-mail de login com o domínio da empresa (Gmail, Hotmail e outros e-mails grátis não valem). Para pedir, vá em Perfil › Conta › Selo de verificado. A conta que deixa candidatos sem resposta mais de uma vez (a vaga passa a mostrar “Responde devagar” quando alguém espera a resposta há mais de 5 dias e o prazo de 3 dias do aviso passa) pode perder o selo: quem decide é a equipe. Quem já tinha o selo continua com ele.",
       },
       {
         p: "Como denuncio um anúncio?",

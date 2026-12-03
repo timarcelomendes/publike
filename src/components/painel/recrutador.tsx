@@ -659,21 +659,33 @@ export async function PainelRecrutador({
   cartoes.push(...extras);
   // os finalistas com o prazo do cliente perto vêm primeiro (o cartão escuro)
   cartoes.unshift(...finalistasNoPrazo);
-  // a resposta no prazo (migração 20271008120000): a vaga suspensa e o prazo para não ser suspensa, antes de tudo
+  // a resposta no prazo (migrações 20271008120000 e 20271205120000): o prazo, a vaga que responde devagar (e a suspensa
+  // de antes), antes de tudo
   cartoes.unshift(
     ...noPrazoDaResposta.map(
       (v): Cartao => ({
         icone: Hourglass,
         tom: "urgente",
-        quando: v.estado === "suspensa" ? "Suspensa" : v.prazo_ate ? `Até ${diaEMes(v.prazo_ate)}` : "Hoje",
+        quando:
+          v.estado === "suspensa"
+            ? "Suspensa"
+            : v.estado === "devagar"
+              ? "Devagar"
+              : v.prazo_ate
+                ? `Até ${diaEMes(v.prazo_ate)}`
+                : "Hoje",
         titulo:
           v.estado === "suspensa"
             ? `${v.titulo} foi suspensa: ${plural(v.esperando, "pessoa espera", "pessoas esperam")} o seu retorno`
-            : `${plural(v.esperando, "pessoa espera", "pessoas esperam")} o seu retorno em ${v.titulo} há mais de 5 dias`,
+            : v.estado === "devagar"
+              ? `${v.titulo} mostra “Responde devagar”: ${plural(v.esperando, "pessoa espera", "pessoas esperam")} o seu retorno`
+              : `${plural(v.esperando, "pessoa espera", "pessoas esperam")} o seu retorno em ${v.titulo} há mais de 5 dias`,
         texto:
           v.estado === "suspensa"
             ? "Dispense quem não serve ou fale com quem você aceitou (mensagem, WhatsApp ou entrevista): a vaga volta ao ar sozinha."
-            : `Até ${v.prazo_ate ? diaEMes(v.prazo_ate) : "o prazo"}, dispense quem não serve ou fale com quem você aceitou (mensagem, WhatsApp ou entrevista); só aceitar não é retorno. Sem retorno, a vaga é suspensa.`,
+            : v.estado === "devagar"
+              ? "A vaga está no ar, mas mais abaixo na busca. Dispense quem não serve ou fale com quem você aceitou (mensagem, WhatsApp ou entrevista): o aviso sai sozinho."
+              : `Até ${v.prazo_ate ? diaEMes(v.prazo_ate) : "o prazo"}, dispense quem não serve ou fale com quem você aceitou (mensagem, WhatsApp ou entrevista); só aceitar não é retorno. Sem retorno, a vaga desce na busca e mostra “Responde devagar”.`,
         href: `/painel/anuncio/${v.anuncio_id}/quadro`,
         acao: "Dar o retorno",
       }),
