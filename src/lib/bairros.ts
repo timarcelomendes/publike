@@ -9,6 +9,7 @@
  * Para acrescentar um bairro, é só pôr na lista da cidade.
  */
 import type { Cidade } from "./constantes";
+import { chaveBairro } from "./regioes";
 
 export const BAIRROS: Record<Cidade, readonly string[]> = {
   "Goiânia": [
@@ -1365,3 +1366,27 @@ export const BAIRROS: Record<Cidade, readonly string[]> = {
     "Centro",
   ],
 };
+
+let cidadesPorChave: Map<string, Set<Cidade>> | null = null;
+
+/**
+ * A cidade de um bairro que está na lista de uma cidade só ("Pedro Ludovico": Goiânia), comparado como em `chaveBairro`;
+ * `null` quando o bairro está em mais de uma cidade ("Centro", "Jardim América") ou em nenhuma. 03/12/2026: o convite da
+ * MYSHOP tinha "Pedro Ludovico" e o Publike perguntava em qual cidade ele fica.
+ */
+export function cidadeSoDoBairro(bairro: string | null | undefined): Cidade | null {
+  const chave = chaveBairro(bairro ?? "");
+  if (!chave) return null;
+  if (!cidadesPorChave) {
+    cidadesPorChave = new Map();
+    for (const [cidade, lista] of Object.entries(BAIRROS) as [Cidade, readonly string[]][])
+      for (const b of lista) {
+        const k = chaveBairro(b);
+        const s = cidadesPorChave.get(k) ?? new Set<Cidade>();
+        s.add(cidade);
+        cidadesPorChave.set(k, s);
+      }
+  }
+  const cidades = cidadesPorChave.get(chave);
+  return cidades?.size === 1 ? [...cidades][0] : null;
+}

@@ -7,7 +7,7 @@ import type { ClienteBanco } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/tipos-banco";
 import type { Regime } from "@/lib/tipos";
 import { lerAnuncio, registroDoAnuncio } from "@/lib/validacao";
-import { semLugar } from "@/lib/vagas-pelo-whatsapp";
+import { cidadeDaVaga, semLugar } from "@/lib/vagas-pelo-whatsapp";
 import { ajustarErros, completarAnuncio } from "./completar-anuncio";
 import { conferirExigencias, motivoDasExigencias } from "./exigencias";
 
@@ -134,7 +134,7 @@ export const PERGUNTA_DO_NOME_DE_NOVO =
 
 /** Dá para tentar publicar aqui: o cargo e o bairro vieram (sem o bairro, a vaga não tem lugar no mapa). */
 export function podePublicarAqui(v: RascunhoConvite) {
-  return (v.titulo ?? "").trim().length >= 5 && Boolean((v.bairro ?? "").trim()) && Boolean((v.cidade ?? "").trim());
+  return (v.titulo ?? "").trim().length >= 5 && Boolean((v.bairro ?? "").trim()) && Boolean(cidadeDaVaga(v));
 }
 
 /**
@@ -196,7 +196,7 @@ export function formularioDaVagaLida(r: RascunhoConvite): FormData {
     f.set("comeca_ja", "on");
   }
   f.set("vagas", String(r.quantidade && r.quantidade > 0 && r.quantidade <= 99 ? r.quantidade : 1));
-  preencher("cidade", r.cidade);
+  preencher("cidade", cidadeDaVaga(r));
   preencher("bairro", r.bairro);
   f.set("prazo", "30");
   return f;

@@ -1,6 +1,7 @@
 // Publicar pelo WhatsApp (19/11/2026; migração 20270806120000): os textos das respostas, com o padrão e o que dá para
 // mudar em Admin › Publicar pelo WhatsApp. Vale no navegador (o Admin) e no servidor (o atendimento).
 
+import { cidadeSoDoBairro } from "./bairros";
 import type { RascunhoConvite } from "./convites";
 import { faltaNaVaga, juntarComE, linhaDaVaga, resumoDaVaga } from "./leitura-de-vagas";
 
@@ -122,7 +123,15 @@ export const MARCA_DO_LUGAR = /para publicar aqui mesmo/i;
 
 /** A vaga ainda sem o bairro ou sem a cidade (não dá para publicar aqui). */
 export function semLugar(v: RascunhoConvite) {
-  return !(v.bairro ?? "").trim() || !(v.cidade ?? "").trim();
+  return !(v.bairro ?? "").trim() || !cidadeDaVaga(v);
+}
+
+/**
+ * A cidade da vaga: a que veio, ou a do bairro que só existe numa cidade ("Pedro Ludovico": Goiânia). 03/12/2026, a
+ * MYSHOP: o convite dizia "Local: Pedro Ludovico", e o Publike perguntava em qual cidade ele fica.
+ */
+export function cidadeDaVaga(v: Pick<RascunhoConvite, "bairro" | "cidade">) {
+  return (v.cidade ?? "").trim() || cidadeSoDoBairro(v.bairro) || "";
 }
 
 // --- A resposta escrita à vaga preparada (01/12/2026) -------------------------------------------------------------

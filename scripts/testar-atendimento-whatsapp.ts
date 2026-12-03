@@ -2473,7 +2473,8 @@ async function main() {
       );
       // 03/12/2026, a MYSHOP: na pergunta da cidade, tocou em "Conferir no site" e escreveu a cidade depois do link; o
       // link não muda o passo, e a cidade completa a vaga (antes: a IA dizia "Goiânia anotado!" sem gravar)
-      vagasDoLugar = [{ token: "7".repeat(64), rascunho: { ...rascunho, bairro: "Pedro Ludovico", cidade: "" } }];
+      // (um bairro de mais de uma cidade: o Pedro Ludovico, só de Goiânia, já leva a cidade)
+      vagasDoLugar = [{ token: "7".repeat(64), rascunho: { ...rascunho, bairro: "Jardim América", cidade: "" } }];
       respostaIA = ia("Pronto, Goiânia anotado!");
       r = await rodar("Goiania", {
         perfil: "contratar",
@@ -2539,7 +2540,8 @@ async function main() {
         corpo(r.msgs[0]),
       );
       // "Goiás": pergunta a cidade de novo
-      vagasDoLugar = [{ token: "7".repeat(64), rascunho: { ...rascunho, bairro: "Setor Bueno", cidade: "" } }];
+      // (um bairro de mais de uma cidade: o Setor Bueno, só de Goiânia, já leva a cidade)
+      vagasDoLugar = [{ token: "7".repeat(64), rascunho: { ...rascunho, bairro: "Jardim América", cidade: "" } }];
       r = await rodar("Goiás", {
         perfil: "contratar",
         historico: [{ de: "robo", texto: vw.perguntaDoLugar([vagasDoLugar[0].rascunho]) }, { de: "pessoa", texto: "Goiás" }],

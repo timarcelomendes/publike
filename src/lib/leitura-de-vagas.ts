@@ -3,7 +3,7 @@
 // para a mensagem do WhatsApp.
 
 import { textoDoEstagio } from "./estagio";
-import { BAIRROS } from "./bairros";
+import { BAIRROS, cidadeSoDoBairro } from "./bairros";
 import { CIDADES, nomeEscolaridade, nomeExperiencia, nomeJornada, nomeModelo, REGIMES, type Cidade } from "./constantes";
 import type { RascunhoConvite } from "./convites";
 import { formatarValor } from "./formato";
@@ -222,7 +222,8 @@ export function resumoDaVaga(v: RascunhoConvite) {
   const horario = v.horario_detalhe ? textoDoHorario(v.horario_detalhe) : null;
   const jornada = nomeJornada(v.jornada);
   if (horario || jornada) linhas.push(`Horário: ${horario || jornada}`);
-  const lugar = [v.bairro, v.cidade].filter(Boolean).join(", ");
+  // a cidade do bairro que só existe numa cidade aparece no resumo, para a empresa ver antes de publicar
+  const lugar = [v.bairro, (v.cidade ?? "").trim() || cidadeSoDoBairro(v.bairro)].filter(Boolean).join(", ");
   const modelo = v.modelo && v.modelo !== "presencial" ? nomeModelo(v.modelo) : null;
   if (lugar || modelo) linhas.push(`Local: ${[lugar, modelo].filter(Boolean).join(" · ")}`);
   const beneficios = [

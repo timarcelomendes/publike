@@ -58,6 +58,16 @@ async function main() {
   conferir("com cargo e bairro", m.podePublicarAqui(base as any));
   conferir("sem bairro, pelo site", !m.podePublicarAqui({ ...base, bairro: "" } as any));
   conferir("cargo curto, pelo site", !m.podePublicarAqui({ ...base, titulo: "Gari" } as any));
+  // a cidade do bairro que só existe numa cidade (03/12/2026, a MYSHOP: "Pedro Ludovico" sem a cidade)
+  const vpw = await import("../src/lib/vagas-pelo-whatsapp");
+  const { resumoDaVaga } = await import("../src/lib/leitura-de-vagas");
+  const semCidade = { ...base, bairro: "Pedro Ludovico", cidade: "" } as any;
+  conferir("bairro só de Goiânia: tem lugar", !vpw.semLugar(semCidade) && m.podePublicarAqui(semCidade));
+  conferir("bairro só de Goiânia: a vaga sai com Goiânia", m.formularioDaVagaLida(semCidade).get("cidade") === "Goiânia");
+  conferir("bairro só de Goiânia: o resumo mostra a cidade", resumoDaVaga(semCidade).includes("Local: Pedro Ludovico, Goiânia"), resumoDaVaga(semCidade));
+  const variasCidades = { ...base, bairro: "Jardim América", cidade: "" } as any;
+  conferir("bairro de mais de uma cidade: pergunta a cidade", vpw.semLugar(variasCidades) && !m.podePublicarAqui(variasCidades));
+  conferir("a cidade escrita vale", vpw.cidadeDaVaga({ bairro: "Pedro Ludovico", cidade: "Aparecida de Goiânia" }) === "Aparecida de Goiânia");
 
   // o formulário e as regras do site
   const f = m.formularioDaVagaLida(base as any);
