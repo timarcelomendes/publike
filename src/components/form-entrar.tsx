@@ -8,6 +8,7 @@ import { irDepoisDoLogin } from "@/lib/acoes/perfil";
 import { GOOGLE_CLIENT_ID, TURNSTILE_SITE_KEY } from "@/lib/config";
 import { COOKIE_PEDIU_LINK } from "@/lib/link-entrada";
 import { REDES, type BotaoRede, type RedeSocial } from "@/lib/login-social";
+import { emailCorrigido } from "@/lib/email-valido";
 import { criarClienteNavegador } from "@/lib/supabase/navegador";
 import { telefoneDoLogin } from "@/lib/telefone-login";
 import { linkDoEntrar, MANDE_ENTRAR } from "@/lib/whatsapp-oficial";
@@ -152,6 +153,11 @@ export function FormEntrar({
   const [celular, setCelular] = useState("");
   const [codigo, setCodigo] = useState("");
   const [email, setEmail] = useState(emailInicial ?? "");
+  // o "Você quis dizer...?" do e-mail (03/12/2026): aparece quando a pessoa sai do campo ou tenta enviar com um erro de
+  // digitação no domínio; `emailMantido` é o endereço que a pessoa disse que está certo
+  const [emailSaiu, setEmailSaiu] = useState(false);
+  const [conferirEmail, setConferirEmail] = useState(false);
+  const [emailMantido, setEmailMantido] = useState<string | null>(null);
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState<string | null>(erroInicial ?? null);
   const [carregando, setCarregando] = useState(false);
@@ -382,11 +388,34 @@ export function FormEntrar({
     await enviarLink(tokenRobo, true);
   }
 
-  async function pedirLink(e: FormEvent) {
-    e.preventDefault();
+  /** O e-mail digitado parece ter um erro no domínio e a pessoa ainda não disse que está certo. */
+  function emailParaConferir() {
+    const certo = emailCorrigido(email);
+    if (!certo || emailMantido === email.trim().toLowerCase()) return false;
+    setConferirEmail(true);
+    return true;
+  }
+
+  /** `mantido`: a pessoa já disse que o e-mail está certo (o estado só muda depois desta chamada). */
+  async function pedirLink(e?: FormEvent, mantido = false) {
+    e?.preventDefault();
     setErro(null);
+    if (!mantido && emailParaConferir()) return;
     if (esperarVerificacao("email")) return;
     await enviarLink(tokenRobo);
+  }
+
+  /** "Está certo, enviar assim": guarda o endereço como está e segue o envio. */
+  function manterEmail(enviar: () => void) {
+    setEmailMantido(email.trim().toLowerCase());
+    setConferirEmail(false);
+    enviar();
+  }
+
+  /** "Corrigir para ...": troca o endereço pelo certo (a pessoa envia de novo). */
+  function usarEmail(certo: string) {
+    setEmail(certo);
+    setConferirEmail(false);
   }
 
   /** Quem criou uma senha em Meu perfil: entra aqui mesmo, sem esperar o e-mail. */
@@ -415,13 +444,15 @@ export function FormEntrar({
     irPorContinuar();
   }
 
-  async function pedirEntrarComSenha(e: FormEvent) {
-    e.preventDefault();
+
+  async function pedirEntrarComSenha(e?: FormEvent, mantido = false) {
+    e?.preventDefault();
     setErro(null);
     if (!email.trim() || !senha) {
       setErro("Digite o e-mail e a senha.");
       return;
     }
+    if (!mantido && emailParaConferir()) return;
     if (esperarVerificacao("senha")) return;
     await entrarComSenha(tokenRobo);
   }
@@ -507,6 +538,29 @@ export function FormEntrar({
                 ? `Reenviar e-mail em ${relogio(faltam)}`
                 : "Reenviar e-mail"}
         </Botao>
+        {/* quem disse que o endereço com cara de erro estava certo: a correção de novo, um toque para trocar */}
+        {emailCorrigido(email) && (
+          <Aviso tipo="alerta" className="w-full" titulo="O e-mail pode estar errado">
+            <p>
+              Se você quis dizer <strong className="break-all">{emailCorrigido(email)}</strong>, o link não vai chegar.
+            </p>
+            <Botao
+              tamanho="sm"
+              variante="secundario"
+              className="mt-3"
+              onClick={() => {
+                setEmail(emailCorrigido(email) ?? email);
+                setEmailMantido(null);
+                setEtapa("pedir");
+                setErro(null);
+                setReenviado(false);
+                setReenvios(0);
+              }}
+            >
+              Corrigir o e-mail
+            </Botao>
+          </Aviso>
+        )}
         {reenvios >= 2 && (
           <p className="text-body-sm text-ink-muted">
             Ainda nada? Confira se o endereço está certo
@@ -716,11 +770,23 @@ export function FormEntrar({
               id="email-senha"
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setConferirEmail(false);
+              }}
+              onBlur={() => setEmailSaiu(true)}
               autoComplete="username"
               required
               placeholder="voce@exemplo.com"
               className={classesEntrada}
+            />
+            <SugestaoDoEmail
+              email={email}
+              mantido={emailMantido}
+              saiu={emailSaiu}
+              conferir={conferirEmail}
+              aoUsar={usarEmail}
+              aoManter={() => manterEmail(() => void pedirEntrarComSenha(undefined, true))}
             />
           </div>
           <div className="flex flex-col gap-1.5">
@@ -768,13 +834,27 @@ export function FormEntrar({
               id="email"
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setConferirEmail(false);
+              }}
+              onBlur={() => setEmailSaiu(true)}
               autoComplete="email"
               required
               placeholder="voce@exemplo.com"
               className={classesEntrada}
             />
-            <p className="text-body-sm text-ink-muted">Mandamos um link para este e-mail. É só abrir para entrar.</p>
+            <SugestaoDoEmail
+              email={email}
+              mantido={emailMantido}
+              saiu={emailSaiu}
+              conferir={conferirEmail}
+              aoUsar={usarEmail}
+              aoManter={() => manterEmail(() => void pedirLink(undefined, true))}
+              senao={
+                <p className="text-body-sm text-ink-muted">Mandamos um link para este e-mail. É só abrir para entrar.</p>
+              }
+            />
           </div>
           {erro && <Aviso tipo="erro">{erro}</Aviso>}
           <Botao type="submit" variante="primario" disabled={carregando || verificando} className="min-h-12">
@@ -785,5 +865,61 @@ export function FormEntrar({
       )}
       {verificacao}
     </div>
+  );
+}
+
+/**
+ * O "Você quis dizer...?" embaixo do campo do e-mail (03/12/2026: das 41 contas por e-mail que nunca confirmaram em 30
+ * dias, 6 tinham o domínio digitado errado, e o link nunca chegou). Uma linha quando a pessoa sai do campo; ao tentar
+ * enviar, o aviso com "Corrigir" e "Está certo, continuar". `senao`: o que fica no lugar quando não há o que corrigir.
+ */
+function SugestaoDoEmail({
+  email,
+  mantido,
+  saiu,
+  conferir,
+  aoUsar,
+  aoManter,
+  senao = null,
+}: {
+  email: string;
+  mantido: string | null;
+  saiu: boolean;
+  conferir: boolean;
+  aoUsar: (certo: string) => void;
+  aoManter: () => void;
+  senao?: ReactNode;
+}) {
+  const certo = emailCorrigido(email);
+  if (!certo || mantido === email.trim().toLowerCase()) return senao;
+  if (!conferir) {
+    return saiu ? (
+      <p className="text-body-sm">
+        Você quis dizer{" "}
+        <button type="button" onClick={() => aoUsar(certo)} className="font-semibold break-all text-terra-text underline">
+          {certo}
+        </button>
+        ?
+      </p>
+    ) : (
+      senao
+    );
+  }
+  return (
+    <Aviso tipo="alerta" titulo="Confira o seu e-mail">
+      <p>
+        <strong className="break-all">{email.trim()}</strong> parece ter um erro de digitação, e o link não chegaria. Você
+        quis dizer <strong className="break-all">{certo}</strong>?
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {/* secundário: o principal da tela é o "Receber link de acesso" (um por tela) */}
+        <Botao tamanho="sm" variante="secundario" onClick={() => aoUsar(certo)}>
+          Corrigir para {certo}
+        </Botao>
+        <Botao tamanho="sm" variante="fantasma" onClick={aoManter}>
+          Está certo, continuar
+        </Botao>
+      </div>
+    </Aviso>
   );
 }
