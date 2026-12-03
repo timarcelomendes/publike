@@ -19,11 +19,12 @@ export function NomeDoWhatsapp({ proximo }: { proximo: string }) {
       <div>
         <h1 className="text-h2">Como você se chama?</h1>
         <p className="mt-2 text-body text-ink-muted">
-          É o nome que as empresas veem quando você se candidata. O resto você completa quando quiser.
+          Escreva como nos documentos: é o nome que as empresas veem quando você se candidata. O resto você completa
+          quando quiser.
         </p>
       </div>
       <input type="hidden" name="next" value={proximo} />
-      <Campo rotulo="Seu nome" nome="nome" erro={estado.erros?.nome}>
+      <Campo rotulo="Nome e sobrenome" nome="nome" erro={estado.erros?.nome}>
         <input
           {...ligarCampo("nome", estado.erros?.nome)}
           autoComplete="name"

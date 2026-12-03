@@ -9,6 +9,7 @@ import { temContato } from "@/lib/validacao";
 import { marcarConversao } from "./conversao";
 import { processarFilas } from "./filas";
 import { emailValido } from "@/lib/email-valido";
+import { nomeDePessoa } from "@/lib/nome-de-pessoa";
 
 // O perfil que nasce sozinho (07/11/2026, pedido do Marcelo depois de medir: em 30 dias, 34 contas do Google e do
 // LinkedIn entraram e pararam no "completar cadastro"; quem completa leva 1 minuto, quem desiste sai na hora e quase
@@ -133,8 +134,11 @@ export async function podeNascerPeloNome(destino: string): Promise<boolean> {
  * regras é o "Ao entrar, você aceita…" da tela de entrar. Devolve o erro para a tela, ou null.
  */
 export async function criarPerfilPeloNome(nomeDigitado: string): Promise<string | null> {
-  const nome = nomeParaPerfil(nomeDigitado);
-  if (!nome || temContato(nome)) return "Escreva o seu nome (só letras).";
+  // só letras, nome e sobrenome, maiúsculas no lugar (sem emoji nem apelido de WhatsApp)
+  const lido = nomeDePessoa(nomeDigitado);
+  if ("erro" in lido) return lido.erro;
+  const nome = lido.nome;
+  if (temContato(nome)) return "Escreva só o seu nome, sem número, e-mail ou link.";
   const pote = await cookies();
   const intencao = lerIntencao(pote.get(COOKIE_INTENCAO)?.value);
   const supabase = await criarClienteServidor();
