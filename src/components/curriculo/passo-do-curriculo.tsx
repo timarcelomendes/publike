@@ -53,7 +53,8 @@ export function PassoDoCurriculo({
     jeito === "match"
       ? `Sem currículo, ${nome} vê só o seu nome. Com ele, a mensagem do WhatsApp leva o link do seu currículo.`
       : pede
-        ? `Mandando agora, o match sai na hora em que ${nome} aceitar.`
+        ? `Sem ele, a sua candidatura fica parada e ${nome} não recebe o seu contato. ` +
+          `Mandando agora, o match sai na hora em que ${nome} aceitar.`
         : `Sem currículo, ${nome} vê só o seu nome e a sua foto. Com ele, vê o que você já fez.`;
   return (
     <div className={`flex flex-col gap-2.5 rounded-md border-2 border-terra bg-surface-200 p-3.5 text-ink ${className}`}>

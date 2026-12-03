@@ -1738,10 +1738,18 @@ export const LEMBRETE_DE_SALVAR =
 export const PERGUNTA_DA_VAGA =
   /(?<!\p{L})(endere[cç]o|localiza[cç][aã]o|onde (fica|é|e|que fica|vai ser|ela fica)|fica onde|que vaga|qual (é |e )?(a )?vaga|qual (é |e )?(a |o )?(empresa|lugar|local)|que empresa|nome da empresa|onde é a vaga)(?!\p{L})/iu;
 export const MARCA_DA_CANDIDATURA = "Mandei a sua candidatura para";
+/** A candidatura que espera o currículo (a vaga pede): "Anotei", e não "Mandei" (candidatar-pelo-whatsapp.ts). */
+export const MARCA_DA_CANDIDATURA_SEM_CURRICULO = "Anotei a sua candidatura para";
 export const perguntaDaVagaDaCandidatura = (texto: string, historico: { de: string; texto: string }[]) =>
   texto.trim().length <= 120 &&
   PERGUNTA_DA_VAGA.test(texto) &&
-  historico.slice(-12).some((x) => x.de !== "pessoa" && x.texto.includes(MARCA_DA_CANDIDATURA));
+  historico
+    .slice(-12)
+    .some(
+      (x) =>
+        x.de !== "pessoa" &&
+        (x.texto.includes(MARCA_DA_CANDIDATURA) || x.texto.includes(MARCA_DA_CANDIDATURA_SEM_CURRICULO)),
+    );
 
 export { enderecoCompleto };
 export type VagaDaCandidatura = {
@@ -4694,13 +4702,20 @@ export async function aceitePelaConversa(
 // Marcelo: "Dá pra melhorar a conversao das campanhas?". Quem se candidata pela conversa recebe o pedido do currículo na
 // hora; 76% não manda. De 2 a 20 horas depois, um lembrete só, de graça (dentro das 24 horas), com os dois caminhos.
 
-/** O texto do lembrete: a candidatura já está com a empresa, e o currículo faz ela decidir mais rápido. */
-export function textoDoLembreteDeCurriculo(nome: string | null, vaga: string | null, comBotoes: boolean) {
+/**
+ * O texto do lembrete: a candidatura já está com a empresa, e o currículo faz ela decidir mais rápido. Na vaga que pede
+ * currículo (`pede`), a candidatura está parada: sem ele, a empresa não recebe o contato (03/12/2026; Marcelo: "o
+ * candidato fica bem ciente de que a candidatura dele não será válida sem o currículo?". Em 30 dias, 172 candidaturas
+ * aceitas esperavam o currículo, e nenhuma pessoa mandou; o lembrete dizia "já está com a empresa").
+ */
+export function textoDoLembreteDeCurriculo(nome: string | null, vaga: string | null, comBotoes: boolean, pede = false) {
   const oi = primeiroNome(nome) ? `Oi, ${primeiroNome(nome)}! 😊` : "Oi! 😊";
   const qual = vaga ? ` para *${vaga}*` : "";
   const como = comBotoes
     ? "Já tem o seu pronto? Toque em *Enviar meu currículo* e mande aqui o PDF ou uma foto. Ainda não tem? Toque em *Fazer meu currículo* que a gente faz junto, aqui mesmo, por áudio, em poucos minutos."
     : "Já tem o seu pronto? Mande aqui o PDF ou uma foto de cada página. Ainda não tem? Toque em *Enviar meu currículo* para fazer pelo site, em poucos minutos.";
+  if (pede)
+    return `${oi} A sua candidatura${qual} *ainda está parada*: essa vaga pede currículo, e a empresa só recebe o seu contato depois dele.\n\n📄 ${como}`;
   return `${oi} A sua candidatura${qual} já está com a empresa.\n\n📄 Quem manda o currículo tem mais chance de ser chamado: a empresa decide mais rápido quando vê a sua experiência. ${como}`;
 }
 
@@ -4719,7 +4734,20 @@ export async function enviarLembretesDeCurriculo(limite = 20): Promise<Lembretes
     if (error.code !== "PGRST202") r.motivo = `Não deu para ler os lembretes do currículo: ${error.message}`;
     return r;
   }
-  const lembretes = (data ?? []) as { conversa: string; numero: string; nome: string | null; titulo: string | null }[];
+  const lembretes = (data ?? []) as {
+    conversa: string;
+    numero: string;
+    nome: string | null;
+    anuncio_id: string | null;
+    titulo: string | null;
+  }[];
+  // as vagas que pedem currículo: o lembrete diz que a candidatura está parada
+  const ids = [...new Set(lembretes.map((l) => l.anuncio_id).filter((x): x is string => Boolean(x)))];
+  const pedem = new Set<string>();
+  if (ids.length) {
+    const { data: vagas } = await banco.from("anuncios").select("id").in("id", ids).eq("pede_curriculo", true);
+    for (const v of vagas ?? []) pedem.add(v.id);
+  }
   for (const l of lembretes) {
     const comBotoes = await curriculoPeloWhatsappLigado(banco, chave, l.numero).catch(() => false);
     const s = await mandarDoRobo(
@@ -4728,7 +4756,7 @@ export async function enviarLembretesDeCurriculo(limite = 20): Promise<Lembretes
       chave,
       l.conversa,
       l.numero,
-      textoDoLembreteDeCurriculo(l.nome, l.titulo, comBotoes),
+      textoDoLembreteDeCurriculo(l.nome, l.titulo, comBotoes, Boolean(l.anuncio_id && pedem.has(l.anuncio_id))),
       comBotoes ? null : LINKS.enviarCurriculo,
       comBotoes ? BOTOES_DO_CURRICULO : undefined,
     );

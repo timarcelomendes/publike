@@ -220,6 +220,23 @@ export function pedidoDoCurriculo(pede: boolean, comBotoes: boolean) {
     : `${abertura} Já tem o seu pronto? Mande aqui o PDF ou uma foto de cada página, que ele vai junto com a sua candidatura. Não tem? Escreva *currículo* que a gente faz junto, aqui mesmo, por áudio.`;
 }
 
+/**
+ * A candidatura que espera o currículo (a vaga pede, e a pessoa não tem): "Anotei", e não "Mandei", e o que acontece sem
+ * ele (03/12/2026; Marcelo: "o candidato fica bem ciente de que a candidatura dele não será válida sem o currículo?". Em
+ * 30 dias, 172 candidaturas a vagas que pedem currículo foram aceitas e esperavam o currículo; nenhuma pessoa mandou. A
+ * mensagem dizia "Pronto! ✅ Mandei a sua candidatura" e "Eu te aviso quando a empresa responder").
+ */
+export function candidaturaSemCurriculo(titulo: string, comBotoes: boolean) {
+  const como = comBotoes
+    ? "Já tem o seu pronto? Toque em *Enviar meu currículo* e mande aqui o PDF ou uma foto. Ainda não tem? Toque em *Fazer meu currículo* que a gente faz junto, aqui mesmo, por áudio, em poucos minutos."
+    : "Já tem o seu pronto? Mande aqui o PDF ou uma foto de cada página. Não tem? Escreva *currículo* que a gente faz junto, aqui mesmo, por áudio, em poucos minutos.";
+  return [
+    `Anotei a sua candidatura para ${titulo}, mas *falta o seu currículo*. 📄 Esta vaga pede currículo: sem ele, a candidatura fica parada e a empresa não recebe o seu contato.`,
+    como,
+    "Com o currículo, eu te aviso aqui no WhatsApp do andamento (para parar os avisos, é só escrever *PARAR*).",
+  ].join("\n\n");
+}
+
 /** O lembrete do golpe na candidatura: a empresa pode chamar, e o Publike nunca cobra. */
 export const SEGURANCA_DA_CANDIDATURA =
   "🔒 O Publike nunca cobra nada. Se alguém pedir dinheiro em nome da vaga, não pague e escreva *denunciar* aqui.";
@@ -325,6 +342,13 @@ async function candidatar(ctx: Contexto, nome: string | null): Promise<Resposta>
       ...(botaoDoEstudo ? { botao: botaoDoEstudo } : {}),
     };
   }
+  // a vaga que pede currículo, sem currículo: a candidatura fica parada até ele chegar (o "Anotei", com os dois caminhos)
+  if (pede)
+    return {
+      texto: `${candidaturaSemCurriculo(titulo, comBotoes)}\n\n${seguranca}${estudo ? `\n\n${estudo.texto}` : ""}`,
+      ...(comBotoes ? { botoes: BOTOES_DO_CURRICULO } : {}),
+      ...(botaoDoEstudo ? { botao: botaoDoEstudo } : {}),
+    };
   return {
     texto: `Pronto! ✅ Mandei a sua candidatura para ${titulo}. ${avisos}\n\n${seguranca}${semCurriculo ? `\n\n${pedidoDoCurriculo(pede, comBotoes)}` : ""}${estudo ? `\n\n${estudo.texto}` : ""}`,
     ...(comBotoes ? { botoes: BOTOES_DO_CURRICULO } : {}),

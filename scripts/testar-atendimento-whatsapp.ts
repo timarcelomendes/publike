@@ -222,6 +222,7 @@ async function main() {
   let pedidosDoLugar: any[] = [];
   // candidatar-se pelo WhatsApp (migração 20270927120000)
   let candidatarLigadoMock = false;
+  let vagaPedeCurriculo = false;
   let paraCandidatar: any = null;
   let candidaturaDaVez: any = null;
   let resultadoCandidatar: any = { ok: true, status: "pendente", titulo: "Cozinheira", anuncio_id: "x", tem_curriculo: true };
@@ -277,7 +278,16 @@ async function main() {
   });
   let daEquipe: { id: number; texto: string }[] = [];
   const entregues: any[] = [];
+  // a leitura das tabelas: só o "pede currículo" da vaga (candidatar-pelo-whatsapp.ts)
+  const consulta: any = {
+    select: () => consulta,
+    eq: () => consulta,
+    in: () => consulta,
+    maybeSingle: async () => ({ data: { pede_curriculo: vagaPedeCurriculo }, error: null }),
+    then: (ok: (r: unknown) => unknown) => ok({ data: [], error: null }),
+  };
   const banco: any = {
+    from: () => consulta,
     rpc: async (nome: string, args: any) => {
       if (nome === "servidor_whatsapp_espera_da_equipe")
         return esperaErro ? { data: null, error: { code: "PGRST202", message: "sem a função" } } : { data: esperaMock, error: null };
@@ -2891,6 +2901,20 @@ async function main() {
       "o nome: a candidatura sai, com as respostas",
       { candidaturas, msg: corpo(r.msgs[0]) },
     );
+    // a vaga que pede currículo, sem currículo (03/12/2026): "Anotei", a candidatura parada e os dois caminhos, sem o
+    // "Mandei" nem o "te aviso quando a empresa responder"
+    vagaPedeCurriculo = true;
+    resultadoCandidatar = { ok: true, status: "pendente", titulo: "Cozinheira", anuncio_id: id, tem_curriculo: false };
+    r = await rodar("maria da silva", { perfil: "trabalho", historico: [{ de: "robo", texto: cw.MARCA_DO_NOME }, { de: "pessoa", texto: "maria da silva" }] });
+    conferir(
+      corpo(r.msgs[0]).startsWith("Anotei a sua candidatura para *Cozinheira*, mas *falta o seu currículo*.") &&
+        corpo(r.msgs[0]).includes("a empresa não recebe o seu contato") && !corpo(r.msgs[0]).includes("Mandei") &&
+        !corpo(r.msgs[0]).includes("quando a empresa responder") && corpo(r.msgs[0]).includes("PARAR") &&
+        corpo(r.msgs[0]).includes("nunca cobra nada"),
+      "a vaga que pede currículo: a candidatura fica parada até ele",
+      corpo(r.msgs[0]),
+    );
+    vagaPedeCurriculo = false;
     // sem perguntas, com conta: sai na hora; contato direto: Ver o contato
     paraCandidatar = { ligado: true, ok: true, titulo: "Cozinheira", perguntas: [], conta: { existe: true, tipo: "pessoa", tem_curriculo: false } };
     resultadoCandidatar = { ok: true, status: "match", titulo: "Cozinheira", anuncio_id: id, tem_curriculo: false };
@@ -3538,6 +3562,13 @@ async function main() {
         com.includes("*Fazer meu currículo*"),
       "lembrete do currículo: nome, vaga e os dois botões",
       com,
+    );
+    const pede = a.textoDoLembreteDeCurriculo("Ana Paula Souza", "Auxiliar fiscal", true, true);
+    conferir(
+      pede.startsWith("Oi, Ana! 😊 A sua candidatura para *Auxiliar fiscal* *ainda está parada*") &&
+        pede.includes("só recebe o seu contato depois dele") && !pede.includes("já está com a empresa"),
+      "lembrete do currículo na vaga que pede: a candidatura está parada",
+      pede,
     );
     const sem = a.textoDoLembreteDeCurriculo(null, null, false);
     conferir(

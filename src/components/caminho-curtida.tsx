@@ -130,10 +130,15 @@ export function CaminhoDaCurtida({
         : { estado: "agora", texto: "Você curte a vaga", ajuda: "Curtir é se candidatar" }
       : servico
         ? { estado: "feito", texto: "Você pediu o serviço" }
-        : { estado: "feito", texto: "Você curtiu a vaga", ajuda: "Sua candidatura foi enviada" };
+        : situacao === "aceita"
+          ? // a candidatura espera o currículo: "enviada" e "aceitou você" pareciam o fim (03/12/2026)
+            { estado: "feito", texto: "Você curtiu a vaga", ajuda: "Sua candidatura está anotada" }
+          : { estado: "feito", texto: "Você curtiu a vaga", ajuda: "Sua candidatura foi enviada" };
 
   const aceite: Passo = aceitou
-    ? { estado: "feito", texto: situacao === "aceita" ? `${quem} aceitou você` : `${quem} aceitou` }
+    ? situacao === "aceita"
+      ? { estado: "feito", texto: `${quem} aceitou`, ajuda: "Com o seu currículo, o match sai" }
+      : { estado: "feito", texto: `${quem} aceitou` }
     : situacao === "dispensada"
       ? { estado: "nao", texto: `${quem} não aceitou` }
       : {
@@ -144,7 +149,7 @@ export function CaminhoDaCurtida({
 
   const curriculo: Passo =
     situacao === "aceita"
-      ? { estado: "agora", texto: "Você manda o currículo", ajuda: "É a sua vez. Leva uns 3 minutos" }
+      ? { estado: "agora", texto: "Você manda o currículo", ajuda: "É a sua vez: sem ele, a candidatura fica parada" }
       : {
           estado: "depois",
           texto: "Você manda o currículo",

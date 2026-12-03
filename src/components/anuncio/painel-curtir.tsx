@@ -126,6 +126,8 @@ export function PainelCurtir({
   const [pedeWhatsapp, setPedeWhatsapp] = useState(false);
   const [numero, setNumero] = useState("");
   const campoWhatsapp = useRef<HTMLInputElement>(null);
+  // "Me candidatar e fazer o currículo": depois da curtida, vai para o currículo (que volta para a vaga)
+  const irAoCurriculo = useRef(false);
   // a primeira curtida numa vaga liga o aviso de vaga nova da mesma área
   const [aviso, setAviso] = useState<AvisoLigado | null>(null);
   const [pendente, iniciar] = useTransition();
@@ -206,6 +208,10 @@ export function PainelCurtir({
         } else if ("ir" in r && r.ir) router.push(r.ir);
         else setErro(r.erro);
       } else {
+        if (irAoCurriculo.current) {
+          router.push(linkDoCurriculo(anuncioId));
+          return;
+        }
         if ("aviso" in r && r.aviso) setAviso(r.aviso as AvisoLigado);
         // deu match na hora (contato direto): "Quer falar agora?" com o WhatsApp de quem publicou e, depois, a
         // conversa no Chat
@@ -408,12 +414,15 @@ export function PainelCurtir({
     return (
       <div className="flex flex-col gap-4 rounded-lg border-2 border-terra bg-surface-200 p-5 shadow-card">
         <div className="flex flex-col gap-1.5">
+          {/* 03/12/2026 (Marcelo: "o candidato fica bem ciente de que a candidatura dele não será válida sem o
+              currículo?"): o "aceitou você! 🎉" parecia o fim, e ninguém voltava para mandar. Agora diz que está parada */}
           <p className="flex items-center gap-2 font-display text-h3">
-            <PartyPopper aria-hidden className="size-5 shrink-0 text-terra-text" />
-            {quem} aceitou você!
+            <FileText aria-hidden className="size-5 shrink-0 text-terra-text" />
+            Falta o seu currículo
           </p>
           <p className="text-body-sm">
-            Falta só um passo: esta vaga pede currículo. Mande o seu e o match sai na hora, com a conversa
+            A sua candidatura <strong className="font-semibold">ainda está parada</strong>: esta vaga pede currículo, e{" "}
+            {quem} só recebe o seu contato depois dele. Mande o seu e o match sai na hora, com a conversa
             {soChat ? " no chat do Publike" : " e o WhatsApp de vocês aqui"}.
           </p>
         </div>
@@ -606,25 +615,25 @@ export function PainelCurtir({
             className="mt-3"
           />
         )}
-        {!servico && pedeCurriculo && (
+        {!servico && pedeCurriculo && temCurriculo ? (
           <p className="mt-2 flex items-start gap-2 text-body-sm">
             <FileText aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-muted" />
-            <span>
-              Esta vaga pede currículo.{" "}
-              {temCurriculo ? (
-                "O seu vai junto quando você curtir."
-              ) : (
-                <>
-                  Pode curtir agora e mandar depois: se {quem} aceitar, você recebe um aviso para mandar. Se preferir,{" "}
-                  <Link href={linkDoCurriculo(anuncioId)} className="underline">
-                    preencha agora
-                  </Link>
-                  .
-                </>
-              )}
-            </span>
+            <span>Esta vaga pede currículo. O seu vai junto quando você curtir.</span>
           </p>
-        )}
+        ) : !servico && pedeCurriculo ? (
+          // sem currículo (ou sem entrar): o que acontece sem ele, sem o "pode mandar depois" (03/12/2026: das 172
+          // candidaturas aceitas que esperavam o currículo em 30 dias, nenhuma pessoa mandou)
+          <div className="mt-3 flex items-start gap-3 rounded-md border-2 border-terra bg-terra-soft/40 p-3.5">
+            <span className="grid size-9 shrink-0 place-items-center rounded-pill bg-terra text-on-terra">
+              <FileText aria-hidden className="size-5" />
+            </span>
+            <p className="min-w-0 text-body">
+              <span className="block text-label text-terra-text">Esta vaga pede currículo</span>
+              Sem ele, a sua candidatura fica parada e {quem} não recebe o seu contato. Leva uns 3 minutos: conte
+              falando, mande a foto do currículo de papel ou o PDF.
+            </p>
+          </div>
+        ) : null}
       </div>
       {perguntas.length > 0 && (
         <div className="flex flex-col gap-3 rounded-md border border-line bg-surface-100 p-3">
@@ -690,17 +699,45 @@ export function PainelCurtir({
           <p className="text-body-sm text-ink-muted">A empresa só vê o número quando der match. Fica no seu perfil.</p>
         </div>
       )}
+      {passoDoCurriculo && !pedeWhatsapp && (
+        // a vaga pede currículo e a pessoa não tem: o caminho principal é se candidatar e fazer o currículo em seguida
+        <button
+          type="button"
+          onClick={() => {
+            irAoCurriculo.current = true;
+            curtir();
+          }}
+          disabled={pendente}
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-pill bg-terra px-5 text-label text-on-terra transition-colors hover:bg-terra-hover disabled:opacity-60"
+        >
+          <FileText aria-hidden className="size-5" />
+          {pendente && irAoCurriculo.current ? "Enviando…" : "Me candidatar e fazer o currículo"}
+        </button>
+      )}
       <button
         ref={botaoCurtir}
         type="button"
-        onClick={pedeWhatsapp ? salvarECurtir : curtir}
+        onClick={
+          pedeWhatsapp
+            ? salvarECurtir
+            : () => {
+                irAoCurriculo.current = false;
+                curtir();
+              }
+        }
         disabled={pendente || (pedeWhatsapp && numero.replace(/\D/g, "").length < 10)}
-        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-pill border border-line-strong bg-surface-200 px-5 text-label text-ink transition-colors hover:bg-like-soft hover:text-like-text disabled:opacity-60"
+        className={
+          passoDoCurriculo && !pedeWhatsapp
+            ? "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-pill px-5 text-label text-ink-muted underline-offset-2 hover:underline disabled:opacity-60"
+            : "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-pill border border-line-strong bg-surface-200 px-5 text-label text-ink transition-colors hover:bg-like-soft hover:text-like-text disabled:opacity-60"
+        }
       >
-        <Heart aria-hidden className="size-5 text-like" />
-        {pendente
+        {!(passoDoCurriculo && !pedeWhatsapp) && <Heart aria-hidden className="size-5 text-like" />}
+        {pendente && !irAoCurriculo.current
           ? "Enviando…"
-          : pedeWhatsapp
+          : passoDoCurriculo && !pedeWhatsapp
+            ? "Só curtir agora, sem currículo"
+            : pedeWhatsapp
             ? `Salvar e ${servico ? "pedir o serviço" : "curtir a vaga"}`
             : servico
               ? "Quero contratar"
