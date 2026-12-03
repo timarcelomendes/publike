@@ -21,7 +21,7 @@ import { aplicarIntencao, hrefFiltros, lerFiltros, RAIOS, type Filtros } from "@
 import { tipoPadraoDaVisita, type Intencao } from "@/lib/intencao";
 import { obterIntencao } from "@/lib/servidor/intencao";
 import { comentariosDasVagas, curtidasDasVagas } from "@/lib/servidor/linha";
-import { modosMarcados } from "@/lib/servidor/modo";
+import { modoDaConta, modosMarcados } from "@/lib/servidor/modo";
 import { modeloDaPalavra } from "@/lib/modelos-anuncio";
 import { soOlharComoPessoa } from "@/lib/servidor/so-olhar";
 import { visaoInicialDaBusca, visaoInicialDaLista } from "@/lib/servidor/visao";
@@ -453,6 +453,15 @@ export async function Explorar({
       ? intencao === "oferecer_servico" ||
         (usuario ? ((await modosMarcados().catch(() => null))?.includes("servicos") ?? false) : false)
       : false;
+  // vaga vazia: o "Publicar" só para o visitante e para quem contrata (03/12/2026, Marcelo: quem procura trabalho e não
+  // tem "contratar" habilitado não deveria ver o botão)
+  const publicaVaga =
+    n === 0 && filtros.tipo !== "servico" && !filtros.meus
+      ? !usuario ||
+        contrata ||
+        Boolean((await modosMarcados().catch(() => null))?.includes("contratar")) ||
+        (await modoDaConta().catch(() => "trabalhar" as const)) === "contratar"
+      : false;
   const modeloDoPedido = modeloDaPalavra(filtros.q);
   const nome =
     filtros.tipo === "vaga"
@@ -704,7 +713,9 @@ export async function Explorar({
                 {ofereceServico && !contrata && <BotaoLink href="/painel/servicos">Oferecer meus serviços</BotaoLink>}
               </>
             ) : (
-              <BotaoLink href="/publicar">{contrata ? "Publicar vaga" : "Publicar grátis"}</BotaoLink>
+              publicaVaga && (
+                <BotaoLink href="/publicar">{usuario ? "Publicar vaga" : "Publicar grátis"}</BotaoLink>
+              )
             )}
           </>
         }
