@@ -2633,7 +2633,12 @@ export async function atenderConversa(
   // a última do Publike que conta para a conversa: o convite do Instagram e a dica das 24 horas saem de lado e não mudam
   // o passo (25/11/2026: o convite do Instagram chegou no meio do currículo da Arlete, e o PDF que ela mandou em
   // resposta ao passo 1 caiu fora do currículo)
-  const minhaUltima = semBotoes(respostas.filter((x) => !mensagemDeLado(x.texto)).at(-1)?.texto ?? "");
+  // O link do site ("Conferir no site") também não muda o passo (03/12/2026, a MYSHOP: tocou em "Conferir no site" na
+  // pergunta da cidade e escreveu "Goiania" em seguida; a resposta caiu na IA, que disse "Goiânia anotado!" sem gravar,
+  // e o lembrete perguntou a cidade de novo)
+  const minhaUltima = semBotoes(
+    respostas.filter((x) => !mensagemDeLado(x.texto) && !x.texto.startsWith(COMECO_DO_LINK_DO_SITE)).at(-1)?.texto ?? "",
+  );
   const novas = semResposta(e.historico);
   const textos = novas.length ? novas.map((x) => x.texto) : [m.texto];
   const midias = textos.map(midiaDaMensagem);
@@ -3048,9 +3053,9 @@ export async function atenderConversa(
       const r = await perguntaDoLugarDeNovo(banco, chave, e.chave);
       if (r) return saida(r.texto, { perfil: "contratar", botoes: r.botoes });
     }
-    if (conferir) return peloSite(conferir, "Aqui você confere tudo, muda o que precisar e publica. É grátis e leva um minuto.");
+    if (conferir) return peloSite(conferir, `${COMECO_DO_LINK_DO_SITE} tudo, muda o que precisar e publica. É grátis e leva um minuto.`);
     if (conferirLote)
-      return saida("Aqui você confere as vagas, muda o que precisar e publica. É grátis e leva um minuto.", {
+      return saida(`${COMECO_DO_LINK_DO_SITE} as vagas, muda o que precisar e publica. É grátis e leva um minuto.`, {
         perfil: "contratar",
         botao: { titulo: "Conferir as vagas", caminho: caminhoDaVagaDoWhatsapp(conferirLote, true) },
       });
@@ -3187,7 +3192,7 @@ export async function atenderConversa(
           ? peloSite(r.token, `Não consegui publicar por aqui: ${r.mensagem} Dá para publicar pelo site, já preenchido:`)
           : saida(`Não consegui publicar por aqui: ${r.mensagem}`, { perfil: "contratar", botao: LINKS.publicar });
       // desligado no Admin: o botão leva ao site, como antes; a resposta do nome segue o atendimento normal
-      if (publicar) return peloSite(publicar, "Aqui você confere tudo e publica. É grátis e leva um minuto.");
+      if (publicar) return peloSite(publicar, `${COMECO_DO_LINK_DO_SITE} tudo e publica. É grátis e leva um minuto.`);
     }
   }
 
@@ -4018,6 +4023,9 @@ const BOTAO_INSTAGRAM: Botao = { titulo: "Seguir no Instagram", caminho: REDES_D
  * As mensagens de lado, que saem sozinhas e não são um passo da conversa (o convite do Instagram e a dica das 24
  * horas): o passo de agora sai da mensagem de antes delas (25/11/2026).
  */
+/** O começo da resposta ao "Conferir no site": o link da vaga, sem mudar o passo da conversa. */
+const COMECO_DO_LINK_DO_SITE = "Aqui você confere";
+
 export function mensagemDeLado(texto: string) {
   return texto.startsWith(marca(CONVITE_INSTAGRAM)) || texto.startsWith(marca(LEMBRETE_SEMPRE));
 }

@@ -2471,6 +2471,24 @@ async function main() {
         "uma vaga: o lugar respondido e o Sim, publicar",
         corpo(r.msgs[0]),
       );
+      // 03/12/2026, a MYSHOP: na pergunta da cidade, tocou em "Conferir no site" e escreveu a cidade depois do link; o
+      // link não muda o passo, e a cidade completa a vaga (antes: a IA dizia "Goiânia anotado!" sem gravar)
+      vagasDoLugar = [{ token: "7".repeat(64), rascunho: { ...rascunho, bairro: "Pedro Ludovico", cidade: "" } }];
+      respostaIA = ia("Pronto, Goiânia anotado!");
+      r = await rodar("Goiania", {
+        perfil: "contratar",
+        historico: [
+          { de: "robo", texto: vw.perguntaDoLugar([vagasDoLugar[0].rascunho]) },
+          { de: "pessoa", texto: "Conferir no site" },
+          { de: "robo", texto: "Aqui você confere tudo, muda o que precisar e publica. É grátis e leva um minuto." },
+          { de: "pessoa", texto: "Goiania" },
+        ],
+      });
+      conferir(
+        corpo(r.msgs[0]).includes("Posso publicar assim?") && vagasDoLugar[0].rascunho.cidade === "Goiânia",
+        "a cidade escrita depois do link do site completa a vaga",
+        corpo(r.msgs[0]),
+      );
       // sem a função no banco: não responde pelo lugar (segue normal)
       lugarLigado = "sem";
       vagasDoLugar = [{ token: "7".repeat(64), rascunho: { ...rascunho, bairro: "", cidade: "" } }];
