@@ -3,7 +3,7 @@ import { Laptop, Search } from "lucide-react";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { MODO_DEMO } from "@/lib/config";
-import { ehModerador, obterMeuCurriculo, obterMeuPerfil, obterUsuario } from "@/lib/dados";
+import { ehModerador, minhaEquipe, obterMeuCurriculo, obterMeuPerfil, obterUsuario } from "@/lib/dados";
 import { vapidPublica } from "@/lib/servidor/ambiente";
 import { obterIntencao } from "@/lib/servidor/intencao";
 import { modoDaConta } from "@/lib/servidor/modo";
@@ -176,12 +176,15 @@ async function AreaUsuario() {
       </>
     );
   }
-  const [perfil, moderador, novidade, falta] = await Promise.all([
+  const [perfil, equipe, novidade, falta] = await Promise.all([
     obterMeuPerfil(),
-    ehModerador(),
+    minhaEquipe(),
     haNovidadeNova().catch(() => false),
     semCurriculo(),
   ]);
+  // o moderador vê a "Equipe do Publike" no menu mesmo antes de digitar o código do app (a tela pede o código); sem a
+  // migração 20271126120000, como antes
+  const moderador = equipe ? equipe.moderador : await ehModerador();
   return (
     <>
       {adminLocal && <LinkAdmin />}

@@ -960,6 +960,8 @@ export type Database = {
           pergunta: Json | null;
           /** a entrevista da mensagem, com a situação (migração 20270206120000) */
           entrevista: Json | null;
+          /** o aviso de golpe: "pagamento" e/ou "documento", na mensagem de quem contrata (migração 20271124120000) */
+          alerta: string[] | null;
         };
         Insert: SemTabela;
         Update: SemTabela;
@@ -3093,6 +3095,10 @@ export type Database = {
       admin_tirar_selo: { Args: { p_usuario: string; p_motivo: string }; Returns: undefined };
       admin_manter_selo: { Args: { p_usuario: string }; Returns: undefined };
       admin_avisar_selos_sem_base: { Args: Record<string, never>; Returns: Json };
+      // A verificação em duas etapas da equipe (migração 20271126120000)
+      duas_etapas_da_equipe: { Args: Record<string, never>; Returns: Json };
+      admin_duas_etapas: { Args: Record<string, never>; Returns: Json };
+      admin_exigir_duas_etapas: { Args: { p_exigir: boolean }; Returns: undefined };
       admin_agenda_criar: {
         Args: {
           p_anuncio: string;

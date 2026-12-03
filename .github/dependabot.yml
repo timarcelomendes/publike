@@ -1,0 +1,33 @@
+# Dependabot (02/12/2026; claude/seguranca-o-que-melhorar.md, item 8): só as correções de segurança. Quando sai a correção
+# de uma falha conhecida numa dependência do site ou das tarefas do GitHub, o GitHub abre um pedido (pull request) com a
+# versão corrigida, todas juntas num pedido só, e o CI confere antes de alguém aceitar.
+# Sem as atualizações de rotina (open-pull-requests-limit: 0): cada pedido monta uma prévia na Vercel e gasta minutos.
+# Os avisos e as correções ligam no GitHub, em Settings › Code security: "Dependabot alerts" e "Dependabot security
+# updates" (o dono do repositório liga; o proxy desta sessão não deixa mudar).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 0
+    groups:
+      seguranca:
+        applies-to: security-updates
+        patterns: ["*"]
+    commit-message:
+      prefix: "Segurança:"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0
+    groups:
+      seguranca-das-tarefas:
+        applies-to: security-updates
+        patterns: ["*"]
+    commit-message:
+      prefix: "Segurança:"

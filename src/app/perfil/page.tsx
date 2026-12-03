@@ -6,12 +6,13 @@ import { CpfDoPerfil } from "@/components/cpf-do-perfil";
 import { ExcluirConta, FormPerfil } from "@/components/form-perfil";
 import { SeloDaConta } from "@/components/selo-da-conta";
 import { SoComSupabase } from "@/components/so-com-supabase";
+import { DuasEtapasDoPerfil } from "@/components/duas-etapas";
 import { SenhaDeAcesso } from "@/components/senha-de-acesso";
 import { WhatsappDeAcesso } from "@/components/whatsapp-de-acesso";
 import { TrocarEmail } from "@/components/trocar-email";
 import { Aviso, Container, Esqueleto } from "@/components/ui/basicos";
 import { LOGIN_CELULAR, MODO_DEMO } from "@/lib/config";
-import { aceitePendente, ehModerador, obterMeuPerfil, possoVerPainelNoSite } from "@/lib/dados";
+import { aceitePendente, ehModerador, minhaEquipe, obterMeuPerfil, possoVerPainelNoSite } from "@/lib/dados";
 import { PAPEIS_EQUIPE } from "@/lib/equipe";
 import { caminhoSeguro, formatarTelefone, primeiro } from "@/lib/formato";
 import { contatoDasVagasPeloWhatsapp } from "@/lib/servidor/numero-do-publike";
@@ -49,7 +50,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/perfil">["
   if (MODO_DEMO) return <SoComSupabase />;
   const sp = await searchParams;
   const usuario = await exigirUsuario("/perfil");
-  const [perfil, pendente, contaAuth, marcados, comModos, intencao, visita, responsavel, comVaga] = await Promise.all([
+  const [perfil, pendente, contaAuth, marcados, comModos, intencao, visita, responsavel, comVaga, equipe] = await Promise.all([
     obterMeuPerfil(),
     aceitePendente(),
     // o e-mail novo que ainda espera confirmação (só o Supabase sabe)
@@ -63,6 +64,8 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/perfil">["
     meuResponsavel(),
     // com vaga publicada, "Contratar" fica marcado e travado (migração 20270627120000)
     tenhoVagaPublicada(),
+    // quem é da equipe (moderação ou números) e a verificação em duas etapas (migração 20271126120000)
+    minhaEquipe(),
   ]);
   // "O que você quer fazer no Publike?": o que a conta marcou; conta nova, pelo tipo e pelo que
   // disse que quer fazer. Banco sem a migração: a pergunta não aparece (não teria onde guardar).
@@ -80,8 +83,8 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/perfil">["
     Boolean(conta) &&
     usuario.id === usuario.pessoaId &&
     !(conta?.email ?? "").toLowerCase().endsWith("@publike.org") &&
-    !(await ehModerador()) &&
-    !(await possoVerPainelNoSite());
+    // da equipe mesmo antes do código do app (migração 20271126120000); sem a migração, como antes
+    !(equipe ? equipe.daEquipe : (await ehModerador()) || (await possoVerPainelNoSite()));
   // o "mande antes um oi": o número como a Meta mostra ou, sem o Publicar pelo WhatsApp no site, o oficial
   const linkDoOiDoPublike = comWhatsappDeAcesso ? linkDoOi((await contatoDasVagasPeloWhatsapp())?.numero) : null;
 
@@ -252,6 +255,8 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/perfil">["
       )}
       {/* opcional: quem prefere entrar com e-mail e senha */}
       {perfil && <SenhaDeAcesso email={conta?.email || null} temSenha={conta?.user_metadata?.tem_senha === true} />}
+      {/* a verificação em duas etapas da equipe (migração 20271126120000): o app autenticador do celular */}
+      {perfil && equipe?.daEquipe && <DuasEtapasDoPerfil exigida={equipe.exigida} />}
       {comWhatsappDeAcesso && conta && (
         <WhatsappDeAcesso
           ligado={conta.phone ? formatarTelefone(conta.phone) : null}

@@ -170,6 +170,7 @@ export async function aceitePendente() {
   return !error && data === true;
 }
 
+/** Moderador com a sessão em dia: quem ativou a verificação em duas etapas digitou o código (migração 20271126120000). */
 export const ehModerador = cache(async () => {
   if (MODO_DEMO) return false;
   const usuario = await obterUsuario();
@@ -177,6 +178,51 @@ export const ehModerador = cache(async () => {
   const supabase = await criarClienteServidor();
   const { data } = await supabase.rpc("eh_moderador");
   return data === true;
+});
+
+/**
+ * Quem é da equipe no site (moderação ou números) e a verificação em duas etapas dela (migração 20271126120000).
+ * `sessaoOk` falso: as telas da equipe pedem o código do app (`ativou`) ou que ative (`exigida`). Quem não é da equipe
+ * recebe tudo falso; nulo é "não deu para saber" (o banco sem a migração): quem chama segue como antes.
+ */
+export type MinhaEquipe = {
+  daEquipe: boolean;
+  moderador: boolean;
+  numeros: boolean;
+  ativou: boolean;
+  exigida: boolean;
+  sessaoOk: boolean;
+};
+
+const FORA_DA_EQUIPE: MinhaEquipe = {
+  daEquipe: false,
+  moderador: false,
+  numeros: false,
+  ativou: false,
+  exigida: false,
+  sessaoOk: true,
+};
+
+export const minhaEquipe = cache(async (): Promise<MinhaEquipe | null> => {
+  if (MODO_DEMO) return FORA_DA_EQUIPE;
+  const usuario = await obterUsuario();
+  if (!usuario) return FORA_DA_EQUIPE;
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("duas_etapas_da_equipe");
+  if (error) {
+    if (error.code !== "PGRST202") console.error(`Publike: não deu para ler a verificação da equipe: ${error.message}`);
+    return null;
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return FORA_DA_EQUIPE;
+  const d = data as Record<string, unknown>;
+  return {
+    daEquipe: d.moderador === true || d.numeros === true,
+    moderador: d.moderador === true,
+    numeros: d.numeros === true,
+    ativou: d.ativou === true,
+    exigida: d.exigida === true,
+    sessaoOk: d.sessao_ok !== false,
+  };
 });
 
 /** Quem a equipe liberou (e-mail @publike.org, em Admin › Moderadores) vê os números do Painel em /equipe. */
@@ -592,6 +638,11 @@ export type MensagemConversa = {
   pergunta?: unknown;
   /** a entrevista marcada ou os horários para escolher, com a situação (lerEntrevistaDaMensagem) */
   entrevista?: unknown;
+  /**
+   * o aviso de golpe (migração 20271124120000): "pagamento" (pediu Pix, taxa, curso...) e/ou "documento" (pediu foto de
+   * documento, senha, código ou dados do banco), na mensagem de quem contrata; a conversa mostra a quem recebe
+   */
+  alerta?: string[] | null;
 };
 
 /** As colunas da mensagem que a conversa mostra. */

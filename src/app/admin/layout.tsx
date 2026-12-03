@@ -5,7 +5,9 @@ import Link from "next/link";
 import { AbasAdmin, MenuAdmin, SeloAdmin, type ModoAdmin } from "@/components/admin/abas";
 import { EsqueletoAdmin } from "@/components/admin/esqueleto";
 import { JanelaDasConversas } from "@/components/admin/janela-das-conversas";
+import { AtivarNaEntradaDaEquipe, CodigoDaEquipe } from "@/components/duas-etapas";
 import { Aviso, Container, Logo } from "@/components/ui/basicos";
+import { minhaEquipe, type MinhaEquipe } from "@/lib/dados";
 import { telasNoSite } from "@/lib/servidor/telas-do-admin";
 import { numerosDoMenu } from "@/lib/admin/painel";
 import { adminSemCookie, criarClienteAdmin, ehAdminLocal, exigirAdminLocal } from "@/lib/supabase/admin";
@@ -38,8 +40,20 @@ export default function LayoutAdmin({ children }: LayoutProps<"/admin">) {
 async function ConteudoComModo({ children }: { children: ReactNode }) {
   // A equipe com login (moderador ou publike.org) vê as telas liberadas para ela; o admin pede o link do terminal.
   const admin = await ehAdminLocal();
-  const telas = admin ? [] : await telasNoSite();
+  const [telas, equipe]: [string[], MinhaEquipe | null] = admin
+    ? [[], null]
+    : await Promise.all([telasNoSite(), minhaEquipe()]);
   const modo: ModoAdmin = admin ? "admin" : telas.length ? "moderador" : null;
+  // a verificação em duas etapas da equipe (migração 20271126120000): sem o código nesta sessão, o banco não libera
+  // nada da equipe; a tela pede o código do app, ou que ative quando a equipe exige
+  if (!modo && equipe?.daEquipe && !equipe.sessaoOk) {
+    return (
+      <>
+        <Topo modo={null} />
+        <div className="mt-6">{equipe.ativou ? <CodigoDaEquipe /> : <AtivarNaEntradaDaEquipe />}</div>
+      </>
+    );
+  }
   if (!modo && (await adminSemCookie())) return <AbrirPeloTerminal />;
   // a janela flutuante das conversas do WhatsApp: em todas as telas do Admin, para quem vê Admin › WhatsApp
   // o WhatsApp só para os números de teste: a faixa vermelha no alto de todas as telas (migração 20270916170000)
@@ -59,6 +73,15 @@ async function ConteudoComModo({ children }: { children: ReactNode }) {
     return (
       <>
         <Topo modo={modo} telas={telas} />
+        {modo && equipe?.daEquipe && !equipe.ativou && (
+          <Aviso tipo="info" className="mt-4" titulo="Proteja a entrada da equipe">
+            Ative a verificação em duas etapas: as telas da equipe passam a pedir o código do app do seu celular, e quem
+            pegar o seu e-mail não entra como equipe.{" "}
+            <Link href="/perfil#duas-etapas" className="underline underline-offset-2">
+              Ativar no perfil
+            </Link>
+          </Aviso>
+        )}
         {modoTeste}
         <div className="mt-6">{children}</div>
         {conversas}

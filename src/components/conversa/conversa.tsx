@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, Check, CheckCheck, FileText, Paperclip, SendHorizontal } from "lucide-react";
+import { Bot, Check, CheckCheck, FileText, Paperclip, SendHorizontal, ShieldAlert } from "lucide-react";
 import {
   useEffect,
   useEffectEvent,
@@ -346,6 +346,7 @@ export function Conversa({
                     {minha && <span className="sr-only">{m.lida_em ? ", lida" : ", enviada"}</span>}
                   </span>
                 </div>
+                {!minha && m.alerta && m.alerta.length > 0 && <AvisoDeGolpe sinais={m.alerta} />}
               </div>
             );
           })
@@ -482,5 +483,37 @@ function BotoesDaPergunta({
         );
       })}
     </span>
+  );
+}
+
+
+/**
+ * O aviso de golpe embaixo da mensagem de quem contrata (migração 20271124120000): pediu para pagar (Pix, taxa, curso,
+ * uniforme, exame) ou pediu foto de documento, senha, código ou dados do banco. Só quem recebe vê.
+ */
+function AvisoDeGolpe({ sinais }: { sinais: string[] }) {
+  const pagamento = sinais.includes("pagamento");
+  const documento = sinais.includes("documento");
+  return (
+    <div
+      role="note"
+      className="mt-1 flex max-w-[85%] gap-2 self-start rounded-md bg-terra-soft px-3 py-2 text-body-sm text-ink"
+    >
+      <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-terra-text" />
+      <div className="flex flex-col gap-1">
+        {pagamento && (
+          <p>
+            <strong className="font-semibold">Cuidado com pedido de pagamento.</strong> Ninguém pode cobrar para você
+            conseguir trabalho: nada de taxa, curso, uniforme ou exame pago. Não pague. A equipe do Publike foi avisada.
+          </p>
+        )}
+        {documento && (
+          <p>
+            <strong className="font-semibold">Não mande documento, senha ou código pelo chat.</strong> Documento, só
+            depois da proposta de trabalho, pela página da proposta. Senha e código que chegam por SMS, nunca.
+          </p>
+        )}
+      </div>
+    </div>
   );
 }

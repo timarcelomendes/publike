@@ -804,7 +804,8 @@ async function Historico({
 
 type DenunciaConversa = {
   id: number;
-  canal: "site" | "whatsapp";
+  /** "automatico": a mensagem de quem contrata pediu pagamento (o aviso de golpe no chat, migração 20271124120000) */
+  canal: "site" | "whatsapp" | "automatico";
   motivo: string;
   motivo_nome: string;
   detalhes: string | null;
@@ -852,7 +853,9 @@ function DenunciasDasConversas({
         <Selo variante={d.status === "aberta" ? "aviso" : d.status === "procedente" ? "perigo" : "contorno"}>
           {d.status === "aberta" ? "Aberta" : d.status === "procedente" ? "Procede" : "Não procede"}
         </Selo>
-        <Selo variante="contorno">{d.canal === "whatsapp" ? "WhatsApp do Publike" : "Conversa do site"}</Selo>
+        <Selo variante="contorno">
+          {d.canal === "whatsapp" ? "WhatsApp do Publike" : d.canal === "automatico" ? "Aviso automático do chat" : "Conversa do site"}
+        </Selo>
         {d.motivo !== "outro" && <Selo variante="contorno">{d.motivo_nome}</Selo>}
         {d.outras > 0 && (
           <Selo variante="perigo">
@@ -861,8 +864,21 @@ function DenunciasDasConversas({
         )}
       </div>
       <p className="text-body-sm">
-        <Pessoa id={d.denunciante} nome={d.denunciante_nome ?? d.whatsapp_nome} admin={admin} /> denunciou{" "}
-        {d.denunciado ? <Pessoa id={d.denunciado} nome={d.denunciado_nome} admin={admin} /> : "pelo WhatsApp (quem, está no relato)"}
+        {d.canal === "automatico" ? (
+          <>
+            O Publike marcou uma mensagem de <Pessoa id={d.denunciado} nome={d.denunciado_nome} admin={admin} /> para
+            um candidato: parece pedir pagamento. O candidato viu o aviso de golpe na conversa.
+          </>
+        ) : (
+          <>
+            <Pessoa id={d.denunciante} nome={d.denunciante_nome ?? d.whatsapp_nome} admin={admin} /> denunciou{" "}
+            {d.denunciado ? (
+              <Pessoa id={d.denunciado} nome={d.denunciado_nome} admin={admin} />
+            ) : (
+              "pelo WhatsApp (quem, está no relato)"
+            )}
+          </>
+        )}
         {" · "}
         <span className="text-ink-muted">{tempoRelativo(d.criado_em, agora)}</span>
       </p>
@@ -895,7 +911,8 @@ function DenunciasDasConversas({
         <p className="mt-1 max-w-3xl text-body-sm text-ink-muted">
           Denúncias de uma pessoa feitas na conversa do site ou pelo WhatsApp do Publike. A do WhatsApp passa a conversa
           para a equipe: responda em Admin › WhatsApp › Conversas. Quando a pessoa denunciada publicou a vaga da
-          conversa, a vaga recebe a denúncia também, na aba Anúncios.
+          conversa, a vaga recebe a denúncia também, na aba Anúncios. O “Aviso automático do chat” é a mensagem de quem
+          contrata que parece pedir pagamento (Pix, taxa, curso, uniforme, exame): no máximo um por conta por dia.
         </p>
       </div>
       {abertas.length === 0 ? (

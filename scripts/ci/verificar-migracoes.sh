@@ -43,6 +43,35 @@ if [ -n "$ruins" ]; then
   echo "::error title=Função do servidor STABLE::$ruins chama privado.exigir_servidor (que grava) e está STABLE ou IMMUTABLE: pelo PostgREST, ela sempre dá erro. Tire o stable."
   exit 1
 fi
+# função nova nasce fechada para o visitante (migração 20271125120000): as do servidor (privado.exigir_servidor) o site
+# no ar chama com a chave pública, então precisam do grant para anon na própria migração
+fechadas=$(psql -X -At -v ON_ERROR_STOP=1 -c "select string_agg(p.proname, ', ' order by p.proname) from pg_proc p
+  join pg_namespace n on n.oid = p.pronamespace
+ where n.nspname = 'public' and p.prosrc ilike '%exigir_servidor%' and not has_function_privilege('anon', p.oid, 'EXECUTE')")
+if [ -n "$fechadas" ]; then
+  echo "::error title=Função do servidor fechada::$fechadas chama privado.exigir_servidor, mas o anon não pode chamar: o site no ar chama com a chave pública. Ponha na migração: grant execute on function ... to anon."
+  exit 1
+fi
+# as outras que o visitante chama, só as da lista: drop function + create perde o grant (obter_anuncio já foi recriada
+# 12 vezes), e função nova nasce fechada
+tmp="${RUNNER_TEMP:-/tmp}"
+psql -X -At -v ON_ERROR_STOP=1 -c "select p.proname || '(' || oidvectortypes(p.proargtypes) || ')' from pg_proc p
+  join pg_namespace n on n.oid = p.pronamespace
+ where n.nspname = 'public' and p.prosrc not ilike '%exigir_servidor%' and has_function_privilege('anon', p.oid, 'EXECUTE')
+   and p.prorettype <> 'trigger'::regtype
+   and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')" \
+  | LC_ALL=C sort > "$tmp/visitante-banco.txt"
+{ grep -v -e '^#' -e '^$' scripts/ci/funcoes-do-visitante.txt || true; } | LC_ALL=C sort > "$tmp/visitante-lista.txt"
+juntar() { awk 'BEGIN { ORS = "" } { print (NR > 1 ? "; " : "") $0 }'; }
+perdeu=$(LC_ALL=C comm -23 "$tmp/visitante-lista.txt" "$tmp/visitante-banco.txt" | juntar)
+abriu=$(LC_ALL=C comm -13 "$tmp/visitante-lista.txt" "$tmp/visitante-banco.txt" | juntar)
+if [ -n "$perdeu" ]; then
+  echo "::error title=Função do visitante fechada::$perdeu: quem não entrou chamava e agora não pode (drop function + create perde o grant). Ponha na migração: grant execute on function public.<nome>(<tipos>) to anon. Se fechou de propósito, tire de scripts/ci/funcoes-do-visitante.txt."
+fi
+if [ -n "$abriu" ]; then
+  echo "::error title=Função aberta ao visitante::$abriu: quem não entrou pode chamar e ela não está em scripts/ci/funcoes-do-visitante.txt. Se é de propósito, ponha na lista; se não, revoke execute on function ... from anon."
+fi
+[ -z "$perdeu$abriu" ] || exit 1
 # cada migração se registra (select privado.migracao_aplicada('<nome>'); no fim): é assim que /api/banco sabe qual
 # não rodou em produção (migração 20270629110000)
 sem_registro=$(ls supabase/migrations/*.sql | xargs -n1 basename | sed 's/\.sql$//' | sort \

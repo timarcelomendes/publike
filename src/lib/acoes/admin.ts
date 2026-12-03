@@ -245,6 +245,43 @@ export async function liberarPainelNoSite(usuarioId: string, liberar: boolean): 
 }
 
 /**
+ * Exigir a verificação em duas etapas de toda a equipe no site (migração 20271126120000). O banco recusa ligar enquanto
+ * alguém da equipe não ativou (e diz quem).
+ */
+export async function exigirDuasEtapas(exigir: boolean): Promise<Resultado> {
+  const c = await clienteAdminOuNulo();
+  if (!c) return { ok: false, erro: FORA };
+  if (typeof exigir !== "boolean") return { ok: false, erro: "Pedido inválido." };
+  const { error } = await c.rpc("admin_exigir_duas_etapas", { p_exigir: exigir });
+  if (error) return { ok: false, erro: mensagemDeErro(error) };
+  refresh();
+  return {
+    ok: true,
+    mensagem: exigir
+      ? "Pronto: a equipe só abre as telas com o código do app."
+      : "A verificação voltou a ser opcional para a equipe.",
+  };
+}
+
+/**
+ * Tira o app autenticador de alguém da equipe (trocou ou perdeu o celular), pelo Auth do Supabase: na próxima entrada,
+ * a pessoa ativa de novo (com a equipe exigindo, as telas pedem isso antes de abrir).
+ */
+export async function tirarDuasEtapas(usuarioId: string): Promise<Resultado> {
+  const c = await clienteAdminOuNulo();
+  if (!c) return { ok: false, erro: FORA };
+  if (!UUID.test(usuarioId)) return { ok: false, erro: "Pedido inválido." };
+  const { data, error } = await c.auth.admin.mfa.listFactors({ userId: usuarioId });
+  if (error) return { ok: false, erro: "Não deu para ler os apps dessa conta agora. Tente de novo." };
+  for (const f of data?.factors ?? []) {
+    const r = await c.auth.admin.mfa.deleteFactor({ id: f.id, userId: usuarioId });
+    if (r.error) return { ok: false, erro: "Não deu para tirar a verificação agora. Tente de novo." };
+  }
+  refresh();
+  return { ok: true, mensagem: "Pronto: a verificação foi tirada. Na próxima entrada, a pessoa ativa de novo." };
+}
+
+/**
  * O aviso "liberado para você" (sino, celular e e-mail; migração 20270212120000), uma vez por conta e funcionalidade
  * (de novo só depois de 90 dias). Sem a migração ou com falha, a liberação vale assim mesmo.
  */

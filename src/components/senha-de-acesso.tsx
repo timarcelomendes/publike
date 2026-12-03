@@ -12,11 +12,16 @@ import { CampoSenha } from "./ui/campo-senha";
 /** A senha é opcional: pelo menos 8 caracteres (o Supabase pode pedir mais e avisa). */
 const MINIMO = 8;
 
-type ErroAuth = { code?: string; message?: string; status?: number } | null;
+/** `reasons`: o porquê da senha fraca no Supabase ("length", "characters" ou "pwned", a senha que já vazou). */
+type ErroAuth = { code?: string; message?: string; status?: number; reasons?: string[] } | null;
 
 function traduzir(erro: ErroAuth) {
   const codigo = erro?.code ?? "";
   const msg = (erro?.message ?? "").toLowerCase();
+  // a senha que já vazou em outros sites (02/12/2026: o Supabase passou a recusar, pela lista do Have I Been Pwned)
+  if (erro?.reasons?.includes("pwned") || msg.includes("pwned") || msg.includes("known to be weak")) {
+    return "Essa senha já apareceu em vazamentos de outros sites. Escolha outra, que você não use em nenhum lugar.";
+  }
   if (codigo === "weak_password" || msg.includes("password should")) {
     return `Senha fraca. Use pelo menos ${MINIMO} caracteres, misturando letras e números.`;
   }

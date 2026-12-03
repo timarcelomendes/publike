@@ -31,6 +31,16 @@ type AlertaDoSistema = { chave: string; titulo: string; detalhe: string | null; 
  * Os alertas do sistema abertos (migração 20270513120000): uma peça de fora mudou e o Publike deixou de entender, como
  * a página de vagas da Gupy. A equipe também recebe o e-mail, na primeira vez.
  */
+/** As denúncias abertas nas conversas (migração 20271102120000), com os avisos automáticos do chat. */
+async function denunciasDasConversas(c: ClienteBanco): Promise<{ canal: string; criado_em: string }[]> {
+  const { data, error } = await c.rpc("admin_denuncias_conversa", { p_status: "aberta" });
+  if (error) {
+    if (error.code !== "PGRST202") console.error(`Publike: não deu para ler as denúncias das conversas: ${error.message}`);
+    return [];
+  }
+  return Array.isArray(data) ? (data as { canal: string; criado_em: string }[]) : [];
+}
+
 async function alertasDoSistema(c: ClienteBanco): Promise<AlertaDoSistema[]> {
   const { data, error } = await c.rpc("admin_alertas_do_sistema");
   if (error) {
@@ -42,7 +52,7 @@ async function alertasDoSistema(c: ClienteBanco): Promise<AlertaDoSistema[]> {
 
 export async function PrecisaDeVoce({ agora }: { agora: number }) {
   const c = criarClienteAdmin();
-  const [saude, respostas, chaves, config, n, esperando, paradas, alertas, selos] = await Promise.all([
+  const [saude, respostas, chaves, config, n, esperando, paradas, alertas, selos, conversas] = await Promise.all([
     saudeDoSite(c),
     respostasNovasDaEquipe(c),
     listarChavesServidor(c),
@@ -52,6 +62,7 @@ export async function PrecisaDeVoce({ agora }: { agora: number }) {
     vagasParadas(c, agora).catch(() => null),
     alertasDoSistema(c).catch(() => []),
     selosNoAdmin(c).catch(() => null),
+    denunciasDasConversas(c).catch(() => []),
   ]);
 
   const itens: Item[] = [];
@@ -143,6 +154,19 @@ export async function PrecisaDeVoce({ agora }: { agora: number }) {
       titulo: `${plural(n.perfis.agencias_a_verificar, "agência espera", "agências esperam")} o CNPJ`,
       apoio: "Verificada, a agência pode ter mais vagas no ar",
       href: "/admin/usuarios?filtro=agencias_a_verificar",
+    });
+  }
+  // as denúncias nas conversas, com os avisos automáticos de golpe no chat (migração 20271124120000)
+  if (conversas.length > 0) {
+    const automaticas = conversas.filter((d) => d.canal === "automatico").length;
+    itens.push({
+      chave: "conversas",
+      numero: conversas.length,
+      titulo: plural(conversas.length, "denúncia numa conversa", "denúncias nas conversas"),
+      apoio: automaticas
+        ? `${plural(automaticas, "aviso automático", "avisos automáticos")} de pedido de pagamento`
+        : `A mais antiga chegou ${tempoRelativo(conversas[conversas.length - 1].criado_em, agora)}`,
+      href: "/admin/denuncias?aba=conversas",
     });
   }
   if (respostas && respostas.length > 0) {

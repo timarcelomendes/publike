@@ -1,34 +1,46 @@
 import type { NextConfig } from "next";
 
-// Política de conteúdo (CSP): diz ao navegador de onde a página pode carregar scripts, estilos,
-// imagens e conexões. Por enquanto só em "Report-Only": o navegador avisa no console o que seria
-// bloqueado, sem bloquear nada. Depois de conferir o site publicado sem avisos, troque a chave para
-// "Content-Security-Policy". Os scripts precisam de 'unsafe-inline' (o Next põe scripts na página).
+// Política de conteúdo (CSP): diz ao navegador de onde a página pode carregar scripts, estilos, imagens e conexões.
+// Duas partes (02/12/2026, claude/seguranca-o-que-melhorar.md, item 7):
+//  * POLITICA_QUE_VALE bloqueia de verdade: nada de <object>/<embed>, de <base> trocado, de formulário mandando para
+//    outro site nem de página do Publike dentro de iframe de outro site. Nos avisos de 45 dias, nada do site esbarrou
+//    nelas (o único frame-ancestors, de 17/11, o X-Frame-Options já bloqueava). Os formulários com JavaScript (as ações
+//    do Next, a entrada pelo Google e o LinkedIn, o pagamento) não são envio de formulário para o navegador;
+//  * POLITICA_DE_CONTEUDO só observa ("Report-Only"): o navegador avisa o que seria bloqueado, sem bloquear. Os
+//    scripts precisam de 'unsafe-inline' (o Next põe scripts na página); o "eval" dos avisos é o Zod testando se pode
+//    usar new Function (sem poder, ele segue sem).
+// Os avisos das duas vão para /api/csp e aparecem em Admin › Falhas (claude/plano-seguranca.md, item 1).
 const SUPABASE = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 // o Google Ads (só carrega depois do aceite dos cookies, google-ads.tsx): imagens e conexões das conversões
 const GOOGLE_ADS =
-  "https://www.googletagmanager.com https://www.google.com https://www.google.com.br https://googleads.g.doubleclick.net https://www.googleadservices.com";
+  "https://www.googletagmanager.com https://www.google.com https://www.google.com.br https://googleads.g.doubleclick.net https://www.googleadservices.com https://ad.doubleclick.net";
+// o navegador do Instagram e do Facebook (quem chega pelos anúncios da Meta) põe scripts da Meta na página
+const NAVEGADOR_DA_META = "https://connect.facebook.net";
+// a barra da Vercel, que aparece para quem é do time na Vercel
+const BARRA_DA_VERCEL = "https://vercel.live";
 // a entrevista ao vivo (Daily): a chamada abre num iframe da conta da Daily
 const DAILY = "https://*.daily.co";
-const POLITICA_DE_CONTEUDO = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://accounts.google.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net",
-  "style-src 'self' 'unsafe-inline' https://accounts.google.com",
-  `img-src 'self' data: blob: ${SUPABASE} https://tiles.openfreemap.org https://*.googleusercontent.com https://live.staticflickr.com https://*.staticflickr.com https://upload.wikimedia.org https://pixabay.com https://cdn.pixabay.com ${GOOGLE_ADS}`,
-  "font-src 'self'",
-  `connect-src 'self' ${SUPABASE} ${SUPABASE.replace(/^http/, "ws")} https://tiles.openfreemap.org https://accounts.google.com https://challenges.cloudflare.com ${GOOGLE_ADS}`,
-  `frame-src https://accounts.google.com https://challenges.cloudflare.com https://td.doubleclick.net https://www.googletagmanager.com ${DAILY}`,
-  // os vídeos da entrevista gravada (a gravação na hora e o link assinado do Storage)
-  `media-src 'self' blob: ${SUPABASE}`,
-  "worker-src 'self' blob:",
-  "manifest-src 'self'",
+const AVISOS = ["report-uri /api/csp", "report-to csp"];
+const POLITICA_QUE_VALE = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  // os avisos do que seria bloqueado vão para /api/csp e aparecem em Admin › Falhas (claude/plano-seguranca.md, item 1)
-  "report-uri /api/csp",
-  "report-to csp",
+  ...AVISOS,
+].join("; ");
+const POLITICA_DE_CONTEUDO = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' https://accounts.google.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net ${NAVEGADOR_DA_META} ${BARRA_DA_VERCEL}`,
+  "style-src 'self' 'unsafe-inline' https://accounts.google.com",
+  `img-src 'self' data: blob: ${SUPABASE} https://tiles.openfreemap.org https://*.googleusercontent.com https://live.staticflickr.com https://*.staticflickr.com https://upload.wikimedia.org https://pixabay.com https://cdn.pixabay.com ${GOOGLE_ADS}`,
+  "font-src 'self'",
+  `connect-src 'self' ${SUPABASE} ${SUPABASE.replace(/^http/, "ws")} https://tiles.openfreemap.org https://accounts.google.com https://challenges.cloudflare.com ${GOOGLE_ADS} ${BARRA_DA_VERCEL}`,
+  `frame-src https://accounts.google.com https://challenges.cloudflare.com https://td.doubleclick.net https://www.googletagmanager.com ${DAILY} ${BARRA_DA_VERCEL}`,
+  // os vídeos da entrevista gravada (a gravação na hora e o link assinado do Storage)
+  `media-src 'self' blob: ${SUPABASE}`,
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  ...AVISOS,
 ].join("; ");
 
 // Versão desta publicação: muda a cada deploy na Vercel. A página guarda a dela e /versao diz a
@@ -106,6 +118,7 @@ const nextConfig: NextConfig = {
           },
           ...(process.env.NODE_ENV === "production"
             ? [
+                { key: "Content-Security-Policy", value: POLITICA_QUE_VALE },
                 { key: "Content-Security-Policy-Report-Only", value: POLITICA_DE_CONTEUDO },
                 { key: "Reporting-Endpoints", value: 'csp="/api/csp"' },
               ]

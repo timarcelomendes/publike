@@ -919,6 +919,27 @@ export async function contasDoPainelNoSite(c: ClienteBanco) {
   return data ?? [];
 }
 
+/** Alguém da equipe no site e os apps autenticadores já ativados (migração 20271126120000). */
+export type PessoaDuasEtapas = {
+  usuario_id: string;
+  nome: string | null;
+  email: string | null;
+  moderador: boolean;
+  numeros: boolean;
+  fatores: { id: string; nome: string | null; desde: string }[];
+};
+
+/** A verificação em duas etapas da equipe: quem ativou e se a equipe exige. Antes da migração, null. */
+export async function duasEtapasDaEquipe(c: ClienteBanco) {
+  const { data, error } = await c.rpc("admin_duas_etapas");
+  if (error) {
+    if (error.code !== "PGRST202") console.error(`Publike: não deu para ler a verificação da equipe: ${error.message}`);
+    return null;
+  }
+  const d = (data ?? {}) as { exigir?: boolean; pessoas?: PessoaDuasEtapas[] };
+  return { exigir: d.exigir === true, pessoas: Array.isArray(d.pessoas) ? d.pessoas : [] };
+}
+
 /** As contas com o copiloto (teste) liberado e o uso em 30 dias. Antes da migração, null. */
 export async function contasDoCopiloto(c: ClienteBanco) {
   const { data, error } = await c.rpc("admin_copiloto_contas");

@@ -71,8 +71,17 @@ export async function conversaCom(
   // com a confirmação de leitura desligada (sem a migração 20270205120000, vale ligada), as minhas mensagens
   // não mostram o "lida" (nem o que já tinha aparecido antes): quem desliga também não vê o dos outros
   const verLida = leitura.error ? true : leitura.data !== false;
+  // os avisos de golpe (migração 20271124120000), à parte: sem a coluna, a conversa abre do mesmo jeito
+  const avisos = await supabase
+    .from("mensagens")
+    .select("id, alerta")
+    .eq("conversa_id", conversaId)
+    .not("alerta", "is", null)
+    .limit(300);
+  const alertaPorId = new Map((avisos.error ? [] : (avisos.data ?? [])).map((a) => [a.id, a.alerta]));
   const mensagens = (data ?? [])
     .reverse()
+    .map((m) => ({ ...m, alerta: alertaPorId.get(m.id) ?? null }))
     .map((m) => (verLida || m.autor_id === linha.outro_id ? m : { ...m, lida_em: null }));
   return { conversa: lerConversa(linha), conversaId, mensagens, verLida };
 }
