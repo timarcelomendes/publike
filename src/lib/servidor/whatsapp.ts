@@ -1,13 +1,13 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { SITE_URL } from "@/lib/config";
+import { LOGIN_CELULAR, SITE_URL } from "@/lib/config";
 import { destinoDoAviso } from "@/lib/destino-aviso";
 import { comOrigem } from "@/lib/origem";
 import type { ClienteBanco } from "@/lib/supabase/admin";
 import { fraseDaEntrevista } from "@/lib/whatsapp";
 import { atenderConversa } from "./atendimento-whatsapp";
 import { urlDosEmails } from "./ambiente";
-import { linkDoAvisoComEntrar } from "./entrar-pelo-whatsapp";
+import { caminhoDeEntrar, linkDoAvisoComEntrar } from "./entrar-pelo-whatsapp";
 import { acessoFila } from "./filas";
 
 // O WhatsApp oficial (a API de nuvem da Meta; claude/plano-whatsapp-oficial.md, migração 20270619120000). O banco põe
@@ -1690,9 +1690,30 @@ export async function tratarAvisoDaMeta(aviso: AvisoDaMeta, cliente?: ClienteBan
         if (volta && cfg) {
           const r = await enviarTexto(cfg, m.from, volta);
           if (!r.ok) console.error("Publike: a resposta pelo WhatsApp não saiu:", r.erro);
+          // o "Comecei!" pelo botão (03/12/2026; migração 20271204120000): o trabalho novo no currículo, com um toque
+          if (r.ok && payload && PAYLOAD_COMECEI.test(payload)) await oferecerTrabalhoNovo(cfg, m.from);
         }
       }
     }
   }
   return { tratados, depois };
+}
+
+/** O "Comecei!" da pergunta "Você já começou a trabalhar?" (o botão do modelo publike_deu_certo_v2). */
+export const PAYLOAD_COMECEI = /^c:[^:]{1,64}:comecei$/;
+
+/** O convite para pôr o trabalho novo no currículo e ficar aberto a propostas, logo depois do "Comecei!". */
+export const TEXTO_DO_TRABALHO_NOVO =
+  "🎉 E já deixa o currículo em dia: com um toque, o trabalho novo entra no seu currículo. Se quiser, você fica *aberto a propostas*: as empresas da região veem que você trabalha e pode receber convites melhores (a empresa em que você começou não vê).";
+
+async function oferecerTrabalhoNovo(cfg: ConfigMeta, numero: string) {
+  try {
+    const destino = "/perfil/trabalho-novo";
+    const entrar = LOGIN_CELULAR ? await caminhoDeEntrar(numero, destino).catch(() => null) : null;
+    const url = comOrigem(`${SITE_URL}${entrar ?? destino}`, "whatsapp", "trabalho-novo");
+    const r = await enviarComLink(cfg, numero, TEXTO_DO_TRABALHO_NOVO, { titulo: "Atualizar currículo", url });
+    if (!r.ok) console.error("Publike: o convite do trabalho novo não saiu:", r.erro);
+  } catch (e) {
+    console.error("Publike: o convite do trabalho novo não saiu:", e instanceof Error ? e.message : String(e));
+  }
 }

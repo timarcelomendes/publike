@@ -2969,6 +2969,11 @@ export type Database = {
       /** o modelo de cada post e o "Procurando agora" de Talentos (migração 20270323120000) */
       modelos_dos_recados: { Args: { p_ids: string[] }; Returns: { id: string; modelo: string }[] };
       procurando_agora: { Args: { p_ids: string[] }; Returns: { perfil_id: string }[] };
+      /** trabalhando, aberto a propostas (migração 20271204120000) */
+      minha_vitrine: { Args: Record<string, never>; Returns: Json | null };
+      marcar_aberto_a_propostas: { Args: { p_aberto: boolean }; Returns: boolean | null };
+      abertos_a_propostas: { Args: { p_ids: string[] }; Returns: { perfil_id: string }[] };
+      emprego_da_conquista_no_curriculo: { Args: { p_anuncio: string; p_aberto?: boolean | null }; Returns: Json };
       /** a resposta de quem publicou que vira notícia no feed (migração 20270324120000) */
       respostas_recentes_das_vagas: {
         Args: { p_ids: string[] };

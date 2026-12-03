@@ -32,6 +32,7 @@ export function CartaoTalento({
   acao,
   previa = false,
   procurando = false,
+  aberto = false,
   distancia = null,
   agora = null,
 }: {
@@ -40,6 +41,8 @@ export function CartaoTalento({
   previa?: boolean;
   /** postou "Procuro trabalho" nos últimos 14 dias (o selo "Procurando agora") */
   procurando?: boolean;
+  /** já trabalha e está aberto a propostas (migração 20271204120000; o selo "Trabalhando · aberto a propostas") */
+  aberto?: boolean;
   /** "≈ 3 km de você" (do centro do bairro dela até o lugar de quem vê) */
   distancia?: string | null;
   /** a hora da página: com ela, "atualizou há 3 dias" */
@@ -88,6 +91,12 @@ export function CartaoTalento({
           <span className="inline-flex items-center gap-1.5 rounded-pill bg-cerrado/15 px-2.5 py-0.5 text-[13px] leading-[18px] font-semibold text-cerrado-text">
             <span aria-hidden className="size-2 rounded-pill bg-cerrado" />
             Procurando agora
+          </span>
+        )}
+        {aberto && !procurando && (
+          <span className="inline-flex items-center gap-1.5 rounded-pill bg-ipe/25 px-2.5 py-0.5 text-[13px] leading-[18px] font-semibold text-ink">
+            <span aria-hidden className="size-2 rounded-pill bg-ipe" />
+            Trabalhando · aberto a propostas
           </span>
         )}
       </div>

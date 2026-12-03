@@ -1,6 +1,7 @@
 "use client";
 
-import { PartyPopper } from "lucide-react";
+import { Briefcase, PartyPopper } from "lucide-react";
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
 import { mostrarConquista, responderConquista } from "@/lib/acoes/conquistas";
@@ -30,10 +31,21 @@ export function PerguntaDaConquista({ pendente, meuNome }: { pendente: Conquista
   }
 
   if (pronto && resposta !== "comecei") {
+    // depois do "Comecei!" (03/12/2026): o trabalho novo no currículo e o "aberto a propostas", com um toque
+    const comecou = resposta === "mostrada" || resposta === "so_para_mim";
     return (
-      <p role="status" className="rounded-lg border border-line bg-surface-200 px-4 py-3 text-body-sm text-ink">
-        {pronto}
-      </p>
+      <div role="status" className="flex flex-col gap-2 rounded-lg border border-line bg-surface-200 px-4 py-3 text-body-sm text-ink">
+        <p>{pronto}</p>
+        {comecou && (
+          <Link
+            href="/perfil/trabalho-novo"
+            className="inline-flex min-h-10 items-center gap-2 self-start rounded-pill bg-terra px-4 text-label text-on-terra hover:bg-terra-hover"
+          >
+            <Briefcase aria-hidden className="size-4" />
+            Pôr o trabalho novo no currículo
+          </Link>
+        )}
+      </div>
     );
   }
 

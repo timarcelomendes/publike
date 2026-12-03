@@ -18,6 +18,8 @@ import { Suspense, type ReactNode } from "react";
 import { DesfazerConexao, ResponderConexao } from "@/components/conexoes/acoes-conexao";
 import { linkDoOutro, QuemConexao } from "@/components/conexoes/quem";
 import { BotaoConectarCompacto } from "@/components/conexoes/botao-conectar-compacto";
+import { EmpresasQueProcuram } from "@/components/conexoes/empresas-que-procuram";
+import { SuaVitrine } from "@/components/conexoes/sua-vitrine";
 import { AbasMensagens, AbasMensagensBase } from "@/components/painel/abas-mensagens";
 import { EsqueletoLista } from "@/components/painel/esqueleto";
 import { ChipFiltro } from "@/components/painel/fluxo";
@@ -30,10 +32,13 @@ import { Avatar, Aviso, Vazio } from "@/components/ui/basicos";
 import { BotaoLink } from "@/components/ui/botao";
 import { MODO_DEMO } from "@/lib/config";
 import { caminhoConexao, pedirDeNovoEm, type Conexao } from "@/lib/conexoes";
-import { meuCurriculoNaVitrine, minhasBuscasSalvas, obterMeuPerfil } from "@/lib/dados";
+import { meuCurriculoNaVitrine, minhasBuscasSalvas, obterMeuCurriculo, obterMeuPerfil } from "@/lib/dados";
 import { meusSeguidos } from "@/lib/dados-social";
 import { formatarDataCurta, formatarLugar, plural, primeiro, tempoRelativo } from "@/lib/formato";
+import { vagasQueCombinamComigo } from "@/lib/servidor/combinam-home";
 import { estadosDeConexao, minhasConexoes } from "@/lib/servidor/conexoes";
+import { resumoDasVisitas } from "@/lib/servidor/visitas";
+import { minhaVitrine } from "@/lib/servidor/vitrine";
 import { obterLocal } from "@/lib/local";
 import { chaveBairro } from "@/lib/regioes";
 import { contasPerto, nomeNaLista, oQueE, type ContaPerto } from "@/lib/servidor/contas-perto";
@@ -277,13 +282,28 @@ export default function Conexoes({ searchParams }: PageProps<"/painel/conexoes">
   );
 }
 
-function Secao({ id, titulo, children }: { id: string; titulo: string; children: ReactNode }) {
+function Secao({
+  id,
+  titulo,
+  destaque = false,
+  children,
+}: {
+  id: string;
+  titulo: string;
+  /** os pedidos para responder: a borda de destaque */
+  destaque?: boolean;
+  children: ReactNode;
+}) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
       <h3 id={id} className="text-h3">
         {titulo}
       </h3>
-      <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface-200 shadow-card">
+      <ul
+        className={`flex flex-col divide-y divide-line overflow-hidden rounded-lg border bg-surface-200 shadow-card ${
+          destaque ? "border-2 border-terra" : "border-line"
+        }`}
+      >
         {children}
       </ul>
     </section>
@@ -309,7 +329,8 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/con
   // sem aba no endereço: com pedido para responder, vai para Conectadas (é onde ele está; com a aba no
   // endereço, responder o pedido não muda a aba); senão, Pessoas
   if (!escolhida && paraResponder > 0) redirect("/painel/conexoes?aba=conectadas");
-  const aba: Aba = escolhida ?? "pessoas";
+  // quem procura trabalho começa pelas empresas (03/12/2026): é lá que estão as vagas e quem seguir
+  const aba: Aba = escolhida ?? (empresa ? "pessoas" : "empresas");
   const fPedido = primeiro(sp.f) ?? null;
   const f = FILTROS[aba].some((x) => x.valor === fPedido) ? fPedido : null;
   const q = (primeiro(sp.q) ?? "").trim().slice(0, 60);
@@ -317,13 +338,42 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/con
   const pagina = Math.max(1, Math.floor(Number(primeiro(sp.pagina))) || 1);
   const numeros: Partial<Record<Aba, number>> = { seguindo: seguidos.length, conectadas };
 
+  // quem procura trabalho (03/12/2026; Marcelo: "deixá-la mais atraente"): a vitrine no alto e, nas abas de gente e
+  // empresas, as empresas que procuram gente como a pessoa
+  const [vitrine, visitas, curriculo, combinam] =
+    !empresa && perfil
+      ? await Promise.all([
+          minhaVitrine(),
+          resumoDasVisitas(),
+          obterMeuCurriculo().catch(() => null),
+          aba === "conectadas" || aba === "seguindo"
+            ? Promise.resolve([])
+            : vagasQueCombinamComigo({ id: perfil.id, cidade: perfil.cidade, bairro: perfil.bairro }),
+        ])
+      : [null, null, null, []];
+
   return (
     <div className="flex flex-col gap-5">
+      {!empresa && perfil && (
+        <SuaVitrine
+          nome={perfil.nome}
+          foto={perfil.foto}
+          bairro={perfil.bairro}
+          cidade={perfil.cidade}
+          oQueFaz={curriculo?.titulo?.trim() || curriculo?.experiencias[0]?.cargo?.trim() || null}
+          vitrine={vitrine}
+          visitas={visitas?.semana ?? 0}
+          pedidos={paraResponder}
+          conexoes={conectadas}
+        />
+      )}
+      {combinam.length > 0 && <EmpresasQueProcuram vagas={combinam} />}
       {/* uma aba das Mensagens: o título é o delas; aqui, o que a aba faz e as partes dela (AbasLeves) */}
       <div className="flex flex-col gap-3">
         <p className="max-w-2xl text-body text-ink-muted">
-          Pessoas e empresas perto de você. Conecte-se para conversar, mesmo sem vaga aberta (quando o outro lado
-          aceita, aparecem o WhatsApp e o e-mail dos dois), e siga as empresas para saber das vagas novas.
+          {empresa
+            ? "Pessoas e empresas perto de você. Conecte-se para conversar, mesmo sem vaga aberta (quando o outro lado aceita, aparecem o WhatsApp e o e-mail dos dois), e siga as empresas para saber das vagas novas."
+            : "Siga as empresas para saber das vagas novas e conecte-se para conversar, mesmo sem vaga aberta: quando o outro lado aceita, aparecem o WhatsApp e o e-mail dos dois."}
         </p>
         <AbasLeves
           rotulo="Conexões"
@@ -707,7 +757,11 @@ function AbaConectadas({
       {lista.length === 0 && <NadaComFiltro aba="conectadas" f={f} q={q} />}
 
       {recebidos.length > 0 && (
-        <Secao id="recebidos" titulo="Pedidos para você">
+        <Secao
+          id="recebidos"
+          titulo={recebidos.length === 1 ? "Quer se conectar com você" : "Querem se conectar com você"}
+          destaque
+        >
           {recebidos.map((c) => (
             <li key={c.id} className="flex flex-col gap-3 p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -718,6 +772,12 @@ function AbaConectadas({
                 <blockquote className="rounded-md bg-surface-300 px-3 py-2 text-body whitespace-pre-line">
                   {c.mensagem}
                 </blockquote>
+              )}
+              {!empresa && (
+                <p className="text-body-sm text-ink-muted">
+                  Aceitando, vocês veem o WhatsApp e o e-mail um do outro e podem conversar por aqui, mesmo sem vaga
+                  aberta.
+                </p>
               )}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <ResponderConexao id={c.id} />

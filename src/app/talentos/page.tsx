@@ -24,6 +24,7 @@ import { obterLocal } from "@/lib/local";
 import { estadosDeConexao } from "@/lib/servidor/conexoes";
 import { obterIntencao } from "@/lib/servidor/intencao";
 import { buscarTalentos, convitesDasMinhasVagas, procurandoAgora } from "@/lib/servidor/talentos";
+import { abertosAPropostas } from "@/lib/servidor/vitrine";
 import { mapaDaBusca, meuLugarAproximado } from "@/lib/servidor/mapa-dos-talentos";
 import { distanciaDoTalento, type Ponto } from "@/lib/mapa-dos-talentos";
 import { modosMarcados } from "@/lib/servidor/modo";
@@ -382,7 +383,11 @@ async function Lista({
   }
   const { lista: daBusca, total } = resultado;
   // "Procurando agora": quem postou "Procuro trabalho" nos últimos 14 dias vem primeiro na página, com o selo
-  const procurando = await procurandoAgora(daBusca.map((t) => t.perfil_id));
+  // e quem já trabalha e está aberto a propostas (o selo; a empresa onde a pessoa começou pelo Publike não vê)
+  const [procurando, abertos] = await Promise.all([
+    procurandoAgora(daBusca.map((t) => t.perfil_id)),
+    abertosAPropostas(daBusca.map((t) => t.perfil_id)),
+  ]);
   const lista = [...daBusca].sort((a, b) => Number(procurando.has(b.perfil_id)) - Number(procurando.has(a.perfil_id)));
   const paginas = Math.min(Math.ceil(total / TALENTOS_POR_PAGINA), MAX_PAGINAS_TALENTOS);
   const filtrado = Boolean(f.q || f.cidade);
@@ -475,6 +480,7 @@ async function Lista({
                 <CartaoTalento
                   t={t}
                   procurando={procurando.has(t.perfil_id)}
+                  aberto={abertos.has(t.perfil_id)}
                   agora={agora}
                   distancia={distanciaDe(t)}
                   acao={
