@@ -20,7 +20,7 @@ import { apagarArquivosDaPessoa } from "@/lib/servidor/arquivos";
 import { registrarOrigemDaConta } from "@/lib/servidor/origem";
 import { marcarConversao } from "@/lib/servidor/conversao";
 import { processarFilas } from "@/lib/servidor/filas";
-import { criarPerfilSozinho } from "@/lib/servidor/perfil-sozinho";
+import { criarPerfilPeloNome, criarPerfilSozinho, podeNascerPeloNome } from "@/lib/servidor/perfil-sozinho";
 import { destinoParaJuntar } from "@/lib/servidor/juntar-whatsapp";
 import { atualizarCabecalho } from "@/lib/servidor/atualizar-cabecalho";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
@@ -254,6 +254,20 @@ export async function irDepoisDoLogin(proximo: string, opcoes?: { semJuntar?: bo
   atualizarCabecalho();
   // conta nova pela rede, procurando trabalho: o perfil nasce sozinho (lib/servidor/perfil-sozinho.ts)
   if (!perfil && (await criarPerfilSozinho(destino))) redirect(destino);
+  // conta nova pelo WhatsApp, procurando trabalho: só o nome (03/12/2026)
+  if (!perfil && (await podeNascerPeloNome(destino))) redirect(`/perfil/nome?next=${encodeURIComponent(destino)}`);
   if (!perfilParaEntrar(perfil)) redirect(`/perfil?completar=1&next=${encodeURIComponent(destino)}`);
   redirect(destino);
+}
+
+/**
+ * "Como você se chama?" de quem entrou pelo WhatsApp (03/12/2026): o perfil nasce com o nome e a pessoa segue para
+ * onde ia. O erro volta para a tela.
+ */
+export async function salvarNomeDoWhatsapp(_anterior: EstadoForm, formData: FormData): Promise<EstadoForm> {
+  const nome = String(formData.get("nome") ?? "");
+  const proximo = caminhoSeguro(formData.get("next"), "/");
+  const erro = await criarPerfilPeloNome(nome);
+  if (erro) return { ok: false, erros: { nome: erro } };
+  redirect(proximo);
 }

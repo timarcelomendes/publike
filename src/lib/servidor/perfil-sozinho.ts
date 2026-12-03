@@ -49,7 +49,7 @@ function lerNome(valor: string | undefined) {
  * ia); false: não deu ou não é o caso (segue para o "completar cadastro", como antes).
  */
 export async function criarPerfilSozinho(destino: string): Promise<boolean> {
-  if (COM_CADASTRO.some((c) => destino === c || destino.startsWith(`${c}/`) || destino.startsWith(`${c}?`))) return false;
+  if (comCadastro(destino)) return false;
   const pote = await cookies();
   const intencao = lerIntencao(pote.get(COOKIE_INTENCAO)?.value);
   if (intencao === "contratar_pessoa") return false;
@@ -85,6 +85,15 @@ export async function criarPerfilSozinho(destino: string): Promise<boolean> {
     console.error(`Publike: o perfil não nasceu sozinho (segue para o cadastro): ${error.message}`);
     return false;
   }
+  await depoisDoPerfilNovo(supabase, intencao);
+  return true;
+}
+
+/** O que vale para todo perfil que nasce sem o cadastro: o modo, o aceite, a conversão e o aviso à equipe. */
+async function depoisDoPerfilNovo(
+  supabase: Awaited<ReturnType<typeof criarClienteServidor>>,
+  intencao: ReturnType<typeof lerIntencao>,
+) {
   // o que a conta faz: procurar trabalho (ou oferecer serviços, para quem respondeu isso na página inicial)
   await supabase.rpc("salvar_meus_modos", { p_modos: [intencao === "oferecer_servico" ? "servicos" : "trabalhar"] });
   // o aceite das regras e da política (o "Ao entrar, você aceita…" do botão): o mesmo registro do cadastro
@@ -95,5 +104,63 @@ export async function criarPerfilSozinho(destino: string): Promise<boolean> {
   // como no cadastro: a conta nova vale para a campanha e a equipe recebe o "Novo cadastro"
   await marcarConversao("cadastro");
   after(processarFilas);
-  return true;
+}
+
+/** O destino é de quem vai contratar ou tem jornada própria: passa pelo cadastro completo. */
+function comCadastro(destino: string) {
+  return COM_CADASTRO.some((c) => destino === c || destino.startsWith(`${c}/`) || destino.startsWith(`${c}?`));
+}
+
+/**
+ * Quem entrou pelo WhatsApp (o código no celular) procurando trabalho e ainda não tem perfil: em vez do cadastro
+ * inteiro, uma pergunta só, "Como você se chama?" (/perfil/nome; 03/12/2026, claude/achado-contas-que-se-perdem-no-
+ * cadastro.md: em 30 dias, 33 contas pelo WhatsApp digitaram o código e pararam no "completar cadastro").
+ */
+export async function podeNascerPeloNome(destino: string): Promise<boolean> {
+  if (comCadastro(destino)) return false;
+  const pote = await cookies();
+  if (lerIntencao(pote.get(COOKIE_INTENCAO)?.value) === "contratar_pessoa") return false;
+  const supabase = await criarClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return Boolean(user && user.app_metadata?.provider === "phone" && user.phone);
+}
+
+/**
+ * O perfil de quem entrou pelo WhatsApp, com o nome que a pessoa escreveu: pessoa, em Goiânia, com o número do login
+ * como WhatsApp (o bairro e o resto ficam para quando fazem falta, como no perfil que nasce pela rede). O aceite das
+ * regras é o "Ao entrar, você aceita…" da tela de entrar. Devolve o erro para a tela, ou null.
+ */
+export async function criarPerfilPeloNome(nomeDigitado: string): Promise<string | null> {
+  const nome = nomeParaPerfil(nomeDigitado);
+  if (!nome || temContato(nome)) return "Escreva o seu nome (só letras).";
+  const pote = await cookies();
+  const intencao = lerIntencao(pote.get(COOKIE_INTENCAO)?.value);
+  const supabase = await criarClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return "Sua sessão acabou. Entre de novo.";
+  const whatsapp = (user.phone ?? "").replace(/\D/g, "");
+  if (user.app_metadata?.provider !== "phone" || whatsapp.length < 12) return "Este atalho é para quem entrou pelo WhatsApp.";
+  const { error } = await supabase.rpc("salvar_perfil", {
+    p_nome: nome,
+    p_tipo: "pessoa",
+    p_cidade: "Goiânia",
+    p_bairro: null,
+    p_sobre: null,
+    p_servicos: [],
+    p_foto: null,
+    p_whatsapp: whatsapp,
+    p_email: null,
+    p_receber_emails: true,
+    p_cnpj: null,
+  });
+  if (error) {
+    console.error(`Publike: o perfil pelo nome não nasceu: ${error.message}`);
+    return "Não deu para salvar agora. Tente de novo em instantes.";
+  }
+  await depoisDoPerfilNovo(supabase, intencao);
+  return null;
 }

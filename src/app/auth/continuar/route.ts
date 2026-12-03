@@ -3,7 +3,7 @@ import { obterMeuPerfil, obterUsuario, perfilParaEntrar } from "@/lib/dados";
 import { caminhoSeguro } from "@/lib/formato";
 import { COOKIE_CHEGADA, COOKIE_ENTRADA, COOKIE_ORIGEM } from "@/lib/origem";
 import { registrarOrigemDaConta } from "@/lib/servidor/origem";
-import { criarPerfilSozinho } from "@/lib/servidor/perfil-sozinho";
+import { criarPerfilSozinho, podeNascerPeloNome } from "@/lib/servidor/perfil-sozinho";
 import { destinoParaJuntar } from "@/lib/servidor/juntar-whatsapp";
 
 // Depois de entrar: quem ainda não tem perfil com WhatsApp vai completar;
@@ -34,10 +34,14 @@ export async function GET(request: NextRequest) {
   const perfil = await obterMeuPerfil();
   // conta nova pela rede (Google, LinkedIn), procurando trabalho: o perfil nasce sozinho, sem a tela do cadastro
   const nasceu = !perfil && (await criarPerfilSozinho(proximo));
+  // conta nova pelo WhatsApp, procurando trabalho: só o nome, em vez do cadastro inteiro (03/12/2026)
+  const peloNome = !perfil && !nasceu && (await podeNascerPeloNome(proximo));
   const resposta = NextResponse.redirect(
     nasceu || perfilParaEntrar(perfil)
       ? `${base}${proximo}`
-      : `${base}/perfil?completar=1&next=${encodeURIComponent(proximo)}`,
+      : peloNome
+        ? `${base}/perfil/nome?next=${encodeURIComponent(proximo)}`
+        : `${base}/perfil?completar=1&next=${encodeURIComponent(proximo)}`,
   );
   // já serviram: quem entra de novo depois não conta outra vez
   for (const nome of [COOKIE_ORIGEM, COOKIE_CHEGADA, COOKIE_ENTRADA]) {
