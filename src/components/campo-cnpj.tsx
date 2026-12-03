@@ -75,7 +75,8 @@ export function CampoCnpj({
   const dados = atual?.ok ? atual.dados : null;
 
   return (
-    <div className="flex flex-col gap-3 rounded-md bg-surface-300 p-4">
+    // "#cnpj": o pedido do CPF leva para cá (conferir-cpf.tsx)
+    <div id="cnpj" className="flex scroll-mt-24 flex-col gap-3 rounded-md bg-surface-300 p-4">
       <Campo
         rotulo={rotulo ?? (agencia ? "CNPJ da agência" : "CNPJ")}
         nome="cnpj"

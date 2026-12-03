@@ -3,10 +3,10 @@
 
 /** O que o site diz quando a vaga não saiu por falta do CPF (o banco recusa com o hint `conferir_cpf`). */
 export const PEDIDO_DO_CPF =
-  "Para publicar a vaga, confirme antes o seu CPF: é o que mostra a quem se candidata que a vaga é de verdade. É uma vez só, e o número fica protegido.";
+  "Para publicar a vaga sem CNPJ, confirme antes o seu CPF: é o que mostra a quem se candidata que a vaga é de verdade. É uma vez só, e o número fica protegido. Com o CNPJ da empresa no perfil, não precisa.";
 /** O mesmo, ao salvar a vaga que já existe (migração 20271031120000: mudar, reabrir e renovar também pedem o CPF). */
 export const PEDIDO_DO_CPF_AO_MUDAR =
-  "Para mudar a vaga, confirme antes o seu CPF: é o que mostra a quem se candidata que a vaga é de verdade. É uma vez só, e o número fica protegido.";
+  "Para mudar a vaga sem CNPJ, confirme antes o seu CPF: é o que mostra a quem se candidata que a vaga é de verdade. É uma vez só, e o número fica protegido. Com o CNPJ da empresa no perfil, não precisa.";
 /**
  * O porquê do CPF e como ele fica protegido, junto do pedido (02/12/2026; Marcelo, com 13 tentativas seguidas de uma
  * agência que não chegou a tentar o CPF: "precisamos notificar o usuário no mesmo instante, sobre a razão e segurança

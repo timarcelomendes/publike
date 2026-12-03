@@ -83,6 +83,20 @@ export function ConferirCpf({
           {porque && <p className="text-body-sm font-medium text-ink">{porque}</p>}
         </div>
       </div>
+      {/* logo no começo (03/12/2026, Marcelo: "deixar claro que o CPF é verificado apenas para cadastros sem CNPJ"). O
+          perfil abre em outra aba, para a vaga escrita aqui não se perder: com o CNPJ salvo, é voltar e publicar */}
+      {semCnpj && (
+        <div className="flex flex-col gap-1 rounded-md border border-ipe bg-ipe/10 p-3.5 text-body-sm">
+          <p className="text-label">O CPF só é pedido de quem publica sem CNPJ.</p>
+          <p>
+            É uma empresa com CNPJ?{" "}
+            <Link href="/perfil#cnpj" target="_blank" className="font-semibold underline underline-offset-2">
+              Ponha o CNPJ no seu perfil
+            </Link>{" "}
+            (abre em outra aba). Com ele salvo, volte aqui e siga sem o CPF.
+          </p>
+        </div>
+      )}
       {/* o porquê e a proteção antes dos campos, à vista (02/12/2026: quem não entende o pedido não confirma) */}
       <div className="flex flex-col gap-3 rounded-md bg-surface-300 p-4 text-body-sm">
         <div className="flex flex-col gap-1">
@@ -166,15 +180,6 @@ export function ConferirCpf({
           Como o Publike guarda o CPF
         </Link>
       </div>
-      {semCnpj && (
-        <p className="text-body-sm text-ink-muted">
-          A vaga é de uma empresa com CNPJ? Ponha o CNPJ no{" "}
-          <Link href="/perfil" className="underline underline-offset-2">
-            seu perfil
-          </Link>{" "}
-          e publique sem o CPF.
-        </p>
-      )}
     </section>
   );
 }
