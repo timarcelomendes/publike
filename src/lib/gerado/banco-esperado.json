@@ -472,7 +472,8 @@
   "20271123120000_selo_com_base",
   "20271124120000_golpe_no_chat",
   "20271125120000_funcoes_fechadas",
-  "20271126120000_duas_etapas_da_equipe"
+  "20271126120000_duas_etapas_da_equipe",
+  "20271203120000_chat_das_curtidas_rapido"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -3698,7 +3699,7 @@
   "f|public.admin_avisos_de_vaga_whatsapp()": "47006b0b96",
   "f|public.admin_base_do_selo(p_usuario uuid)": "ed0aad38b2",
   "f|public.admin_boas_vindas_pendentes()": "b6f5f05b32",
-  "f|public.admin_chat_das_curtidas(p_anuncios uuid[])": "30b315c503",
+  "f|public.admin_chat_das_curtidas(p_anuncios uuid[])": "d3eb2a2464",
   "f|public.admin_comunicados(p_limite integer)": "1506e7b629",
   "f|public.admin_config()": "1bbcbee6dd",
   "f|public.admin_config_atividades(p_ligado boolean, p_modelo text)": "1966d7b0e8",
