@@ -51,6 +51,8 @@ export const PERGUNTA_DO_REGIME = `Para publicar, ${MARCA_DO_REGIME}. É com car
  * Faltando também o lugar (30/11/2026): as duas perguntas, uma de cada vez, na conversa. A marca é outra (não é "só
  * falta"), e a resposta escrita é lida do mesmo jeito.
  */
+// em minúsculas: a pergunta escreve com a primeira maiúscula, e quem procura compara em minúsculas (04/12/2026: com o
+// "Primeiro" da pergunta, a resposta escrita e o "Vagas encerradas" não eram reconhecidos)
 export const MARCA_DO_REGIME_E_LUGAR = "primeiro, o tipo de contratação";
 export const PERGUNTA_DO_REGIME_E_LUGAR = `Para publicar aqui mesmo, faltam 2 coisas, e você responde por aqui. ${MARCA_DO_REGIME_E_LUGAR.charAt(0).toUpperCase()}${MARCA_DO_REGIME_E_LUGAR.slice(1)}: é com carteira assinada (CLT)? Se for outro, toque em *Outro tipo* ou escreva qual é: estágio, temporário, freelance, jovem aprendiz, PJ… Depois eu pergunto o bairro.`;
 export const PERGUNTA_DO_OUTRO_REGIME = `Certo! Para publicar, ${MARCA_DO_REGIME}: qual é? Escreva um destes: estágio, jovem aprendiz, trainee, temporário, intermitente, diária, freelance, comissão, autônomo ou PJ.`;

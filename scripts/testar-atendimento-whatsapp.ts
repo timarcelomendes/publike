@@ -2869,6 +2869,13 @@ async function main() {
         conferir(oferta1(t) === esperado, `a resposta à oferta: "${t}" é ${esperado}`, oferta1(t));
       conferir(vw.recusaAVaga("Não, obrigado") && vw.recusaAVaga("Já contratamos") && vw.recusaAVaga("não estamos contratando"), "recusa: não, já contratamos");
       conferir(!vw.recusaAVaga("Não sei o bairro") && !vw.recusaAVaga("Sim"), "recusa: não sei o bairro e sim não são recusa");
+      // a vaga já preenchida (04/12/2026: o Bob's, "Vagas encerradas", foi para a equipe)
+      conferir(
+        ["Vagas encerradas", "A vaga já foi preenchida", "Já contratamos, obrigada", "vaga fechada", "Não estamos contratando no momento", "Já preenchemos a vaga"].every(
+          (t) => vw.vagaJaPreenchida(t) && vw.recusaAVaga(t),
+        ) && !vw.vagaJaPreenchida("Não") && !vw.vagaJaPreenchida("A vaga é CLT") && !vw.vagaJaPreenchida("A vaga já foi preenchida?"),
+        "a vaga já preenchida",
+      );
       // "Não, obrigado": só a resposta, sem insistir
       respostaIA = ia("Tudo bem! Se precisar, é só chamar.", { perfil: "contratar" });
       r = await rodar("Não, obrigado", depoisDoConvite("Não, obrigado"));
@@ -2954,6 +2961,19 @@ async function main() {
         { regimes, publicados: publicados.length, msg: corpo(r.msgs[0]) },
       );
       semTokenAchaNada = false;
+      // a pergunta com o lugar, "Primeiro, o tipo de contratação" (04/12/2026: com a maiúscula, o "CLT" escrito e o
+      // "Vagas encerradas" do Bob's não eram reconhecidos)
+      const perguntaComLugar = { de: "robo", texto: `Bom dia! 😊 A vaga de *Atendente* está quase pronta. ${pn.PERGUNTA_DO_REGIME_E_LUGAR}\n\n[Botões: Com carteira (CLT) · Diária · Outro tipo]` };
+      publicados = [];
+      regimes = [];
+      r = await rodar("CLT", { perfil: "contratar", historico: [perguntaComLugar, { de: "pessoa", texto: "CLT" }] });
+      conferir(regimes.length >= 1 && regimes.at(-1).p_regime === "clt", "o tipo escrito depois da pergunta com o lugar", { regimes, msg: corpo(r.msgs[0]) });
+      r = await rodar("Vagas encerradas", { perfil: "contratar", historico: [perguntaComLugar, { de: "pessoa", texto: "Vagas encerradas" }] });
+      conferir(
+        corpo(r.msgs[0]).startsWith("Que bom que já preencheram") && !saidas.some((x) => x.p_equipe === true),
+        "a vaga já preenchida: a resposta pronta, sem a equipe",
+        { msg: corpo(r.msgs[0]) },
+      );
       vagasDoLugar = [];
     }
     paraPublicar = { ligado: false };

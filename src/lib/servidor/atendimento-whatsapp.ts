@@ -130,6 +130,7 @@ import {
   perguntouSePublica,
   recusaAVaga,
   respostaAOferta,
+  vagaJaPreenchida,
 } from "@/lib/vagas-pelo-whatsapp";
 import { textoForaDaRegiao } from "@/lib/fora-da-regiao";
 import {
@@ -2729,7 +2730,7 @@ export async function atenderConversa(
     (ofereceuPublicar(minhaUltima) ||
       MARCA_DO_LUGAR.test(minhaUltima) ||
       minhaUltima.includes(MARCA_DO_REGIME) ||
-      minhaUltima.includes(MARCA_DO_REGIME_E_LUGAR) ||
+      minhaUltima.toLowerCase().includes(MARCA_DO_REGIME_E_LUGAR) ||
       minhaUltima.includes(MARCA_DA_PERGUNTA_DO_NOME));
   const passoDaVagaPendente = async () => {
     const v = await vagaPendente(banco, chave, e.chave);
@@ -3107,11 +3108,14 @@ export async function atenderConversa(
     const botaoDoRegime = PAYLOAD_REGIME.exec(m.payload ?? "");
     const respondeuORegime =
       !m.payload &&
-      (minhaUltima.includes(MARCA_DO_REGIME) || minhaUltima.includes(MARCA_DO_REGIME_E_LUGAR)) &&
+      (minhaUltima.includes(MARCA_DO_REGIME) || minhaUltima.toLowerCase().includes(MARCA_DO_REGIME_E_LUGAR)) &&
       Boolean(escrito) &&
       !midias.some(Boolean);
     const regimeEscrito = respondeuORegime ? regimeDaResposta(escrito) : null;
     if (botaoDoRegime?.[1] === "outro") return saida(PERGUNTA_DO_OUTRO_REGIME, { perfil: "contratar" });
+    // já preencheram ("Vagas encerradas", 04/12/2026): não é o tipo, e não vai para a equipe
+    if (respondeuORegime && vagaJaPreenchida(escrito))
+      return saida(vagaJaPreenchidaResposta(primeiroNome(e.nome)), { perfil: "contratar" });
     if ((botaoDoRegime && ehRegime(botaoDoRegime[1])) || regimeEscrito) {
       const regime = botaoDoRegime && ehRegime(botaoDoRegime[1]) ? botaoDoRegime[1] : regimeEscrito!;
       const guardado = await guardarRegime(banco, chave, e.chave, botaoDoRegime?.[2] ?? null, regime);
@@ -3756,6 +3760,10 @@ export async function atenderConversa(
       motivo: "o número passou das respostas do dia",
     });
   }
+
+  // a vaga preparada e a empresa já contratou ("Vagas encerradas", 04/12/2026): a resposta pronta, sem a equipe
+  if (naVaga && vagaJaPreenchida(textos.join(" ")))
+    return saida(vagaJaPreenchidaResposta(primeiroNome(e.nome)), { perfil: "contratar" });
 
   // o resto, a IA
   const modelo = await modeloDoAtendimento();
@@ -4893,6 +4901,11 @@ export async function mandarVagasDoCurriculo(
 // de antes que a IA não escolhe agora eram o erro. A mensagem reconhece o erro, diz quais não combinam e manda as que
 // combinam (ou que não tem, com o aviso de vaga nova). Admin › WhatsApp mostra cada uma antes; só vai a que a equipe
 // mandar.
+
+/** A empresa já preencheu a vaga preparada: que bom, a vaga não vai ao ar, e o caminho para a próxima. */
+export const vagaJaPreenchidaResposta = (nome: string | null) =>
+  `Que bom que já preencheram${nome ? `, ${nome}` : ""}! 😊 Então não publico a vaga. Quando precisarem contratar de novo, ` +
+  "é só me chamar aqui: eu deixo a vaga pronta em poucos minutos, grátis, e ela aparece para quem mora perto.";
 
 /** O começo da mensagem de antes, a que pode ter vindo errada. */
 export const MARCA_DAS_VAGAS_DO_CURRICULO_ANTIGAS = "Olha as vagas que mais combinam com você agora";

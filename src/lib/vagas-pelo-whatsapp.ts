@@ -213,10 +213,24 @@ export function respostaAOferta(texto: string): "sim" | "ok" | null {
   return p.some((x) => OK_DE_LEITURA.has(x)) ? "ok" : null;
 }
 
+/**
+ * A vaga já foi preenchida ou a empresa não contrata mais: "Vagas encerradas", "Já contratamos", "A vaga foi
+ * preenchida", "Não estamos contratando" (04/12/2026; o Bob's respondeu "Vagas encerradas" à vaga preparada e a IA
+ * passou para a equipe). A resposta é pronta: que bom, a vaga não vai ao ar, e o caminho para a próxima vez.
+ */
+export function vagaJaPreenchida(texto: string) {
+  const t = semAcento(texto).toLowerCase().replace(/\s+/g, " ").trim();
+  if (t.length > 160 || t.includes("?")) return false;
+  return /\b(vagas? (ja )?(foi |foram |esta |estao |sao |ta |tao )?(encerrad|preenchid|fechad|finalizad|ocupad)\w*|(ja )?(encerramos|preenchemos|fechamos|finalizamos) (a |as )?vagas?|ja (foi|foram) (preenchid|ocupad|fechad|encerrad)\w*|ja (contratamos|contratei|contratou|preenchemos|preenchi|conseguimos|consegui|arrumamos|arrumei|achamos|encontramos)|nao (estamos|estou|esta) (mais )?contratando|nao (temos|tem|ha) mais vagas?|nao precisamos mais|nao preciso mais)\b/.test(
+    t,
+  );
+}
+
 /** "Não, obrigado", "Já contratamos", "Não estamos contratando": a empresa não quer a vaga no ar (sem insistir). */
 export function recusaAVaga(texto: string) {
   const t = semAcento(texto).replace(/\s+/g, " ").trim();
   return (
+    vagaJaPreenchida(texto) ||
     /^(nao|n)[\s!.,]*(obrigad[oa]|valeu)?[\s!.]*$/.test(t) ||
     /\b(nao (quero|queremos|precisa|precisamos|preciso|tenho interesse|temos interesse|estamos contratando|estou contratando|contratamos|vamos publicar|vou publicar|e mais|eh mais|e daqui|e aqui|somos)|ja (preench|contrat|fech|consegu|achamos|arrumamos|encontr)|sem interesse|engano|numero errado|pode tirar|pode remover|nao,? obrigad)/.test(
       t,
