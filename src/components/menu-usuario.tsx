@@ -6,6 +6,7 @@ import {
   CircleHelp,
   Eye,
   FileText,
+  GraduationCap,
   Heart,
   Images as Instagram,
   Link2,
@@ -190,6 +191,12 @@ export function MenuUsuario({
                     Sua página de vagas
                   </Item>
                 )
+              )}
+              {/* os cursos grátis (claude/plano-cursos-gratis.md) */}
+              {!empresa && (
+                <Item href="/cursos" icone={GraduationCap}>
+                  Cursos grátis
+                </Item>
               )}
               {empresa && (
                 <Item href="/painel/assinatura" icone={CreditCard}>

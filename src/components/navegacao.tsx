@@ -96,6 +96,9 @@ export function Rodape() {
           <Link href="/?tipo=servico" className={link}>
             Serviços
           </Link>
+          <Link href="/cursos" className={link}>
+            Cursos grátis
+          </Link>
           <Link href="/como-funciona#seguranca" className={link}>
             Dicas de segurança
           </Link>

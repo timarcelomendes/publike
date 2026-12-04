@@ -4,6 +4,7 @@ import {
   Eye,
   FileText,
   Gauge,
+  GraduationCap,
   Handshake,
   Heart,
   ImagePlus,
@@ -418,6 +419,8 @@ async function LinksDaLinha({ id, uso }: { id: string; uso: string }) {
       },
       linkConexoes,
       linkVisitas,
+      // os cursos grátis (claude/plano-cursos-gratis.md; Marcelo: "não fica visível para o usuário quando ele acessa")
+      { nome: "Cursos grátis", href: "/cursos", icone: GraduationCap, numero: "Novo", destaque: true },
     ];
   }
   return (

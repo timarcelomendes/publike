@@ -1,4 +1,4 @@
-import { ArrowLeft, FileText, Inbox, Plus, Search, Store, type LucideIcon } from "lucide-react";
+import { ArrowLeft, FileText, GraduationCap, Inbox, Plus, Search, Store, type LucideIcon } from "lucide-react";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { esperaResposta } from "@/lib/constantes";
@@ -155,7 +155,7 @@ export async function TopoDaConta({ searchParams, soOlhar = false }: { searchPar
   }
   // "Informe seu CEP" (?casa=1): os filtros já abrem com o "Onde você mora?"
   const casa = primeiro(sp.casa) === "1";
-  const [d, perfil, proxima, usuario, visita, convite, pdfNaoSalvo, faixaDeQuemContrata] = await Promise.all([
+  const [d, perfil, proxima, usuario, visita, convite, pdfNaoSalvo, faixaDeQuemContrata, uso] = await Promise.all([
     dadosDaLinha(chaveDaLinha(sp)),
     obterMeuPerfil(),
     // só olhando (empresa vendo como pessoa), nada a fazer pela conta
@@ -168,6 +168,7 @@ export async function TopoDaConta({ searchParams, soOlhar = false }: { searchPar
     // a faixa de quem tem vaga no ar, junto com o resto do topo (17/11/2026): num Suspense próprio, ela chegava depois
     // e empurrava as abas e a linha para baixo
     soOlhar ? Promise.resolve(null) : FaixaDeQuemContrata().catch(() => null),
+    soOlhar ? Promise.resolve(null) : perfilDeUso().catch(() => null),
   ]);
   const acao: Acao | null =
     pdfNaoSalvo && proxima?.href === "/perfil/curriculo" ? { ...proxima, texto: "Terminar o currículo" } : proxima;
@@ -245,6 +246,18 @@ export async function TopoDaConta({ searchParams, soOlhar = false }: { searchPar
             </Link>
           )}
         </div>
+        {/* os cursos grátis no celular (claude/plano-cursos-gratis.md; Marcelo: "não fica visível para o usuário
+            quando ele acessa"); no computador, o atalho fica no cartão da conta */}
+        {usuario && uso === "trabalho" && (
+          <Link
+            href="/cursos"
+            className="inline-flex min-h-10 items-center gap-2 self-start rounded-pill border border-line-strong bg-surface-200 px-3.5 text-label transition-colors hover:bg-surface-300 lg:hidden"
+          >
+            <GraduationCap aria-hidden className="size-[18px] text-terra-text" />
+            Cursos grátis com certificado
+            <span className="rounded-pill bg-terra-soft px-1.5 text-caption leading-5 text-terra-text">Novo</span>
+          </Link>
+        )}
         {pdfNaoSalvo && (
           <Aviso tipo="alerta" titulo="Seu currículo ainda não foi salvo">
             <p>
