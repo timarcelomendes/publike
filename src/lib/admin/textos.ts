@@ -111,6 +111,7 @@ export const NOMES_MODELOS_EMAIL: Record<string, string> = {
   convite_perfil: "Convite: concluir o perfil",
   convite_curriculo: "Convite: currículo",
   lembrete_curriculo: "Lembrete: fazer o currículo",
+  completar_curriculo: "Lembrete: completar o currículo curto",
   convite_empresa: "Convite: gestão de candidatos (empresa)",
   convite_agencia: "Convite: gestão de candidatos (agência)",
   convite_servicos: "Convite: divulgar a vitrine",
