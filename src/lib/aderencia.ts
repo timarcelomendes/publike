@@ -578,9 +578,15 @@ function funcaoNoCurriculo(
   }
   const area = cv.titulo && daVaga.length ? areaEmComum(daVaga, palavrasDoCurriculo(cv.titulo)) : null;
   if (area) return { parte: 0.6, fator: 1, detalhe: `No currículo: ${cv.titulo} (área parecida: ${area})` };
-  const formacao = [cv.curso, ...(cv.estudos ?? []).map((e) => e.curso)].find((x): x is string => Boolean(x && bate(x)));
+  // no estudo e no curso, só o nome dele: a escola, entre parênteses ou depois do travessão, não diz a função
+  // (04/12/2026, Marcelo: "Administração (Obra Kolping do Brasil)" dava experiência em Auxiliar de obras, e 68% de
+  // quem nunca trabalhou em obra)
+  const doEstudo = (x: string) => bate(semAEscola(x));
+  const formacao = [cv.curso, ...(cv.estudos ?? []).map((e) => e.curso)].find(
+    (x): x is string => Boolean(x && doEstudo(x)),
+  );
   if (formacao) return { parte: 0.6, fator: 1, detalhe: `Estudou ${formacao} (sem trabalho na função)` };
-  const curso = (cv.cursos ?? []).find(bate);
+  const curso = (cv.cursos ?? []).find(doEstudo);
   if (curso) return { parte: 0.5, fator: 1, detalhe: `Fez o curso: ${curso} (sem trabalho na função)`, usado: curso };
   const habilidade = (cv.habilidades ?? []).find(bate);
   if (habilidade) {
@@ -758,12 +764,26 @@ function citadosNaVaga(itens: string[], textoDaVaga: string, genericas: Set<stri
       .filter((p) => p && !VAZIAS_DA_VAGA.has(p)),
   );
   const longas = [...palavrasDaVaga].filter((v) => v.length >= 6);
-  return [...new Set(itens)].filter((item) =>
-    simples(item)
+  const naVaga = (p: string) =>
+    palavrasDaVaga.has(p) || (p.length >= 6 && longas.some((v) => v.slice(0, 6) === p.slice(0, 6)));
+  // a habilidade, e não uma palavra solta dela: pelo menos a metade das palavras (04/12/2026: "Montagem e manutenção
+  // de computadores" contava numa vaga de obra só por "termos de manutenção"; "Pacote Office" ainda conta por
+  // "Office"); cada uma uma vez, sem a escola do curso
+  const vistos = new Set<string>();
+  return itens.filter((item) => {
+    const palavras = simples(semAEscola(item))
       .split(/[^a-z0-9]+/)
-      .filter((p) => (p.length >= 4 || /^nr\d+$/.test(p)) && !genericas.has(p))
-      .some((p) => palavrasDaVaga.has(p) || (p.length >= 6 && longas.some((v) => v.slice(0, 6) === p.slice(0, 6)))),
-  );
+      .filter((p) => (p.length >= 4 || /^nr\d+$/.test(p)) && !genericas.has(p));
+    const chave = palavras.join(" ");
+    if (!palavras.length || vistos.has(chave) || 2 * palavras.filter(naVaga).length < palavras.length) return false;
+    vistos.add(chave);
+    return true;
+  });
+}
+
+/** O nome do curso sem a escola: "Administração (Obra Kolping)" e "Engenharia - Faculdade X" → o curso. */
+function semAEscola(texto: string) {
+  return texto.replace(/\([^)]*\)/g, " ").split(/\s[-–—]\s/)[0];
 }
 
 // ---------------------------------------------------------------- perto da vaga
@@ -1035,7 +1055,9 @@ export function calcularAderencia(vaga: Vaga, c: Candidato, agora: number): Ader
     const texto = `${vaga.titulo ?? ""} ${vaga.descricao ?? ""}`;
     const fora = (itens: string[] | undefined) => (itens ?? []).filter((x) => x !== usadoNaFuncao);
     const habilidades = citadosNaVaga(fora(cv.habilidades), texto, GENERICAS_HABILIDADE);
-    const cursos = citadosNaVaga(fora(cv.cursos), texto, GENERICAS_CURSO);
+    // o curso com o mesmo nome de uma habilidade já citada não conta de novo ("Excel" e "Excel")
+    const jaCitadas = new Set(habilidades.map((h) => simples(h)));
+    const cursos = citadosNaVaga(fora(cv.cursos), texto, GENERICAS_CURSO).filter((x) => !jaCitadas.has(simples(x)));
     if (habilidades.length || cursos.length) {
       criterios.push({
         nome: `${habilidades.length && cursos.length ? "Habilidades e cursos" : habilidades.length ? "Habilidades" : "Cursos"} que a vaga cita`,

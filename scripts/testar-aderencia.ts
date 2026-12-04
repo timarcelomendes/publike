@@ -310,6 +310,35 @@ for (let i = 0; i < 4000; i++) {
   }
 }
 
+// a escola do curso e a palavra solta da habilidade não contam (04/12/2026; Marcelo: Yuri, de expedição e logística,
+// com 68% em Auxiliar de obras pelo curso "Administração (Obra Kolping do Brasil)" e pela habilidade "Montagem e
+// manutenção de computadores", numa vaga que fala em "termos de manutenção")
+{
+  const obras = vaga("Auxiliar de obras I", {
+    experiencia: "sem",
+    escolaridade_minima: "fundamental",
+    descricao:
+      "Separar e organizar materiais. Entregar documentos e termos de manutenção. Limpeza do canteiro de obras.",
+  });
+  const yuri = P({
+    escolaridade: "medio",
+    experiencias: [exp("Controle de expedição", "2022-01", "2023-01"), exp("Aux. de Logística", "2023-02", "2024-01")],
+    habilidades: ["Montagem e manutenção de computadores", "Excel intermediário"],
+    cursos: ["Administração (Obra Kolpping do Brasil)", "Montagem e manutenção de Computadores"],
+  });
+  const a = calcularAderencia(obras as never, yuri as never, agora);
+  if ((a.funcao ?? 0) > 0) falhou(`Auxiliar de obras · Yuri: o curso "(Obra Kolpping)" contou na função (${a.funcao})`);
+  if (a.criterios.some((k) => k.extra && !k.sinal))
+    falhou(`Auxiliar de obras · Yuri: "manutenção de computadores" contou como habilidade que a vaga cita`);
+  const office = vaga("Auxiliar administrativo", {
+    experiencia: "sem",
+    descricao: "Domínio do Office e de planilhas.",
+  });
+  const b = calcularAderencia(office as never, P({ habilidades: ["Pacote Office"] }) as never, agora);
+  if (!b.criterios.some((k) => k.extra && /Office/.test(k.detalhe ?? "")))
+    falhou(`Auxiliar administrativo: "Pacote Office" devia contar numa vaga que pede "Office"`);
+}
+
 if (falhas) {
   console.error(`\n${falhas} ${falhas === 1 ? "falha" : "falhas"}.`);
   process.exit(1);
