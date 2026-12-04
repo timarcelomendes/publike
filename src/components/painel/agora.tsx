@@ -1,4 +1,4 @@
-import { ChevronRight, CircleCheck } from "lucide-react";
+import { ChevronRight, CircleCheck, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/basicos";
 import type { Cartao } from "./hoje";
@@ -107,57 +107,120 @@ function nomes(lista: string[]) {
 
 export type LinhaParaFazer = {
   titulo: string;
-  /** onde, em poucas palavras ("Em 3 vagas") */
+  /** onde, em poucas palavras ("Em 3 vagas"), ou a primeira frase da explicação do cartão do painel */
   detalhe?: string | null;
   /** o que aperta, em terra ("1 vaga já mostra “Responde devagar”") */
   alerta?: string | null;
   href: string;
   acao: string;
+  /** o ícone e o tom do cartão do painel (sem ícone, a linha fica só com o texto) */
+  icone?: LucideIcon;
+  tom?: "urgente" | "bom" | "normal";
+  /** quem está no item (até 3): as fotos ao lado do botão, no computador */
+  pessoas?: { nome: string; foto?: string | null }[];
 };
 
+// o ícone de cada tarefa num quadrado de cantos redondos (as fotos das pessoas são redondas), no tom do cartão do
+// painel: terra para o que aperta, verde para o que deu certo, neutro para o resto
+const TOM_DO_ICONE = {
+  urgente: "bg-terra-soft text-terra-text",
+  bom: "bg-cerrado/15 text-cerrado-text",
+  normal: "bg-surface-300 text-ink",
+} as const;
+
+/** A primeira frase da explicação do cartão do painel ("Pela vaga Atendente. Confirme…" → "Pela vaga Atendente."). */
+export function primeiraFrase(texto: string | undefined) {
+  if (!texto) return null;
+  return texto.split(/(?<=[.!?])\s+/)[0]?.trim() || null;
+}
+
 /**
- * O "Para fazer" no alto do Início da empresa (04/12/2026, Marcelo: o Início "carregado demais"): uma linha por tarefa,
- * sem o cartão escuro e sem as explicações (ficam na página para onde o botão leva), e o resto no painel.
+ * O "Para fazer" no alto do Início da empresa (04/12/2026, Marcelo: o Início "carregado demais"; depois, "está
+ * pobre"): uma linha por tarefa, com o ícone no tom do cartão do painel, uma linha curta do porquê e, quando há
+ * gente, as fotos de quem espera; o resto no painel.
  */
 export function ParaFazerCurto({ linhas, mais }: { linhas: LinhaParaFazer[]; mais: number }) {
   if (!linhas.length) return null;
+  const total = linhas.length + mais;
   return (
-    <section aria-labelledby="para-fazer-curto" className="flex min-w-0 flex-col gap-2">
-      <h2 id="para-fazer-curto" className="font-display text-[18px] leading-6 font-bold sm:text-[20px] sm:leading-7">
+    <section aria-labelledby="para-fazer-curto" className="flex min-w-0 flex-col gap-2.5">
+      <h2
+        id="para-fazer-curto"
+        className="flex items-center gap-2 font-display text-[18px] leading-6 font-bold sm:text-[20px] sm:leading-7"
+      >
         Para fazer
+        <span className="rounded-pill bg-terra-soft px-2 font-sans text-[13px] leading-6 font-bold text-terra-text tabular-nums">
+          {total}
+          <span className="sr-only">{total === 1 ? " tarefa" : " tarefas"}</span>
+        </span>
       </h2>
       <ul className="overflow-hidden rounded-lg border border-line bg-surface-200 shadow-card">
-        {linhas.map((l, i) => (
-          <li
-            key={`${l.titulo}-${i}`}
-            className={`flex items-center gap-3 px-4 py-3 sm:px-5 ${i > 0 ? "border-t border-line" : ""}`}
-          >
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-body font-semibold text-ink">{l.titulo}</span>
-              {(l.detalhe || l.alerta) && (
-                <span className="text-body-sm text-ink-muted">
-                  {l.detalhe}
-                  {l.detalhe && l.alerta && " · "}
-                  {l.alerta && <span className="font-semibold text-terra-text">{l.alerta}</span>}
+        {linhas.map((l, i) => {
+          const Icone = l.icone;
+          return (
+            <li
+              key={`${l.titulo}-${i}`}
+              className={`flex items-center gap-3 px-4 py-3 sm:gap-3.5 sm:px-5 sm:py-3.5 ${i > 0 ? "border-t border-line" : ""}`}
+            >
+              {Icone && (
+                <span
+                  aria-hidden
+                  className={`grid size-10 shrink-0 place-items-center self-start rounded-[12px] sm:self-center ${
+                    TOM_DO_ICONE[l.tom ?? "normal"]
+                  }`}
+                >
+                  <Icone className="size-5" />
                 </span>
               )}
-            </span>
-            <Link
-              href={l.href}
-              className={`inline-flex min-h-10 shrink-0 items-center rounded-md px-3.5 text-label whitespace-nowrap transition-colors ${
-                i === 0
-                  ? "bg-ink text-surface-100 hover:opacity-90"
-                  : "border border-line-strong bg-surface-200 text-ink hover:bg-surface-300"
-              }`}
-            >
-              {l.acao}
-            </Link>
-          </li>
-        ))}
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-body leading-[22px] font-semibold text-ink">{l.titulo}</span>
+                {(l.detalhe || l.alerta) && (
+                  // o alerta ("Responde devagar") aparece inteiro; o porquê tirado do painel, em até 2 linhas (1 no
+                  // computador)
+                  <span
+                    className={`text-body-sm text-ink-muted ${l.alerta ? "" : "line-clamp-2 sm:line-clamp-1"}`}
+                  >
+                    {l.detalhe}
+                    {l.detalhe && l.alerta && " · "}
+                    {l.alerta && <span className="font-semibold text-terra-text">{l.alerta}</span>}
+                  </span>
+                )}
+              </span>
+              {l.pessoas && l.pessoas.length > 0 && (
+                <span aria-hidden className="hidden shrink-0 items-center md:flex">
+                  {l.pessoas.slice(0, 3).map((p, j) => (
+                    <Avatar
+                      key={`${p.nome}-${j}`}
+                      nome={p.nome}
+                      foto={p.foto ?? null}
+                      tamanho={32}
+                      colorida
+                      className={`ring-2 ring-surface-200 ${j > 0 ? "-ml-1" : ""}`}
+                    />
+                  ))}
+                </span>
+              )}
+              <Link
+                href={l.href}
+                className={`inline-flex min-h-10 shrink-0 items-center rounded-md px-3.5 text-label whitespace-nowrap transition-colors ${
+                  i === 0
+                    ? "bg-ink text-surface-100 hover:opacity-90"
+                    : "border border-line-strong bg-surface-200 text-ink hover:bg-surface-300"
+                }`}
+              >
+                {l.acao}
+              </Link>
+            </li>
+          );
+        })}
         {mais > 0 && (
-          <li className="border-t border-line px-4 py-2.5 sm:px-5">
-            <Link href="/painel" className="text-label text-ink-muted underline underline-offset-2 hover:text-ink">
-              Mais {mais} no painel
+          <li className="border-t border-line">
+            <Link
+              href="/painel"
+              className="flex min-h-11 items-center gap-1 px-4 text-label text-ink-muted transition-colors hover:bg-surface-300 hover:text-ink sm:px-5"
+            >
+              {mais === 1 ? "Mais 1 tarefa no painel" : `Mais ${mais} tarefas no painel`}
+              <ChevronRight aria-hidden className="size-4" strokeWidth={2.25} />
             </Link>
           </li>
         )}

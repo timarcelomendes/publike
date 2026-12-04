@@ -1,4 +1,15 @@
-import { ArrowLeft, FileText, GraduationCap, Inbox, Plus, Search, Store, type LucideIcon } from "lucide-react";
+import {
+  ArrowLeft,
+  Briefcase,
+  Clock,
+  FileText,
+  GraduationCap,
+  Inbox,
+  Plus,
+  Search,
+  Store,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { forcaDoCurriculo } from "@/lib/curriculo-forca";
 import { listarMeusAnuncios, obterMeuCurriculo, obterMeuPerfil, obterUsuario } from "@/lib/dados";
@@ -143,20 +154,27 @@ export async function TopoDaConta({ searchParams, soOlhar = false }: { searchPar
   // sem o botão ao lado (o "Publicar vaga" já está no cabeçalho e na barra de baixo), e o post abre pelo "Postar"
   const espera = d.empresa ? await quemEsperaAEmpresa().catch(() => null) : null;
   const mesa = Boolean(espera && espera.noAr > 0);
+  // embaixo da saudação, em pílulas que levam a cada lista (04/12/2026, Marcelo: o alto "está pobre"): as vagas no ar
+  // e, em terra, quem espera você
+  const pilula =
+    "inline-flex min-h-8 items-center gap-1.5 rounded-pill px-3 text-[13px] leading-[18px] font-semibold transition-colors";
   const resumo =
     espera && mesa ? (
-      <>
-        {plural(espera.noAr, "vaga no ar", "vagas no ar")}
+      <span className="flex flex-wrap gap-1.5">
+        <Link
+          href="/painel/anuncios?tipo=vaga"
+          className={`${pilula} border border-line bg-surface-200 text-ink hover:bg-surface-300`}
+        >
+          <Briefcase aria-hidden className="size-4 text-terra-text" />
+          {plural(espera.noAr, "vaga no ar", "vagas no ar")}
+        </Link>
         {espera.esperam > 0 && (
-          <>
-            {" · "}
-            <Link href={listaDeQuemEspera()} className="underline underline-offset-2 hover:text-ink">
-              {plural(espera.esperam, "pessoa espera", "pessoas esperam")} você
-            </Link>
-          </>
+          <Link href={listaDeQuemEspera()} className={`${pilula} bg-terra-soft text-terra-text hover:brightness-[0.97]`}>
+            <Clock aria-hidden className="size-4" />
+            {plural(espera.esperam, "pessoa espera", "pessoas esperam")} você
+          </Link>
         )}
-        .
-      </>
+      </span>
     ) : null;
   const acao: Acao | null = mesa
     ? null
@@ -202,27 +220,39 @@ export async function TopoDaConta({ searchParams, soOlhar = false }: { searchPar
               </p>
             </div>
           ) : (
-            <div className="flex min-w-0 items-center gap-3">
-              {usuario && (
-                <span className="shrink-0 lg:hidden">
-                  <FotoDaConta
-                    nome={perfil?.nome ?? "?"}
-                    foto={perfil?.foto ?? null}
-                    empresa={empresa}
-                    pessoaId={usuario.pessoaId}
-                    podeTrocar={usuario.id === usuario.pessoaId}
-                    tamanho={44}
-                    className="shrink-0"
-                  />
-                </span>
-              )}
-              <p className="min-w-0 text-body-sm text-ink-muted sm:text-body">
-                <span className="font-display text-[18px] leading-6 font-bold text-ink sm:text-[20px]">
-                  {saudacao(d.agora)}
-                  {nome ? `, ${nome}` : ""}.
-                </span>{" "}
-                {resumo ?? frase}
-              </p>
+            // a saudação; na empresa com vaga no ar, maior e com as pílulas embaixo (no celular, na largura toda, sob a
+            // foto)
+            <div className="flex min-w-0 flex-col gap-2.5">
+              <div className="flex min-w-0 items-center gap-3">
+                {usuario && (
+                  <span className="shrink-0 lg:hidden">
+                    <FotoDaConta
+                      nome={perfil?.nome ?? "?"}
+                      foto={perfil?.foto ?? null}
+                      empresa={empresa}
+                      pessoaId={usuario.pessoaId}
+                      podeTrocar={usuario.id === usuario.pessoaId}
+                      tamanho={44}
+                      className="shrink-0"
+                    />
+                  </span>
+                )}
+                {resumo ? (
+                  <p className="min-w-0 font-display text-[22px] leading-7 font-bold tracking-[-0.3px] text-ink sm:text-[26px] sm:leading-8">
+                    {saudacao(d.agora)}
+                    {nome ? `, ${nome}` : ""}
+                  </p>
+                ) : (
+                  <p className="min-w-0 text-body-sm text-ink-muted sm:text-body">
+                    <span className="font-display text-[18px] leading-6 font-bold text-ink sm:text-[20px]">
+                      {saudacao(d.agora)}
+                      {nome ? `, ${nome}` : ""}.
+                    </span>{" "}
+                    {frase}
+                  </p>
+                )}
+              </div>
+              {resumo}
             </div>
           )}
           {mesa && <BotaoPostar className="hidden lg:inline-flex" />}

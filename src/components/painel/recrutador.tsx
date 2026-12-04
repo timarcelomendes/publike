@@ -34,7 +34,7 @@ import { ComecePorAqui, type PrimeiroPasso } from "./caminho-hoje";
 import { ParaFazerAgora, Saudacao, type Cartao } from "./hoje";
 import { listaDeQuemEspera } from "@/lib/espera";
 import { quemEsperaAConta, quemEsperaAEmpresa, type QuemEspera } from "@/lib/servidor/quem-espera";
-import { Agora, ParaFazerCurto, type ItemAgora, type LinhaParaFazer } from "./agora";
+import { Agora, ParaFazerCurto, primeiraFrase, type ItemAgora, type LinhaParaFazer } from "./agora";
 import { pedidosDaAgencia, resumoDosPedidos } from "@/lib/servidor/pedidos-do-cliente";
 import { indicadosDasVagas } from "@/lib/servidor/indicacao";
 import { documentosPendentesDaConta } from "@/lib/servidor/documentos-admissao";
@@ -70,6 +70,8 @@ type Candidato = {
   anuncio_id: string;
   perfil_id: string;
   nome: string;
+  /** a foto (no "Para fazer" do Início, as fotos de quem espera) */
+  foto?: string | null;
   status: string;
   curtido_em: string;
   etapa: string;
@@ -939,6 +941,11 @@ export async function PainelRecrutador({
     if (retorno) {
       const onde = q.unica ? `Em ${q.unica.titulo}` : `Em ${q.vagasQueEsperam} vagas`;
       const dias = q.maisAntiga === null ? 0 : Math.floor((agora - q.maisAntiga) / DIA);
+      // as fotos de quem espera há mais tempo (até 3, uma vez cada)
+      const candidatoDe = new Map(todos.map((c) => [`${c.anuncio_id}:${c.perfil_id}`, c]));
+      const pessoas = [...new Map(esperam.map((e) => [e.perfil_id, candidatoDe.get(`${e.anuncio_id}:${e.perfil_id}`)]))]
+        .flatMap(([, c]) => (c ? [{ nome: c.nome, foto: c.foto }] : []))
+        .slice(0, 3);
       linhas.push({
         titulo: `${plural(q.esperam, "pessoa espera", "pessoas esperam")} o seu retorno`,
         detalhe:
@@ -951,10 +958,24 @@ export async function PainelRecrutador({
         // a lista dessas pessoas, cada uma com o que falta: decidir (nova) ou dar o retorno (aceita)
         href: listaDeQuemEspera(),
         acao: "Responder",
+        icone: Clock,
+        tom: "urgente",
+        pessoas,
       });
     }
     const mostrados = outros.slice(0, 3 - linhas.length);
-    for (const c of mostrados) linhas.push({ titulo: c.titulo, href: c.href, acao: c.acao });
+    for (const c of mostrados) {
+      linhas.push({
+        titulo: c.titulo,
+        // a primeira frase da explicação do painel ("Pela vaga Atendente."): o porquê, numa linha
+        detalhe: primeiraFrase(c.texto),
+        href: c.href,
+        acao: c.acao,
+        icone: c.icone,
+        tom: c.tom,
+        pessoas: c.pessoas?.map((nome) => ({ nome })),
+      });
+    }
     return (
       <div className="mb-2">
         <ParaFazerCurto linhas={linhas} mais={outros.length - mostrados.length} />
