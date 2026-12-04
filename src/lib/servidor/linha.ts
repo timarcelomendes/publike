@@ -44,7 +44,7 @@ import { dadosDoDeOnde, partirDoLocal, textoDaOrigem } from "@/lib/servidor/busc
 import { anunciosComContatoDireto } from "@/lib/servidor/contato-direto";
 import { fotosDosAutores } from "@/lib/servidor/fotos-autores";
 import { matchDasVagas, origemDoTempo, quemProcura, requisitosDaLista } from "@/lib/servidor/lista-anuncios";
-import { soOlharComoPessoa } from "@/lib/servidor/so-olhar";
+import { contaDeEmpresa } from "@/lib/servidor/quem-espera";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { recadosDaLinha, type Recado } from "@/lib/servidor/recados";
 import { agoraDaRequisicao } from "@/lib/tempo";
@@ -300,10 +300,7 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
   // chega em Serviços e em Posts aparece no número da aba e no aviso embaixo das abas (`naoVistos`)
   // comércio, empresa e agência (fora do "só olhar"): a linha abre em Tudo, sem as vagas das outras empresas, que ficam
   // na aba Vagas (04/12/2026, claude/plano-redesenho-para-o-publico.md, item 2)
-  const empresa =
-    usuario !== null &&
-    ((await obterMeuPerfil().catch(() => null))?.tipo ?? "pessoa") !== "pessoa" &&
-    !(await soOlharComoPessoa().catch(() => false));
+  const empresa = await contaDeEmpresa();
   const aba: AbaDaLinha =
     primeiro(sp.tipo) === "recado"
       ? "recado"

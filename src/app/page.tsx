@@ -15,6 +15,7 @@ import { ContarFunilDaVitrine } from "@/components/home/contar-funil";
 import { CartaoDaConta } from "@/components/home/cartao-da-conta";
 import { ContratandoPerto } from "@/components/home/coluna-direita";
 import { NovosPerto } from "@/components/home/novos-perto";
+import { SuasVagasNoLado } from "@/components/home/suas-vagas-no-lado";
 import { CombinamComVoce } from "@/components/home/combinam";
 import { LateralDaLinha } from "@/components/home/linha/lateral-da-linha";
 import { LinhaDoTempo } from "@/components/home/linha/linha-do-tempo";
@@ -33,6 +34,7 @@ import { obterUsuario } from "@/lib/dados";
 import { obterLocal } from "@/lib/local";
 import { chaveDaLinha } from "@/lib/servidor/linha";
 import { soOlharComoPessoa } from "@/lib/servidor/so-olhar";
+import { contaDeEmpresa } from "@/lib/servidor/quem-espera";
 import { agoraDaRequisicao } from "@/lib/tempo";
 import { ONDE_FUNCIONA, PRACA_PADRAO, PRACAS } from "@/lib/pracas";
 
@@ -185,19 +187,22 @@ function LinhaDaConta({ searchParams, soOlhar = false }: { searchParams: Paramet
   // o mesmo, em cima do mapa da coluna da direita: começado já, vem junto com o mapa (LateralDaLinha)
   const contratandoNoLado = ContratandoAcimaDoMapa({}).catch(() => null);
   // no meio da linha (celular e tablet): quem está contratando e quem chegou perto, em faixas que rolam de lado
+  // empresa: sem "Contratando perto" (as outras empresas) e sem "Chegaram perto" no meio da linha (04/12/2026)
   const meio = (
-    <div className="flex flex-col gap-6">
+    <ForaDaEmpresa>
+      <div className="flex flex-col gap-6">
       <Suspense fallback={null}>
         <ContratandoAcimaDoMapa jeito="faixa" />
       </Suspense>
-      {!soOlhar && (
-        <div className="lg:hidden">
-          <Suspense fallback={null}>
-            <NovosPerto jeito="faixa" />
-          </Suspense>
-        </div>
-      )}
-    </div>
+        {!soOlhar && (
+          <div className="lg:hidden">
+            <Suspense fallback={null}>
+              <NovosPerto jeito="faixa" />
+            </Suspense>
+          </div>
+        )}
+      </div>
+    </ForaDaEmpresa>
   );
   return (
     // no computador grande, até 1280 px: o meio fica com espaço para o tíquete inteiro
@@ -215,9 +220,11 @@ function LinhaDaConta({ searchParams, soOlhar = false }: { searchParams: Paramet
               <Suspense fallback={<Esqueleto className="h-72 rounded-lg" />}>
                 <CartaoDaConta jeito="linha" />
               </Suspense>
-              {/* quem entrou no Publike nos últimos 30 dias, do mais perto para o mais longe */}
+              {/* quem entrou no Publike nos últimos 30 dias, do mais perto para o mais longe (a empresa: só o cartão) */}
               <Suspense fallback={null}>
-                <NovosPerto />
+                <ForaDaEmpresa>
+                  <NovosPerto />
+                </ForaDaEmpresa>
               </Suspense>
             </>
           )}
@@ -324,6 +331,11 @@ async function CentroDaLinha({
   );
 }
 
+/** O que é de quem procura trabalho ou presta serviço: some para comércio, empresa e agência. */
+async function ForaDaEmpresa({ children }: { children: ReactNode }) {
+  return (await contaDeEmpresa()) ? null : children;
+}
+
 /** "Só olhar", à esquerda no lugar do cartão da conta: o que é esta página e como as vagas da conta aparecem. */
 function CartaoSoOlhar() {
   return (
@@ -352,6 +364,14 @@ async function LadoDaLinha({
   const sp = await searchParams;
   if (primeiro(sp.q) || ordemDeLista(sp)) {
     return <ColunaDoMapa className="hidden min-w-0 flex-col gap-4 self-stretch xl:flex" />;
+  }
+  // empresa: as vagas dela e quem espera em cada uma, no lugar das outras empresas e do mapa (04/12/2026)
+  if (await contaDeEmpresa()) {
+    return (
+      <aside aria-label="Suas vagas" className={`hidden min-w-0 xl:sticky xl:top-[88px] xl:block ${ROLA_POR_DENTRO_XL}`}>
+        <SuasVagasNoLado />
+      </aside>
+    );
   }
   return (
     <aside

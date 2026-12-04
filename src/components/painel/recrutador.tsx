@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   BadgeCheck,
   CalendarClock,
@@ -33,7 +32,8 @@ import type { ConversaPessoa } from "@/lib/conversas";
 import { caminhoDaConta, type Caminho } from "@/lib/servidor/caminho";
 import { ComecePorAqui, type PrimeiroPasso } from "./caminho-hoje";
 import { ParaFazerAgora, Saudacao, type Cartao } from "./hoje";
-import { Agora, type ItemAgora } from "./agora";
+import { quemEsperaAEmpresa } from "@/lib/servidor/quem-espera";
+import { Agora, ParaFazerCurto, type ItemAgora, type LinhaParaFazer } from "./agora";
 import { pedidosDaAgencia, resumoDosPedidos } from "@/lib/servidor/pedidos-do-cliente";
 import { indicadosDasVagas } from "@/lib/servidor/indicacao";
 import { documentosPendentesDaConta } from "@/lib/servidor/documentos-admissao";
@@ -258,6 +258,7 @@ export async function PainelRecrutador({
     const maisAntigo = Math.min(...pendentes.map((c) => new Date(c.curtido_em).getTime()));
     const dias = Math.floor((agora - maisAntigo) / DIA);
     cartoes.push({
+      grupo: "retorno",
       icone: Clock,
       tom: "urgente",
       principal: true,
@@ -667,7 +668,8 @@ export async function PainelRecrutador({
   // de antes), antes de tudo
   cartoes.unshift(
     ...noPrazoDaResposta.map(
-      (v): Cartao => ({
+      (v): ItemAgora => ({
+        grupo: "retorno",
         icone: Hourglass,
         tom: "urgente",
         quando:
@@ -906,12 +908,33 @@ export async function PainelRecrutador({
   // espera a empresa vem antes das vagas dos outros; sem nada para fazer, a faixa curta de sempre
   if (soAgora) {
     if (contaNova || cartoes.length === 0) return null;
+    // quem espera a resposta ou o retorno, em todas as vagas, numa linha só: o mesmo número da saudação e de "Suas
+    // vagas" (quem-espera.ts); o resto, uma linha por tarefa, sem as explicações (ficam no painel)
+    const q = await quemEsperaAEmpresa();
+    const retorno = q.esperam > 0 && cartoes.some((c) => c.grupo === "retorno");
+    const outros = retorno ? cartoes.filter((c) => c.grupo !== "retorno") : cartoes;
+    const linhas: LinhaParaFazer[] = [];
+    if (retorno) {
+      const onde = q.unica ? `Em ${q.unica.titulo}` : `Em ${q.vagasQueEsperam} vagas`;
+      const dias = q.maisAntiga === null ? 0 : Math.floor((agora - q.maisAntiga) / DIA);
+      linhas.push({
+        titulo: `${plural(q.esperam, "pessoa espera", "pessoas esperam")} o seu retorno`,
+        detalhe:
+          !q.devagar && !q.prazoMaisPerto && dias >= 1 ? `${onde} · a mais antiga há ${plural(dias, "dia", "dias")}` : onde,
+        alerta: q.devagar
+          ? `${plural(q.devagar, "vaga já mostra", "vagas já mostram")} “Responde devagar”`
+          : q.prazoMaisPerto
+            ? `prazo até ${diaEMes(q.prazoMaisPerto)}`
+            : null,
+        href: q.soRespostas ? "/painel/caixa/triagem" : q.unica ? `/painel/anuncio/${q.unica.id}/quadro` : "/painel",
+        acao: "Responder",
+      });
+    }
+    const mostrados = outros.slice(0, 3 - linhas.length);
+    for (const c of mostrados) linhas.push({ titulo: c.titulo, href: c.href, acao: c.acao });
     return (
-      <div className="mb-2 flex flex-col gap-3">
-        <Agora itens={cartoes.slice(0, 4)} vazio="" />
-        <Link href="/painel" className="self-start text-label underline underline-offset-2 hover:text-terra-text">
-          {cartoes.length > 4 ? `Ver mais ${cartoes.length - 4} no painel` : "Abrir o painel"}
-        </Link>
+      <div className="mb-2">
+        <ParaFazerCurto linhas={linhas} mais={outros.length - mostrados.length} />
       </div>
     );
   }

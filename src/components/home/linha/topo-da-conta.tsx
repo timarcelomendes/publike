@@ -16,7 +16,8 @@ import { AbasDaLinha, OrdemDaLinha } from "./abas-da-linha";
 import { NovidadesDasAbas } from "./novidades-das-abas";
 import { RaioDaLinha } from "./raio-da-linha";
 import { FaixaDeQuemContrata } from "./faixa-de-quem-contrata";
-import { BuscaERecado } from "./busca-e-recado";
+import { BotaoPostar, BuscaERecado } from "./busca-e-recado";
+import { quemEsperaAEmpresa } from "@/lib/servidor/quem-espera";
 import { cidadeDaVisita } from "@/lib/servidor/cidade";
 import { meuPdfNaoSalvo } from "@/lib/servidor/curriculo-pendente";
 import { Aviso } from "../../ui/basicos";
@@ -137,8 +138,22 @@ export async function TopoDaConta({ searchParams, soOlhar = false }: { searchPar
   ]);
   // os cursos grátis no alto do celular só quando nenhum outro aviso tem a vez
   const cursosNaVez = !soOlhar && (await avisoDaVez(chaveDaLinha(sp)).catch(() => "cursos")) === "cursos";
-  const acao: Acao | null =
-    pdfNaoSalvo && proxima?.href === "/perfil/curriculo" ? { ...proxima, texto: "Terminar o currículo" } : proxima;
+  // a empresa com vaga no ar (04/12/2026, Marcelo: o Início "carregado demais"): na saudação, as vagas no ar e quem
+  // espera (o mesmo número do "Para fazer" e de "Suas vagas"); sem o botão ao lado (o "Publicar vaga" já está no
+  // cabeçalho e na barra de baixo), e o post abre pelo "Postar"
+  const espera = d.empresa ? await quemEsperaAEmpresa().catch(() => null) : null;
+  const mesa = Boolean(espera && espera.noAr > 0);
+  const resumo =
+    espera && mesa
+      ? `${plural(espera.noAr, "vaga no ar", "vagas no ar")}${
+          espera.esperam ? ` · ${plural(espera.esperam, "pessoa espera", "pessoas esperam")} você` : ""
+        }.`
+      : null;
+  const acao: Acao | null = mesa
+    ? null
+    : pdfNaoSalvo && proxima?.href === "/perfil/curriculo"
+      ? { ...proxima, texto: "Terminar o currículo" }
+      : proxima;
   const empresa = Boolean(perfil && perfil.tipo !== "pessoa");
   // pessoa: o primeiro nome; empresa, comércio e agência: o nome inteiro
   const nome = (empresa ? perfil?.nome : perfil?.nome?.split(" ")[0])?.trim() ?? "";
@@ -197,10 +212,11 @@ export async function TopoDaConta({ searchParams, soOlhar = false }: { searchPar
                   {saudacao(d.agora)}
                   {nome ? `, ${nome}` : ""}.
                 </span>{" "}
-                {frase}
+                {resumo ?? frase}
               </p>
             </div>
           )}
+          {mesa && <BotaoPostar className="hidden lg:inline-flex" />}
           {acao && Icone && (
             <Link
               href={acao.href}
@@ -248,6 +264,7 @@ export async function TopoDaConta({ searchParams, soOlhar = false }: { searchPar
             busca={<CampoDaBusca />}
             mudados={mudados}
             convite={convite}
+            soBotao={mesa}
             recado={{
               pessoaId: usuario.pessoaId,
               autorTipo: d.autorTipo,
@@ -284,12 +301,20 @@ export async function TopoDaConta({ searchParams, soOlhar = false }: { searchPar
           recado: numeroDaAba(d.naoVistos ? d.naoVistos.posts.quantos : d.novas.recado),
         }}
         hrefs={hrefsDasAbas}
-        novidades={<NovidadesDasAbas aba={d.aba} naoVistos={d.naoVistos} hrefs={hrefsDasAbas} />}
+        // a empresa: sem a faixa das novidades (o número já está na aba) e com a ordem dentro dos Filtros
+        novidades={mesa ? null : <NovidadesDasAbas aba={d.aba} naoVistos={d.naoVistos} hrefs={hrefsDasAbas} />}
         mudados={mudados}
         abrirFiltros={casa}
         textoDoRaio={textoDoRaio}
         filtros={
           <div className="flex flex-col gap-4">
+            {mesa && d.aba !== "recado" && (
+              <OrdemDaLinha
+                relevantes={d.relevantes}
+                ultimas={hrefFiltros(base, { ordem: "ultimas" })}
+                maisRelevantes={hrefFiltros(base, { ordem: "relevantes" })}
+              />
+            )}
             {/* de onde contam as distâncias: a casa (CEP) ou onde a pessoa está agora */}
             <div className="flex flex-col gap-1">
               <span className="text-caption font-semibold text-ink-muted">De onde contar a distância</span>
@@ -316,7 +341,7 @@ export async function TopoDaConta({ searchParams, soOlhar = false }: { searchPar
           </div>
         }
         ordem={
-          d.aba === "recado" ? null : (
+          d.aba === "recado" || mesa ? null : (
             // a ordem e até onde a linha busca numa linha só (12/11/2026, pedido do Marcelo); com o "Mudar" aberto
             // (ou com mais longe), o raio desce para a linha de baixo
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">

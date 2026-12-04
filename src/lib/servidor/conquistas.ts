@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { MODO_DEMO } from "@/lib/config";
 import type { Conquista, ConquistaParaConfirmar, ConquistaPendente, PerguntaDeResposta } from "@/lib/conquistas";
 import { raioDaBusca, type Filtros } from "@/lib/filtros";
@@ -98,14 +99,20 @@ export async function minhasPerguntasQuemContratou(): Promise<
   }
 }
 
+export type VagaNoPrazo = {
+  anuncio_id: string;
+  titulo: string;
+  estado: "alerta" | "devagar" | "suspensa";
+  prazo_ate: string | null;
+  esperando: number;
+};
+
 /**
  * A resposta no prazo (migração 20271008120000): as vagas da conta com alerta (gente esperando há 5 dias ou mais, com
  * o prazo), as que respondem devagar (o prazo passou, migração 20271205120000) e as suspensas de antes. Sem a migração,
- * nada.
+ * nada. Uma leitura por página: no Início da empresa, a saudação, o "Para fazer" e "Suas vagas" perguntam juntos.
  */
-export async function minhasVagasNoPrazo(): Promise<
-  { anuncio_id: string; titulo: string; estado: "alerta" | "devagar" | "suspensa"; prazo_ate: string | null; esperando: number }[]
-> {
+export const minhasVagasNoPrazo = cache(async (): Promise<VagaNoPrazo[]> => {
   if (MODO_DEMO) return [];
   try {
     const { data, error } = await (await criarClienteServidor()).rpc("minhas_vagas_no_prazo");
@@ -117,4 +124,4 @@ export async function minhasVagasNoPrazo(): Promise<
   } catch {
     return [];
   }
-}
+});

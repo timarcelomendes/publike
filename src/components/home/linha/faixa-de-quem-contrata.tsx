@@ -5,6 +5,7 @@ import { HojeContratar } from "@/components/painel/hoje-contratar";
 import { listarMeusAnuncios, listarMeusCandidatos, obterMeuPerfil, obterUsuario } from "@/lib/dados";
 import { minhasConexoes } from "@/lib/servidor/conexoes";
 import { conversasPorPessoa } from "@/lib/servidor/conversas";
+import { contaDeEmpresa } from "@/lib/servidor/quem-espera";
 import { plural } from "@/lib/formato";
 import { ONDE_FUNCIONA } from "@/lib/pracas";
 import { agoraDaRequisicao } from "@/lib/tempo";
@@ -57,6 +58,8 @@ export async function FaixaDeQuemContrata() {
   // vaga no ar entra para cuidar dos candidatos, e as vagas dos outros vêm depois
   const paraFazer = await ParaFazerNoInicio(agora).catch(() => null);
   if (paraFazer) return paraFazer;
+  // empresa: as vagas no ar e quem espera já estão na saudação e em "Suas vagas", ao lado (04/12/2026)
+  if (await contaDeEmpresa()) return null;
 
   // nada para fazer: a faixa curta. No celular e no tablet, os candidatos para responder já estão no menu (Candidatos, com o número) e
   // no botão do topo: a faixa fica só no computador (a home do celular mostra a primeira vaga mais cedo)

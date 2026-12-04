@@ -12,6 +12,34 @@ import { assinarFiltrosDaLinha, EVENTO_FILTROS, filtrosDaLinhaAbertos } from "./
 // o campo do recado é de quem entrou: em pedaço à parte, quem está sem conta não baixa (17/11/2026)
 const EscreverRecado = dynamic(() => import("../../recados/escrever-recado").then((m) => m.EscreverRecado));
 
+// o "Postar" do alto do Início da empresa (BotaoPostar, ao lado da saudação) abre o campo daqui (04/12/2026)
+const EVENTO_RECADO = "publike:abrir-recado";
+const EVENTO_ESTADO_RECADO = "publike:estado-recado";
+let recadoAberto = false;
+function assinarRecado(avisar: () => void) {
+  window.addEventListener(EVENTO_ESTADO_RECADO, avisar);
+  return () => window.removeEventListener(EVENTO_ESTADO_RECADO, avisar);
+}
+
+/** "Postar", no computador, ao lado da saudação da empresa: o campo do post só abre ao tocar. */
+export function BotaoPostar({ className = "" }: { className?: string }) {
+  const aberto = useSyncExternalStore(assinarRecado, () => recadoAberto, () => false);
+  return (
+    <button
+      type="button"
+      aria-expanded={aberto}
+      onClick={() => window.dispatchEvent(new Event(EVENTO_RECADO))}
+      className={`min-h-11 shrink-0 items-center gap-1.5 rounded-pill border px-4 text-label transition-colors ${
+        aberto ? "border-ink bg-ink text-surface-100" : "border-line-strong bg-surface-200 text-ink hover:bg-surface-300"
+      } ${className}`}
+    >
+      <PenLine aria-hidden className="size-[18px]" />
+      Postar
+      <span className="sr-only">: escrever um post para quem está perto</span>
+    </button>
+  );
+}
+
 /**
  * No celular e no tablet, a busca, o Filtros (só no celular, um ícone: no tablet ele fica na linha das
  * abas) e o "Recado" numa linha só (a primeira vaga sobe na tela): o campo do recado abre ao tocar no
@@ -23,7 +51,10 @@ export function BuscaERecado({
   recado,
   mudados = 0,
   convite = null,
+  soBotao = false,
 }: {
+  /** a empresa: o campo do post fica fechado também no computador, e abre pelo "Postar" */
+  soBotao?: boolean;
   busca: ReactNode;
   /** sem conta (ou só olhando), sem o Recado */
   recado?: ComponentProps<typeof TipoEscreverRecado>;
@@ -55,6 +86,19 @@ export function BuscaERecado({
     contarConvite();
     setComConvite(false);
   }
+  // o "Postar" do alto (BotaoPostar) abre e fecha o campo; ao abrir, o cursor vai para ele
+  useEffect(() => {
+    const alternar = () => {
+      if (!recadoAberto) setFocar((n) => n + 1);
+      setAberto((a) => !a);
+    };
+    window.addEventListener(EVENTO_RECADO, alternar);
+    return () => window.removeEventListener(EVENTO_RECADO, alternar);
+  }, []);
+  useEffect(() => {
+    recadoAberto = aberto;
+    window.dispatchEvent(new Event(EVENTO_ESTADO_RECADO));
+  }, [aberto]);
   const id = useId();
   return (
     <>
@@ -110,7 +154,7 @@ export function BuscaERecado({
         />
       )}
       {recado && (
-        <div id={id} className={aberto ? "" : "max-lg:hidden"}>
+        <div id={id} className={aberto ? "" : soBotao ? "hidden" : "max-lg:hidden"}>
           {recado.autorTipo && recado.autorTipo !== "pessoa" ? (
             // quem contrata: a novidade dos modelos "Estamos contratando" e "Bastidores"
             <DicaDeNovidade chave="posts-empresa" logado>

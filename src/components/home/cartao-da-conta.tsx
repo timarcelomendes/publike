@@ -367,13 +367,19 @@ async function LinksDaLinha({ id, uso }: { id: string; uso: string }) {
     const esperam = (candidatos ?? []).filter(esperaResposta).length;
     links = [
       { nome: "Painel de vagas", href: "/painel", icone: Briefcase, numero: noAr ? `${noAr} no ar` : null },
-      {
-        nome: "Candidatos esperando",
-        href: "/painel/caixa?aba=novos",
-        icone: Inbox,
-        numero: esperam ? String(esperam) : null,
-        destaque: esperam > 0,
-      },
+      // com vaga no ar, quem espera já está na saudação, no "Para fazer" e em "Suas vagas" (04/12/2026); sem vaga no ar,
+      // só quem ainda espera de uma vaga que saiu
+      ...(noAr
+        ? []
+        : [
+            {
+              nome: "Candidatos esperando",
+              href: "/painel/caixa?aba=novos",
+              icone: Inbox,
+              numero: esperam ? String(esperam) : null,
+              destaque: esperam > 0,
+            },
+          ]),
       { nome: "Sua página de vagas", href: `/perfil/${id}/vagas`, icone: Link2 },
       linkConexoes,
       linkVisitas,

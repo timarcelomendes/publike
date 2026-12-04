@@ -10,6 +10,8 @@ import type { Cartao } from "./hoje";
 export type ItemAgora = Cartao & {
   /** a ação principal do dia (o primeiro item) */
   principal?: boolean;
+  /** gente esperando a resposta ou o retorno: no Início, numa linha só (ParaFazerCurto) */
+  grupo?: "retorno";
   /** quem espera (até 3 nomes): as iniciais no cartão escuro */
   pessoas?: string[];
 };
@@ -101,4 +103,65 @@ export function Agora({ itens, vazio }: { itens: ItemAgora[]; vazio: string }) {
 function nomes(lista: string[]) {
   const n = lista.slice(0, 3);
   return n.length <= 1 ? (n[0] ?? "") : `${n.slice(0, -1).join(", ")} e ${n[n.length - 1]}`;
+}
+
+export type LinhaParaFazer = {
+  titulo: string;
+  /** onde, em poucas palavras ("Em 3 vagas") */
+  detalhe?: string | null;
+  /** o que aperta, em terra ("1 vaga já mostra “Responde devagar”") */
+  alerta?: string | null;
+  href: string;
+  acao: string;
+};
+
+/**
+ * O "Para fazer" no alto do Início da empresa (04/12/2026, Marcelo: o Início "carregado demais"): uma linha por tarefa,
+ * sem o cartão escuro e sem as explicações (ficam na página para onde o botão leva), e o resto no painel.
+ */
+export function ParaFazerCurto({ linhas, mais }: { linhas: LinhaParaFazer[]; mais: number }) {
+  if (!linhas.length) return null;
+  return (
+    <section aria-labelledby="para-fazer-curto" className="flex min-w-0 flex-col gap-2">
+      <h2 id="para-fazer-curto" className="font-display text-[18px] leading-6 font-bold sm:text-[20px] sm:leading-7">
+        Para fazer
+      </h2>
+      <ul className="overflow-hidden rounded-lg border border-line bg-surface-200 shadow-card">
+        {linhas.map((l, i) => (
+          <li
+            key={`${l.titulo}-${i}`}
+            className={`flex items-center gap-3 px-4 py-3 sm:px-5 ${i > 0 ? "border-t border-line" : ""}`}
+          >
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="text-body font-semibold text-ink">{l.titulo}</span>
+              {(l.detalhe || l.alerta) && (
+                <span className="text-body-sm text-ink-muted">
+                  {l.detalhe}
+                  {l.detalhe && l.alerta && " · "}
+                  {l.alerta && <span className="font-semibold text-terra-text">{l.alerta}</span>}
+                </span>
+              )}
+            </span>
+            <Link
+              href={l.href}
+              className={`inline-flex min-h-10 shrink-0 items-center rounded-md px-3.5 text-label whitespace-nowrap transition-colors ${
+                i === 0
+                  ? "bg-ink text-surface-100 hover:opacity-90"
+                  : "border border-line-strong bg-surface-200 text-ink hover:bg-surface-300"
+              }`}
+            >
+              {l.acao}
+            </Link>
+          </li>
+        ))}
+        {mais > 0 && (
+          <li className="border-t border-line px-4 py-2.5 sm:px-5">
+            <Link href="/painel" className="text-label text-ink-muted underline underline-offset-2 hover:text-ink">
+              Mais {mais} no painel
+            </Link>
+          </li>
+        )}
+      </ul>
+    </section>
+  );
 }
