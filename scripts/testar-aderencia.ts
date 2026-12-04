@@ -5,6 +5,7 @@ import {
   calcularAderencia,
   matchComAVaga,
   perfilDaVaga,
+  soPelaHabilidade,
   TETO_SEM_OBRIGATORIO,
   type Aderencia,
 } from "../src/lib/aderencia";
@@ -281,6 +282,31 @@ for (let i = 0; i < 4000; i++) {
   for (const [nome, o, deveContar] of casosSistema) {
     const f = funcao(o) ?? 0;
     if (deveContar !== f >= 0.5) falhou(`Analista de sistemas · ${nome}: a função deu ${f}${deveContar ? ", devia contar" : ", não devia contar"}`);
+  }
+}
+
+// a vaga de entrada só pela habilidade fica fora das "que mais combinam" (04/12/2026; Marcelo: o analista de SEO e
+// suporte técnico recebeu três vagas de atendente, 72% pela habilidade "Atendimento ao público"); o primeiro emprego
+// não
+{
+  const farmacia = vaga("Atendente de farmácia", { experiencia: "sem", escolaridade_minima: "medio" });
+  const ti = P({
+    escolaridade: "superior_incompleto",
+    curso: "Ciência da Computação",
+    titulo: "Analista de SEO local e suporte técnico",
+    experiencias: [exp("Analista de apoio à liderança de equipe", "2026-04", null)],
+    habilidades: ["Atendimento ao público", "SEO local", "Suporte básico de hardware e software"],
+  });
+  const casosHabilidade: [string, ReturnType<typeof P>, boolean][] = [
+    ["analista de TI com a habilidade de atendimento", ti, true],
+    ["primeiro emprego com a habilidade", P({ habilidades: ["Atendimento ao público"] }), false],
+    ["atendente", P({ experiencias: [exp("Atendente", "2023-01", "2025-01")] }), false],
+    ["curso de atendimento", P({ titulo: "Pedreiro", cursos: ["Atendimento ao cliente"] }), false],
+  ];
+  for (const [nome, pessoa, fora] of casosHabilidade) {
+    const a = calcularAderencia(farmacia as never, pessoa as never, agora);
+    if (soPelaHabilidade(a) !== fora)
+      falhou(`Atendente de farmácia · ${nome}: só pela habilidade deu ${soPelaHabilidade(a)} (${a.nota}%, ${a.funcao})`);
   }
 }
 

@@ -791,16 +791,28 @@ const PALAVRAS_GERAIS = new Set(
     " ",
   ),
 );
-const palavrasDaFuncao = (f: string) => simples(f).split(" ").filter((p) => p.length >= 3 && !PALAVRAS_VAZIAS.has(p));
+/**
+ * As siglas que dizem a função, como palavra inteira ou por extenso (04/12/2026: com as palavras de 3 letras ou mais,
+ * "auxiliar de TI" virava só "auxiliar" e achava "Auxiliar de limpeza", e "TI" sozinho não achava nada).
+ */
+const SIGLAS: Record<string, RegExp> = {
+  ti: /\b(ti|tecnologia da informacao|informatica)\b/,
+  rh: /\b(rh|recursos humanos)\b/,
+  dp: /\b(dp|departamento pessoal)\b/,
+};
+const palavrasDaFuncao = (f: string) =>
+  simples(f)
+    .split(" ")
+    .filter((p) => (p.length >= 3 || p in SIGLAS) && !PALAVRAS_VAZIAS.has(p));
 
 /**
  * O título é da função: cada palavra dela está no título, pelo começo, sem as últimas letras ("costureira" acha
- * "Costureiro(a)"; "cozinheira" não acha "Auxiliar de cozinha").
+ * "Costureiro(a)"; "cozinheira" não acha "Auxiliar de cozinha"); a sigla, inteira ou por extenso.
  */
 export function tituloDaFuncao(titulo: string, funcao: string) {
   const t = simples(titulo);
   const ps = palavrasDaFuncao(funcao);
-  return ps.length > 0 && ps.every((p) => t.includes(p.slice(0, Math.max(5, p.length - 3))));
+  return ps.length > 0 && ps.every((p) => (p in SIGLAS ? SIGLAS[p].test(t) : t.includes(p.slice(0, Math.max(5, p.length - 3)))));
 }
 
 /**
@@ -879,6 +891,10 @@ const AREAS: { chave: RegExp; termos: string[] }[] = [
   { chave: /motorista|entregador|motoboy|condutor|frentista/, termos: ["motorista", "entregador", "motoboy", "frentista"] },
   { chave: /atendente|atendimento|recepc|telemarketing|sac\b/, termos: ["atendente", "recepcionista", "atendimento", "balcão"] },
   { chave: /baba|cuidador|cuidadora|acompanhante de idoso|domestic/, termos: ["babá", "cuidador", "doméstica", "serviços gerais"] },
+  // TI e o digital (04/12/2026; Marcelo, com quem disse "Trabalho com TI" e recebeu vagas de atendente: "o chat precisa
+  // ser assertivo")
+  { chave: /\bti\b|tecnologia da informacao|informatica|suporte tecnico|help ?desk|service desk|desenvolvedor|programador|analista de sistemas|\bdevops\b|software|ciencia da computacao|sistemas de informacao/, termos: ["suporte técnico", "TI", "informática", "help desk", "desenvolvedor", "analista de sistemas"] },
+  { chave: /marketing digital|\bseo\b|social media|midias sociais|redes sociais|trafego pago|designer|design grafico|copywriter/, termos: ["marketing digital", "social media", "designer", "marketing"] },
 ];
 
 /** Os termos da área de uma função ("faxineira" → serviços gerais, limpeza, zelador...). */
@@ -1176,6 +1192,11 @@ async function procurarVagas(
   jaMandadas: ReadonlySet<string> = new Set(),
   /** as funções que ela disse e não tinham vaga no ar (Admin › Procuradas sem vaga, migração 20270822120000) */
   anotarSemVaga?: (funcoes: string[]) => void,
+  /**
+   * Só as vagas que combinam (as do currículo salvo, mandarVagasDoCurriculo): sem as de outras funções do "ninguém
+   * sai sem vaga", e a IA que diz que nenhuma combina vale (sem ela, ficam as da função e as parecidas)
+   */
+  soQueCombina = false,
 ) {
   const centro = onde.ponto ?? (onde.local ? pontoDoLocal(onde.local) : null);
   // o bairro que não reconhecemos: o ponto é o centro da cidade, e "a menos de 1 km" seria do Setor Central
@@ -1383,8 +1404,10 @@ async function procurarVagas(
   if (achadas.length || (programas.length && repetidas)) {
     // achou pelo programa (ou as do programa já foram todas)
   } else if (!funcoes.length) {
-    await semFuncao();
-    if (!achadas.length && soltarOJeito()) await semFuncao();
+    if (!soQueCombina) {
+      await semFuncao();
+      if (!achadas.length && soltarOJeito()) await semFuncao();
+    }
   } else {
     // a função primeiro, com o jeito e depois sem ele: "auxiliar de serviços gerais" com carteira vem antes de uma
     // parecida de diária
@@ -1398,7 +1421,7 @@ async function procurarVagas(
       jeitos = jeitosPedidos;
       semOJeito = false;
       await vizinhas();
-      if (!achadas.length) {
+      if (!achadas.length && !soQueCombina) {
         await semFuncao(true);
         for (const x of achadas) {
           x.parecida = true;
@@ -1420,7 +1443,7 @@ async function procurarVagas(
     // (21/11/2026; Marcelo, com "zelador" procurado de novo: as de serviços gerais e limpeza já tinham ido, e vieram
     // estágio de contábeis e assistente administrativo: "não faz sentido") as parecidas que já foram não abrem as
     // outras funções; e as outras não trazem estágio, aprendiz nem trainee, que ela não pediu
-    if (!achadas.length && !repetidas && !parecidasQueForam.size) {
+    if (!achadas.length && !repetidas && !parecidasQueForam.size && !soQueCombina) {
       await semFuncao(true);
       for (const x of achadas) {
         x.parecida = true;
@@ -1433,10 +1456,12 @@ async function procurarVagas(
   let aberturaDaIA: string | null = null;
   if (busca.relato?.trim() && funcoes.length) {
     const termos = unicos([...funcoes, ...(busca.parecidas ?? []), ...funcoes.flatMap(termosDaArea)], 8);
+    // as das funções e da área primeiro; as mais perto de qualquer função completam (a lista vai até 50: 04/12/2026, com
+    // "TI" a busca de texto traz até "cortinas", e as de perto vinham antes e empurravam as de analista de sistemas)
     const listas = await Promise.all([
-      tentar(null, perto),
       ...termos.map((t) => tentar(t, perto)),
       ...funcoes.map((t) => tentar(t, longe)),
+      tentar(null, perto),
     ]);
     const vistas = new Set<string>();
     const lista: Anuncio[] = [];
@@ -1484,6 +1509,9 @@ async function procurarVagas(
         aberturaDaIA = escolha.escolhidas.some((x) => x.exata)
           ? `As vagas de ${listaE(jaForamTodas)} que estão no ar eu já te mandei. ${aberturaDaIA ?? ""}`.trim()
           : `As vagas de ${listaE(jaForamTodas)} que estão no ar eu já te mandei. Separei outras que combinam com a sua experiência: abra e veja se alguma te interessa.`;
+    } else if (escolha && soQueCombina) {
+      // a IA leu tudo e nenhuma combina: nada vai (as da busca pelas palavras seriam o chute que ela recusou)
+      achadas.length = 0;
     }
   }
   if (!achadas.length && !repetidas && !parecidasQueForam.size) anotarSemVaga?.(funcoes);
@@ -4652,20 +4680,82 @@ export function botaoValido(b: unknown): Botao | null {
   return titulo === "Ver mais vagas" && /^\/\?tipo=vaga(&q=[^&#]{1,80})?$/.test(caminho) ? { titulo, caminho } : null;
 }
 
+/** O currículo salvo, do jeito que a IA lê junto com a conversa (mandarVagasDoCurriculo). */
+export type CurriculoParaAsVagas = {
+  titulo?: string | null;
+  experiencias?: { cargo: string; onde?: string | null; fim?: string | null }[];
+  curso?: string | null;
+  estudos?: { curso?: string | null }[];
+  estudando?: { situacao: string; curso?: string | null } | null;
+  cursos?: string[];
+  habilidades?: string[];
+};
+
+/** O currículo em poucas linhas: o que faz, onde trabalhou, o que estuda, os cursos e o que sabe fazer. */
+export function resumoDoCurriculo(cv: CurriculoParaAsVagas) {
+  const trabalhos = (cv.experiencias ?? [])
+    .filter((e) => e.cargo?.trim())
+    .slice(0, 4)
+    .map((e) => {
+      const onde = e.onde?.trim();
+      return `${e.cargo.trim()}${onde ? ` (${onde}${e.fim ? "" : ", atual"})` : e.fim ? "" : " (atual)"}`;
+    });
+  const estuda = cv.estudando?.situacao === "sim" && cv.estudando.curso?.trim() ? cv.estudando.curso.trim() : null;
+  const estudou = unicos([cv.curso, ...(cv.estudos ?? []).map((e) => e.curso)], 3).filter((c) => c !== estuda);
+  return [
+    cv.titulo?.trim() ? `Profissão: ${cv.titulo.trim()}` : null,
+    trabalhos.length ? `Trabalhou como: ${trabalhos.join("; ")}` : "Ainda não trabalhou",
+    estuda ? `Estuda agora: ${estuda}` : null,
+    estudou.length ? `Estudou: ${estudou.join("; ")}` : null,
+    cv.cursos?.length ? `Cursos: ${cv.cursos.slice(0, 6).join("; ")}` : null,
+    cv.habilidades?.length ? `Sabe fazer: ${cv.habilidades.slice(0, 10).join("; ")}` : null,
+  ]
+    .filter(Boolean)
+    .join(". ")
+    .slice(0, 900);
+}
+
+export const PRONTO_O_CURRICULO = "Pronto, seu currículo está no Publike! 🎉";
+/** Sem a IA (desligada ou sem resposta) e sem vaga pela conta do match. */
+export const SEM_VAGA_DO_CURRICULO =
+  `${PRONTO_O_CURRICULO} Agora não achei vaga no ar que combine de verdade com ele. As empresas da região já podem ` +
+  "te achar, e se me disser a função que você procura, eu busco agora.";
+
+/** As vagas pela conta do match (combinam-home), quando a IA não escolhe. */
+type VagaDoCurriculo = {
+  id: string;
+  titulo: string;
+  quem: string;
+  bairro: string | null;
+  cidade: string;
+  nota: number;
+};
+
 /**
  * Logo depois do primeiro currículo salvo (21/11/2026; Marcelo: "quando o currículo subir, já olha o perfil do
  * candidato e sugira as vagas também"): quem conversou com o Publike nas últimas 23 horas (a janela em que a Meta deixa
- * mandar mensagem livre) recebe no WhatsApp as vagas que mais combinam com o currículo, até 3, com o link de cada uma.
- * Fora da janela, sem vaga, no modo econômico do mês ou sem a Meta: nada sai. Nunca lança (vai no `after`).
+ * mandar mensagem livre) recebe no WhatsApp as vagas que combinam com ela, até 3, com o link de cada uma.
+ *
+ * Desde 04/12/2026 (Marcelo, com o analista de SEO e suporte técnico que escreveu "Trabalho com TI e quero vagas" e
+ * recebeu três vagas de atendente, 72% pela habilidade "Atendimento ao público": "o chat precisa ser assertivo em quase
+ * tudo, senão perdemos a credibilidade"), as vagas vêm da conversa e do currículo juntos: a IA lê o que a pessoa disse
+ * que procura e o currículo (buscaDaConversa), a busca junta as vagas no ar dessas funções, da área e perto dela, e a
+ * IA escolhe só as que combinam de verdade (procurarVagas, só o que combina). Nenhuma: a mensagem diz isso, a busca fica
+ * guardada para o aviso de vaga nova e não vai vaga de outra função. Sem a IA, as da conta do match (`reserva`).
+ * Fora da janela, no modo econômico do mês, com as vagas do dia já mandadas ou sem a Meta: nada sai. Nunca lança (vai
+ * no `after`).
  */
 export async function mandarVagasDoCurriculo(
   numeros: (string | null | undefined)[],
-  vagas: { id: string; titulo: string; quem: string; bairro: string | null; cidade: string; nota: number }[],
+  curriculo: CurriculoParaAsVagas,
+  /** onde mora (o perfil): vale quando ela não disse o lugar na conversa */
+  lugar: { cidade: string | null; bairro: string | null },
+  /** as vagas pela conta do match, só quando a IA não escolhe */
+  reserva: () => Promise<VagaDoCurriculo[]>,
   /** só nos testes: a Meta e o banco de mentira */
   teste?: { cfg: ConfigMeta; banco: ClienteBanco; chave: string },
-): Promise<"enviada" | "sem_vaga" | "fora_da_janela" | "economico" | "desligado" | "falhou"> {
+): Promise<"enviada" | "sem_vaga" | "fora_da_janela" | "economico" | "limite" | "desligado" | "falhou"> {
   try {
-    if (!vagas.length) return "sem_vaga";
     const cfg = teste?.cfg ?? configMeta();
     const acesso = teste ? { cliente: teste.banco, chave: teste.chave } : acessoFila();
     if (!cfg || !acesso) return "desligado";
@@ -4680,19 +4770,115 @@ export async function mandarVagasDoCurriculo(
       }
     }
     if (!alvo) return "fora_da_janela";
-    if ((await tetoDoMes(banco, chave, alvo.conversa))?.economico) return "economico";
-    const lista = vagas
-      .slice(0, 3)
-      .map((v) => `*${v.titulo}* · ${v.quem}\n📍 ${formatarLugar(v.bairro ?? "", v.cidade)} · ${v.nota}% de match\n${linkDaVaga(v.id)}`)
-      .join("\n\n");
+    const { conversa, numero } = alvo;
+    if ((await tetoDoMes(banco, chave, conversa))?.economico) return "economico";
+    // o limite do dia, o mesmo da busca
+    const enviadas = await banco.rpc("servidor_whatsapp_vagas_enviadas", { p_chave: chave, p_conversa: conversa });
+    const restam = Math.min(3, VAGAS_POR_DIA - (enviadas.error ? 0 : Number(enviadas.data) || 0));
+    if (restam <= 0) return "limite";
+    const enviar = async (texto: string, botoes?: { id: string; titulo: string }[]) => {
+      const r = await mandarDoRobo(cfg, banco, chave, conversa, numero, texto, null, botoes);
+      if (!r.ok) console.error("Publike: as vagas do currículo não saíram pelo WhatsApp:", r.erro);
+      return r.ok;
+    };
+
+    const { data: ultima } = await banco.rpc("servidor_whatsapp_conversa_ultima", {
+      p_chave: chave,
+      p_conversa: conversa,
+    });
+    const historico = ((ultima as { historico?: Mensagem[] } | null)?.historico ?? []).filter(
+      (x): x is Mensagem => Boolean(x && typeof x.texto === "string"),
+    );
+    const resumo = resumoDoCurriculo(curriculo);
+    const modelo = await modeloDoAtendimento();
+    // o currículo entra como se ela tivesse contado: a IA junta o que ela disse que procura (vale primeiro) com o que
+    // ela já fez e estuda
+    const doCurriculo: Mensagem = {
+      de: "pessoa",
+      texto:
+        "Acabei de salvar o meu currículo no Publike. Quero as vagas do que eu disse nesta conversa; o currículo mostra " +
+        `o que já fiz e estudo: ${resumo}`,
+    };
+    const busca = modelo ? await buscaDaConversa([...historico, doCurriculo], modelo) : null;
+    const funcoes = busca ? unicos((busca.funcoes?.length ? busca.funcoes : [busca.texto]).map(funcaoSemJeito), 3) : [];
+
+    // sem a IA (ou sem função): as da conta do match, que já deixa de fora as de outra área e as só pela habilidade
+    if (!busca || !funcoes.length) {
+      const vagas = (await reserva().catch(() => [] as VagaDoCurriculo[])).slice(0, restam);
+      if (!vagas.length) return (await enviar(SEM_VAGA_DO_CURRICULO)) ? "sem_vaga" : "falhou";
+      const lista = vagas.map(
+        (v) => `*${v.titulo}* · ${v.quem}\n📍 ${formatarLugar(v.bairro ?? "", v.cidade)} · ${v.nota}% de match\n${linkDaVaga(v.id)}`,
+      );
+      const texto = [
+        `${PRONTO_O_CURRICULO} Olha as vagas que combinam com o seu currículo:`,
+        ...lista,
+        depoisDasVagas(restam - vagas.length),
+      ];
+      return (await enviar(texto.join("\n\n"))) ? "enviada" : "falhou";
+    }
+
+    // o lugar: o que ela disse na conversa; senão, onde mora (o bairro do perfil, se for a mesma cidade)
+    const cidade = busca.cidade?.trim() || lugar.cidade || "";
+    const mesmaCidade = simples(cidade) === simples(lugar.cidade ?? "");
+    const local = lugarDaBusca(cidade, busca.bairro?.trim() || (mesmaCidade ? (lugar.bairro ?? "") : ""));
+    anotarEGuardar(banco, chave, conversa, funcoes, local);
+    const jaForam = await vagasQueJaForam(banco, chave, conversa, historico);
+    const relato = [relatoDaPessoa(historico), `O currículo dela: ${resumo}`].filter(Boolean).join("\n");
+    const jeito = (busca.jeito ?? []).filter(ehJeito);
+    const achou = await procurarVagas(
+      {
+        texto: busca.texto ?? "",
+        funcoes,
+        parecidas: busca.parecidas ?? [],
+        categoria: busca.categoria || "todas",
+        jeito,
+        relato,
+      },
+      { local },
+      restam,
+      jaForam,
+      (fs) => void anotarProcuraSemVaga(banco, chave, conversa, fs, local),
+      true,
+    );
+    const avisa = await avisoDeVagaLigado(banco, chave, conversa);
+    const aqui = local ? " perto de você" : "";
+    const promessa = !avisa
+      ? null
+      : jaPrometeuAviso(historico)
+        ? `Quando entrar vaga nova de ${listaE(funcoes)}${aqui}, eu te aviso aqui.`
+        : prometerAviso(funcoes, Boolean(local));
+
+    if (achou && "texto" in achou && achou.quantas) {
+      const abertura = achou.abertura ?? "Olha as vagas que combinam com o seu currículo:";
+      const texto = `${PRONTO_O_CURRICULO} ${abertura}\n\n${achou.texto}\n\n${depoisDasVagas(restam - achou.quantas)}`;
+      // o "Quer se candidatar?" com os botões, como na busca (a promessa vai nele)
+      const quer = (await candidatarLigado(banco, chave)) ? mensagemParaCandidatar(achou.vagas) : null;
+      if (!(await enviar(quer || !promessa ? texto : `${texto}\n\n${promessa}`))) return "falhou";
+      if (quer) await enviar(promessa ? `${quer.texto}\n\n${promessa}` : quer.texto, quer.botoes);
+      return "enviada";
+    }
+
+    // nenhuma que combine de verdade: diz isso, sem vaga de outra função, e o caminho enquanto não entra
+    const trilhaId = trilhaPeloTexto(`${funcoes.join(" ")} ${curriculo.titulo ?? ""}`);
+    const daTrilha = trilhaId ? trilhaDoCurso(trilhaId) : null;
+    const nenhuma =
+      achou && "jaForam" in achou
+        ? `As vagas de ${listaE(funcoes)} que estão no ar${aqui} eu já te mandei.`
+        : promessa
+          ? "Agora não tem vaga no ar que combine de verdade com você."
+          : `Procurei vaga de ${listaE(funcoes)}${aqui}, e agora não tem nenhuma no ar que combine de verdade com você.`;
     const texto = [
-      "Pronto, seu currículo está no Publike! 🎉 Olha as vagas que mais combinam com você agora:",
-      lista,
-      "É só abrir e tocar em *Curtir* para se candidatar.",
-    ].join("\n\n");
-    const r = await mandarDoRobo(cfg, banco, chave, alvo.conversa, alvo.numero, texto, null);
-    if (!r.ok) console.error("Publike: as vagas do currículo não saíram pelo WhatsApp:", r.erro);
-    return r.ok ? "enviada" : "falhou";
+      `${PRONTO_O_CURRICULO} ${nenhuma}`,
+      promessa ?? "Entram vagas novas todo dia: é só me chamar aqui.",
+      "As empresas da região já podem achar o seu currículo e te chamar.",
+      daTrilha
+        ? `Enquanto isso, dá para turbinar o currículo com um curso grátis e com certificado de ` +
+          `${daTrilha.nome.toLowerCase()}: ${link(`/cursos?trilha=${daTrilha.id}`)}`
+        : null,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+    return (await enviar(texto)) ? "sem_vaga" : "falhou";
   } catch (e) {
     console.error("Publike: as vagas do currículo pelo WhatsApp falharam:", e instanceof Error ? e.message : e);
     return "falhou";

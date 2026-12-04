@@ -1,6 +1,13 @@
 import "server-only";
 import { lerReputacao, reputacaoNoEmail } from "@/lib/reputacao";
-import { matchComAVaga, outraArea, type Aderencia, type CamposDaVaga, type Candidato } from "@/lib/aderencia";
+import {
+  matchComAVaga,
+  outraArea,
+  soPelaHabilidade,
+  type Aderencia,
+  type CamposDaVaga,
+  type Candidato,
+} from "@/lib/aderencia";
 import { estudandoDoBanco } from "@/lib/estagio";
 import { formatarLugar } from "@/lib/formato";
 import { pracaDaCidade } from "@/lib/pracas";
@@ -165,8 +172,8 @@ export type TalentoParaCombinar = {
 };
 
 /**
- * As vagas que combinam com o currículo (70% ou mais, sem "Outra área"), na região da pessoa, da que
- * combina mais para a que combina menos. `ja`: as que ela curtiu, passou ou já recebeu.
+ * As vagas que combinam com o currículo (70% ou mais, sem "Outra área" nem a de entrada só pela habilidade), na
+ * região da pessoa, da que combina mais para a que combina menos. `ja`: as que ela curtiu, passou ou já recebeu.
  */
 export function escolherVagas(
   pessoa: { id: string; cidade: string | null; bairro: string | null; curriculo: Curriculo | null },
@@ -182,7 +189,7 @@ export function escolherVagas(
     .filter((v) => v.autor_id !== pessoa.id && !ja.has(v.id) && perto.includes(v.cidade))
     .map((v) => ({ v, m: matchComAVaga(v, { curriculo, cidade: pessoa.cidade, bairro: pessoa.bairro }, agora) }))
     .filter((x): x is { v: VagaParaCombinar; m: Aderencia } =>
-      Boolean(x.m && (x.m.nota ?? 0) >= MINIMO && !outraArea(x.m)),
+      Boolean(x.m && (x.m.nota ?? 0) >= MINIMO && !outraArea(x.m) && !soPelaHabilidade(x.m)),
     )
     .sort((a, b) => (b.m.nota ?? 0) - (a.m.nota ?? 0))
     .slice(0, quantas);
@@ -208,7 +215,8 @@ export function escolherTalentos(
       for (const v of vagas) {
         if (!cidadesPerto(v.cidade).includes(t.cidade ?? "")) continue;
         const m = matchComAVaga(v, { curriculo: t.cv, cidade: t.cidade, bairro: t.bairro }, agora);
-        if (m && (m.nota ?? 0) >= MINIMO && !outraArea(m) && (!melhor || (m.nota ?? 0) > (melhor.m.nota ?? 0)))
+        const boa = m && (m.nota ?? 0) >= MINIMO && !outraArea(m) && !soPelaHabilidade(m);
+        if (boa && (!melhor || (m.nota ?? 0) > (melhor.m.nota ?? 0)))
           melhor = { vaga: v.titulo, vagaId: v.id, m };
       }
       return melhor ? { t, ...melhor } : null;

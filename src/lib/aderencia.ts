@@ -102,6 +102,16 @@ export function outraArea(a: Pick<Aderencia, "criterios" | "perfil" | "funcao" |
   return a.perfil === "entrada" && a.funcao === 0 && !a.primeiroEmprego;
 }
 
+/**
+ * Vaga de entrada que só passou dos 70% pelo teto de quem não tem nada da função (TETO_ENTRADA_SEM_FUNCAO: só uma
+ * habilidade escrita, como "Atendimento ao público") e de quem já trabalha em outra coisa. Fica fora das listas de
+ * "as que mais combinam" (04/12/2026, Marcelo: o analista de SEO e suporte técnico que salvou o currículo pelo WhatsApp
+ * recebeu três vagas de atendente). Quem está no primeiro emprego continua recebendo.
+ */
+export function soPelaHabilidade(a: Pick<Aderencia, "perfil" | "funcao" | "primeiroEmprego">) {
+  return a.perfil === "entrada" && a.funcao !== null && a.funcao < 0.5 && !a.primeiroEmprego;
+}
+
 /** A nota é de uma vaga de estágio (o estudo faz o papel da função). */
 export function notaDeEstagio(a: Pick<Aderencia, "criterios">) {
   return a.criterios.some((k) => k.funcao && k.nome.startsWith("Estágio:"));

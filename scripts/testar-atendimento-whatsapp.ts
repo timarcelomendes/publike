@@ -129,6 +129,8 @@ globalThis.fetch = (async (url: any, init: any) => {
     const t = corpo.p_texto ?? "";
     const vaga = (id: string, titulo: string, x: Record<string, unknown> = {}) => ({ ...vagaCozinheira, id: id.repeat(36).slice(0, 36), titulo, ...x });
     if (t === "motorista") return json([vaga("2", "Motorista entregador")]);
+    // TI (04/12/2026): a vaga de suporte técnico do currículo salvo
+    if (t === "suporte técnico") return json([vaga("5e", "Suporte técnico em automação comercial")]);
     // atendimento ao público não está em título nenhum; atendente está
     if (t === "atendente") return json([vaga("7", "Atendente de loja"), vaga("e", "Atendente de balcão")]);
     // garçom de freela: um anúncio de quem procura (fica fora) e uma vaga de verdade
@@ -1590,6 +1592,14 @@ async function main() {
     corpo(r.msgs[0]),
   );
   conferir(a.tituloDaFuncao("Costureiro(a)", "costureira") && !a.tituloDaFuncao("Auxiliar de escritório", "auxiliar de costura") && !a.tituloDaFuncao("Auxiliar de cozinha", "cozinheira"), "o título é da função");
+  // as siglas (04/12/2026): "auxiliar de TI" não é qualquer auxiliar, e "TI" não acha "cortinas"
+  conferir(
+    a.tituloDaFuncao("Auxiliar de TI", "auxiliar de TI") && !a.tituloDaFuncao("Auxiliar de limpeza", "auxiliar de TI") &&
+      a.tituloDaFuncao("Técnico de informática", "TI") && !a.tituloDaFuncao("Instalador de cortinas", "TI") &&
+      a.tituloDaFuncao("Auxiliar de Recursos Humanos", "auxiliar de RH") && !a.tituloDaFuncao("Analista Contábil", "analista de RH"),
+    "a sigla da função, inteira ou por extenso",
+  );
+  conferir(a.termosDaArea("TI").includes("suporte técnico") && a.termosDaArea("analista de SEO").includes("marketing digital"), "a área de TI e a do digital");
   conferir(a.funcaoCurta("vigilante patrimonial") === "vigilante" && a.funcaoCurta("auxiliar de cozinha") === null, "a função mais curta");
 
   // 19b. a cidade fora de onde o Publike funciona: ainda não está disponível, sem buscar
@@ -1845,43 +1855,127 @@ async function main() {
     "as vagas que já foram, por todos os links",
   );
 
-  // 21. o primeiro currículo de quem conversou nas últimas horas: as vagas que combinam, pelo WhatsApp (21/11/2026)
+  // 21. o primeiro currículo de quem conversou nas últimas horas: as vagas pelo WhatsApp (21/11/2026), pela conversa e
+  // pelo currículo juntos (04/12/2026; "Trabalho com TI e quero vagas" recebeu três vagas de atendente, 72% pela
+  // habilidade "Atendimento ao público")
   const vagasDoCv = [
     { id: "v1", titulo: "Cozinheira", quem: "Restaurante Sabor", bairro: "Setor Bueno", cidade: "Goiânia", nota: 92 },
     { id: "v2", titulo: "Auxiliar de cozinha", quem: "Padaria Sol", bairro: "Jardim América", cidade: "Goiânia", nota: 81 },
     { id: "v3", titulo: "Chapeira", quem: "Lanchonete Boa", bairro: "Centro", cidade: "Goiânia", nota: 74 },
     { id: "v4", titulo: "Copeira", quem: "Hotel X", bairro: "Centro", cidade: "Goiânia", nota: 70 },
   ];
+  const cvTi = {
+    titulo: "Analista de SEO local e suporte técnico",
+    experiencias: [{ cargo: "Analista de apoio à liderança de equipe", onde: "Smart Soluções", fim: null }],
+    curso: "Ciência da Computação",
+    cursos: ["Informática Básica"],
+    habilidades: ["Atendimento ao público", "SEO local", "Suporte básico de hardware e software"],
+  };
+  const conversaTi = [
+    { de: "pessoa", texto: "Trabalho com TI e quero vagas" },
+    { de: "robo", texto: "Oi! Vi que você trabalha com TI. Me conta um pouco mais: qual é a sua função e em qual bairro você mora?" },
+    { de: "pessoa", texto: "[a pessoa mandou um arquivo]" },
+    { de: "robo", texto: "Li o seu currículo! 📄 Olha o que eu entendi: Analista de SEO local e suporte técnico" },
+  ];
   let janela: any = { conversa: "c1", numero: "556299990000", na_janela: true };
+  let candidatarCv = false;
   const bancoCv: any = {
     rpc: async (nome: string, args: any) => {
       if (nome === "servidor_whatsapp_codigo") return { data: janela, error: null };
       if (nome === "servidor_whatsapp_teto") return { data: teto, error: null };
+      if (nome === "servidor_whatsapp_vagas_enviadas") return { data: 0, error: null };
+      if (nome === "servidor_whatsapp_conversa_ultima") return { data: { situacao: "robo", historico: conversaTi }, error: null };
+      if (nome === "servidor_avisos_de_vaga_ligado") return { data: true, error: null };
+      if (nome === "servidor_whatsapp_candidatar_ligado") return { data: candidatarCv, error: null };
       saidas.push({ nome, ...args });
       return { data: null, error: null };
     },
   };
+  const lugarCv = { cidade: "Goiânia", bairro: "Setor Bueno" };
+  const reservaCv = async () => vagasDoCv;
+  const testeCv = { cfg, banco: bancoCv, chave: "k" };
+  const iaDoCv = (vagas: { n: number; exata: boolean }[]) => ({
+    busca: { texto: "suporte técnico", funcoes: ["suporte técnico", "TI"], parecidas: ["help desk"], categoria: "todas", cidade: "", bairro: "", fora: "" },
+    vagas,
+    abertura: "Separei esta vaga de suporte técnico, que combina com a sua experiência:",
+  });
+
+  // a IA lê a conversa e o currículo e escolhe a de suporte técnico
+  respostaIA = iaDoCv([{ n: 1, exata: true }]);
   enviados = [];
   saidas = [];
-  let rcv = await a.mandarVagasDoCurriculo(["62999990000", null], vagasDoCv, { cfg, banco: bancoCv, chave: "k" });
+  pedidosIA = [];
+  let rcv = await a.mandarVagasDoCurriculo(["62999990000", null], cvTi, lugarCv, reservaCv, testeCv);
   const msgCv = corpo(enviados[0]);
   console.log("\n--- a mensagem das vagas do currículo ---\n" + msgCv + "\n---\n");
   conferir(
-    rcv === "enviada" && enviados.length === 1 && msgCv.startsWith("Pronto, seu currículo está no Publike!") &&
-      (msgCv.match(/\/w\//g) ?? []).length === 3 && saidas.some((x) => x.nome === "servidor_whatsapp_conversa_saida"),
-    "currículo salvo: até 3 vagas no WhatsApp, guardadas na conversa",
+    rcv === "enviada" && enviados.length === 1 && msgCv.startsWith(a.PRONTO_O_CURRICULO) &&
+      msgCv.includes("Suporte técnico em automação comercial") && !/atendente/i.test(msgCv) && !msgCv.includes("% de match") &&
+      msgCv.includes("Quando entrar vaga nova de suporte técnico") && saidas.some((x) => x.nome === "servidor_whatsapp_conversa_saida"),
+    "currículo salvo: a vaga da função que ela disse e do currículo, com a promessa do aviso",
     msgCv,
+  );
+  const pedidosCv = JSON.stringify(pedidosIA);
+  conferir(
+    pedidosCv.includes("Trabalho com TI e quero vagas") && pedidosCv.includes("Analista de SEO local e suporte técnico") &&
+      pedidosCv.includes("Ciência da Computação"),
+    "currículo salvo: a IA lê a conversa e o currículo",
+  );
+  conferir(
+    saidas.some((x) => x.nome === "servidor_guardar_procura_whatsapp" && x.p_funcoes?.includes("suporte técnico")),
+    "currículo salvo: a busca fica guardada para o aviso de vaga nova",
+    saidas.map((x) => x.nome),
+  );
+
+  // a IA leu tudo e nenhuma combina: diz isso, sem vaga de outra função, com o curso da área
+  respostaIA = iaDoCv([]);
+  enviados = [];
+  rcv = await a.mandarVagasDoCurriculo(["62999990000"], cvTi, lugarCv, reservaCv, testeCv);
+  const msgSemCv = corpo(enviados[0]);
+  conferir(
+    rcv === "sem_vaga" && enviados.length === 1 && msgSemCv.includes("não tem vaga no ar que combine de verdade") &&
+      !msgSemCv.includes("/w/") && msgSemCv.includes("/cursos?trilha=tecnologia") && msgSemCv.includes("eu te aviso aqui"),
+    "currículo salvo, nenhuma que combine: diz isso, com o curso grátis da área e a promessa",
+    msgSemCv,
+  );
+  console.log("\n--- o currículo salvo sem vaga que combine ---\n" + msgSemCv + "\n---\n");
+
+  // a candidatura pela conversa ligada: o "Quer se candidatar?" com os botões vem depois, com a promessa
+  candidatarCv = true;
+  respostaIA = iaDoCv([{ n: 1, exata: true }]);
+  enviados = [];
+  rcv = await a.mandarVagasDoCurriculo(["62999990000"], cvTi, lugarCv, reservaCv, testeCv);
+  conferir(
+    rcv === "enviada" && enviados.length === 2 && enviados[1].type === "interactive" && corpo(enviados[1]).includes("Quando entrar vaga nova"),
+    "currículo salvo com a candidatura pela conversa: os botões depois das vagas",
+    enviados.map(corpo),
+  );
+  candidatarCv = false;
+
+  // sem a IA (sem resposta): as da conta do match
+  respostaIA = {};
+  enviados = [];
+  rcv = await a.mandarVagasDoCurriculo(["62999990000"], cvTi, lugarCv, reservaCv, testeCv);
+  conferir(
+    rcv === "enviada" && (corpo(enviados[0]).match(/\/w\//g) ?? []).length === 3 && corpo(enviados[0]).startsWith(a.PRONTO_O_CURRICULO),
+    "currículo salvo sem a IA: até 3 vagas da conta do match",
+    corpo(enviados[0]),
+  );
+  enviados = [];
+  rcv = await a.mandarVagasDoCurriculo(["62999990000"], cvTi, lugarCv, async () => [], testeCv);
+  conferir(
+    rcv === "sem_vaga" && corpo(enviados[0]) === a.SEM_VAGA_DO_CURRICULO,
+    "currículo salvo sem a IA e sem vaga: diz isso",
+    corpo(enviados[0]),
   );
   janela = { conversa: "c1", numero: "556299990000", na_janela: false };
   enviados = [];
-  rcv = await a.mandarVagasDoCurriculo(["62999990000"], vagasDoCv, { cfg, banco: bancoCv, chave: "k" });
+  rcv = await a.mandarVagasDoCurriculo(["62999990000"], cvTi, lugarCv, reservaCv, testeCv);
   conferir(rcv === "fora_da_janela" && enviados.length === 0, "currículo salvo fora das 24 horas: nada sai");
-  rcv = await a.mandarVagasDoCurriculo(["62999990000"], [], { cfg, banco: bancoCv, chave: "k" });
-  conferir(rcv === "sem_vaga", "currículo salvo sem vaga que combina: nada sai");
   janela = { conversa: "c1", numero: "556299990000", na_janela: true };
   teto = { teto: 5000, enviadas: 5000, economico: true, respondida_hoje: false };
   enviados = [];
-  rcv = await a.mandarVagasDoCurriculo(["62999990000"], vagasDoCv, { cfg, banco: bancoCv, chave: "k" });
+  rcv = await a.mandarVagasDoCurriculo(["62999990000"], cvTi, lugarCv, reservaCv, testeCv);
   conferir(rcv === "economico" && enviados.length === 0, "currículo salvo no modo econômico: nada sai");
   teto = { teto: 5000, enviadas: 10, economico: false, respondida_hoje: false };
 

@@ -135,14 +135,13 @@ async function salvar(formData: FormData, vigia: Vigia): Promise<EstadoForm> {
   }
   if (jaTinha === 0) {
     await marcarConversao("curriculo");
-    // o primeiro currículo de quem veio da conversa do WhatsApp: as vagas que combinam, lá também (21/11/2026)
+    // o primeiro currículo de quem veio da conversa do WhatsApp: as vagas que combinam, lá também (21/11/2026), pela
+    // conversa e pelo currículo juntos (04/12/2026: o que ela disse que procura vale; a conta do match só sem a IA)
     const lugar = { id: usuario.id, cidade: perfil?.cidade ?? null, bairro: bairro?.ok ? bairro.bairro : (perfil?.bairro ?? null) };
     after(async () => {
-      const [vagas, contato] = await Promise.all([
-        vagasQueCombinamComigo(lugar),
-        supabase.from("contatos").select("whatsapp").eq("perfil_id", usuario.id).maybeSingle(),
-      ]);
-      await mandarVagasDoCurriculo([usuario.telefone, contato.data?.whatsapp], vagas);
+      const contato = await supabase.from("contatos").select("whatsapp").eq("perfil_id", usuario.id).maybeSingle();
+      const numeros = [usuario.telefone, contato.data?.whatsapp];
+      await mandarVagasDoCurriculo(numeros, d, lugar, () => vagasQueCombinamComigo(lugar));
     });
   }
   // os avisos do match (para a pessoa e para quem publicou) saem já
