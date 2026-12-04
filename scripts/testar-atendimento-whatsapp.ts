@@ -1600,6 +1600,11 @@ async function main() {
     "a sigla da função, inteira ou por extenso",
   );
   conferir(a.termosDaArea("TI").includes("suporte técnico") && a.termosDaArea("analista de SEO").includes("marketing digital"), "a área de TI e a do digital");
+  conferir(
+    a.termosDaArea("Trabalho na saúde e quero vagas").includes("técnico de enfermagem") &&
+      a.termosDaArea("atendente de farmácia").includes("farmácia") && !a.termosDaArea("atendente").includes("farmácia"),
+    "a área da saúde",
+  );
   conferir(a.funcaoCurta("vigilante patrimonial") === "vigilante" && a.funcaoCurta("auxiliar de cozinha") === null, "a função mais curta");
 
   // 19b. a cidade fora de onde o Publike funciona: ainda não está disponível, sem buscar

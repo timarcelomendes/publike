@@ -897,6 +897,8 @@ const AREAS: { chave: RegExp; termos: string[] }[] = [
   { chave: /motorista|entregador|motoboy|condutor|frentista/, termos: ["motorista", "entregador", "motoboy", "frentista"] },
   { chave: /atendente|atendimento|recepc|telemarketing|sac\b/, termos: ["atendente", "recepcionista", "atendimento", "balcão"] },
   { chave: /baba|cuidador|cuidadora|acompanhante de idoso|domestic/, termos: ["babá", "cuidador", "doméstica", "serviços gerais"] },
+  // a saúde (04/12/2026, o anúncio "Trabalha na saúde? Deixe seu currículo"): enfermagem, farmácia, clínica
+  { chave: /\bsaude\b|enferm|farmac|drogaria|clinica|hospital|odonto|dentari|saude bucal|fisioterap|laborator|biomedic|maqueir|radiolog|nutricionist|socorrist/, termos: ["técnico de enfermagem", "enfermagem", "atendente de farmácia", "farmácia", "clínica", "maqueiro", "biomédico", "prótese dentária"] },
   // TI e o digital (04/12/2026; Marcelo, com quem disse "Trabalho com TI" e recebeu vagas de atendente: "o chat precisa
   // ser assertivo")
   { chave: /\bti\b|tecnologia da informacao|informatica|suporte tecnico|help ?desk|service desk|desenvolvedor|programador|analista de sistemas|\bdevops\b|software|ciencia da computacao|sistemas de informacao/, termos: ["suporte técnico", "TI", "informática", "help desk", "desenvolvedor", "analista de sistemas"] },
