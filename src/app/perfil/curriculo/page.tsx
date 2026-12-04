@@ -33,7 +33,8 @@ import { curriculoDoConvite, dadosDoConvite } from "@/lib/servidor/convites-cand
 import { meuContatoNoConvite } from "@/lib/servidor/contato-no-convite";
 import { meuBairroSugerido } from "@/lib/servidor/bairro-sugerido";
 import { meuPdfNaoSalvo } from "@/lib/servidor/curriculo-pendente";
-import { curriculoNoMercado } from "@/lib/servidor/curriculo-mercado";
+import { curriculoNoMercado, funcaoDaPessoa } from "@/lib/servidor/curriculo-mercado";
+import { cursosDaTrilha, detalhesDoCurso, jaNoCurriculo, trilhaDaFuncao } from "@/lib/cursos-gratis";
 import { curriculoPreparado } from "@/lib/servidor/curriculo-pelo-whatsapp";
 import { comPrazo } from "@/lib/servidor/prazo";
 import type { MinhaCurtida } from "@/lib/tipos";
@@ -192,6 +193,18 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/perfil/cur
     perfil.bairro ? null : meuBairroSugerido().catch(() => null),
   ]);
   const agora = await agoraDaRequisicao();
+  // acabou de salvar: o curso grátis da profissão (claude/plano-cursos-gratis.md; 04/12/2026, o momento em que a pessoa
+  // está mais perto de voltar), o primeiro da trilha que ainda não está no currículo
+  const cursoDaVez =
+    primeiro(sp.salvo) === "1" && curriculo
+      ? await funcaoDaPessoa(curriculo)
+          .catch(() => null)
+          .then((f) => {
+            const t = trilhaDaFuncao(f?.cbo);
+            const c = cursosDaTrilha(t).find((x) => !jaNoCurriculo(x, curriculo.cursos));
+            return c ? { curso: c, trilha: t } : null;
+          })
+      : null;
   // "Seu currículo no mercado" começa já e vem junto com o formulário (17/11/2026, "deixe a performance invejável"):
   // num Suspense, chegava depois, maior que o esqueleto, e empurrava o formulário para baixo (0,37 de CLS no celular,
   // no Admin › Velocidade). Até 1,5 s; passou disso, fica de fora desta vez
@@ -329,6 +342,19 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/perfil/cur
                 “Aparecer na aba Talentos”
               </a>{" "}
               em Quem vê seu currículo.
+            </p>
+          )}
+          {cursoDaVez && (
+            <p className="mt-2">
+              Quer turbinar? Faça grátis{" "}
+              <a href={cursoDaVez.curso.url} target="_blank" rel="noopener noreferrer" className="text-label underline">
+                {cursoDaVez.curso.nome}
+              </a>{" "}
+              ({cursoDaVez.curso.instituicao}, {detalhesDoCurso(cursoDaVez.curso)}) e depois ponha no currículo com um
+              toque.{" "}
+              <Link href={`/cursos?trilha=${cursoDaVez.trilha}`} className="text-label underline">
+                Ver os cursos grátis da sua profissão
+              </Link>
             </p>
           )}
           {/* salvou sem dizer até onde estudou (não trava o salvar): o lembrete fica aqui */}

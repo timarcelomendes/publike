@@ -1,6 +1,15 @@
 import { SEM_COMENTARIOS, type ResumoComentarios } from "@/lib/comentarios";
-import { BellPlus, MapPinned, Percent, SearchX, Store } from "lucide-react";
+import { BellPlus, GraduationCap, MapPinned, Percent, SearchX, Store } from "lucide-react";
 import Link from "next/link";
+import {
+  CURSOS_DE_COMECO,
+  cursoGratis,
+  cursosDaTrilha,
+  detalhesDoCurso,
+  trilha as trilhaDoCurso,
+  trilhaPeloTexto,
+  type CursoGratis,
+} from "@/lib/cursos-gratis";
 import { Fragment, type ReactNode } from "react";
 import { vagaNoTurno, type Aderencia } from "@/lib/aderencia";
 import { temSelos } from "@/lib/selos";
@@ -696,46 +705,53 @@ export async function Explorar({
           : "Com a conta, dá para ver na busca só o que você publicou."}
       </Vazio>
     ) : (
-      <Vazio
-        icone={filtros.q || filtros.categoria || filtros.turno ? SearchX : MapPinned}
-        titulo="Nada por aqui ainda"
-        acao={
-          <>
-            {(filtros.tempo || filtros.raio < maiorRaio) && (
-              <BotaoLink href={hrefFiltros(filtros, { raio: maiorRaio, tempo: null })} scroll={false}>
-                Buscar até {maiorRaio} km
-              </BotaoLink>
-            )}
-            {filtros.tipo === "servico" ? (
-              <>
-                <BotaoLink
-                  href={modeloDoPedido ? `/publicar?modelo=${modeloDoPedido}` : "/publicar"}
-                  variante="primario"
-                >
-                  Publicar o pedido grátis
+      <>
+        <Vazio
+          icone={filtros.q || filtros.categoria || filtros.turno ? SearchX : MapPinned}
+          titulo="Nada por aqui ainda"
+          acao={
+            <>
+              {(filtros.tempo || filtros.raio < maiorRaio) && (
+                <BotaoLink href={hrefFiltros(filtros, { raio: maiorRaio, tempo: null })} scroll={false}>
+                  Buscar até {maiorRaio} km
                 </BotaoLink>
-                {ofereceServico && !contrata && <BotaoLink href="/painel/servicos">Oferecer meus serviços</BotaoLink>}
-              </>
-            ) : (
-              publicaVaga && (
-                <BotaoLink href="/publicar">{usuario ? "Publicar vaga" : "Publicar grátis"}</BotaoLink>
-              )
-            )}
-          </>
-        }
-      >
-        {filtros.ja
-          ? "Nenhuma vaga marcada como “Começa já” por aqui agora. Tire esse filtro para ver todas as vagas perto."
-          : filtros.selo
-            ? "Nenhuma vaga de quem tem selo por aqui agora. Tire o filtro “Com selo” para ver todas as vagas perto."
-            : filtros.turno
-              ? "Nenhuma vaga neste horário por aqui. Tente outro horário ou uma distância maior."
-              : filtros.tipo === "servico"
-                ? "Ainda ninguém oferece isso perto de você. Publique o pedido grátis: quem faz e mora perto curte, e você escolhe."
-                : filtros.q || filtros.categoria
-                  ? "Tente outra palavra, outra categoria ou uma distância maior."
-                  : "Ainda não há anúncios nesta área. Que tal ser o primeiro a publicar?"}
-      </Vazio>
+              )}
+              {filtros.tipo === "servico" ? (
+                <>
+                  <BotaoLink
+                    href={modeloDoPedido ? `/publicar?modelo=${modeloDoPedido}` : "/publicar"}
+                    variante="primario"
+                  >
+                    Publicar o pedido grátis
+                  </BotaoLink>
+                  {ofereceServico && !contrata && <BotaoLink href="/painel/servicos">Oferecer meus serviços</BotaoLink>}
+                </>
+              ) : (
+                publicaVaga && (
+                  <BotaoLink href="/publicar">{usuario ? "Publicar vaga" : "Publicar grátis"}</BotaoLink>
+                )
+              )}
+            </>
+          }
+        >
+          {filtros.ja
+            ? "Nenhuma vaga marcada como “Começa já” por aqui agora. Tire esse filtro para ver todas as vagas perto."
+            : filtros.selo
+              ? "Nenhuma vaga de quem tem selo por aqui agora. Tire o filtro “Com selo” para ver todas as vagas perto."
+              : filtros.turno
+                ? "Nenhuma vaga neste horário por aqui. Tente outro horário ou uma distância maior."
+                : filtros.tipo === "servico"
+                  ? "Ainda ninguém oferece isso perto de você. Publique o pedido grátis: quem faz e mora perto curte, e você escolhe."
+                  : filtros.q || filtros.categoria
+                    ? "Tente outra palavra, outra categoria ou uma distância maior."
+                    : "Ainda não há anúncios nesta área. Que tal ser o primeiro a publicar?"}
+        </Vazio>
+        {/* a busca de vaga sem nada: os cursos grátis da profissão buscada (claude/plano-cursos-gratis.md; 04/12/2026,
+            o momento em que a pessoa ia embora) */}
+        {filtros.tipo !== "servico" && (filtros.q || filtros.categoria) && (
+          <CursosNaBuscaVazia busca={filtros.q} />
+        )}
+      </>
     );
   // "Combina mais" sem currículo (ou sem entrar): a lista de sempre, dizendo por quê e o que fazer
   const pedeCurriculo =
@@ -1163,5 +1179,50 @@ function ConviteQuemContrata({ comConta }: { comConta: boolean }) {
         Publicar vaga grátis
       </BotaoLink>
     </aside>
+  );
+}
+
+/** "Enquanto a vaga não aparece": 3 cursos grátis da profissão buscada (ou os de começo) e o link da página. */
+function CursosNaBuscaVazia({ busca }: { busca: string | null | undefined }) {
+  const id = trilhaPeloTexto(busca ?? "");
+  const t = id ? trilhaDoCurso(id) : null;
+  const lista = (id ? cursosDaTrilha(id) : CURSOS_DE_COMECO.map((c) => cursoGratis(c)))
+    .filter((c): c is CursoGratis => Boolean(c))
+    .slice(0, 3);
+  if (!lista.length) return null;
+  return (
+    <section
+      aria-labelledby="cursos-na-busca"
+      className="mt-4 flex flex-col gap-3 rounded-lg border border-line bg-surface-200 p-4"
+    >
+      <h3 id="cursos-na-busca" className="flex items-center gap-2 text-label">
+        <GraduationCap aria-hidden className="size-5 shrink-0 text-terra-text" />
+        Enquanto a vaga não aparece: cursos grátis com certificado
+        {t ? ` de ${t.nome.toLowerCase()}` : ""}
+      </h3>
+      <ul className="flex flex-col gap-1.5 text-body-sm">
+        {lista.map((c) => (
+          <li key={c.chave}>
+            <a
+              href={c.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold underline underline-offset-2"
+            >
+              {c.nome}
+            </a>{" "}
+            <span className="text-ink-muted">
+              · {c.instituicao} · {detalhesDoCurso(c)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <Link
+        href={id ? `/cursos?trilha=${id}` : "/cursos"}
+        className="self-start text-body-sm font-semibold underline underline-offset-2"
+      >
+        Ver todos e pôr no currículo
+      </Link>
+    </section>
   );
 }

@@ -385,3 +385,24 @@ export function detalhesDoCurso(c: CursoGratis): string {
   const papel = c.certificado === "certificado" ? "com certificado" : "com declaração";
   return [c.horas ? `${c.horas}h` : null, "online", papel].filter(Boolean).join(" · ");
 }
+
+/** Os cursos de quem ainda não disse a profissão (o WhatsApp e a busca sem nada). */
+export const CURSOS_DE_COMECO = ["bradesco-novo-emprego", "sebrae-atendimento", "bradesco-excel"];
+
+/** A trilha pelo que a pessoa escreveu ("curso de cozinha", "auxiliar administrativo", "garçom"), ou null. */
+export function trilhaPeloTexto(texto: string): TrilhaId | null {
+  const t = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (/cozinh|aliment|culinar|padar|confeit|garcom|lanchonete|restaurante|chapeiro|pizza|churrasq/.test(t))
+    return "cozinha";
+  if (/inform[a-z]*|computador|excel|word|administra|escritorio|secretar|recepc|contab|\brh\b|recursos humanos/.test(t))
+    return "escritorio";
+  if (/venda|vendedor|atendi|caixa|comercio|loja|balconista|repositor|telemarketing/.test(t)) return "atendimento";
+  if (/programa|tecnologia|\bti\b|dados|inteligencia artificial|\bia\b|desenvolv|suporte tecnico|software/.test(t))
+    return "tecnologia";
+  if (/estoque|logistic|produc|fabrica|industria|motorista|obra|pedreiro|conferente|empilhadeira|ajudante/.test(t))
+    return "producao";
+  if (/limpeza|servicos gerais|diarista|portar|porteiro|cuidador|domestic|zelador|faxin|jardineiro/.test(t))
+    return "servicos";
+  if (/jovem aprendiz|aprendiz|primeiro emprego|estagi|curriculo|entrevista/.test(t)) return "primeiro-emprego";
+  return null;
+}

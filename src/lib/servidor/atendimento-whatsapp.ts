@@ -5,12 +5,13 @@ import { vagaDaAreaContabil } from "@/lib/paginas-busca";
 import { textoDaAjuda } from "@/lib/ajuda";
 import { BAIRROS } from "@/lib/bairros";
 import {
+  CURSOS_DE_COMECO,
   cursoGratis,
   cursosDaTrilha,
   detalhesDoCurso,
   trilha as trilhaDoCurso,
+  trilhaPeloTexto,
   type CursoGratis,
-  type TrilhaId,
 } from "@/lib/cursos-gratis";
 import { LOGIN_CELULAR, REDES_DO_PUBLIKE, SITE_URL } from "@/lib/config";
 import { respostaAutomaticaDaEmpresa, semRespostasAutomaticas } from "@/lib/resposta-automatica";
@@ -255,9 +256,8 @@ export function pedeCursos(texto: string, minhaUltima = "") {
 
 /** A resposta a quem pede cursos: os 3 da área (pelo que escreveu) ou os 3 de começo, e o link da página. */
 export function respostaDosCursos(texto: string): { texto: string; trilha: string | null } {
-  const t = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const id = trilhaPeloTexto(t);
-  const deComeco = ["bradesco-novo-emprego", "sebrae-atendimento", "bradesco-excel"].map(cursoGratis);
+  const id = trilhaPeloTexto(texto);
+  const deComeco = CURSOS_DE_COMECO.map(cursoGratis);
   const lista = (id ? cursosDaTrilha(id) : deComeco).filter((c): c is CursoGratis => Boolean(c)).slice(0, 3);
   const nome = id ? trilhaDoCurso(id)?.nome : null;
   return {
@@ -273,19 +273,6 @@ export function respostaDosCursos(texto: string): { texto: string; trilha: strin
         "e ele conta nas vagas que pedem.",
     ].join("\n"),
   };
-}
-
-/** A área pelo que a pessoa escreveu ("curso de cozinha", "cursos de informática"). */
-function trilhaPeloTexto(t: string): TrilhaId | null {
-  if (/cozinh|aliment|culinar|padar|confeit|garcom|lanchonete|restaurante/.test(t)) return "cozinha";
-  if (/inform[a-z]*|computador|excel|word|administra|escritorio|secretar|recepc|contab|rh\b|recursos humanos/.test(t))
-    return "escritorio";
-  if (/venda|vendedor|atendi|caixa|comercio|loja/.test(t)) return "atendimento";
-  if (/programa|tecnologia|\bti\b|dados|inteligencia artificial|\bia\b|desenvolv/.test(t)) return "tecnologia";
-  if (/estoque|logistic|produc|fabrica|industria|motorista|obra/.test(t)) return "producao";
-  if (/limpeza|servicos gerais|diarista|portar|cuidador|domestic/.test(t)) return "servicos";
-  if (/jovem aprendiz|aprendiz|primeiro emprego|curriculo|entrevista/.test(t)) return "primeiro-emprego";
-  return null;
 }
 
 /** A mensagem do Publike pede uma resposta ("?", "Me conta", "Me diz"). */
