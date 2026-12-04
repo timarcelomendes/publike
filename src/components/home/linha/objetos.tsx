@@ -133,11 +133,14 @@ export function TicketDaVaga({
   hora,
   usuarioId,
   tempoDe,
+  empresa = false,
 }: {
   item: AnuncioNaLinha;
   hora: string;
   usuarioId: string | null;
   tempoDe: "casa" | "voce" | null;
+  /** quem vê é comércio, empresa ou agência: "Ver a vaga" no lugar do "Quero esta vaga" */
+  empresa?: boolean;
 }) {
   const a = item.anuncio;
   const proprio = usuarioId !== null && usuarioId === a.autor_id;
@@ -316,7 +319,7 @@ export function TicketDaVaga({
           </Link>
         ) : preenchida && a.minha_curtida !== "match" ? (
           <span className="text-label text-ink-muted">Preenchida</span>
-        ) : noSite ? (
+        ) : noSite || (empresa && !a.minha_curtida) ? (
           <Link
             href={`/anuncio/${a.id}`}
             className="relative z-10 inline-flex min-h-9 items-center justify-center rounded-pill border border-line-strong px-3 text-label whitespace-nowrap hover:bg-surface-300"

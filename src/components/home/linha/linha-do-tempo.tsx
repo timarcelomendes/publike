@@ -14,6 +14,7 @@ import { hrefFiltros, RAIOS } from "@/lib/filtros";
 import { horaNaLinha, montarLinha, quandoFoi, recolherRecados, type ItemDaLinha } from "@/lib/linha-do-tempo";
 import type { EstadoConexao } from "@/lib/conexoes";
 import { estadosDeConexao } from "@/lib/servidor/conexoes";
+import { obterMeuPerfil } from "@/lib/dados";
 import { chaveDaLinha, dadosDaLinha, type DadoDaLinha, type DadosDaLinha } from "@/lib/servidor/linha";
 import { BalaoDoRecado } from "../../recados/balao-do-recado";
 import { RecadosRecolhidos } from "../../recados/recados-recolhidos";
@@ -114,10 +115,13 @@ function Item({
   d,
   logado,
   conexoes,
+  empresa = false,
 }: {
   item: ItemDaLinha<DadoDaLinha>;
   d: DadosDaLinha;
   logado: boolean;
+  /** quem vê é comércio, empresa ou agência: nas vagas dos outros, "Ver a vaga" no lugar do "Quero esta vaga" */
+  empresa?: boolean;
   /** a conexão com quem escreveu cada recado (para o Conectar no rodapé) */
   conexoes: Map<string, EstadoConexao>;
 }) {
@@ -164,7 +168,13 @@ function Item({
               (abrem ali mesmo) e o Indicar */}
           <div className="flex min-w-0 flex-col gap-1.5">
             {dados.anuncio.curtidas && <FaixaDeCurtidas item={dados.anuncio} usuarioId={d.usuarioId} />}
-            <TicketDaVaga item={dados.anuncio} hora={hora} usuarioId={d.usuarioId} tempoDe={d.tempoDe} />
+            <TicketDaVaga
+              item={dados.anuncio}
+              hora={hora}
+              usuarioId={d.usuarioId}
+              tempoDe={d.tempoDe}
+              empresa={empresa}
+            />
             <ComentariosDoTiquete item={dados.anuncio} usuarioId={d.usuarioId} />
           </div>
         </>
@@ -253,6 +263,8 @@ export async function LinhaDoTempo({
   const daConta = await dadosDaLinha(chave);
   const d = soOlhar && daConta.usuarioId ? { ...daConta, usuarioId: QUEM_SO_OLHA } : daConta;
   const logado = d.usuarioId !== null;
+  // empresa não se candidata a vaga de outra empresa (04/12/2026, claude/plano-redesenho-para-o-publico.md, item 2)
+  const empresa = !soOlhar && logado && ((await obterMeuPerfil().catch(() => null))?.tipo ?? "pessoa") !== "pessoa";
   const autores = [
     ...new Set(
       d.itens.flatMap((i) => ("recado" in i.dados && !i.dados.recado.meu ? [i.dados.recado.autor_id] : [])),
@@ -376,14 +388,14 @@ export async function LinhaDoTempo({
         <div key={p.chave} className="flex flex-col gap-2.5 sm:gap-3">
           <RecadosRecolhidos quantos={p.itens.length} grade={GRADE}>
             {p.itens.map((item) => (
-              <Item key={`${item.tipo}-${item.id}`} item={item} d={d} logado={logado} conexoes={conexoes} />
+              <Item key={`${item.tipo}-${item.id}`} item={item} d={d} logado={logado} conexoes={conexoes} empresa={empresa} />
             ))}
           </RecadosRecolhidos>
         </div>,
       );
       contam.push(true);
     } else {
-      blocos.push(<Item key={p.chave} item={p.item} d={d} logado={logado} conexoes={conexoes} />);
+      blocos.push(<Item key={p.chave} item={p.item} d={d} logado={logado} conexoes={conexoes} empresa={empresa} />);
       contam.push(true);
       n++;
       if (n === 3 && doPublike) {

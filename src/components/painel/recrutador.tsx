@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   BadgeCheck,
   CalendarClock,
@@ -125,6 +126,7 @@ export async function PainelRecrutador({
   clientes = null,
   extras = [],
   perfilPronto = true,
+  soAgora = false,
 }: {
   nome: string;
   /** o nome é o da empresa (a saudação usa ele inteiro) */
@@ -141,6 +143,8 @@ export async function PainelRecrutador({
   conversas?: ConversaPessoa[] | null;
   /** o perfil já tem o que precisa (agência: o CNPJ; empresa: foto ou descrição) */
   perfilPronto?: boolean;
+  /** só o "Para fazer", no alto do Início (null quando não há nada para fazer) */
+  soAgora?: boolean;
 }) {
   const agencia = typeof clientes === "number";
   const vagas = (anuncios ?? []).filter((a) => a.tipo === "vaga");
@@ -897,6 +901,20 @@ export async function PainelRecrutador({
         ]
       : [{ vagas: linhas(listaDeVagas) }]
   ).filter((g) => g.vagas.length > 0);
+
+  // no alto do Início de quem tem vaga no ar (04/12/2026, claude/plano-redesenho-para-o-publico.md, item 2): o que
+  // espera a empresa vem antes das vagas dos outros; sem nada para fazer, a faixa curta de sempre
+  if (soAgora) {
+    if (contaNova || cartoes.length === 0) return null;
+    return (
+      <div className="mb-2 flex flex-col gap-3">
+        <Agora itens={cartoes.slice(0, 4)} vazio="" />
+        <Link href="/painel" className="self-start text-label underline underline-offset-2 hover:text-terra-text">
+          {cartoes.length > 4 ? `Ver mais ${cartoes.length - 4} no painel` : "Abrir o painel"}
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-8 sm:gap-10">

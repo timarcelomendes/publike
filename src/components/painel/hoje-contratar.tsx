@@ -17,12 +17,15 @@ export async function HojeContratar({
   conversas,
   conexoes,
   agora,
+  soAgora = false,
 }: {
   usuario: Usuario;
   perfil: MeuPerfil;
   conversas: ConversaPessoa[] | null;
   conexoes: Conexao[] | null;
   agora: number;
+  /** só o "Para fazer" (no alto do Início) */
+  soAgora?: boolean;
 }) {
   const [anuncios, candidatos, clientes] = await Promise.all([
     talvez(listarMeusAnuncios(), "os anúncios"),
@@ -36,18 +39,19 @@ export async function HojeContratar({
   // inteiro ("Boa tarde, Mais RH", não "Boa tarde, Mais")
   const quem = pessoa?.nome ?? usuario.nome;
   const daPessoa = quem && quem.trim().toLowerCase() !== perfil.nome.trim().toLowerCase() ? quem : null;
-  return (
-    <PainelRecrutador
-      nome={daPessoa ?? perfil.nome}
-      nomeInteiro={!daPessoa}
-      autorId={perfil.id}
-      anuncios={anuncios}
-      candidatos={candidatos}
-      agora={agora}
-      clientes={clientes}
-      extras={[...cartoesDeConexao(conexoes), ...cartoesDeMensagens(conversas, conversaDoModo.contratar)]}
-      conversas={conversas}
-      perfilPronto={perfil.tipo === "agencia" ? Boolean(perfil.cnpj) : Boolean(perfil.foto || perfil.sobre)}
-    />
-  );
+  const props = {
+    nome: daPessoa ?? perfil.nome,
+    nomeInteiro: !daPessoa,
+    autorId: perfil.id,
+    anuncios,
+    candidatos,
+    agora,
+    clientes,
+    extras: [...cartoesDeConexao(conexoes), ...cartoesDeMensagens(conversas, conversaDoModo.contratar)],
+    conversas,
+    perfilPronto: perfil.tipo === "agencia" ? Boolean(perfil.cnpj) : Boolean(perfil.foto || perfil.sobre),
+  };
+  // no alto do Início: chamada direta, para quem chama saber se veio vazio (null) e mostrar outra coisa
+  if (soAgora) return PainelRecrutador({ ...props, soAgora: true });
+  return <PainelRecrutador {...props} />;
 }

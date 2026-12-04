@@ -359,6 +359,15 @@ async function DetalheAnuncio({
         })
       : null;
   const paraQuemProcura = usuario && !proprio && anuncio.tipo === "vaga";
+  // comércio, empresa ou agência na vaga de outra empresa: sem o "Quero esta vaga" (04/12/2026,
+  // claude/plano-redesenho-para-o-publico.md, item 2); quem já tinha se candidatado continua vendo a candidatura
+  const deEmpresa =
+    anuncio.tipo === "vaga" &&
+    usuario !== null &&
+    !dono &&
+    !anuncio.minha_curtida &&
+    !(await soOlharComoPessoa()) &&
+    ((await obterMeuPerfil().catch(() => null))?.tipo ?? "pessoa") !== "pessoa";
   const curriculo = paraQuemProcura ? await obterMeuCurriculo() : null;
   const temCurriculo = paraQuemProcura ? curriculo !== null : null;
   // sem currículo: o currículo em três toques no quadro pede o bairro só se o perfil não tem (MiniCurriculo)
@@ -554,6 +563,17 @@ async function DetalheAnuncio({
         <BotaoLink href="/?tipo=vaga" variante="primario">
           Ver vagas perto de mim
         </BotaoLink>
+      </div>
+    ) : deEmpresa ? (
+      <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface-200 p-5 shadow-card">
+        <p className="font-display text-h3">Vaga de outra empresa</p>
+        <p className="text-body-sm text-ink-muted">
+          Quem procura trabalho se candidata por aqui. Para receber candidatos, publique a vaga da sua empresa.
+        </p>
+        <BotaoLink href="/publicar" variante="primario">
+          Publicar uma vaga
+        </BotaoLink>
+        <BotaoLink href="/painel">Abrir o painel</BotaoLink>
       </div>
     ) : linkNoSite ? (
       <QuadroNoSite
@@ -903,7 +923,7 @@ async function DetalheAnuncio({
             {caixaDeTestes}
             {avisoTriagem}
           </div>
-          {!proprio && !(anuncio.preenchida_em && anuncio.minha_curtida !== "match") && (
+          {!proprio && !deEmpresa && !(anuncio.preenchida_em && anuncio.minha_curtida !== "match") && (
             <BarraCurtirCelular
               alvo="quadro-celular"
               titulo={anuncio.titulo}

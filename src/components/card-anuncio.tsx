@@ -119,6 +119,7 @@ export function CardAnuncio({
   impulsionada = false,
   impulso = null,
   lugar = "quadro",
+  empresa = false,
 }: {
   anuncio: DadosCard;
   agora: number;
@@ -169,6 +170,8 @@ export function CardAnuncio({
    * impulsionadas.md): na lista, a borda na cor do quadro, e a visita conta como "lista".
    */
   lugar?: LugarDoDestaque;
+  /** quem vê é comércio, empresa ou agência: nas vagas dos outros, "Ver a vaga" no lugar do "Quero esta vaga" */
+  empresa?: boolean;
 }) {
   const novo = agora - new Date(anuncio.criado_em).getTime() < DOIS_DIAS;
   const distancia = formatarDistancia(anuncio.distancia_km);
@@ -540,7 +543,7 @@ export function CardAnuncio({
                 )}
                 {preenchida && anuncio.minha_curtida !== "match" ? (
                   <span className="text-label text-ink-muted">Vaga preenchida</span>
-                ) : noSite ? (
+                ) : noSite || (empresa && !servico && !anuncio.minha_curtida) ? (
                   <Link
                     href={linkDoDestaque(anuncio.id, impulso, "", lugar)}
                     className="relative z-10 inline-flex min-h-11 shrink-0 items-center rounded-pill border border-line-strong px-4 text-label text-ink hover:bg-surface-300"

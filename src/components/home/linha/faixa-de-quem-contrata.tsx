@@ -1,7 +1,10 @@
 import { Briefcase, CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { esperaResposta } from "@/lib/constantes";
-import { listarMeusAnuncios, listarMeusCandidatos } from "@/lib/dados";
+import { HojeContratar } from "@/components/painel/hoje-contratar";
+import { listarMeusAnuncios, listarMeusCandidatos, obterMeuPerfil, obterUsuario } from "@/lib/dados";
+import { minhasConexoes } from "@/lib/servidor/conexoes";
+import { conversasPorPessoa } from "@/lib/servidor/conversas";
 import { plural } from "@/lib/formato";
 import { ONDE_FUNCIONA } from "@/lib/pracas";
 import { agoraDaRequisicao } from "@/lib/tempo";
@@ -50,7 +53,12 @@ export async function FaixaDeQuemContrata() {
     );
   }
 
-  // no celular e no tablet, os candidatos para responder já estão no menu (Candidatos, com o número) e
+  // o "Para fazer" do painel, no alto do Início (04/12/2026, claude/plano-redesenho-para-o-publico.md, item 2): quem tem
+  // vaga no ar entra para cuidar dos candidatos, e as vagas dos outros vêm depois
+  const paraFazer = await ParaFazerNoInicio(agora).catch(() => null);
+  if (paraFazer) return paraFazer;
+
+  // nada para fazer: a faixa curta. No celular e no tablet, os candidatos para responder já estão no menu (Candidatos, com o número) e
   // no botão do topo: a faixa fica só no computador (a home do celular mostra a primeira vaga mais cedo)
   return (
     <section
@@ -77,4 +85,16 @@ export async function FaixaDeQuemContrata() {
       </Link>
     </section>
   );
+}
+
+/** Os cartões do "Para fazer" do painel (null quando não há nada esperando). */
+async function ParaFazerNoInicio(agora: number) {
+  const [usuario, perfil, conversas, conexoes] = await Promise.all([
+    obterUsuario(),
+    obterMeuPerfil(),
+    conversasPorPessoa().catch(() => null),
+    minhasConexoes().catch(() => null),
+  ]);
+  if (!usuario || !perfil) return null;
+  return HojeContratar({ usuario, perfil, conversas, conexoes, agora, soAgora: true });
 }

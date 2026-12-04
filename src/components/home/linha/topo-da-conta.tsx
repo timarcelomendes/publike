@@ -213,6 +213,9 @@ export async function TopoDaConta({ searchParams, soOlhar = false }: { searchPar
             </Link>
           )}
         </div>
+        {/* quem tem vaga no ar: o "Para fazer" logo embaixo da saudação, antes do campo do post e das vagas dos outros
+            (04/12/2026, claude/plano-redesenho-para-o-publico.md, item 2); sem nada para fazer, a faixa curta */}
+        {faixaDeQuemContrata && <div className="empty:hidden [&>*]:mt-0">{faixaDeQuemContrata}</div>}
         {/* os cursos grátis no celular (claude/plano-cursos-gratis.md; Marcelo: "não fica visível para o usuário
             quando ele acessa"); no computador, o atalho fica no cartão da conta */}
         {usuario && uso === "trabalho" && cursosNaVez && (
@@ -268,9 +271,6 @@ export async function TopoDaConta({ searchParams, soOlhar = false }: { searchPar
           <BuscaERecado busca={<CampoDaBusca />} mudados={mudados} />
         )}
       </section>
-      {/* quem tem vaga no ar: um atalho para as vagas e os candidatos (o Início é o mesmo feed para todos) */}
-      {/* a margem vai na própria faixa (no celular, a "Suas vagas" não aparece e não deixa espaço) */}
-      {faixaDeQuemContrata}
       <div aria-hidden className="h-3 sm:h-4" />
       <AbasDaLinha
         aba={d.aba}

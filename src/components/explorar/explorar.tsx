@@ -247,6 +247,9 @@ export async function Explorar({
   // mora volta ao "Mais perto".
   const semLugar = !feed && !local && filtros.origem === "centro" && !busca;
   const ordemDaBusca = semLugar && filtros.ordem === "perto" ? "recentes" : filtros.ordem;
+  // empresa, comércio ou agência não se candidata a vaga de outra empresa: "Ver a vaga" no cartão (04/12/2026)
+  const empresa =
+    contrata || (Boolean(usuario) && !soOlhar && ((await obterMeuPerfil().catch(() => null))?.tipo ?? "pessoa") !== "pessoa");
   // quem contrata vê a lista sempre como a de uma busca
   const comoBusca = busca || contrata;
   // no feed, a ordem fica nos atalhos (Para você, Mais perto, Novas); serviços não têm atalho de ordem.
@@ -595,6 +598,7 @@ export async function Explorar({
               impulsionada={destaques.patrocinadas.has(a.id)}
               impulso={destaques.patrocinadas.has(a.id) ? (impulsionadas[a.id]?.codigo ?? null) : null}
               lugar="lista"
+              empresa={empresa}
             />
           </Fragment>
         ))}
