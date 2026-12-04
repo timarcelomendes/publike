@@ -28,6 +28,7 @@ import { MODO_DEMO, SITE_URL } from "@/lib/config";
 import {
   abaDaEtapa,
   ETAPAS_CANDIDATO,
+  ehInteresse,
   esperaCurriculo,
   etapaQueVale,
   etapasDoTipo,
@@ -387,6 +388,7 @@ async function Conteudo({
                     </div>
                     {p.status === "match" && <Selo variante="match">{servico ? "Deu match" : "Aceito"}</Selo>}
                     {esperaCurriculo(p) && semCurriculo && <Selo>Esperando currículo</Selo>}
+                    {ehInteresse(p) && <Selo>Interesse · sem currículo</Selo>}
                     {p.status === "dispensada" && (
                       <Selo variante="contorno">{servico ? "Recusado" : "Dispensado"}</Selo>
                     )}
@@ -515,6 +517,7 @@ async function Conteudo({
                         servico={servico}
                         semCurriculo={semCurriculo}
                         aceita={esperaCurriculo(p)}
+                        interesse={ehInteresse(p)}
                       />
                     )}
                   </div>

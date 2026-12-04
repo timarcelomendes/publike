@@ -52,8 +52,10 @@ type Props = {
   semBairro?: boolean;
   /** o currículo dela está à mostra na aba Talentos: no contato direto, o link vai na mensagem do WhatsApp */
   curriculoNaVitrine?: boolean;
-  /** quem publicou já aceitou, e falta só o currículo (a vaga pede) */
+  /** quem publicou já aceitou, e falta só o currículo (a vaga pede; a regra de antes de 12/12/2026) */
   aceita?: boolean;
+  /** demonstrou interesse sem currículo (a vaga pede): ainda não é candidatura (migração 20271212120000) */
+  interesse?: boolean;
   /** quem está vendo (para desfazer o match) */
   usuarioId?: string | null;
   /** nome de quem publicou */
@@ -105,6 +107,7 @@ export function PainelCurtir({
   semBairro = false,
   curriculoNaVitrine = false,
   aceita = false,
+  interesse = false,
   usuarioId = null,
   autorNome = "",
   desfeito = null,
@@ -129,8 +132,11 @@ export function PainelCurtir({
   const [pedeWhatsapp, setPedeWhatsapp] = useState(false);
   const [numero, setNumero] = useState("");
   const campoWhatsapp = useRef<HTMLInputElement>(null);
-  // "Me candidatar e fazer o currículo": depois da curtida, vai para o currículo (que volta para a vaga)
-  const irAoCurriculo = useRef(false);
+  // a vaga pede currículo e a pessoa não tem (04/12/2026, claude/plano-tenho-interesse.md): uma pergunta por vez, sim
+  // ou não, antes de curtir. "Tem currículo?" › "Vamos fazer?" › "Quer demonstrar interesse mesmo assim?"
+  const [passo, setPasso] = useState<"tem" | "fazer" | "interesse">("tem");
+  // respondeu "Sim, quero" na última pergunta: a curtida vai como interesse
+  const comoInteresse = useRef(false);
   // a primeira curtida numa vaga liga o aviso de vaga nova da mesma área
   const [aviso, setAviso] = useState<AvisoLigado | null>(null);
   const [pendente, iniciar] = useTransition();
@@ -150,7 +156,9 @@ export function PainelCurtir({
   }, [continuar, anuncioId]);
   // voltou da folha de entrar (?curtir=auto) e a vaga não tem perguntas: a curtida que a pessoa pediu sai sozinha, uma
   // vez, pelo quadro que está à mostra (a página tem o quadro duas vezes: celular e computador)
-  const sozinha = continuar && curtirSozinho && perguntas.length === 0;
+  // (sem currículo numa vaga que pede, não: as perguntas vêm antes)
+  const semCurriculoNaVaga = tipo !== "servico" && pedeCurriculo && temCurriculo === false;
+  const sozinha = continuar && curtirSozinho && perguntas.length === 0 && !semCurriculoNaVaga;
   useEffect(() => {
     const el = quadro.current;
     if (!sozinha || !el || el.offsetParent === null) return;
@@ -202,7 +210,9 @@ export function PainelCurtir({
       }
     }
     iniciar(async () => {
-      const r = await chamarAcao(() => curtirAnuncio(anuncioId, texto, perguntas.length ? respostas : null));
+      const r = await chamarAcao(() =>
+        curtirAnuncio(anuncioId, texto, perguntas.length ? respostas : null, comoInteresse.current),
+      );
       if (!r.ok) {
         if ("pedirWhatsapp" in r && r.pedirWhatsapp) {
           avisarPassoDoImpulso(anuncioId, "pedido");
@@ -211,10 +221,6 @@ export function PainelCurtir({
         } else if ("ir" in r && r.ir) router.push(r.ir);
         else setErro(r.erro);
       } else {
-        if (irAoCurriculo.current) {
-          router.push(linkDoCurriculo(anuncioId));
-          return;
-        }
         if ("aviso" in r && r.aviso) setAviso(r.aviso as AvisoLigado);
         // deu match na hora (contato direto): "Quer falar agora?" com o WhatsApp de quem publicou e, depois, a
         // conversa no Chat
@@ -523,6 +529,51 @@ export function PainelCurtir({
     );
   }
 
+  // demonstrou interesse sem currículo: ainda não é candidatura; com o currículo, vira candidatura na hora
+  if (status === "pendente" && interesse) {
+    return (
+      <div className="flex flex-col gap-4 rounded-lg border-2 border-terra bg-surface-200 p-5 shadow-card">
+        <div className="flex flex-col gap-1.5">
+          <p className="flex items-center gap-2 font-display text-h3">
+            <Heart aria-hidden className="size-5 shrink-0 text-like" />
+            Interesse enviado
+          </p>
+          <p className="text-body-sm">
+            <strong className="font-semibold">Ainda não é candidatura:</strong> falta o currículo. {quem} vê o seu
+            interesse e pode chamar você, se quiser. Mande o currículo e a candidatura sai na hora.
+          </p>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <BotaoLink href={linkDoCurriculo(anuncioId)} variante="primario" className="min-h-12 w-full">
+            <FileText aria-hidden />
+            Fazer meu currículo
+          </BotaoLink>
+          <p className="text-center text-body-sm text-ink-muted">
+            Pode ser de papel: você manda a foto. Ele vale para as próximas vagas.
+          </p>
+        </div>
+        {aviso && <LinhaDoAvisoLigado aviso={aviso} />}
+        {!servico && <NuncaPague />}
+        {!servico && (
+          <AceiteWhatsapp
+            origem="curtir"
+            rotulo="Quero receber pelo WhatsApp se a empresa me chamar e as vagas que combinam comigo"
+            esconderSeAceito
+          />
+        )}
+        {perguntas.length > 0 && (
+          <SuasRespostas anuncioId={anuncioId} perguntas={perguntas} iniciais={minhasRespostas} />
+        )}
+        <div>
+          <Botao variante="fantasma" tamanho="sm" onClick={desfazer} disabled={pendente}>
+            Desfazer interesse
+          </Botao>
+        </div>
+        {erro && <Aviso tipo="erro">{erro}</Aviso>}
+      </div>
+    );
+  }
+
   if (status === "pendente") {
     return (
       <div className="flex flex-col gap-3 rounded-lg bg-like-soft p-5 text-ink">
@@ -620,32 +671,25 @@ export function PainelCurtir({
               <strong className="font-semibold">na hora</strong>, sem esperar o aceite.
             </p>
           </div>
-        ) : (
-          <CaminhoDaCurtida
-            situacao="antes"
-            quem={quem}
-            servico={servico}
-            passoDoCurriculo={passoDoCurriculo}
-            soChat={soChat}
-            className="mt-3"
-          />
+        ) : passoDoCurriculo ? null : (
+          <CaminhoDaCurtida situacao="antes" quem={quem} servico={servico} soChat={soChat} className="mt-3" />
         )}
         {!servico && pedeCurriculo && temCurriculo ? (
           <p className="mt-2 flex items-start gap-2 text-body-sm">
             <FileText aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-muted" />
             <span>Esta vaga pede currículo. O seu vai junto quando você curtir.</span>
           </p>
-        ) : !servico && pedeCurriculo ? (
-          // sem currículo (ou sem entrar): o que acontece sem ele, sem o "pode mandar depois" (03/12/2026: das 172
-          // candidaturas aceitas que esperavam o currículo em 30 dias, nenhuma pessoa mandou)
+        ) : !servico && pedeCurriculo && !passoDoCurriculo ? (
+          // sem entrar: o que acontece sem ele, sem o "pode mandar depois" (03/12/2026: das 172 candidaturas aceitas
+          // que esperavam o currículo em 30 dias, nenhuma pessoa mandou). Entrando sem currículo, as perguntas abaixo
           <div className="mt-3 flex items-start gap-3 rounded-md border-2 border-terra bg-terra-soft/40 p-3.5">
             <span className="grid size-9 shrink-0 place-items-center rounded-pill bg-terra text-on-terra">
               <FileText aria-hidden className="size-5" />
             </span>
             <p className="min-w-0 text-body">
               <span className="block text-label text-terra-text">Esta vaga pede currículo</span>
-              Sem ele, a sua candidatura fica parada e {quem} não recebe o seu contato. Leva uns 3 minutos: conte
-              falando, mande a foto do currículo de papel ou o PDF.
+              Sem ele, não dá para se candidatar. Leva uns 3 minutos: conte falando, mande a foto do currículo de papel
+              ou o PDF.
             </p>
           </div>
         ) : null}
@@ -714,58 +758,141 @@ export function PainelCurtir({
           <p className="text-body-sm text-ink-muted">A empresa só vê o número quando der match. Fica no seu perfil.</p>
         </div>
       )}
-      {passoDoCurriculo && !pedeWhatsapp && (
-        // a vaga pede currículo e a pessoa não tem: o caminho principal é se candidatar e fazer o currículo em seguida
-        <button
-          type="button"
-          onClick={() => {
-            irAoCurriculo.current = true;
+      {passoDoCurriculo && !pedeWhatsapp ? (
+        <PerguntasSemCurriculo
+          passo={passo}
+          irPara={setPasso}
+          titulo={titulo}
+          quem={quem}
+          linkDoCurriculo={linkDoCurriculo(anuncioId)}
+          pendente={pendente}
+          interessar={() => {
+            comoInteresse.current = true;
             curtir();
           }}
-          disabled={pendente}
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-pill bg-terra px-5 text-label text-on-terra transition-colors hover:bg-terra-hover disabled:opacity-60"
+        />
+      ) : (
+        <button
+          ref={botaoCurtir}
+          type="button"
+          // a barra fixa do celular some quando este botão aparece (BarraCurtirCelular)
+          data-acao-principal
+          onClick={pedeWhatsapp ? salvarECurtir : curtir}
+          disabled={pendente || (pedeWhatsapp && numero.replace(/\D/g, "").length < 10)}
+          // cheio, na cor do coração: é a ação da página (04/12/2026, plano-redesenho-para-o-publico)
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-pill bg-like px-5 text-label text-on-like transition-[filter] hover:brightness-110 disabled:opacity-60"
         >
-          <FileText aria-hidden className="size-5" />
-          {pendente && irAoCurriculo.current ? "Enviando…" : "Me candidatar e fazer o currículo"}
+          <Heart aria-hidden className="size-5" />
+          {pendente
+            ? "Enviando…"
+            : pedeWhatsapp
+              ? `Salvar e ${
+                  servico ? "pedir o serviço" : comoInteresse.current ? "demonstrar interesse" : "me candidatar"
+                }`
+              : servico
+                ? "Quero contratar"
+                : reserva
+                  ? "Entrar na reserva"
+                  : "Quero esta vaga"}
         </button>
       )}
-      <button
-        ref={botaoCurtir}
-        type="button"
-        // a barra fixa do celular some quando este botão aparece (BarraCurtirCelular)
-        data-acao-principal
-        onClick={
-          pedeWhatsapp
-            ? salvarECurtir
-            : () => {
-                irAoCurriculo.current = false;
-                curtir();
-              }
-        }
-        disabled={pendente || (pedeWhatsapp && numero.replace(/\D/g, "").length < 10)}
-        className={
-          passoDoCurriculo && !pedeWhatsapp
-            ? "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-pill px-5 text-label text-ink-muted underline-offset-2 hover:underline disabled:opacity-60"
-            : // cheio, na cor do coração: é a ação da página (04/12/2026, plano-redesenho-para-o-publico)
-              "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-pill bg-like px-5 text-label text-on-like transition-[filter] hover:brightness-110 disabled:opacity-60"
-        }
-      >
-        {!(passoDoCurriculo && !pedeWhatsapp) && <Heart aria-hidden className="size-5" />}
-        {pendente && !irAoCurriculo.current
-          ? "Enviando…"
-          : passoDoCurriculo && !pedeWhatsapp
-            ? "Só me candidatar agora, sem currículo"
-            : pedeWhatsapp
-            ? `Salvar e ${servico ? "pedir o serviço" : "me candidatar"}`
-            : servico
-              ? "Quero contratar"
-              : reserva
-                ? "Entrar na reserva"
-                : "Quero esta vaga"}
-      </button>
       {!logado && <p className="text-center text-body-sm text-ink-muted">Entrar é rápido, sem senha e grátis.</p>}
       {!servico && <NuncaPague />}
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
+    </div>
+  );
+}
+
+/**
+ * A vaga pede currículo e a pessoa não tem (04/12/2026, claude/plano-tenho-interesse.md; Marcelo: "Demonstrar
+ * interesse" é necessário e perigoso para o público menos digital, e no WhatsApp confundem com o interesse no
+ * currículo). Uma pergunta por vez, sim ou não, e o interesse só aparece depois de "Não tenho" e "Agora não": quem tem
+ * currículo (até de papel) vai mandar o currículo, não demonstrar interesse.
+ */
+function PerguntasSemCurriculo({
+  passo,
+  irPara,
+  titulo,
+  quem,
+  linkDoCurriculo,
+  pendente,
+  interessar,
+}: {
+  passo: "tem" | "fazer" | "interesse";
+  irPara: (p: "tem" | "fazer" | "interesse") => void;
+  titulo: string;
+  quem: string;
+  linkDoCurriculo: string;
+  pendente: boolean;
+  interessar: () => void;
+}) {
+  const pergunta = useRef<HTMLParagraphElement>(null);
+  const primeira = useRef(true);
+  // a pergunta nova recebe o foco (quem usa leitor de tela ouve a pergunta), menos na primeira vez
+  useEffect(() => {
+    if (primeira.current) {
+      primeira.current = false;
+      return;
+    }
+    pergunta.current?.focus();
+  }, [passo]);
+  const grande = "min-h-12 w-full justify-center";
+  return (
+    // a barra fixa do celular some quando o quadro aparece (BarraCurtirCelular)
+    <div data-acao-principal className="flex flex-col gap-3 rounded-md border-2 border-terra bg-terra-soft/40 p-4">
+      {passo === "tem" ? (
+        <>
+          <p ref={pergunta} tabIndex={-1} className="font-display text-h3 outline-none">
+            Esta vaga pede currículo. Você tem currículo?
+          </p>
+          <p className="-mt-1 text-body-sm">Pode ser de papel: você manda a foto.</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <BotaoLink href={linkDoCurriculo} variante="primario" className={grande}>
+              <FileText aria-hidden />
+              Tenho currículo
+            </BotaoLink>
+            <Botao variante="secundario" className={grande} onClick={() => irPara("fazer")}>
+              Não tenho
+            </Botao>
+          </div>
+        </>
+      ) : passo === "fazer" ? (
+        <>
+          <p ref={pergunta} tabIndex={-1} className="font-display text-h3 outline-none">
+            Sem currículo, não dá para se candidatar a esta vaga. Vamos fazer o seu agora?
+          </p>
+          <p className="-mt-1 text-body-sm">
+            Leva uns 3 minutos: você pode contar falando. Ele vale para as próximas vagas.
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <BotaoLink href={linkDoCurriculo} variante="primario" className={grande}>
+              <FileText aria-hidden />
+              Fazer meu currículo
+            </BotaoLink>
+            <Botao variante="secundario" className={grande} onClick={() => irPara("interesse")}>
+              Agora não
+            </Botao>
+          </div>
+        </>
+      ) : (
+        <>
+          <p ref={pergunta} tabIndex={-1} className="font-display text-h3 outline-none">
+            Quer demonstrar interesse na vaga de {titulo} mesmo assim?
+          </p>
+          <p className="-mt-1 text-body-sm">
+            Ainda não é candidatura: falta o currículo. {quem} vê que você tem interesse e pode chamar você, se quiser.
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Botao variante="secundario" className={grande} onClick={interessar} disabled={pendente}>
+              <Heart aria-hidden className="text-like" />
+              {pendente ? "Enviando…" : "Sim, quero"}
+            </Botao>
+            <Botao variante="fantasma" className={grande} onClick={() => irPara("tem")} disabled={pendente}>
+              Não
+            </Botao>
+          </div>
+        </>
+      )}
     </div>
   );
 }

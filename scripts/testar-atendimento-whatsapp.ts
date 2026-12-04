@@ -3056,17 +3056,69 @@ async function main() {
       "o nome: a candidatura sai, com as respostas",
       { candidaturas, msg: corpo(r.msgs[0]) },
     );
-    // a vaga que pede currículo, sem currículo (03/12/2026): "Anotei", a candidatura parada e os dois caminhos, sem o
-    // "Mandei" nem o "te aviso quando a empresa responder"
+    // a vaga que pede currículo, sem currículo (04/12/2026, claude/plano-tenho-interesse.md): antes da candidatura, uma
+    // pergunta por vez, sim ou não; o interesse só depois de "Não tenho" e "Agora não"
     vagaPedeCurriculo = true;
+    const titulosDe = (msg: any) => (msg?.interactive?.action?.buttons?.map((b: any) => b?.reply?.title) ?? []).join(" · ");
+    paraCandidatar = { ligado: true, ok: true, titulo: "Cozinheira", perguntas: [], conta: { existe: true, tipo: "pessoa", tem_curriculo: false } };
     resultadoCandidatar = { ok: true, status: "pendente", titulo: "Cozinheira", anuncio_id: id, tem_curriculo: false };
-    r = await rodar("maria da silva", { perfil: "trabalho", historico: [{ de: "robo", texto: cw.MARCA_DO_NOME }, { de: "pessoa", texto: "maria da silva" }] });
+    candidaturas = [];
+    r = await rodar("Cozinheira", { perfil: "trabalho", historico: [] }, { payload: `c:quero:${id}` });
     conferir(
-      corpo(r.msgs[0]).startsWith("Anotei a sua candidatura para *Cozinheira*, mas *falta o seu currículo*.") &&
-        corpo(r.msgs[0]).includes("a empresa não recebe o seu contato") && !corpo(r.msgs[0]).includes("Mandei") &&
-        !corpo(r.msgs[0]).includes("quando a empresa responder") && corpo(r.msgs[0]).includes("PARAR") &&
-        corpo(r.msgs[0]).includes("nunca cobra nada"),
-      "a vaga que pede currículo: a candidatura fica parada até ele",
+      corpo(r.msgs[0]).includes(cw.MARCA_CV_TEM) && corpo(r.msgs[0]).includes("de papel") &&
+        titulosDe(r.msgs[0]) === "Tenho currículo · Não tenho" && !candidaturas.length,
+      "a vaga que pede currículo: primeiro, tem currículo?",
+      r.msgs[0],
+    );
+    r = await rodar("Não tenho", { perfil: "trabalho", historico: [] }, { payload: "c:cv:nao" });
+    conferir(
+      corpo(r.msgs[0]).startsWith("Sem currículo, não dá para se candidatar a *Cozinheira*.") &&
+        corpo(r.msgs[0]).includes(cw.MARCA_CV_FAZER) && titulosDe(r.msgs[0]) === "Fazer meu currículo · Agora não" &&
+        !candidaturas.length,
+      "Não tenho: vamos fazer agora?",
+      r.msgs[0],
+    );
+    r = await rodar("Agora não", { perfil: "trabalho", historico: [] }, { payload: "c:cv:agora-nao" });
+    conferir(
+      corpo(r.msgs[0]).includes(cw.MARCA_CV_INTERESSE) && corpo(r.msgs[0]).includes("Ainda não é candidatura") &&
+        titulosDe(r.msgs[0]) === "Sim, quero · Não" && !candidaturas.length,
+      "Agora não: quer demonstrar interesse mesmo assim?",
+      r.msgs[0],
+    );
+    r = await rodar("Sim, quero", { perfil: "trabalho", historico: [] }, { payload: "c:cv:interesse" });
+    conferir(
+      candidaturas.length === 1 && corpo(r.msgs[0]).startsWith("Pronto! ✅ Anotei o seu interesse na vaga de *Cozinheira*.") &&
+        corpo(r.msgs[0]).includes("*Ainda não é candidatura*") && !corpo(r.msgs[0]).includes("Mandei") &&
+        corpo(r.msgs[0]).includes("PARAR") && corpo(r.msgs[0]).includes("nunca cobra nada"),
+      "Sim, quero: o interesse anotado, ainda não é candidatura",
+      corpo(r.msgs[0]),
+    );
+    // escrito: "tenho" depois da primeira pergunta manda o currículo agora
+    candidaturas = [];
+    r = await rodar("Cozinheira", { perfil: "trabalho", historico: [] }, { payload: `c:quero:${id}` });
+    r = await rodar("tenho sim", { perfil: "trabalho", historico: [{ de: "robo", texto: corpo(r.msgs[0]) }, { de: "pessoa", texto: "tenho sim" }] });
+    conferir(
+      candidaturas.length === 1 && corpo(r.msgs[0]).startsWith("Ótimo! Anotei o seu interesse na vaga de *Cozinheira*.") &&
+        corpo(r.msgs[0]).includes("vira candidatura"),
+      "tenho (escrito): manda o currículo, e com ele vira candidatura",
+      corpo(r.msgs[0]),
+    );
+    // o Não da última: cancela
+    candidaturas = [];
+    canceladas = 0;
+    r = await rodar("Cozinheira", { perfil: "trabalho", historico: [] }, { payload: `c:quero:${id}` });
+    r = await rodar("Não", { perfil: "trabalho", historico: [] }, { payload: "c:cv:desistir" });
+    conferir(canceladas === 1 && !candidaturas.length && corpo(r.msgs[0]).startsWith("Tudo bem."), "Não: cancela", corpo(r.msgs[0]));
+    // sem conta: o nome vem depois do "Sim, quero", com a marca do interesse
+    paraCandidatar = { ligado: true, ok: true, titulo: "Cozinheira", perguntas: [], conta: { existe: false } };
+    r = await rodar("Cozinheira", { perfil: "trabalho", historico: [] }, { payload: `c:quero:${id}` });
+    r = await rodar("Sim, quero", { perfil: "trabalho", historico: [] }, { payload: "c:cv:interesse" });
+    conferir(corpo(r.msgs[0]).includes(cw.MARCA_DO_NOME_DO_INTERESSE) && !candidaturas.length, "sem conta: o nome", corpo(r.msgs[0]));
+    r = await rodar("maria da silva", { perfil: "trabalho", historico: [{ de: "robo", texto: corpo(r.msgs[0]) }, { de: "pessoa", texto: "maria da silva" }] });
+    conferir(
+      candidaturas.length === 1 && candidaturas[0].p_nome === "Maria da Silva" &&
+        corpo(r.msgs[0]).startsWith("Pronto! ✅ Anotei o seu interesse"),
+      "o nome: o interesse anotado",
       corpo(r.msgs[0]),
     );
     vagaPedeCurriculo = false;
@@ -3720,9 +3772,9 @@ async function main() {
     );
     const pede = a.textoDoLembreteDeCurriculo("Ana Paula Souza", "Auxiliar fiscal", true, true);
     conferir(
-      pede.startsWith("Oi, Ana! 😊 A sua candidatura para *Auxiliar fiscal* *ainda está parada*") &&
-        pede.includes("só recebe o seu contato depois dele") && !pede.includes("já está com a empresa"),
-      "lembrete do currículo na vaga que pede: a candidatura está parada",
+      pede.startsWith("Oi, Ana! 😊 O seu interesse na vaga de *Auxiliar fiscal* *ainda não é candidatura*") &&
+        pede.includes("vira candidatura na hora") && !pede.includes("já está com a empresa"),
+      "lembrete do currículo na vaga que pede: o interesse ainda não é candidatura",
       pede,
     );
     const sem = a.textoDoLembreteDeCurriculo(null, null, false);

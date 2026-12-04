@@ -14,6 +14,8 @@ import { NotaAderencia } from "./nota-aderencia";
 export function estadoEmPalavras(c: ItemCaixa, agora: number): { texto: string; destaque: boolean } {
   if (c.status === "dispensada") return { texto: "Dispensado", destaque: false };
   if (c.status === "desfeito") return { texto: "Desfez o match", destaque: false };
+  if (c.interesse)
+    return { texto: `Demonstrou interesse, sem currículo · ${tempoRelativo(c.curtido_em, agora)}`, destaque: false };
   if (esperaResposta(c))
     return { texto: `Espera a sua resposta · ${tempoRelativo(c.curtido_em, agora)}`, destaque: true };
   // aceita há 5 dias ou mais sem uma palavra sua (a regra do "Responde devagar"; o tempo conta da candidatura)

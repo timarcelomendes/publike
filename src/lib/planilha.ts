@@ -3,6 +3,7 @@
 export const SITUACAO_CURTIDA: Record<string, string> = {
   pendente: "Aguardando sua resposta",
   aceita: "Aceito, esperando o currículo",
+  interesse: "Demonstrou interesse, sem currículo",
   match: "Deu match",
   dispensada: "Dispensado",
   desfeito: "Match desfeito",

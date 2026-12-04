@@ -6,7 +6,13 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 import type { AnuncioCompleto } from "@/lib/tipos";
 import { obterTriagens } from "./triagem";
 
-type Curtida = { anuncio_id: string; status: string; aceita_em?: string | null; curtido_em: string };
+type Curtida = {
+  anuncio_id: string;
+  status: string;
+  aceita_em?: string | null;
+  interesse_em?: string | null;
+  curtido_em: string;
+};
 
 /** A saúde de cada vaga minha, por id (Hoje e o quadro da vaga). */
 export async function saudeDasVagas(
@@ -28,7 +34,7 @@ export async function saudeDasVagas(
       const daVaga = candidatos.filter((c) => c.anuncio_id === v.id);
       const esperandoMuito = daVaga.filter(
         (c) =>
-          esperaResposta({ status: c.status, aceita_em: c.aceita_em ?? null }) &&
+          esperaResposta(c) &&
           agora - new Date(c.curtido_em).getTime() > 2 * 24 * 3600e3,
       ).length;
       return [

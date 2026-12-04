@@ -138,6 +138,11 @@ import {
   comecarCandidatura,
   MARCA_DA_PERGUNTA as MARCA_DA_PERGUNTA_DA_CANDIDATURA,
   MARCA_DO_NOME as MARCA_DO_NOME_DA_CANDIDATURA,
+  MARCA_DO_NOME_DO_INTERESSE,
+  MARCA_CV_TEM,
+  MARCA_CV_FAZER,
+  MARCA_CV_INTERESSE,
+  MARCA_DO_INTERESSE,
   mensagemParaCandidatar,
   PAYLOAD_QUERO,
   QUER_SE_CANDIDATAR,
@@ -1819,7 +1824,9 @@ export const perguntaDaVagaDaCandidatura = (texto: string, historico: { de: stri
     .some(
       (x) =>
         x.de !== "pessoa" &&
-        (x.texto.includes(MARCA_DA_CANDIDATURA) || x.texto.includes(MARCA_DA_CANDIDATURA_SEM_CURRICULO)),
+        (x.texto.includes(MARCA_DA_CANDIDATURA) ||
+          x.texto.includes(MARCA_DA_CANDIDATURA_SEM_CURRICULO) ||
+          x.texto.includes(MARCA_DO_INTERESSE)),
     );
 
 export { enderecoCompleto };
@@ -4168,6 +4175,10 @@ const MARCAS_DOS_PASSOS = [
   ...PASSOS_DO_MEIO.map((p) => MARCAS_DO_CURRICULO[p]),
   MARCA_DA_PERGUNTA_DA_CANDIDATURA,
   MARCA_DO_NOME_DA_CANDIDATURA,
+  MARCA_DO_NOME_DO_INTERESSE,
+  MARCA_CV_TEM,
+  MARCA_CV_FAZER,
+  MARCA_CV_INTERESSE,
 ];
 
 /** O /api/filas: os lembretes que estão na hora (até 30 por vez). */
@@ -5080,7 +5091,8 @@ export function textoDoLembreteDeCurriculo(nome: string | null, vaga: string | n
     ? "Já tem o seu pronto? Toque em *Enviar meu currículo* e mande aqui o PDF ou uma foto. Ainda não tem? Toque em *Fazer meu currículo* que a gente faz junto, aqui mesmo, por áudio, em poucos minutos."
     : "Já tem o seu pronto? Mande aqui o PDF ou uma foto de cada página. Ainda não tem? Toque em *Enviar meu currículo* para fazer pelo site, em poucos minutos.";
   if (pede)
-    return `${oi} A sua candidatura${qual} *ainda está parada*: essa vaga pede currículo, e a empresa só recebe o seu contato depois dele.\n\n📄 ${como}`;
+    // o interesse sem currículo (04/12/2026, migração 20271212120000): ainda não é candidatura
+    return `${oi} O seu interesse${vaga ? ` na vaga de *${vaga}*` : ""} *ainda não é candidatura*: essa vaga pede currículo. A empresa pode te chamar, mas com o currículo vira candidatura na hora.\n\n📄 ${como}`;
   return `${oi} A sua candidatura${qual} já está com a empresa.\n\n📄 Quem manda o currículo tem mais chance de ser chamado: a empresa decide mais rápido quando vê a sua experiência. ${como}`;
 }
 

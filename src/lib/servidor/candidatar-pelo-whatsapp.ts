@@ -20,6 +20,22 @@ export const PAYLOAD_RESPOSTA = /^c:resp:(sim|nao|pular|\d{1,2})$/;
 /** As marcas das mensagens: a resposta escrita seguinte é lida como a resposta da pergunta, ou o nome. */
 export const MARCA_DA_PERGUNTA = "Pergunta da empresa";
 export const MARCA_DO_NOME = "Para mandar a sua candidatura, qual é o seu nome completo?";
+/** O nome depois do "Sim, quero" (o interesse sem currículo): a resposta escrita seguinte também é o nome. */
+export const MARCA_DO_NOME_DO_INTERESSE = "Para anotar o seu interesse, qual é o seu nome completo?";
+
+// A vaga que pede currículo, para quem não tem (04/12/2026, claude/plano-tenho-interesse.md; Marcelo: no WhatsApp,
+// "Demonstrar interesse" confunde com o interesse no currículo). Antes da candidatura, uma pergunta por vez, sim ou
+// não:
+// "Você tem currículo?" (pode ser de papel) › "Vamos fazer o seu agora?" › "Quer demonstrar interesse mesmo assim?". O
+// interesse só aparece depois de "Não tenho" e "Agora não". A curtida sem currículo vira interesse no banco (migração
+// 20271212120000); com o currículo, vira candidatura sozinha.
+export const PAYLOAD_CV = /^c:cv:(tem|nao|fazer|agora-nao|interesse|desistir)$/;
+export const MARCA_CV_TEM = "Você tem currículo?";
+export const MARCA_CV_FAZER = "Vamos fazer o seu agora?";
+export const MARCA_CV_INTERESSE = "Quer demonstrar interesse na vaga";
+/** O começo da resposta do interesse anotado (a pergunta "Qual o endereço" logo depois responde com a vaga). */
+export const MARCA_DO_INTERESSE = "Anotei o seu interesse na vaga";
+type JeitoSemCurriculo = "tem" | "interesse";
 export const QUER_SE_CANDIDATAR =
   "Quer se candidatar a alguma? Toque na vaga que eu mando a sua candidatura daqui mesmo, sem precisar entrar no site. 😊";
 
@@ -153,15 +169,120 @@ function estadoDe(data: unknown): Estado | null {
   return e.anuncio_id ? { ...e, respostas: e.respostas ?? {}, conta: e.conta ?? { existe: false } } : null;
 }
 
-/** O próximo passo: a pergunta da vez, o nome ou a candidatura. */
-async function proximoPasso(ctx: Contexto, e: Estado, antes = ""): Promise<Resposta> {
+/**
+ * O próximo passo: a pergunta da vez, a pergunta do currículo (a vaga pede e a pessoa não tem), o nome ou a
+ * candidatura. `jeito`: o que a pessoa respondeu na pergunta do currículo.
+ */
+async function proximoPasso(
+  ctx: Contexto,
+  e: Estado,
+  antes = "",
+  jeito: JeitoSemCurriculo | null = null,
+): Promise<Resposta> {
   const perguntas = perguntasDoBanco(e.perguntas);
   if (e.vez < perguntas.length) return textoDaPergunta(perguntas, e.vez, antes);
+  // a conta de quem contrata não se candidata (o banco responde): sem a pergunta
+  const pessoa = !e.conta.existe || !e.conta.tipo || e.conta.tipo === "pessoa";
+  if (!jeito && pessoa && !e.conta.tem_curriculo && (await vagaPedeCurriculo(ctx, e.anuncio_id)))
+    return perguntaDoCurriculo(antes);
   // o nome só importa sem a conta (ou sem o perfil): o do WhatsApp, se serve; senão, a pergunta
   const precisaNome = !e.conta.existe || !e.conta.tipo;
   const nome = precisaNome && nomeServe(ctx.nomeDoWhatsapp) ? nomeLimpo(ctx.nomeDoWhatsapp!) : null;
-  if (precisaNome && !nome) return { texto: `${antes}${MARCA_DO_NOME} _Ex.: Maria da Silva._` };
-  return candidatar(ctx, nome);
+  if (precisaNome && !nome)
+    return { texto: `${antes}${jeito === "interesse" ? MARCA_DO_NOME_DO_INTERESSE : MARCA_DO_NOME} _Ex.: Maria da Silva._` };
+  return candidatar(ctx, nome, jeito);
+}
+
+/** A primeira pergunta: tem currículo? (pode ser de papel) */
+export function perguntaDoCurriculo(antes = ""): Resposta {
+  return {
+    texto: `${antes}📄 *Esta vaga pede currículo.* ${MARCA_CV_TEM} Pode ser de papel: você manda a foto.`,
+    botoes: [
+      { id: "c:cv:tem", titulo: "Tenho currículo" },
+      { id: "c:cv:nao", titulo: "Não tenho" },
+    ],
+  };
+}
+
+/** "Não tenho": sem currículo, não dá para se candidatar; fazer agora? */
+export function perguntaDeFazer(titulo: string, comBotoes: boolean): Resposta {
+  return {
+    texto: `Sem currículo, não dá para se candidatar a *${titulo}*. ${MARCA_CV_FAZER} Leva uns 3 minutos${comBotoes ? ", aqui mesmo, por áudio" : ", pelo celular"}. Ele vale para as próximas vagas.`,
+    botoes: [
+      // com o currículo pelo WhatsApp ligado, o "Fazer" começa a conversa do currículo (o mesmo botão de sempre)
+      { id: comBotoes ? BOTAO_MONTAR_CURRICULO.id : "c:cv:fazer", titulo: "Fazer meu currículo" },
+      { id: "c:cv:agora-nao", titulo: "Agora não" },
+    ],
+  };
+}
+
+/** "Agora não": o interesse, dito com todas as letras que ainda não é candidatura. */
+export function perguntaDoInteresse(titulo: string): Resposta {
+  return {
+    texto: `Tudo bem. ${MARCA_CV_INTERESSE} de *${titulo}* mesmo assim? Ainda não é candidatura: falta o currículo. A empresa vê que você tem interesse e pode te chamar, se quiser.`,
+    botoes: [
+      { id: "c:cv:interesse", titulo: "Sim, quero" },
+      { id: "c:cv:desistir", titulo: "Não" },
+    ],
+  };
+}
+
+const SIM = /^(sim|s|tenho|tenho sim|quero|quero sim|pode ser|pode|claro|ok|vamos|bora)\b/;
+const NAO = /^(nao|n|nao tenho|agora nao|nao quero|depois)\b/;
+
+/**
+ * A resposta às perguntas do currículo: o botão ou o sim e o não escritos logo depois da pergunta. null: não é delas.
+ */
+async function respostaDoCurriculo(
+  ctx: Contexto,
+  m: { payload: string | null; escrito: string; minhaUltima: string },
+): Promise<Resposta | null> {
+  let passo = m.payload ? (PAYLOAD_CV.exec(m.payload)?.[1] ?? null) : null;
+  if (!passo && !m.payload && m.escrito) {
+    const t = simples(m.escrito);
+    const sim = SIM.test(t) && !NAO.test(t);
+    const nao = NAO.test(t);
+    if (m.minhaUltima.includes(MARCA_CV_TEM)) passo = sim ? "tem" : nao ? "nao" : null;
+    else if (m.minhaUltima.includes(MARCA_CV_FAZER)) passo = sim ? "fazer" : nao ? "agora-nao" : null;
+    else if (m.minhaUltima.includes(MARCA_CV_INTERESSE)) passo = sim ? "interesse" : nao ? "desistir" : null;
+  }
+  if (!passo) return null;
+  if (passo === "desistir") {
+    await ctx.banco.rpc("servidor_whatsapp_candidatura_cancelar", { p_chave: ctx.chave, p_conversa: ctx.conversa });
+    return {
+      texto: "Tudo bem. Quando tiver o currículo, é só me chamar. Para ver outras vagas, me diga o que você faz e o bairro. 😊",
+    };
+  }
+  const { data, error } = await ctx.banco.rpc("servidor_whatsapp_candidatura_da_vez", {
+    p_chave: ctx.chave,
+    p_conversa: ctx.conversa,
+  });
+  if (error) {
+    if (error.code !== "PGRST202") console.error("Publike: a candidatura da vez não foi lida:", error.message);
+    return null;
+  }
+  const e = estadoDe(data);
+  if (!e) return { texto: "Essa candidatura não está mais aberta aqui. 😕 Me diga o que você faz e o bairro que eu procuro as vagas." };
+  const titulo = e.titulo || "essa vaga";
+  if (passo === "tem") return proximoPasso(ctx, e, "", "tem");
+  if (passo === "interesse") return proximoPasso(ctx, e, "", "interesse");
+  if (passo === "agora-nao") return perguntaDoInteresse(titulo);
+  if (passo === "nao")
+    return perguntaDeFazer(titulo, await curriculoPeloWhatsappLigado(ctx.banco, ctx.chave, ctx.numero));
+  // "fazer" sem o currículo pelo WhatsApp (ou o "sim" escrito): o currículo no site, que volta para a vaga
+  const destino = `/perfil/curriculo?next=${encodeURIComponent(`/anuncio/${e.anuncio_id}`)}`;
+  if (await curriculoPeloWhatsappLigado(ctx.banco, ctx.chave, ctx.numero))
+    return {
+      texto: "Combinado! Toque em *Fazer meu currículo*, logo acima, que a gente faz junto, aqui mesmo, por áudio.",
+      botoes: [{ id: BOTAO_MONTAR_CURRICULO.id, titulo: "Fazer meu currículo" }],
+    };
+  return {
+    texto: "Combinado! Toque em *Fazer meu currículo* e faça pelo celular, em poucos minutos. Depois, volte à vaga e toque em *Quero esta vaga*.",
+    botao: {
+      titulo: "Fazer meu currículo",
+      caminho: (await caminhoDeEntrar(ctx.numero, destino).catch(() => null)) ?? destino,
+    },
+  };
 }
 
 /** A mensagem do erro da candidatura (e da vaga que não dá para candidatar daqui). */
@@ -227,13 +348,21 @@ export function pedidoDoCurriculo(pede: boolean, comBotoes: boolean) {
  * mensagem dizia "Pronto! ✅ Mandei a sua candidatura" e "Eu te aviso quando a empresa responder").
  */
 export function candidaturaSemCurriculo(titulo: string, comBotoes: boolean) {
+  return interesseSemCurriculo(titulo, comBotoes);
+}
+
+/**
+ * O interesse anotado (04/12/2026, claude/plano-tenho-interesse.md): ainda não é candidatura, a empresa pode chamar, e
+ * com o currículo vira candidatura na hora.
+ */
+export function interesseSemCurriculo(titulo: string, comBotoes: boolean) {
   const como = comBotoes
     ? "Já tem o seu pronto? Toque em *Enviar meu currículo* e mande aqui o PDF ou uma foto. Ainda não tem? Toque em *Fazer meu currículo* que a gente faz junto, aqui mesmo, por áudio, em poucos minutos."
     : "Já tem o seu pronto? Mande aqui o PDF ou uma foto de cada página. Não tem? Escreva *currículo* que a gente faz junto, aqui mesmo, por áudio, em poucos minutos.";
   return [
-    `Anotei a sua candidatura para ${titulo}, mas *falta o seu currículo*. 📄 Esta vaga pede currículo: sem ele, a candidatura fica parada e a empresa não recebe o seu contato.`,
+    `Pronto! ✅ ${MARCA_DO_INTERESSE} de ${titulo}. *Ainda não é candidatura*: falta o currículo. A empresa vê o seu interesse e pode te chamar, se quiser. Mandando o currículo, vira candidatura na hora.`,
     como,
-    "Com o currículo, eu te aviso aqui no WhatsApp do andamento (para parar os avisos, é só escrever *PARAR*).",
+    "Se a empresa te chamar ou quando virar candidatura, eu te aviso aqui no WhatsApp (para parar os avisos, é só escrever *PARAR*).",
   ].join("\n\n");
 }
 
@@ -272,7 +401,11 @@ export const BOTOES_DO_CURRICULO = [
 ];
 
 /** A curtida, no banco, pela conta do número (ou a nova); a resposta do fim. */
-async function candidatar(ctx: Contexto, nome: string | null): Promise<Resposta> {
+async function candidatar(
+  ctx: Contexto,
+  nome: string | null,
+  jeito: JeitoSemCurriculo | null = null,
+): Promise<Resposta> {
   const { data, error } = await ctx.banco.rpc("servidor_whatsapp_candidatar", {
     p_chave: ctx.chave,
     p_conversa: ctx.conversa,
@@ -342,7 +475,29 @@ async function candidatar(ctx: Contexto, nome: string | null): Promise<Resposta>
       ...(botaoDoEstudo ? { botao: botaoDoEstudo } : {}),
     };
   }
-  // a vaga que pede currículo, sem currículo: a candidatura fica parada até ele chegar (o "Anotei", com os dois caminhos)
+  // a vaga que pede currículo, sem currículo: o banco anotou o interesse (migração 20271212120000); com o currículo,
+  // vira candidatura sozinha. "Tenho currículo": manda agora; "Sim, quero": o interesse, com os dois caminhos
+  if (pede && jeito === "tem") {
+    const aqui = await curriculoPeloWhatsappLigado(ctx.banco, ctx.chave, ctx.numero);
+    const destino = `/perfil/curriculo?next=${encodeURIComponent(`/anuncio/${r.anuncio_id}`)}`;
+    return {
+      texto: `Ótimo! ${MARCA_DO_INTERESSE} de ${titulo}. 📄 ${aqui ? "Mande aqui agora o PDF do currículo ou uma foto de cada página." : "Toque em *Enviar meu currículo* e mande o PDF ou uma foto pelo celular."} Assim que ele chegar, vira candidatura e vai para a empresa.\n\n${seguranca}`,
+      ...(aqui
+        ? {}
+        : {
+            botao: {
+              titulo: "Enviar meu currículo",
+              caminho: (await caminhoDeEntrar(ctx.numero, destino).catch(() => null)) ?? destino,
+            },
+          }),
+    };
+  }
+  if (pede && jeito === "interesse")
+    return {
+      texto: `${interesseSemCurriculo(titulo, comBotoes)}\n\n${seguranca}`,
+      ...(comBotoes ? { botoes: BOTOES_DO_CURRICULO } : {}),
+    };
+  // (sem a pergunta, como a candidatura que começou antes desta versão: a curtida também virou interesse)
   if (pede)
     return {
       texto: `${candidaturaSemCurriculo(titulo, comBotoes)}\n\n${seguranca}${estudo ? `\n\n${estudo.texto}` : ""}`,
@@ -395,8 +550,13 @@ export async function respostaNaCandidatura(
   const botao = m.payload && PAYLOAD_RESPOSTA.test(m.payload) ? m.payload : null;
   // o áudio chega transcrito, com o "🎤" na frente
   const escrito = m.texto.replace(/^\s*🎤\s*/u, "").replace(/\s+/g, " ").trim();
+  // as perguntas do currículo (a vaga pede e a pessoa não tem)
+  const doCurriculo = await respostaDoCurriculo(ctx, { payload: m.payload, escrito, minhaUltima: m.minhaUltima });
+  if (doCurriculo) return doCurriculo;
   const respondeuAPergunta = Boolean(botao) || (!m.payload && Boolean(escrito) && m.minhaUltima.includes(MARCA_DA_PERGUNTA));
-  const respondeuONome = !m.payload && Boolean(escrito) && m.minhaUltima.includes(MARCA_DO_NOME);
+  const doInteresse = m.minhaUltima.includes(MARCA_DO_NOME_DO_INTERESSE);
+  const respondeuONome =
+    !m.payload && Boolean(escrito) && (m.minhaUltima.includes(MARCA_DO_NOME) || doInteresse);
   if (!respondeuAPergunta && !respondeuONome) return null;
   // a pergunta para o Publike, no meio: segue o atendimento (a candidatura continua esperando)
   if (!botao && escrito.includes("?")) return null;
@@ -415,8 +575,11 @@ export async function respostaNaCandidatura(
   const e = estadoDe(data);
   if (!e) return null;
   if (respondeuONome) {
-    if (!nomeServe(escrito)) return { texto: `Me diga só o seu nome completo, por favor. ${MARCA_DO_NOME} _Ex.: Maria da Silva._` };
-    return candidatar(ctx, nomeLimpo(escrito));
+    const marca = doInteresse ? MARCA_DO_NOME_DO_INTERESSE : MARCA_DO_NOME;
+    if (!nomeServe(escrito)) return { texto: `Me diga só o seu nome completo, por favor. ${marca} _Ex.: Maria da Silva._` };
+    // o nome depois da pergunta do currículo: o "Sim, quero" pergunta com a marca do interesse; o "Tenho currículo",
+    // com a de sempre (na vaga que não pede currículo, o jeito não muda nada)
+    return candidatar(ctx, nomeLimpo(escrito), doInteresse ? "interesse" : "tem");
   }
   const perguntas = perguntasDoBanco(e.perguntas);
   const p = perguntas[e.vez];

@@ -61,7 +61,15 @@ function useUltima() {
   );
 }
 
-export type EstadoFicha = "responder" | "aceita" | "match" | "dispensada" | "desfeito" | "moderacao" | "removida";
+export type EstadoFicha =
+  | "responder"
+  | "interesse"
+  | "aceita"
+  | "match"
+  | "dispensada"
+  | "desfeito"
+  | "moderacao"
+  | "removida";
 
 const digitando = (e: KeyboardEvent) => {
   const t = e.target as HTMLElement | null;
@@ -187,16 +195,16 @@ export function ControlesDaFicha({
         return;
       }
       setFolha(null);
-      const aceitaSemCurriculo = decisao === "match" && semCurriculo !== null;
+      // aceitar abre a conversa na hora, com ou sem currículo (migração 20271212120000)
       guardar({
         anuncioId,
         perfilId,
-        desfaz: decisao === "dispensada" || aceitaSemCurriculo,
+        desfaz: decisao === "dispensada",
         texto:
           decisao === "dispensada"
             ? `${primeiro} foi dispensado.`
-            : aceitaSemCurriculo
-              ? `Aceito: ${primeiro} recebeu o pedido do currículo.`
+            : estado === "interesse"
+              ? `Você chamou ${primeiro}. O contato está liberado para os dois.`
               : `${primeiro} foi aceito. O contato está liberado.`,
       });
       router.push(depois, { scroll: false });
@@ -283,7 +291,9 @@ export function ControlesDaFicha({
     alvo?.querySelector<HTMLElement>("textarea, input")?.focus({ preventScroll: true });
   }
 
-  const responde = estado === "responder" || estado === "desfeito";
+  // o interesse sem currículo não espera resposta, mas dá para chamar (aceitar)
+  const interesse = estado === "interesse";
+  const responde = estado === "responder" || estado === "desfeito" || interesse;
   const noProcesso = estado === "match" && aba !== "contratados" && aba !== "nao_seguiu";
   const podeChamar = Boolean(extras) && (responde || (noProcesso && !entrevista));
 
@@ -360,7 +370,34 @@ export function ControlesDaFicha({
     />
   ) : null;
   const acoes: ReactNode[] = [];
-  if (responde) {
+  if (interesse) {
+    // ainda não é candidatura: chamar abre a conversa; sem "Dispensar" (não precisa de resposta)
+    acoes.push(
+      <Acao
+        key="aceitar"
+        principal
+        icone={Heart}
+        cor="text-like"
+        rotulo="Chamar"
+        dica="Libera o contato para os dois conversarem (tecla A)"
+        onClick={() => responder("match")}
+        disabled={pendente}
+      />,
+    );
+    // a entrevista fica ao lado, sem ser a principal: o primeiro passo com quem não tem currículo é conversar
+    if (podeChamar)
+      acoes.push(
+        <Acao
+          key="chamar"
+          icone={CalendarPlus}
+          rotulo="Chamar para entrevista"
+          dica="Atalho: tecla E"
+          onClick={() => setFolha(folha === "chamar" ? null : "chamar")}
+          expandido={folha === "chamar"}
+          disabled={pendente}
+        />,
+      );
+  } else if (responde) {
     if (chamar) acoes.push(chamar);
     acoes.push(
       <Acao
@@ -481,11 +518,19 @@ export function ControlesDaFicha({
           {acoes}
         </div>
       )}
-      {semCurriculo && responde && (
+      {interesse ? (
         <p className="text-body-sm text-ink-muted">
-          A vaga pede currículo e {semCurriculo} ainda não mandou. Aceitando, {semCurriculo} recebe o pedido e o contato
-          sai quando o currículo chegar.
+          {primeiro} demonstrou interesse na vaga, mas ainda não tem currículo: não é candidatura e não precisa de
+          resposta. Se quiser conversar, toque em Chamar e o contato fica liberado. Quando o currículo chegar, vira
+          candidatura.
         </p>
+      ) : (
+        semCurriculo &&
+        responde && (
+          <p className="text-body-sm text-ink-muted">
+            A vaga pede currículo e {semCurriculo} ainda não mandou. Aceitando, o contato fica liberado na hora.
+          </p>
+        )
       )}
 
       {folha === "chamar" && extras && (

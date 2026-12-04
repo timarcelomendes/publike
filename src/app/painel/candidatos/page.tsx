@@ -39,6 +39,7 @@ import { calcularAderencia, ordemDaNota, requisitosDaVaga, type Aderencia } from
 import { MODO_DEMO } from "@/lib/config";
 import {
   ETAPAS_CANDIDATO,
+  ehInteresse,
   esperaCurriculo,
   esperaResposta,
   etapasDoTipo,
@@ -81,6 +82,7 @@ export const metadata: Metadata = { title: "Lista de candidatos e planilha" };
 const SITUACAO: Record<string, { nome: string; variante: "aviso" | "match" | "contorno" | "neutro" }> = {
   pendente: { nome: "Para responder", variante: "aviso" },
   aceita: { nome: "Esperando currículo", variante: "neutro" },
+  interesse: { nome: "Interesse, sem currículo", variante: "neutro" },
   match: { nome: "Deu match", variante: "match" },
   desfeito: { nome: "Match desfeito", variante: "contorno" },
   dispensada: { nome: "Dispensado", variante: "contorno" },
@@ -93,11 +95,15 @@ const GRUPOS: Record<Grupo, { titulo: string; ajuda: string }> = {
     titulo: "Para responder",
     ajuda: "Esperando a sua resposta. Quem mais combina com a vaga vem primeiro.",
   },
-  andamento: { titulo: "Em andamento", ajuda: "Quem você aceitou: converse, marque a entrevista e mude a etapa." },
+  andamento: {
+    titulo: "Em andamento",
+    ajuda:
+      "Quem você aceitou (converse, marque a entrevista e mude a etapa) e quem demonstrou interesse sem currículo.",
+  },
   encerrados: { titulo: "Encerrados", ajuda: "Dispensados e matches desfeitos." },
 };
 const ORDEM_GRUPOS: Grupo[] = ["responder", "andamento", "encerrados"];
-const grupoDe = (c: { status: string; aceita_em?: string | null }): Grupo =>
+const grupoDe = (c: { status: string; aceita_em?: string | null; interesse_em?: string | null }): Grupo =>
   esperaResposta(c) ? "responder" : c.status === "dispensada" || c.status === "desfeito" ? "encerrados" : "andamento";
 
 const ENTREVISTA_ABERTA = ["marcada", "confirmada", "remarcar", "escolher"];
@@ -697,6 +703,7 @@ function CartaoCandidato({
             status={c.status}
             semCurriculo={semCurriculo}
             aceita={esperaCurriculo(c)}
+            interesse={ehInteresse(c)}
             compacto
           />
         )}

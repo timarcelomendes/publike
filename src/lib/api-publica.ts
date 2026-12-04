@@ -17,6 +17,10 @@ export const SITUACOES_API = [
     valor: "aceita_falta_curriculo",
     nome: "Aceita numa vaga que pede currículo: o match sai sozinho quando o candidato mandar o currículo.",
   },
+  {
+    valor: "interesse_sem_curriculo",
+    nome: "Interesse sem currículo numa vaga que pede currículo: ainda não é candidatura. Aceitar libera o contato.",
+  },
   { valor: "aceita", nome: "Aceita (deu match): o WhatsApp e o e-mail do candidato aparecem." },
   { valor: "dispensada", nome: "Dispensada por quem publicou." },
   { valor: "desfeita", nome: "O match foi desfeito por um dos lados." },

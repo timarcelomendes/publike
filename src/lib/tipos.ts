@@ -39,10 +39,11 @@ export type MinhaAvaliacao = LinhaDe<"minha_avaliacao">;
 export type ItemFilaAvaliacao = LinhaDe<"fila_avaliacoes">;
 /**
  * aceita_em: quem publicou aceitou, mas a vaga pede currículo e a pessoa ainda não
- * mandou (o status continua "pendente"); o match sai quando o currículo chegar.
+ * mandou (o status continua "pendente"); o match sai quando o currículo chegar (a regra de antes de 12/12/2026).
+ * interesse_em: a pessoa demonstrou interesse sem currículo numa vaga que pede currículo; ainda não é candidatura.
  */
-export type Interessado = LinhaDe<"interessados"> & { aceita_em: string | null };
-export type MinhaCurtida = LinhaDe<"minhas_curtidas"> & { aceita_em: string | null };
+export type Interessado = LinhaDe<"interessados"> & { aceita_em: string | null; interesse_em: string | null };
+export type MinhaCurtida = LinhaDe<"minhas_curtidas"> & { aceita_em: string | null; interesse_em: string | null };
 export type Match = LinhaDe<"meus_matches">;
 export type ItemModeracao = LinhaDe<"fila_moderacao">;
 

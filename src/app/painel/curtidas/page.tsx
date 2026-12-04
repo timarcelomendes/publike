@@ -25,6 +25,7 @@ import { BotaoLink } from "@/components/ui/botao";
 import { MODO_DEMO } from "@/lib/config";
 import {
   ETAPAS_CANDIDATO,
+  ehInteresse,
   esperaCurriculo,
   esperaResposta,
   etapaParaQuemCurtiu,
@@ -69,6 +70,8 @@ export const metadata: Metadata = { title: "Candidaturas" };
  */
 const SITUACOES = {
   aguardando: { nome: "Aguardando aceite", vale: esperaResposta },
+  // a vaga pede currículo e a pessoa demonstrou interesse sem ter (migração 20271212120000): ainda não é candidatura
+  interesse: { nome: "Interesse enviado", vale: ehInteresse },
   // a vaga sempre aberta (migração 20271017120000): na fila, até a empresa chamar
   reserva: { nome: "Na reserva", vale: (c: MinhaCurtida) => c.status === "reserva" },
   curriculo: { nome: "Falta o currículo", vale: esperaCurriculo },
@@ -402,6 +405,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/cur
                       {c.status === "reserva" && <Selo variante="like">Na reserva</Selo>}
                       {vista && <Selo variante="contorno">Vista pela empresa</Selo>}
                       {esperaCurriculo(c) && <Selo variante="aviso">Falta o currículo</Selo>}
+                      {ehInteresse(c) && <Selo variante="aviso">Interesse enviado · falta o currículo</Selo>}
                       {c.status === "dispensada" && <Selo variante="contorno">Não foi dessa vez</Selo>}
                       {c.status === "desfeito" && <Selo variante="contorno">Match desfeito</Selo>}
                       {etapaVisivel && (
@@ -452,6 +456,24 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/cur
                     >
                       Ver vagas parecidas
                     </Link>
+                  </div>
+                )}
+                {/* interesse sem currículo: ainda não é candidatura; com o currículo, vira candidatura na hora */}
+                {ehInteresse(c) && (
+                  <div className="flex flex-col gap-3 rounded-md border-2 border-terra bg-surface-100 p-3 sm:p-4">
+                    <p className="text-body-sm">
+                      <strong className="font-semibold">Ainda não é candidatura:</strong> falta o currículo.{" "}
+                      {c.autor_nome} vê o seu interesse e pode chamar você, se quiser. Mande o currículo e a candidatura
+                      sai na hora.
+                    </p>
+                    <BotaoLink
+                      href={`/perfil/curriculo?next=${encodeURIComponent(`/anuncio/${c.anuncio_id}`)}`}
+                      variante="primario"
+                      className="self-start"
+                    >
+                      <FileText aria-hidden />
+                      Fazer meu currículo
+                    </BotaoLink>
                   </div>
                 )}
                 {/* aceito, falta o currículo: o próximo passo é com a pessoa */}

@@ -344,8 +344,8 @@ export default async function Desenvolvedores() {
           <p>
             Libera o contato dos dois lados, como “Curtir de volta” no site: o candidato recebe o WhatsApp e o e-mail da
             conta, e a resposta já traz os dele. Precisa do WhatsApp e do e-mail no perfil da conta no Publike (é o
-            contato que o candidato recebe). Numa vaga que pede currículo e a pessoa ainda não mandou, a situação fica
-            em <C>aceita_falta_curriculo</C>, e o match sai quando o currículo chegar.
+            contato que o candidato recebe). Vale também para quem está em <C>interesse_sem_curriculo</C> (demonstrou
+            interesse numa vaga que pede currículo, sem ter): aceitar libera o contato na hora.
           </p>
           <Codigo>{`curl -X POST "${BASE}/vagas/$VAGA/candidaturas/$CANDIDATO/aceitar" \\
   -H "Authorization: Bearer $PUBLIKE_CHAVE"`}</Codigo>

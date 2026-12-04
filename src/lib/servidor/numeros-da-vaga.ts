@@ -14,6 +14,8 @@ export type CandidaturaDaVaga = {
   perfil_id: string;
   status: string;
   aceita_em: string | null;
+  /** interesse sem currículo: ainda não é candidatura (sem a migração, sempre null) */
+  interesse_em?: string | null;
   criado_em: string;
   aba: ReturnType<typeof abaDaEtapa>;
 };
@@ -23,7 +25,8 @@ export const candidaturasDaVaga = cache(async (anuncioId: string): Promise<Candi
   if (MODO_DEMO || !UUID.test(anuncioId)) return null;
   const supabase = await criarClienteServidor();
   const [curtidas, etapas] = await Promise.all([
-    supabase.from("curtidas").select("perfil_id, status, aceita_em, criado_em").eq("anuncio_id", anuncioId),
+    // "*": a coluna do interesse só existe depois da migração 20271212120000
+    supabase.from("curtidas").select("*").eq("anuncio_id", anuncioId),
     supabase.rpc("etapas_dos_candidatos", { p_anuncio: anuncioId }),
   ]);
   if (curtidas.error) {

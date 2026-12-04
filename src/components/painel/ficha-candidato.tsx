@@ -57,6 +57,7 @@ import { DetalheDaAderencia, linhaDaAderencia, NotaAderencia } from "./nota-ader
 
 const SITUACAO: Record<EstadoFicha, { nome: string; variante: "aviso" | "match" | "contorno" | "neutro" }> = {
   responder: { nome: "Espera você", variante: "aviso" },
+  interesse: { nome: "Interesse · sem currículo", variante: "neutro" },
   aceita: { nome: "Esperando currículo", variante: "neutro" },
   match: { nome: "Aceito", variante: "match" },
   dispensada: { nome: "Dispensado", variante: "contorno" },
@@ -70,6 +71,7 @@ function estadoDe(c: ItemCaixa): EstadoFicha {
   if (moderacao) return moderacao;
   if (c.status === "match") return "match";
   if (c.aceita) return "aceita";
+  if (c.interesse) return "interesse";
   if (esperaResposta(c)) return "responder";
   return c.status === "desfeito" ? "desfeito" : "dispensada";
 }
@@ -271,7 +273,8 @@ export function FichaCandidato({
             {c.anuncio_titulo}
           </Link>
           {" · "}
-          {formatarLugar(c.bairro, c.cidade)} · curtiu {tempoRelativo(c.curtido_em, agora)}
+          {formatarLugar(c.bairro, c.cidade)} · {c.interesse ? "demonstrou interesse" : "curtiu"}{" "}
+          {tempoRelativo(c.curtido_em, agora)}
         </p>
         <p className="col-span-2 col-start-2 mt-2 flex flex-wrap items-center gap-2">
           {c.aderencia && !encerrado && <NotaAderencia a={c.aderencia} longo />}

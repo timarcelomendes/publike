@@ -1,7 +1,7 @@
 import "server-only";
 import { diaADiaDasVagas, jeitosDasPessoas } from "./jeito-de-trabalhar";
 import { calcularAderencia, ordemDaNota, requisitosDaVaga, type Aderencia } from "@/lib/aderencia";
-import { abaDaEtapa, esperaCurriculo } from "@/lib/constantes";
+import { abaDaEtapa, ehInteresse, esperaCurriculo } from "@/lib/constantes";
 import type { MotivoDaEspera } from "@/lib/espera";
 import {
   listarCurriculosDosInteressados,
@@ -30,6 +30,8 @@ export type Candidato = NonNullable<Awaited<ReturnType<typeof listarMeusCandidat
 export type ItemCaixa = Candidato & {
   chave: string;
   aceita: boolean;
+  /** demonstrou interesse sem currículo (a vaga pede currículo): ainda não é candidatura, a empresa chama se quiser */
+  interesse: boolean;
   /**
    * espera você (o número do menu Candidatos): a sua resposta (a candidatura sem decisão) ou, já aceita, o seu
    * retorno há 5 dias ou mais (a regra do "Responde devagar"); null: não espera
@@ -211,6 +213,7 @@ export async function montarCaixa(agora: number): Promise<ItemCaixa[] | null> {
       ...c,
       chave,
       aceita: esperaCurriculo(c),
+      interesse: ehInteresse(c),
       espera: espera.get(chave) ?? null,
       pedeCurriculo,
       semCurriculo: pedeCurriculo && !c.tem_curriculo ? c.nome.split(" ")[0] : null,

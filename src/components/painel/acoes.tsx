@@ -386,8 +386,8 @@ export function BotaoVagaPreenchida({ id, preenchida, menu = false }: { id: stri
 
 /**
  * Aceitar (dar match; na vaga, o mesmo que curtir de volta), dispensar ou desfazer. No serviço: aceitar ou recusar o pedido.
- * Na vaga que pede currículo, quem ainda não mandou pode ser aceito do mesmo jeito: a
- * pessoa recebe o pedido do currículo e o match sai sozinho quando ele chegar.
+ * Na vaga que pede currículo, aceitar quem ainda não mandou abre a conversa na hora (migração 20271212120000). Quem
+ * demonstrou interesse sem currículo (`interesse`) não espera resposta: dá para chamar, sem o "Dispensar".
  */
 export function AcoesInteressado({
   anuncioId,
@@ -396,6 +396,7 @@ export function AcoesInteressado({
   servico = false,
   semCurriculo = null,
   aceita = false,
+  interesse = false,
   compacto = false,
 }: {
   anuncioId: string;
@@ -406,6 +407,8 @@ export function AcoesInteressado({
   semCurriculo?: string | null;
   /** você já aceitou e a pessoa recebeu o pedido do currículo */
   aceita?: boolean;
+  /** demonstrou interesse sem currículo: ainda não é candidatura */
+  interesse?: boolean;
   /** numa linha (tela Candidatos): o aceite que espera o currículo sem o caminho em passos */
   compacto?: boolean;
 }) {
@@ -477,7 +480,8 @@ export function AcoesInteressado({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
-        {status === "pendente" && (
+        {status === "pendente" && interesse && botaoAceitar("Chamar")}
+        {status === "pendente" && !interesse && (
           <>
             {botaoAceitar("Aceitar")}
             <Botao
@@ -508,8 +512,16 @@ export function AcoesInteressado({
         <p className="flex items-start gap-2 text-body-sm text-ink-muted">
           <FileText aria-hidden className="mt-0.5 size-4 shrink-0" />
           <span>
-            Esta vaga pede currículo e {semCurriculo} ainda não mandou. Curtindo de volta, {semCurriculo} recebe o
-            pedido, e o match sai assim que o currículo chegar.
+            {interesse && status === "pendente" ? (
+              <>
+                {semCurriculo} demonstrou interesse, mas ainda não tem currículo: não é candidatura e não precisa de
+                resposta. Chamando, o contato fica liberado para os dois.
+              </>
+            ) : (
+              <>
+                Esta vaga pede currículo e {semCurriculo} ainda não mandou. Aceitando, o contato fica liberado na hora.
+              </>
+            )}
           </span>
         </p>
       )}

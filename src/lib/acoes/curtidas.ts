@@ -45,6 +45,8 @@ export type ResultadoCurtida = Resultado & {
    * claude/plano-mais-curriculos.md)
    */
   semCurriculo?: boolean;
+  /** a curtida virou interesse sem currículo (ainda não é candidatura) */
+  interesse?: boolean;
 };
 
 /** Com quem é a conversa do match (o mesmo pedido do Chat do canto). */
@@ -151,11 +153,16 @@ async function oQueAbreNoMatch(
 /**
  * Curtir = "tenho interesse". Se a vaga tem perguntas, as respostas vão junto. Sem elas
  * (curtiu pelo cartão ou pelo Descobrir) e com pergunta obrigatória, leva à página da vaga.
+ *
+ * Vaga que pede currículo, pessoa sem currículo (04/12/2026, claude/plano-tenho-interesse.md): sem `interesse` (a
+ * pessoa respondeu "Sim, quero" na pergunta da página da vaga), leva à página da vaga, que pergunta antes. Com ele, a
+ * curtida sai e o banco marca como interesse (ainda não é candidatura; migração 20271212120000).
  */
 export async function curtirAnuncio(
   anuncioId: string,
   mensagem: string | null = null,
   respostasBrutas: Respostas | null = null,
+  interesse = false,
 ): Promise<ResultadoCurtida> {
   if (MODO_DEMO) return { ok: false, erro: MENSAGEM_DEMO };
   if (!UUID.test(anuncioId)) return { ok: false, erro: "Anúncio não encontrado." };
@@ -189,9 +196,13 @@ export async function curtirAnuncio(
   const supabase = await criarClienteServidor();
   const { data: alvo } = await supabase
     .from("anuncios")
-    .select("perguntas, tipo, categoria, titulo, autor_id")
+    .select("perguntas, tipo, categoria, titulo, autor_id, pede_curriculo")
     .eq("id", anuncioId)
     .maybeSingle();
+  // sem currículo numa vaga que pede: a página da vaga pergunta antes (o cartão e o Descobrir não sabem perguntar)
+  if (alvo?.tipo === "vaga" && alvo.pede_curriculo && !interesse && (await curriculoDeQuemCurte(alvo.tipo)).sem) {
+    return { ok: false, erro: "Esta vaga pede currículo.", ir: `${voltar}?curtir=1` };
+  }
   const perguntas = perguntasDoBanco(alvo?.perguntas);
   let respostas: Respostas = {};
   if (perguntas.length) {
@@ -249,9 +260,10 @@ export async function curtirAnuncio(
   if (alvo?.tipo === "vaga") after(() => contarCurtidaDoImpulso(anuncioId).catch(() => {}));
   refresh();
   // contato direto: a curtida já virou match
+  // "*": a coluna do interesse só existe depois da migração 20271212120000
   const { data: feita } = await supabase
     .from("curtidas")
-    .select("status")
+    .select("*")
     .eq("anuncio_id", anuncioId)
     .eq("perfil_id", usuario.id)
     .maybeSingle();
@@ -263,6 +275,15 @@ export async function curtirAnuncio(
     // o contato já liberado: a tela sugere mandar a mensagem agora, com o texto pronto, e abre a conversa
     const abre = await oQueAbreNoMatch(anuncioId, usuario.id, alvo, cv.naVitrine);
     return { ok: true, mensagem: mensagemDoMatch(abre.contato), aviso, semCurriculo: cv.sem, ...abre };
+  }
+  if (feita && "interesse_em" in feita && feita.interesse_em) {
+    return {
+      ok: true,
+      mensagem: "Interesse enviado. Ainda não é candidatura: falta o currículo. A empresa pode chamar você, se quiser.",
+      aviso,
+      semCurriculo: cv.sem,
+      interesse: true,
+    };
   }
   return {
     ok: true,

@@ -367,25 +367,43 @@ export async function listarMeusServicos(): Promise<MeuServico[]> {
 }
 
 /**
- * As curtidas aceitas que esperam o currículo (vaga que pede currículo, pessoa que
- * ainda não mandou), por "anúncio:perfil", com a hora do aceite. O banco só entrega
- * as minhas e as das minhas vagas. Sem a migração do aceite, nenhuma.
+ * As marcas das curtidas pendentes, por "anúncio:perfil": `aceita` (quem publicou aceitou e falta o currículo; a regra
+ * de antes de 12/12/2026, que não acontece mais) e `interesse` (a vaga pede currículo e a pessoa demonstrou interesse
+ * sem ter: ainda não é candidatura; migração 20271212120000). O banco só entrega as minhas e as das minhas vagas. Sem
+ * as migrações, nenhuma.
  */
-const aceitasEsperandoCurriculo = cache(async (): Promise<Map<string, string>> => {
+type MarcaDaCurtida = { aceita: string | null; interesse: string | null };
+const marcasDasCurtidas = cache(async (): Promise<Map<string, MarcaDaCurtida>> => {
   if (MODO_DEMO) return new Map();
   const supabase = await criarClienteServidor();
-  const { data, error } = await supabase
+  const comInteresse = await supabase
     .from("curtidas")
-    .select("anuncio_id, perfil_id, aceita_em")
+    .select("anuncio_id, perfil_id, aceita_em, interesse_em")
     .eq("status", "pendente")
-    .not("aceita_em", "is", null);
-  if (error) {
-    console.error(`Publike: falha ao ler os aceites que esperam o currículo: ${error.message}`);
-    return new Map();
+    .or("aceita_em.not.is.null,interesse_em.not.is.null");
+  let linhas: { anuncio_id: string; perfil_id: string; aceita_em: string | null; interesse_em?: string | null }[];
+  if (!comInteresse.error) linhas = comInteresse.data ?? [];
+  else {
+    // sem a migração do interesse, só os aceites
+    const { data, error } = await supabase
+      .from("curtidas")
+      .select("anuncio_id, perfil_id, aceita_em")
+      .eq("status", "pendente")
+      .not("aceita_em", "is", null);
+    if (error) {
+      console.error(`Publike: falha ao ler os aceites que esperam o currículo: ${error.message}`);
+      return new Map();
+    }
+    linhas = data ?? [];
   }
   return new Map(
-    (data ?? []).flatMap((l) => (l.aceita_em ? [[`${l.anuncio_id}:${l.perfil_id}`, l.aceita_em] as const] : [])),
+    linhas.map((l) => [`${l.anuncio_id}:${l.perfil_id}`, { aceita: l.aceita_em, interesse: l.interesse_em ?? null }]),
   );
+});
+
+const marcaDe = (marcas: Map<string, MarcaDaCurtida>, chave: string) => ({
+  aceita_em: marcas.get(chave)?.aceita ?? null,
+  interesse_em: marcas.get(chave)?.interesse ?? null,
 });
 
 /** Das vagas da lista, as que pedem currículo (de quem não publicou, só as que estão no ar aparecem). */
@@ -402,7 +420,15 @@ export async function aceitoEsperandoMeuCurriculo(anuncioId: string): Promise<bo
   if (MODO_DEMO || !UUID.test(anuncioId)) return false;
   const usuario = await obterUsuario();
   if (!usuario) return false;
-  return (await aceitasEsperandoCurriculo()).has(`${anuncioId}:${usuario.id}`);
+  return Boolean((await marcasDasCurtidas()).get(`${anuncioId}:${usuario.id}`)?.aceita);
+}
+
+/** Demonstrei interesse nesta vaga sem currículo (ainda não é candidatura)? Desde quando. */
+export async function meuInteresse(anuncioId: string): Promise<string | null> {
+  if (MODO_DEMO || !UUID.test(anuncioId)) return null;
+  const usuario = await obterUsuario();
+  if (!usuario) return null;
+  return (await marcasDasCurtidas()).get(`${anuncioId}:${usuario.id}`)?.interesse ?? null;
 }
 
 /**
@@ -413,12 +439,12 @@ export async function listarInteressados(anuncioId: string, { reserva = false } 
   const supabase = await criarClienteServidor();
   const [{ data, error }, aceitas] = await Promise.all([
     supabase.rpc("interessados", { p_anuncio: anuncioId }),
-    aceitasEsperandoCurriculo(),
+    marcasDasCurtidas(),
   ]);
   if (error) falha("interessados", error);
   return (data ?? [])
     .filter((l) => (l.status === "reserva") === reserva)
-    .map((l) => ({ ...l, aceita_em: aceitas.get(`${anuncioId}:${l.perfil_id}`) ?? null }));
+    .map((l) => ({ ...l, ...marcaDe(aceitas, `${anuncioId}:${l.perfil_id}`) }));
 }
 
 /** Quando cada pessoa da reserva foi chamada (vaga sempre aberta); sem a migração, ninguém. */
@@ -591,7 +617,7 @@ export async function perguntasDasVagas(anuncioIds: string[]): Promise<Map<strin
  */
 export const listarMeusCandidatos = cache(async () => {
   const supabase = await criarClienteServidor();
-  const [{ data, error }, aceitas] = await Promise.all([supabase.rpc("meus_candidatos"), aceitasEsperandoCurriculo()]);
+  const [{ data, error }, aceitas] = await Promise.all([supabase.rpc("meus_candidatos"), marcasDasCurtidas()]);
   // sem a migração das etapas a página avisa, em vez de quebrar
   if (error) {
     console.error(`Publike: falha ao ler seus candidatos: ${error.message}`);
@@ -602,7 +628,7 @@ export const listarMeusCandidatos = cache(async () => {
     ...l,
     // esperando resposta, etapa adiante de "Em análise" não vale (ver etapaQueVale)
     etapa: etapaQueVale("vaga", l.status, (l.etapa in ETAPAS_CANDIDATO ? l.etapa : "novo") as EtapaCandidato),
-    aceita_em: aceitas.get(`${l.anuncio_id}:${l.perfil_id}`) ?? null,
+    ...marcaDe(aceitas, `${l.anuncio_id}:${l.perfil_id}`),
   }));
 });
 
@@ -976,12 +1002,12 @@ export async function listarMinhasCurtidas(): Promise<MinhaCurtida[]> {
   const [{ data, error }, usuario, aceitas] = await Promise.all([
     supabase.rpc("minhas_curtidas"),
     obterUsuario(),
-    aceitasEsperandoCurriculo(),
+    marcasDasCurtidas(),
   ]);
   if (error) falha("suas curtidas", error);
   return (data ?? []).map((c) => ({
     ...c,
-    aceita_em: usuario ? (aceitas.get(`${c.anuncio_id}:${usuario.id}`) ?? null) : null,
+    ...(usuario ? marcaDe(aceitas, `${c.anuncio_id}:${usuario.id}`) : { aceita_em: null, interesse_em: null }),
   }));
 }
 

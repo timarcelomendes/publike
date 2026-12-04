@@ -16,6 +16,7 @@ export function BarraCurtirCelular({
   status,
   servico,
   noSite = false,
+  interesse = false,
 }: {
   /** o id do quadro do celular */
   alvo: string;
@@ -26,6 +27,8 @@ export function BarraCurtirCelular({
   servico: boolean;
   /** a candidatura é no site da empresa: o botão leva ao quadro com o "Candidatar no site da empresa" */
   noSite?: boolean;
+  /** demonstrou interesse sem currículo: ainda não é candidatura (migração 20271212120000) */
+  interesse?: boolean;
 }) {
   const [visivel, setVisivel] = useState(false);
 
@@ -70,7 +73,9 @@ export function BarraCurtirCelular({
       : status === "pendente"
         ? servico
           ? "Pedido enviado"
-          : "Me candidatei"
+          : interesse
+            ? "Interesse enviado"
+            : "Me candidatei"
         : null;
 
   return (

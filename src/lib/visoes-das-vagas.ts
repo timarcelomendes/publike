@@ -55,6 +55,7 @@ type Candidato = {
   status: string;
   etapa?: string | null;
   aceita_em?: string | null;
+  interesse_em?: string | null;
   curtido_em: string;
   etapa_em?: string | null;
 };
@@ -148,7 +149,7 @@ export function resumirVaga(
   const esperando: { curtido_em: string; motivo: MotivoDaEspera }[] = espera
     ? espera.filter((e) => e.anuncio_id === v.id).map((e) => ({ curtido_em: e.desde, motivo: e.motivo }))
     : daVaga
-        .filter((c) => esperaResposta({ status: c.status, aceita_em: c.aceita_em ?? null }))
+        .filter((c) => esperaResposta(c))
         .map((c) => ({ curtido_em: c.curtido_em, motivo: "resposta" }));
   const maisAntigo = esperando.reduce((m, c) => Math.min(m, new Date(c.curtido_em).getTime()), Infinity);
   const esperaHa = esperando.length ? Math.max(0, Math.floor((agora - maisAntigo) / DIA)) : null;

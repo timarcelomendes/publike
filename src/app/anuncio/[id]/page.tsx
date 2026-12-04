@@ -97,6 +97,7 @@ import {
 } from "@/lib/constantes";
 import {
   aceitoEsperandoMeuCurriculo,
+  meuInteresse,
   confirmacaoDasVagas,
   selosDasContas,
   responsaveisDasContas,
@@ -393,6 +394,9 @@ async function DetalheAnuncio({
   // quem publicou já aceitou e falta o currículo (vaga que pede): o próximo passo é mandar
   const aceita =
     anuncio.minha_curtida === "pendente" && anuncio.pede_curriculo && (await aceitoEsperandoMeuCurriculo(anuncio.id));
+  // demonstrou interesse sem currículo: ainda não é candidatura (migração 20271212120000)
+  const interesse =
+    anuncio.minha_curtida === "pendente" && anuncio.pede_curriculo && Boolean(await meuInteresse(anuncio.id));
   // a vaga sempre aberta (migração 20271017120000): curtir é entrar na reserva; na reserva, se a empresa já chamou
   const reserva = anuncio.tipo === "vaga" && (await sempreAbertaDaVaga(anuncio.id));
   const chamadaEm =
@@ -599,6 +603,7 @@ async function DetalheAnuncio({
         semBairro={semBairro}
         curriculoNaVitrine={curriculoNaVitrine}
         aceita={aceita}
+        interesse={interesse}
         usuarioId={usuario?.id ?? null}
         autorNome={anuncio.autor_nome}
         desfeito={desfeito}
@@ -931,6 +936,7 @@ async function DetalheAnuncio({
               status={anuncio.minha_curtida}
               servico={!vaga}
               noSite={Boolean(linkNoSite)}
+              interesse={interesse}
             />
           )}
 

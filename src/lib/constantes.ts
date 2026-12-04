@@ -394,7 +394,7 @@ export function etapaParaQuemCurtiu(
   return vale === "novo" ? null : vale;
 }
 
-type PeDaCurtida = { status: string; aceita_em?: string | null };
+type PeDaCurtida = { status: string; aceita_em?: string | null; interesse_em?: string | null };
 
 /**
  * A etapa de um candidato de vaga nas abas de Candidatos e na faixa da Hoje: Novos, Em análise, Entrevista,
@@ -419,11 +419,18 @@ export function abaDaEtapa(c: {
  */
 export const esperaCurriculo = (c: PeDaCurtida) => c.status === "pendente" && Boolean(c.aceita_em);
 
-/** Espera a resposta de quem publicou (aceitar ou dispensar). */
-export const esperaResposta = (c: PeDaCurtida) => c.status === "pendente" && !c.aceita_em;
+/**
+ * Demonstrou interesse sem currículo numa vaga que pede currículo: ainda não é candidatura, não espera resposta (a
+ * empresa chama se quiser) e vira candidatura quando o currículo chega (migração 20271212120000).
+ */
+export const ehInteresse = (c: PeDaCurtida) => c.status === "pendente" && Boolean(c.interesse_em);
+
+/** Espera a resposta de quem publicou (aceitar ou dispensar); o interesse sem currículo não espera. */
+export const esperaResposta = (c: PeDaCurtida) => c.status === "pendente" && !c.aceita_em && !c.interesse_em;
 
 /** O pé em que está a curtida, com "aceita" para quem já foi aceito e falta mandar o currículo. */
-export const situacaoDaCurtida = (c: PeDaCurtida) => (esperaCurriculo(c) ? "aceita" : c.status);
+export const situacaoDaCurtida = (c: PeDaCurtida) =>
+  esperaCurriculo(c) ? "aceita" : ehInteresse(c) ? "interesse" : c.status;
 
 export const STATUS_ANUNCIO: Record<StatusAnuncio, { nome: string; ajuda: string }> = {
   ativo: { nome: "No ar", ajuda: "Aparece nas buscas" },

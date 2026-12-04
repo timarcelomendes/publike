@@ -197,6 +197,7 @@ export function CandidatosPeloPedido({
                       status={c.status}
                       semCurriculo={c.semCurriculo}
                       aceita={c.aceita}
+                      interesse={c.interesse}
                       compacto
                     />
                   ) : (

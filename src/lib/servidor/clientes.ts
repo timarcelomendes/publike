@@ -100,7 +100,9 @@ export async function empresasDasVagas(autorId: string): Promise<Map<string, Emp
 export function numerosDosClientes(
   clienteDe: Map<string, string>,
   vagas: { id: string; status: string; expira_em: string }[],
-  candidatos: { anuncio_id: string; status: string; etapa: string; aceita_em?: string | null }[] | null,
+  candidatos:
+    | { anuncio_id: string; status: string; etapa: string; aceita_em?: string | null; interesse_em?: string | null }[]
+    | null,
   agora: number,
 ): Map<string, NumerosDoCliente> {
   const numeros = new Map<string, NumerosDoCliente>();

@@ -817,6 +817,10 @@ export type Database = {
           aceita_em: string | null;
           reserva_desde: string | null;
           reserva_chamada_em: string | null;
+          // interesse sem currículo numa vaga que pede currículo; desde quando vale para o retorno (migração
+          // 20271212120000)
+          interesse_em: string | null;
+          vale_desde: string | null;
         };
         Insert: {
           anuncio_id: string;
