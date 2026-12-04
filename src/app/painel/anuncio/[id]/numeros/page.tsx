@@ -119,9 +119,10 @@ async function Conteudo({ id }: { id: string }) {
         {formatarData(anuncio.criado_em)}
         {visitasValem ? (
           <>
-            , e a vaga foi aberta {n(visitas as number)} {visitas === 1 ? "vez" : "vezes"}: de cada 100 visitas,{" "}
-            {porCem < 1 ? <strong className="font-semibold text-ink">menos de 1</strong> : n(porCem)}{" "}
-            {porCem > 1 ? "viraram" : "virou"} candidatura.
+            , e a vaga foi aberta {n(visitas as number)} {visitas === 1 ? "vez" : "vezes"}
+            {/* em porcentagem: "de cada 100 visitas, 11 viraram candidatura" parecia 11 candidaturas (04/12/2026,
+                Marcelo: "informação de 11 candidaturas não procede") */}
+            : {porCem < 1 ? "menos de 1%" : `${porCem}%`} das visitas {porCem === 1 ? "virou" : "viraram"} candidatura.
           </>
         ) : (
           "."
