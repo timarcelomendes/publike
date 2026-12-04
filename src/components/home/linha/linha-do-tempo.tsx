@@ -246,6 +246,7 @@ export async function LinhaDoTempo({
   doPublike = null,
   noTopo = null,
   abriuPerto = null,
+  chamada = null,
 }: {
   searchParams: Parametros;
   meio?: ReactNode;
@@ -257,6 +258,8 @@ export async function LinhaDoTempo({
   noTopo?: ReactNode;
   /** "Abriu perto de você", já começado (vem junto com a linha ou fica de fora: `AteALinha`) */
   abriuPerto?: Promise<ReactNode> | null;
+  /** "Quem contrata perto de você?", depois da 6ª vaga */
+  chamada?: ReactNode;
 }) {
   const sp = await searchParams;
   const chave = chaveDaLinha(sp);
@@ -398,6 +401,24 @@ export async function LinhaDoTempo({
       blocos.push(<Item key={p.chave} item={p.item} d={d} logado={logado} conexoes={conexoes} empresa={empresa} />);
       contam.push(true);
       n++;
+      // "Abriu perto de você" e "Quem contrata perto de você?" entre as vagas, não antes delas (04/12/2026, Marcelo, com o
+      // print do celular: a primeira vaga só aparecia depois de três cartões)
+      if (n === 2 && abriu) {
+        blocos.push(
+          <div key="abriu" className="empty:hidden">
+            {abriu}
+          </div>,
+        );
+        contam.push(false);
+      }
+      if (n === 6 && chamada) {
+        blocos.push(
+          <div key="chamada" className="empty:hidden">
+            {chamada}
+          </div>,
+        );
+        contam.push(false);
+      }
       if (n === 3 && doPublike) {
         blocos.push(
           <div key="do-publike" className="empty:hidden">
@@ -425,7 +446,6 @@ export async function LinhaDoTempo({
   return (
     <>
       {pergunta && <div className="mb-3">{pergunta}</div>}
-      {abriu}
       {/* fora da linha do tempo (o traço não passa por ele) */}
       {quadro.length > 0 && (
         <div className="mb-4">

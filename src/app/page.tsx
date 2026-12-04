@@ -243,8 +243,6 @@ function LinhaDaConta({ searchParams, soOlhar = false }: { searchParams: Paramet
                 <LocalizacaoDaVez searchParams={searchParams} />
               </div>
             )}
-            {/* Quem contrata perto no começo da linha (só para quem procura trabalho; a chamada some para empresa) */}
-            {!soOlhar && <ChamadaQuemContrata className="mb-4" />}
             <CentroDaLinha searchParams={searchParams} contratando={contratando} meio={meio} soOlhar={soOlhar} />
           </Suspense>
         </div>
@@ -303,6 +301,14 @@ async function CentroDaLinha({
         meio={meio}
         soOlhar={soOlhar}
         abriuPerto={soOlhar ? null : AbriuPertoNoFeed().catch(() => null)}
+        // Quem contrata perto (só para quem procura trabalho; some para empresa): no meio da linha, não antes dela
+        chamada={
+          soOlhar ? null : (
+            <Suspense fallback={null}>
+              <ChamadaQuemContrata />
+            </Suspense>
+          )
+        }
         doPublike={
           soOlhar ? null : (
             <Suspense fallback={null}>
