@@ -110,7 +110,7 @@ export function VideoNaFicha({
         <Botao tamanho="sm" disabled={pendente} onClick={pedir}>
           <Video aria-hidden />
           {pendente ? "Pedindo…" : "Pedir entrevista em vídeo"}
-          <Selo variante="novo">Novo</Selo>
+          <Selo variante="novo" desde="2026-11-18">Novo</Selo>
         </Botao>
         <p className="text-body-sm text-ink-muted">
           {primeiro} recebe as perguntas da vaga e grava as respostas pelo celular, no prazo da vaga.

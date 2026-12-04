@@ -68,7 +68,7 @@ export function PropostaNaFicha({
           <Botao tamanho="sm" onClick={() => (setAviso(null), setEditando(true))}>
             <FileSignature aria-hidden />
             Fazer proposta
-            <Selo variante="novo">Novo</Selo>
+            <Selo variante="novo" desde="2026-11-18">Novo</Selo>
           </Botao>
           <p className="text-body-sm text-ink-muted">
             {primeiro} recebe o salário, o início e o primeiro dia, e aceita ou recusa pelo Publike.

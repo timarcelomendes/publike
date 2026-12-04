@@ -42,7 +42,7 @@ async function Conteudo() {
       titulo="Entrevista em vídeo"
       selo={
         <>
-          <Selo variante="novo">Novo</Selo>
+          <Selo variante="novo" desde="2026-11-18">Novo</Selo>
           {liberado && <SeloCortesia texto={marcaDoRecurso(estado, agora).longo} />}
         </>
       }

@@ -161,7 +161,7 @@ export function MontarConversando({
           <div className="min-w-0">
             <h2 id="montar-conversando" className="text-h3">
               Montar conversando
-              <Selo variante="novo" className="ml-2 align-middle">
+              <Selo variante="novo" desde="2026-11-22" className="ml-2 align-middle">
                 Novo
               </Selo>
             </h2>

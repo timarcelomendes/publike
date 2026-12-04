@@ -124,7 +124,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/espe
             .
           </p>
           <p className="flex flex-wrap items-center gap-2 text-body-sm text-ink-muted">
-            <Selo variante="novo">Novo</Selo>
+            <Selo variante="novo" desde="2026-11-18">Novo</Selo>
             Cada empresa mostra se já entrou no Publike e quando foi a última vez (e se entrou depois do seu aviso).
           </p>
           <ul className="flex flex-col gap-4">

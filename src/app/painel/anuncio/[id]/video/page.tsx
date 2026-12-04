@@ -84,7 +84,7 @@ async function Conteudo({ id }: { id: string }) {
               <h3 id="perguntas-video" className="flex flex-wrap items-center gap-2 text-h3">
                 <Video aria-hidden className="size-5 text-ink-muted" />
                 Entrevista em vídeo
-                <Selo variante="novo">Novo</Selo>
+                <Selo variante="novo" desde="2026-11-18">Novo</Selo>
                 <SeloCortesia texto={marcaDoRecurso(estado, agora, "video").longo} />
               </h3>
               <p className="text-body-sm text-ink-muted">

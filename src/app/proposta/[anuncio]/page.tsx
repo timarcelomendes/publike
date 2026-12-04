@@ -64,7 +64,7 @@ async function Conteudo({ anuncio }: { anuncio: string }) {
         <p className="flex flex-wrap items-center gap-2 text-body-sm text-ink-muted">
           <FileSignature aria-hidden className="size-4" />
           Proposta de {p.empresa}
-          <Selo variante="novo">Novo</Selo>
+          <Selo variante="novo" desde="2026-11-18">Novo</Selo>
         </p>
         <h1 className="text-h1 break-words">{p.vaga}</h1>
       </div>

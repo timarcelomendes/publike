@@ -59,7 +59,7 @@ async function Conteudo() {
       <CabecalhoDaPagina
         voltar={{ href: "/painel/links", nome: "Página de vagas" }}
         titulo="Página de carreiras"
-        selo={<Selo variante="novo">Novo</Selo>}
+        selo={<Selo variante="novo" desde="2026-11-18">Novo</Selo>}
         descricao="A sua página de vagas com a cara da empresa: a cor da marca, uma capa, por que trabalhar aí, os benefícios e um endereço curto."
       />
       {/* um formulário: numa coluna de ler bem */}

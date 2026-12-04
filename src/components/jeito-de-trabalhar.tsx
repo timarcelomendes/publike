@@ -35,7 +35,7 @@ export function JeitoDeTrabalhar({ inicial }: { inicial: EscolhaDoJeito[] }) {
       <div>
         <h2 id="jeito-titulo" className="flex flex-wrap items-center gap-2 text-h3">
           Seu jeito de trabalhar
-          <Selo variante="novo">Novo</Selo>
+          <Selo variante="novo" desde="2026-11-18">Novo</Selo>
         </h2>
         <p className="mt-1 text-body-sm text-ink-muted">
           Opcional. Não é teste: não tem certo nem errado. Conte do que você gosta e o que prefere evitar, e as empresas

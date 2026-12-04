@@ -361,6 +361,9 @@ async function DetalheAnuncio({
   const paraQuemProcura = usuario && !proprio && anuncio.tipo === "vaga";
   const curriculo = paraQuemProcura ? await obterMeuCurriculo() : null;
   const temCurriculo = paraQuemProcura ? curriculo !== null : null;
+  // sem currículo: o currículo em três toques no quadro pede o bairro só se o perfil não tem (MiniCurriculo)
+  const semBairro =
+    temCurriculo === false ? !(await obterMeuPerfil().catch(() => null))?.bairro?.trim() : false;
   // à mostra na aba Talentos: no contato direto, o link do currículo vai na mensagem do WhatsApp
   const curriculoNaVitrine = curriculo ? await meuCurriculoNaVitrine().catch(() => false) : false;
   // o % de match com o currículo (com pouco para comparar, não aparece)
@@ -573,6 +576,7 @@ async function DetalheAnuncio({
         contato={contato}
         pedeCurriculo={anuncio.pede_curriculo}
         temCurriculo={temCurriculo}
+        semBairro={semBairro}
         curriculoNaVitrine={curriculoNaVitrine}
         aceita={aceita}
         usuarioId={usuario?.id ?? null}

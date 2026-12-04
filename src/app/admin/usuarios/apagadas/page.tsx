@@ -61,7 +61,7 @@ async function Conteudo() {
       <div>
         <h2 className="flex flex-wrap items-center gap-2 text-h2">
           Contas apagadas
-          <Selo variante="novo">Novo</Selo>
+          <Selo variante="novo" desde="2026-11-18">Novo</Selo>
         </h2>
         <p className="mt-1 text-body text-ink-muted">
           Nos últimos 90 dias: {formatarNumero(pelaPessoa.length)} pela própria pessoa e{" "}

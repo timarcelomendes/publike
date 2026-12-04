@@ -442,7 +442,7 @@ export default async function Empresas() {
           <p className="mt-6 flex max-w-2xl items-start gap-2 text-body-sm text-ink-muted">
             <CalendarClock aria-hidden className="mt-0.5 size-4 shrink-0 text-terra-text" />
             <span>
-              <Selo variante="novo" className="mr-2 align-middle">
+              <Selo variante="novo" desde="2026-11-18" className="mr-2 align-middle">
                 Novo
               </Selo>
               O fim da escala 6x1 foi promulgado: a partir de dezembro, a jornada máxima cai para 42 horas por semana.{" "}
@@ -555,7 +555,7 @@ export default async function Empresas() {
         <section aria-labelledby="contrata-muito" className="mt-12">
           <h2 id="contrata-muito" className="flex flex-wrap items-center gap-2 text-h2">
             Para quem contrata muito
-            <Selo variante="novo">Novo</Selo>
+            <Selo variante="novo" desde="2026-11-18">Novo</Selo>
           </h2>
           <p className="mt-2 max-w-2xl text-body text-ink-muted">
             Publicar continua grátis. Para RH, agência e empresa com muitas vagas, estes recursos tiram o trabalho

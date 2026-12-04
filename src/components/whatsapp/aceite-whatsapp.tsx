@@ -154,7 +154,7 @@ export function AceiteWhatsapp({
         <MessageCircle aria-hidden className="size-[18px] text-cerrado-text" />
         {rotulo}
         {compacto && !estado.ligado && " (em breve)"}
-        <Selo variante="novo">Novo</Selo>
+        <Selo variante="novo" desde="2026-11-18">Novo</Selo>
       </label>
       {!compacto && (
         <p className="pl-7 text-body-sm text-ink-muted">

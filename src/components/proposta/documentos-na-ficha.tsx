@@ -36,7 +36,7 @@ export function DocumentosNaFicha({
         <span className="text-label">
           Documentos: {conta.enviados + conta.levar} de {conta.total}
         </span>
-        <Selo variante="novo">Novo</Selo>
+        <Selo variante="novo" desde="2026-11-18">Novo</Selo>
         {docs.entreguesEm && <Selo variante="match">Entregue ao contador</Selo>}
       </p>
       {!docs.aceiteEm && !apagados && (

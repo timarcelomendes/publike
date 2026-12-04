@@ -144,7 +144,7 @@ function Regra({
               {novo && (
                 <>
                   {" "}
-                  <Selo variante="novo">Novo</Selo>
+                  <Selo variante="novo" desde="2026-11-18">Novo</Selo>
                 </>
               )}
             </h4>

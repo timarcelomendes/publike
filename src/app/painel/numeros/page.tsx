@@ -63,7 +63,7 @@ async function Conteudo({ periodo: pedido }: { periodo?: string }) {
     <div className="flex flex-col gap-6">
       <CabecalhoDaPagina
         titulo="Resultados"
-        selo={<Selo variante="novo">Novo</Selo>}
+        selo={<Selo variante="novo" desde="2026-11-18">Novo</Selo>}
         descricao="Quanto tempo leva para contratar e onde as pessoas ficam pelo caminho."
         acoes={
           <BotaoLink href={`/painel/numeros/planilha?periodo=${periodo}`} tamanho="sm" prefetch={false}>

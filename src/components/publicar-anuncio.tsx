@@ -771,7 +771,7 @@ export function PublicarAnuncio({
                     </span>
                   </span>
                   <ChevronRight aria-hidden className="size-5 shrink-0 text-ink-muted group-hover:text-ink" />
-                  <Selo variante="novo" className="absolute -top-2.5 right-3 px-2! py-0.5!">
+                  <Selo variante="novo" desde="2026-11-18" className="absolute -top-2.5 right-3 px-2! py-0.5!">
                     Novo
                   </Selo>
                 </Link>
@@ -814,7 +814,7 @@ function Atalho({
       {children}
       {/* pendurado na borda, como uma etiqueta: não aperta o nome */}
       {novo && (
-        <Selo variante="novo" className="absolute -top-2.5 right-2 px-2! py-0.5!">
+        <Selo variante="novo" desde="2026-11-18" className="absolute -top-2.5 right-2 px-2! py-0.5!">
           Novo
         </Selo>
       )}

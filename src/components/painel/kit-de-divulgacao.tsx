@@ -45,7 +45,7 @@ export function KitDeDivulgacao({
         <h3 id="kit-titulo" className="flex items-center gap-2 text-h3">
           <ImageIcon aria-hidden className="size-5 shrink-0 text-ink-muted" />
           Kit para divulgar as vagas
-          <Selo variante="novo">Novo</Selo>
+          <Selo variante="novo" desde="2026-11-18">Novo</Selo>
         </h3>
         <p className="mt-1 text-body-sm text-ink-muted">
           Tudo pronto para mandar nos grupos, postar no Instagram e no Status, colar na porta e pôr no site. Sempre com
@@ -108,7 +108,7 @@ export function KitDeDivulgacao({
           <h4 className="flex items-center gap-2 text-label">
             <HandHeart aria-hidden className="size-4 shrink-0 text-ink-muted" />
             Peça indicação
-            <Selo variante="novo">Novo</Selo>
+            <Selo variante="novo" desde="2026-11-18">Novo</Selo>
           </h4>
           <p className="text-body-sm text-ink-muted">
             Um link para cada pessoa que vai indicar (um funcionário, um cliente): você vê quem cada um trouxe, e o
@@ -132,7 +132,7 @@ export function KitDeDivulgacao({
             <h4 className="flex items-center gap-2 text-label">
               <GalleryHorizontal aria-hidden className="size-4 shrink-0 text-ink-muted" />
               Instagram: carrossel e stories
-              <Selo variante="novo">Novo</Selo>
+              <Selo variante="novo" desde="2026-11-18">Novo</Selo>
             </h4>
             <p className="mt-1 text-body-sm text-ink-muted">
               Escolha as vagas e a ordem: o carrossel do feed (uma vaga por imagem), um story por vaga e a legenda saem

@@ -526,7 +526,7 @@ export function PublicarVagaAdmin({
           {faltam.length > 0 ? (
             <div className="flex flex-col gap-2 rounded-md border-2 border-terra bg-terra-soft p-3">
               <p className="flex flex-wrap items-center gap-2 text-label">
-                <Selo variante="novo">Novo</Selo>
+                <Selo variante="novo" desde="2026-11-18">Novo</Selo>
                 Publicar todas de uma vez
               </p>
               <p className="text-body-sm">

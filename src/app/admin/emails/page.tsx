@@ -496,7 +496,10 @@ function DaSemana({ previa }: { previa: Awaited<ReturnType<typeof mandarCombinam
           titulo="Volte a contratar"
           descricao={
             <>
-              <Selo variante="novo">Novo</Selo> Na mesma segunda: a empresa, o comércio ou a agência sem vaga no ar (a
+              <Selo variante="novo" desde="2026-11-18">
+                Novo
+              </Selo>{" "}
+              Na mesma segunda: a empresa, o comércio ou a agência sem vaga no ar (a
               última saiu há 14 dias ou mais, nos últimos 6 meses) recebe os currículos da aba Talentos que combinam com
               as vagas de antes, com o botão “Publicar de novo” (a vaga abre preenchida). Só sai com 3 talentos ou mais,
               no máximo a cada 4 semanas, e para depois de 3 avisos sem publicar. Quem desligou os talentos da semana em

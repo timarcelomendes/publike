@@ -90,7 +90,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/lin
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-2 text-label">
               Página de carreiras
-              <Selo variante="novo">Novo</Selo>
+              <Selo variante="novo" desde="2026-11-18">Novo</Selo>
             </span>
             <span className="block text-body-sm text-ink-muted">
               {marca

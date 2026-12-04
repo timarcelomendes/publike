@@ -170,7 +170,7 @@ export function FormEntrevista({
                 />
                 {FORMATOS_ENTREVISTA[f].nome}
                 {(f === "publike" || f === "meet") && (
-                  <Selo variante="novo" className="ml-1.5">
+                  <Selo variante="novo" desde="2026-11-18" className="ml-1.5">
                     Novo
                   </Selo>
                 )}
@@ -253,7 +253,7 @@ export function FormEntrevista({
           className="size-5 accent-[var(--pk-ink)]"
         />
         Deixar {nome.split(" ")[0]} escolher o horário
-        <Selo variante="novo">Novo</Selo>
+        <Selo variante="novo" desde="2026-11-18">Novo</Selo>
       </label>
       {escolher && (
         <fieldset className="flex flex-col gap-2">
@@ -298,7 +298,7 @@ export function FormEntrevista({
             <Botao type="button" tamanho="sm" variante="secundario" disabled={buscando} onClick={usarHorariosLivres}>
               <CalendarCheck aria-hidden />
               {buscando ? "Buscando…" : "Usar meus horários livres"}
-              <Selo variante="novo">Novo</Selo>
+              <Selo variante="novo" desde="2026-11-18">Novo</Selo>
             </Botao>
             <Link href="/painel/configuracoes?aba=entrevistas#horarios" className="text-body-sm text-ink-muted underline underline-offset-2">
               Meus horários livres

@@ -24,7 +24,7 @@ export function OutrosCargos() {
       <div>
         <p className="flex flex-wrap items-center gap-2 text-label">
           Publicar também para outros cargos com as mesmas condições
-          <Selo variante="novo">Novo</Selo>
+          <Selo variante="novo" desde="2026-11-18">Novo</Selo>
         </p>
         <p className="mt-0.5 text-body-sm text-ink-muted">
           Cada cargo vira uma vaga com o mesmo pagamento, horário e local. A descrição de cada uma o Publike escreve

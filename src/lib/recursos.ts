@@ -37,8 +37,8 @@ export type IconeRecurso =
   | "comeca"
   | "copiar";
 
-/** `novo`: a tag "Novo" no cartão (tire umas semanas depois que a coisa nasceu). */
-export type Recurso = { icone: IconeRecurso; titulo: string; texto: string; novo?: boolean };
+/** `novo`: o dia do lançamento ("AAAA-MM-DD"); a tag "Novo" fica 21 dias (src/lib/novidade.ts). */
+export type Recurso = { icone: IconeRecurso; titulo: string; texto: string; novo?: string };
 
 export type Perfil = {
   valor: Intencao;
@@ -70,31 +70,31 @@ export const PERFIS: Perfil[] = [
         icone: "microfone",
         titulo: "Currículo falando",
         texto: "Conte em voz alta o que você faz e o Publike preenche o currículo. Ou mande o PDF ou a foto.",
-        novo: true,
+        novo: "2026-11-18",
       },
       {
         icone: "horario",
         titulo: "Você escolhe o horário",
         texto: "A empresa oferece horários e você marca a entrevista que cabe no seu dia, com lembrete na véspera.",
-        novo: true,
+        novo: "2026-11-18",
       },
       {
         icone: "video",
         titulo: "Entrevista pelo celular",
         texto: "Algumas empresas pedem respostas em vídeo: você grava pelo celular, na hora que puder.",
-        novo: true,
+        novo: "2026-11-18",
       },
       {
         icone: "teste",
         titulo: "Teste Prático",
         texto: "Mostre que sabe o serviço num teste de 10 minutos pelo celular e saia na frente.",
-        novo: true,
+        novo: "2026-11-18",
       },
       {
         icone: "retorno",
         titulo: "Sempre tem resposta",
         texto: "Se a vaga não seguir com você, o Publike avisa e mostra vagas parecidas perto.",
-        novo: true,
+        novo: "2026-11-18",
       },
       {
         icone: "aviso",
@@ -105,7 +105,7 @@ export const PERFIS: Perfil[] = [
         icone: "comeca",
         titulo: "Começa já",
         texto: "Precisa começar logo? Filtre as vagas que começam já.",
-        novo: true,
+        novo: "2026-11-18",
       },
       {
         icone: "pessoas",
@@ -210,13 +210,13 @@ export const PERFIS: Perfil[] = [
         icone: "megafone",
         titulo: "Vaga no ar em minutos",
         texto: "Cole o texto ou mande a foto da vaga e a IA preenche. Publicar é grátis.",
-        novo: true,
+        novo: "2026-11-18",
       },
       {
         icone: "copiar",
         titulo: "Vários cargos de uma vez",
         texto: "Mesmas condições para caixa, repositor e atendente? Uma vaga para cada, num passo só.",
-        novo: true,
+        novo: "2026-11-18",
       },
       {
         icone: "mapa",
@@ -227,31 +227,31 @@ export const PERFIS: Perfil[] = [
         icone: "etapas",
         titulo: "Candidatos em etapas",
         texto: "Novos, Em análise, Entrevista e Contratados, com a ficha de cada um e o próximo passo.",
-        novo: true,
+        novo: "2026-11-18",
       },
       {
         icone: "horario",
         titulo: "O candidato escolhe o horário",
         texto: "Ofereça os seus horários livres: o candidato escolhe e os dois recebem lembrete.",
-        novo: true,
+        novo: "2026-11-18",
       },
       {
         icone: "retorno",
         titulo: "Retorno a quem não seguiu",
         texto: "Quem não seguiu recebe o aviso com outras vagas. Sua empresa fica bem falada.",
-        novo: true,
+        novo: "2026-11-18",
       },
       {
         icone: "automacao",
         titulo: "Automações prontas",
         texto: "Recado de recebido, lembrete dos parados, retorno: ligue cada um com um toque.",
-        novo: true,
+        novo: "2026-11-18",
       },
       {
         icone: "proposta",
         titulo: "Proposta e contratação",
         texto: "Mande a proposta pelo Publike e marque a vaga como preenchida quando completar.",
-        novo: true,
+        novo: "2026-11-18",
       },
       {
         icone: "curriculo",
@@ -262,7 +262,7 @@ export const PERFIS: Perfil[] = [
         icone: "resultados",
         titulo: "Resultados",
         texto: "Quantos se candidataram, quantos você chamou e em quantos dias contratou.",
-        novo: true,
+        novo: "2026-11-18",
       },
       {
         icone: "conversa",
@@ -294,13 +294,13 @@ export const PERFIS: Perfil[] = [
           icone: "video",
           titulo: "Entrevista em vídeo",
           texto: `Duas opções: gravada, com o resumo da IA, ou ao vivo, dentro do Publike, sem instalar nada. Grátis: ${GRATIS_PADRAO.gravadas} gravadas e ${GRATIS_PADRAO.aoVivo} ao vivo por mês.`,
-          novo: true,
+          novo: "2026-11-18",
         },
         {
           icone: "automacao",
           titulo: "Automações personalizadas",
           texto: "Monte as suas regras: quando, para quem e o que o Publike faz sozinho.",
-          novo: true,
+          novo: "2026-11-18",
         },
       ],
     },

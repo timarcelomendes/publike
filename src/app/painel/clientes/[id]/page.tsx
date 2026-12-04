@@ -145,7 +145,7 @@ async function Conteudo({
           <div>
             <h3 id="link-do-cliente-titulo" className="flex flex-wrap items-center gap-2 text-h3">
               O cliente pede a vaga por aqui
-              <Selo variante="novo">Novo</Selo>
+              <Selo variante="novo" desde="2026-11-18">Novo</Selo>
             </h3>
             <p className="mt-1 text-body-sm text-ink-muted">
               Mande este link ao cliente: sem conta, ele pede a vaga, vê o prazo dos finalistas e o andamento. O pedido

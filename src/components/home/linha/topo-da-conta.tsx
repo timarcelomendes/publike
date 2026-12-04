@@ -1,19 +1,15 @@
 import { ArrowLeft, FileText, GraduationCap, Inbox, Plus, Search, Store, type LucideIcon } from "lucide-react";
-import { cookies } from "next/headers";
 import Link from "next/link";
 import { esperaResposta } from "@/lib/constantes";
-import { COOKIE_CONVITE_RECADO, conviteRecadoFechado } from "@/lib/convite-recado";
 import { forcaDoCurriculo } from "@/lib/curriculo-forca";
 import { listarMeusAnuncios, listarMeusCandidatos, obterMeuCurriculo, obterMeuPerfil, obterUsuario } from "@/lib/dados";
 import { nomeDoTempo } from "@/lib/deslocamento";
 import { filtrosMudados, hrefFiltros, SEM_FILTROS } from "@/lib/filtros";
 import { plural, primeiro, tempoRelativo } from "@/lib/formato";
 import { numeroDaAba, quandoFoi, saudacao } from "@/lib/linha-do-tempo";
+import { avisoDaVez, conviteDoRecado } from "@/lib/servidor/aviso-da-vez";
 import { chaveDaLinha, dadosDaLinha } from "@/lib/servidor/linha";
-import { perfilDeUso, type PerfilDeUso } from "@/lib/servidor/perfil-de-uso";
-import { criarClienteServidor } from "@/lib/supabase/servidor";
-import { agoraDaRequisicao } from "@/lib/tempo";
-import type { TextoDoConvite } from "../../recados/convite-recado";
+import { perfilDeUso } from "@/lib/servidor/perfil-de-uso";
 import { BarraBusca, FiltrosLista } from "../../explorar/barra-busca";
 import { FotoDaConta } from "../foto-da-conta";
 import { AbasDaLinha, OrdemDaLinha } from "./abas-da-linha";
@@ -24,6 +20,7 @@ import { BuscaERecado } from "./busca-e-recado";
 import { cidadeDaVisita } from "@/lib/servidor/cidade";
 import { meuPdfNaoSalvo } from "@/lib/servidor/curriculo-pendente";
 import { Aviso } from "../../ui/basicos";
+import { ehNovidade } from "@/lib/novidade";
 
 type Parametros = Promise<Record<string, string | string[] | undefined>>;
 
@@ -67,41 +64,6 @@ async function proximaAcao(): Promise<Acao | null> {
     icone: FileText,
     noCartao: true,
   };
-}
-
-const TEXTOS_DO_CONVITE: Record<PerfilDeUso, TextoDoConvite> = {
-  trabalho: {
-    pedido: "Conte o que você procura.",
-    exemplo: "Tenho experiência como garçom e procuro vaga aqui perto.",
-    quemVe: "Quem contrata perto de você vê.",
-  },
-  servicos: {
-    pedido: "Conte o serviço que você faz.",
-    exemplo: "Sou eletricista e atendo aqui no bairro. Orçamento sem compromisso.",
-    quemVe: "Quem precisa do serviço perto de você vê.",
-  },
-  contratar: {
-    pedido: "Conte quem você está contratando.",
-    exemplo: "Estamos contratando auxiliar de cozinha para o fim de semana.",
-    quemVe: "Quem procura trabalho perto de você vê.",
-  },
-};
-
-/**
- * O convite para o primeiro recado (em cima do campo): só para a conta que nunca deixou recado e
- * que não tocou em "Agora não" há pouco. O texto segue o uso da conta.
- */
-async function conviteDoRecado(): Promise<TextoDoConvite | null> {
-  const [usuario, jar, agora] = await Promise.all([obterUsuario(), cookies(), agoraDaRequisicao()]);
-  if (!usuario || conviteRecadoFechado(jar.get(COOKIE_CONVITE_RECADO)?.value, agora)) return null;
-  // os recados da própria conta (para a dona, também os em revisão)
-  const [{ data, error }, uso] = await Promise.all([
-    (await criarClienteServidor()).rpc("recados_do_perfil", { p_perfil: usuario.id, p_limite: 1 }),
-    perfilDeUso(),
-  ]);
-  // sem dar para saber (ou já escreveu), sem convite
-  if (error || (data ?? []).length > 0) return null;
-  return TEXTOS_DO_CONVITE[uso];
 }
 
 /** A busca no celular e no tablet (no computador, ela fica no cabeçalho). */
@@ -162,7 +124,10 @@ export async function TopoDaConta({ searchParams, soOlhar = false }: { searchPar
     soOlhar ? Promise.resolve(null) : proximaAcao(),
     obterUsuario(),
     cidadeDaVisita(),
-    soOlhar ? Promise.resolve(null) : conviteDoRecado().catch(() => null),
+    // um aviso por vez (aviso-da-vez.ts): o convite do primeiro post só quando é a vez dele
+    soOlhar
+      ? Promise.resolve(null)
+      : avisoDaVez(chaveDaLinha(sp)).then((vez) => (vez === "recado" ? conviteDoRecado() : null)).catch(() => null),
     // mandou o PDF do currículo e ele não foi salvo: o aviso fica aqui até salvar
     soOlhar ? Promise.resolve(null) : meuPdfNaoSalvo(),
     // a faixa de quem tem vaga no ar, junto com o resto do topo (17/11/2026): num Suspense próprio, ela chegava depois
@@ -170,6 +135,8 @@ export async function TopoDaConta({ searchParams, soOlhar = false }: { searchPar
     soOlhar ? Promise.resolve(null) : FaixaDeQuemContrata().catch(() => null),
     soOlhar ? Promise.resolve(null) : perfilDeUso().catch(() => null),
   ]);
+  // os cursos grátis no alto do celular só quando nenhum outro aviso tem a vez
+  const cursosNaVez = !soOlhar && (await avisoDaVez(chaveDaLinha(sp)).catch(() => "cursos")) === "cursos";
   const acao: Acao | null =
     pdfNaoSalvo && proxima?.href === "/perfil/curriculo" ? { ...proxima, texto: "Terminar o currículo" } : proxima;
   const empresa = Boolean(perfil && perfil.tipo !== "pessoa");
@@ -248,14 +215,16 @@ export async function TopoDaConta({ searchParams, soOlhar = false }: { searchPar
         </div>
         {/* os cursos grátis no celular (claude/plano-cursos-gratis.md; Marcelo: "não fica visível para o usuário
             quando ele acessa"); no computador, o atalho fica no cartão da conta */}
-        {usuario && uso === "trabalho" && (
+        {usuario && uso === "trabalho" && cursosNaVez && (
           <Link
             href="/cursos"
             className="inline-flex min-h-10 items-center gap-2 self-start rounded-pill border border-line-strong bg-surface-200 px-3.5 text-label transition-colors hover:bg-surface-300 lg:hidden"
           >
             <GraduationCap aria-hidden className="size-[18px] text-terra-text" />
             Cursos grátis com certificado
-            <span className="rounded-pill bg-terra-soft px-1.5 text-caption leading-5 text-terra-text">Novo</span>
+            {ehNovidade("2026-12-04") && (
+              <span className="rounded-pill bg-terra-soft px-1.5 text-caption leading-5 text-terra-text">Novo</span>
+            )}
           </Link>
         )}
         {pdfNaoSalvo && (

@@ -82,7 +82,7 @@ async function Conteudo({
   const cabecalho = (
     <CabecalhoDaPagina
       titulo="Salários do mercado"
-      selo={<Selo variante="novo">Novo</Selo>}
+      selo={<Selo variante="novo" desde="2026-11-18">Novo</Selo>}
       descricao="Quanto se paga para cada função com carteira assinada, pelo Novo Caged do Ministério do Trabalho, e o que as vagas do Publike oferecem."
     />
   );

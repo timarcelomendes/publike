@@ -1,5 +1,6 @@
 import { FileText } from "lucide-react";
 import Link from "next/link";
+import { MiniCurriculo } from "./mini-curriculo";
 
 /** O currículo, que volta para a vaga depois de salvar. */
 export const linkDoCurriculoDaVaga = (anuncioId: string) =>
@@ -21,7 +22,13 @@ export function PassoDoCurriculo({
   secundario = false,
   aoIr,
   className = "",
+  mini,
 }: {
+  /**
+   * o currículo em três toques ali mesmo (04/12/2026, MiniCurriculo): a função da vaga e se o perfil tem o bairro.
+   * Só no quadro, depois da candidatura
+   */
+  mini?: { funcao: string; pedirBairro: boolean };
   anuncioId: string;
   /** o nome de quem publicou (sem ele, "quem publicou") */
   quem?: string | null;
@@ -45,6 +52,24 @@ export function PassoDoCurriculo({
           Fazer agora
         </Link>
       </p>
+    );
+  }
+
+  // no quadro, depois da candidatura: o currículo em três toques, sem sair da página; o completo fica embaixo
+  if (jeito === "quadro" && mini) {
+    return (
+      <div className={`flex flex-col gap-3 rounded-md border-2 border-terra bg-surface-200 p-3.5 text-ink ${className}`}>
+        <div>
+          <p className="text-label">{pede ? "Esta vaga pede currículo" : `Mande o básico para ${nome}`}</p>
+          <p className="mt-0.5 text-body-sm">
+            Sem currículo, {nome} vê só o seu nome. Responda em 3 toques e {nome} já vê o que você faz.
+          </p>
+        </div>
+        <MiniCurriculo anuncioId={anuncioId} funcao={mini.funcao} pedirBairro={mini.pedirBairro} />
+        <Link href={href} onClick={aoIr} className="self-start text-body-sm font-semibold underline underline-offset-2">
+          Prefere o completo? Falando, com a foto do papel ou o PDF
+        </Link>
+      </div>
     );
   }
 

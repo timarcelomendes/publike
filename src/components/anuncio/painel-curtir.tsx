@@ -48,6 +48,8 @@ type Props = {
   pedeCurriculo?: boolean;
   /** a pessoa logada já preencheu o currículo (null: não logada) */
   temCurriculo?: boolean | null;
+  /** sem currículo e sem o bairro no perfil: o currículo em três toques pergunta o bairro */
+  semBairro?: boolean;
   /** o currículo dela está à mostra na aba Talentos: no contato direto, o link vai na mensagem do WhatsApp */
   curriculoNaVitrine?: boolean;
   /** quem publicou já aceitou, e falta só o currículo (a vaga pede) */
@@ -100,6 +102,7 @@ export function PainelCurtir({
   contato,
   pedeCurriculo = false,
   temCurriculo = null,
+  semBairro = false,
   curriculoNaVitrine = false,
   aceita = false,
   usuarioId = null,
@@ -491,7 +494,13 @@ export function PainelCurtir({
               você recebe um aviso para confirmar se ainda tem interesse.
             </p>
             {!servico && temCurriculo === false && (
-              <PassoDoCurriculo anuncioId={anuncioId} quem={autorNome} jeito="quadro" pede={pedeCurriculo} />
+              <PassoDoCurriculo
+                anuncioId={anuncioId}
+                quem={autorNome}
+                jeito="quadro"
+                pede={pedeCurriculo}
+                mini={{ funcao: titulo, pedirBairro: semBairro }}
+              />
             )}
             {!servico && temCurriculo && <p className="text-body-sm">Seu currículo está junto, para a hora do chamado.</p>}
             {!servico && (
@@ -519,7 +528,7 @@ export function PainelCurtir({
       <div className="flex flex-col gap-3 rounded-lg bg-like-soft p-5 text-ink">
         <p className="flex items-center gap-2 font-display text-h3 text-like-text">
           <Heart aria-hidden className="size-5 text-like" fill="currentColor" />
-          {servico ? "Pedido enviado" : "Você curtiu e se candidatou"}
+          {servico ? "Pedido enviado" : "Você se candidatou"}
         </p>
         <div className="rounded-md bg-surface-200 p-3">
           <CaminhoDaCurtida
@@ -537,9 +546,15 @@ export function PainelCurtir({
         </p>
         {/* sem currículo: o próximo passo, logo depois da curtida (claude/plano-mais-curriculos.md) */}
         {!servico && temCurriculo === false && (
-          <PassoDoCurriculo anuncioId={anuncioId} quem={autorNome} jeito="quadro" pede={pedeCurriculo} />
+          <PassoDoCurriculo
+            anuncioId={anuncioId}
+            quem={autorNome}
+            jeito="quadro"
+            pede={pedeCurriculo}
+            mini={{ funcao: titulo, pedirBairro: semBairro }}
+          />
         )}
-        {!servico && temCurriculo && <p className="text-body-sm">Seu currículo foi junto com a curtida.</p>}
+        {!servico && temCurriculo && <p className="text-body-sm">Seu currículo foi junto com a candidatura.</p>}
         {aviso && <LinhaDoAvisoLigado aviso={aviso} />}
         {!servico && <NuncaPague />}
         {!servico && (

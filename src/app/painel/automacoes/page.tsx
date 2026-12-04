@@ -56,7 +56,7 @@ async function Conteudo() {
     <div className="flex flex-col gap-6">
       <CabecalhoDaPagina
         titulo="Automações"
-        selo={<Selo variante="novo">Novo</Selo>}
+        selo={<Selo variante="novo" desde="2026-11-18">Novo</Selo>}
         descricao="O Publike faz sozinho o que você faria à mão. As 5 prontas são grátis e ficam em cada vaga. Com as Automações personalizadas, você monta as suas regras: quando algo acontece, se a pessoa atende o que você escolher, o Publike faz o que você mandar. Tudo começa desligado."
       />
       {estado?.liberado ? (

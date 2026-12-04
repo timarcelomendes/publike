@@ -541,7 +541,7 @@ function LerCurriculoPronto({
             {falar ? "Preencha falando ou com o currículo pronto" : "Já tem currículo pronto?"}
             {/* o que é novo ganha a tag "Novo" (o currículo falado, de 29/10/2026) */}
             {falar && (
-              <Selo variante="novo" className="ml-2 align-middle">
+              <Selo variante="novo" desde="2026-11-18" className="ml-2 align-middle">
                 Novo
               </Selo>
             )}

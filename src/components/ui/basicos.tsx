@@ -4,6 +4,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { iniciais, nomeDaConta, urlDaFoto } from "@/lib/formato";
 import { FotoQuadrada } from "./foto-quadrada";
 import { LOGO, LOGO_LARGURA } from "./logo-caminhos";
+import { ehNovidade } from "@/lib/novidade";
 
 /**
  * O painel usa a largura da janela até 96rem (11/11/2026: a ficha dos candidatos ficava espremida no meio de uma tela
@@ -38,14 +39,21 @@ export function Selo({
   variante = "neutro",
   className = "",
   title,
+  desde,
   children,
 }: {
   variante?: VarianteSelo;
   className?: string;
   /** a explicação que aparece ao parar o mouse em cima */
   title?: string;
+  /**
+   * o "Novo" de uma funcionalidade: a data do lançamento ("AAAA-MM-DD"); passados 21 dias, o selo some (04/12/2026,
+   * src/lib/novidade.ts). Sem a data, o selo fica (o "Novo" de um anúncio recente, por exemplo, vem dos dados)
+   */
+  desde?: string;
   children: ReactNode;
 }) {
+  if (desde && !ehNovidade(desde)) return null;
   return (
     <span
       title={title}

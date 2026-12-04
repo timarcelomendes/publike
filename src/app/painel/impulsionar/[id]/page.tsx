@@ -146,7 +146,7 @@ async function Conteudo({
     <CabecalhoDaPagina
       voltar={{ href: `/painel/anuncio/${id}`, nome: "Vaga" }}
       titulo="Impulsionar a vaga"
-      selo={<Selo variante="novo">Novo</Selo>}
+      selo={<Selo variante="novo" desde="2026-11-18">Novo</Selo>}
       descricao={`Sua vaga em destaque para quem procura emprego na região, no alto das páginas de vagas do Publike, até chegarem os candidatos que você quer. Só conta quem curtir a vaga depois de chegar pelo destaque${
         comConvite ? " ou pelo convite do Publike" : ""
       }.`}

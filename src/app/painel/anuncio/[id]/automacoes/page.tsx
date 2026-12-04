@@ -226,7 +226,7 @@ function OfertaSobMedida({ estado }: { estado: EstadoRecurso }) {
       <div className="flex min-w-0 flex-col gap-1">
         <h3 id="sob-medida" className="flex flex-wrap items-center gap-2 text-label">
           Monte as suas regras
-          <Selo variante="novo">Novo</Selo>
+          <Selo variante="novo" desde="2026-11-18">Novo</Selo>
         </h3>
         <p className="text-body-sm text-ink-muted">
           {acabou

@@ -92,7 +92,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/ped
     <div className="flex flex-col gap-6">
       <CabecalhoDaPagina
         titulo="Pedidos dos clientes"
-        selo={<Selo variante="novo">Novo</Selo>}
+        selo={<Selo variante="novo" desde="2026-11-18">Novo</Selo>}
         descricao={
           <>
             Cada cliente tem um link, sem conta, para pedir vagas e acompanhar o prazo. Copie o link na ficha do

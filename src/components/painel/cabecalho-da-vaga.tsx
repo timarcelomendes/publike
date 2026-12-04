@@ -279,7 +279,7 @@ export async function CabecalhoDaVaga({
                   )}
                   {a.novo && (
                     <span className="hidden @[48rem]/abas:flex">
-                      <Selo variante="novo">Novo</Selo>
+                      <Selo variante="novo" desde="2026-11-18">Novo</Selo>
                     </span>
                   )}
                 </Link>
@@ -451,7 +451,7 @@ export function OrdemQuemChamar({ ativo, href }: { ativo: boolean; href: string 
     >
       <ListOrdered aria-hidden className={`size-4 ${ativo ? "" : "text-terra-text"}`} />
       Quem chamar primeiro
-      {!ativo && <Selo variante="novo">Novo</Selo>}
+      {!ativo && <Selo variante="novo" desde="2026-11-18">Novo</Selo>}
     </Link>
   );
 }
@@ -468,7 +468,7 @@ export function OrdemPeloCopiloto({ ativo, href }: { ativo: boolean; href: strin
     >
       <Sparkles aria-hidden className={`size-4 ${ativo ? "" : "text-terra-text"}`} />
       Ordenar pela triagem
-      {!ativo && <Selo variante="novo">Novo</Selo>}
+      {!ativo && <Selo variante="novo" desde="2026-11-18">Novo</Selo>}
     </Link>
   );
 }

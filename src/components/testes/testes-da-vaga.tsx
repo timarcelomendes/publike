@@ -161,7 +161,7 @@ export function TestesDaVaga({
         <div className="flex flex-col items-start gap-2 rounded-md border border-terra/40 bg-terra-soft p-3">
           <p className="flex flex-wrap items-center gap-2 text-label">
             Sugerido para esta vaga
-            <Selo variante="novo">Novo</Selo>
+            <Selo variante="novo" desde="2026-11-18">Novo</Selo>
           </p>
           <p className="text-body-sm">
             {sugerido.titulo}

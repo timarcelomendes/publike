@@ -27,7 +27,7 @@ export function AvisoTesteNaVaga({ anuncioId, titulo }: { anuncioId: string; tit
       <p id="aviso-teste-na-vaga" className="flex flex-wrap items-center gap-2 text-label">
         <ClipboardCheck aria-hidden className="size-5 text-ink-muted" />
         {tirado ? "A vaga ficou sem teste" : `${nome} já está na vaga`}
-        {!tirado && <Selo variante="novo">Novo</Selo>}
+        {!tirado && <Selo variante="novo" desde="2026-11-18">Novo</Selo>}
       </p>
       {tirado ? (
         <p className="text-body-sm text-ink-muted">

@@ -68,7 +68,7 @@ export function DocumentosDoCandidato({
       <div>
         <h2 id="documentos-titulo" className="flex flex-wrap items-center gap-2 text-h3">
           Mandar os documentos
-          <Selo variante="novo">Novo</Selo>
+          <Selo variante="novo" desde="2026-11-18">Novo</Selo>
         </h2>
         <p className="mt-1 text-body-sm text-ink-muted">
           {conta.total > 0

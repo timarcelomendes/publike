@@ -437,7 +437,7 @@ export function QuadroCandidatos({
           <Botao tamanho="sm" disabled={pendente} onClick={() => enviarAoCliente(selecionados)}>
             <ClipboardCheck aria-hidden />
             {quemAvalia(agencia).enviar}
-            {!agencia && <Selo variante="novo">Novo</Selo>}
+            {!agencia && <Selo variante="novo" desde="2026-11-18">Novo</Selo>}
           </Botao>
           {video?.liberado && (
             <Botao tamanho="sm" disabled={pendente} onClick={() => pedirVideoAosMarcados(selecionados)}>
@@ -452,7 +452,7 @@ export function QuadroCandidatos({
             >
               <Columns3 aria-hidden className="size-[18px]" />
               Comparar
-              <Selo variante="novo">Novo</Selo>
+              <Selo variante="novo" desde="2026-11-18">Novo</Selo>
             </Link>
           )}
           <Botao tamanho="sm" variante="fantasma" onClick={() => setSelecionados([])}>

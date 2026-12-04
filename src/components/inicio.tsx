@@ -3,7 +3,6 @@ import Link from "next/link";
 import { ComoFuncionaAnimado } from "./como-funciona-animado";
 import { ConteudosNaHome } from "./conteudo/na-home";
 import { PASSOS } from "./passos";
-import { RecursosDoPublike } from "./secao-recursos";
 import { Container } from "./ui/basicos";
 
 /** Os três passos em cartões (página Como funciona). */
@@ -27,8 +26,8 @@ export function PassosComoFunciona() {
 }
 
 /**
- * Página inicial, depois dos anúncios: como funciona (3 passos), o que dá para fazer
- * no seu caso e o aviso de segurança. Uma seção só, na ordem de quem está conhecendo.
+ * Página inicial, depois dos anúncios: como funciona (3 passos), o link para tudo o que dá para fazer, os conteúdos
+ * e o aviso de segurança. Uma seção só, na ordem de quem está conhecendo.
  */
 export function EntendaOPublike() {
   return (
@@ -45,13 +44,14 @@ export function EntendaOPublike() {
           <ComoFuncionaAnimado />
         </div>
 
-        <h2 id="o-que-da-para-fazer" className="mt-16 scroll-mt-20 text-h2 sm:mt-20 sm:text-h1">
-          O que dá para fazer no Publike
-        </h2>
-        <p className="mt-2 mb-6 max-w-2xl text-body text-ink-muted sm:text-body-lg">
-          Escolha o seu caso e veja como o Publike ajuda. Procurar trabalho, publicar vaga e conversar é grátis, sempre.
+        {/* "O que dá para fazer no Publike" saiu da home (04/12/2026, claude/plano-redesenho-para-o-publico.md): era a
+            terceira explicação do Publike na mesma página; a lista inteira fica em Como funciona */}
+        <p id="o-que-da-para-fazer" className="mt-8 scroll-mt-20 text-body">
+          <Link href="/como-funciona#titulo-recursos" className="font-semibold text-terra-text underline underline-offset-2">
+            Tudo o que dá para fazer no Publike
+          </Link>
+          , para quem procura trabalho, presta serviço ou contrata. Grátis, sempre.
         </p>
-        <RecursosDoPublike linkDetalhes />
 
         <ConteudosNaHome />
 

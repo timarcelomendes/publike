@@ -212,7 +212,7 @@ async function Conteudo({
         {config.automaticos && (
           <p className="mb-3 flex flex-wrap items-center gap-2 rounded-md bg-terra-soft px-3 py-2 text-body-sm">
             <IA forma="Nome" /> montou estes critérios pela vaga. Ajuste se quiser: a leitura refaz sozinha.
-            <Selo variante="novo">Novo</Selo>
+            <Selo variante="novo" desde="2026-11-18">Novo</Selo>
           </p>
         )}
         <EditorDeCriterios anuncioId={id} iniciais={config.criterios} />
@@ -264,7 +264,7 @@ async function Conteudo({
                 </p>
                 {config.triagem && candidatos.length > config.teto && (
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm">
-                    <Selo variante="novo">Novo</Selo>
+                    <Selo variante="novo" desde="2026-11-18">Novo</Selo>
                     Com muitos candidatos, <IA /> lê os {config.teto} que mais combinam com a vaga pelo % de match e
                     pelas palavras dos critérios. Os outros ficam abaixo, na mesma ordem.
                   </p>
@@ -423,7 +423,7 @@ async function Conteudo({
                   <h4 id="titulo-nao-lidos" className="flex flex-wrap items-center gap-2 text-label">
                     <Filter aria-hidden className="size-5 text-ink-muted" />
                     Não lidos <IA forma="por" />
-                    <Selo variante="novo">Novo</Selo>
+                    <Selo variante="novo" desde="2026-11-18">Novo</Selo>
                   </h4>
                   {naoLidos.length > 0 && (
                     <>

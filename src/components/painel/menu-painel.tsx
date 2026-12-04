@@ -25,6 +25,7 @@ import { ICONES_DO_PAINEL as ICONES } from "./icones-do-painel";
 import { AjudaDoPainel } from "./ajuda-do-painel";
 import { RecolherMenu } from "./recolher-menu";
 import { SemLinhaDoPainel } from "./sem-linha-do-painel";
+import { ehNovidade } from "@/lib/novidade";
 
 /**
  * O menu do painel, um espaço à parte (só a pessoa vê): no topo, de quem é e o que a conta faz; embaixo,
@@ -644,7 +645,7 @@ function ItemEmPe({
           </span>
         )}
       </span>
-      {s.novo && <SeloNovo escuro={atual} />}
+      {ehNovidade(s.novo) && <SeloNovo escuro={atual} />}
       {falta && <PilulaFaltaCurriculo />}
       {numero}
     </Link>
@@ -690,7 +691,7 @@ function Bloco({ s, atual, numero }: { s: Secao; atual: boolean; numero: ReactNo
           </span>
         )}
       </span>
-      {s.novo && <SeloNovo escuro={atual} />}
+      {ehNovidade(s.novo) && <SeloNovo escuro={atual} />}
       {numero}
     </Link>
   );

@@ -75,7 +75,7 @@ async function Conteudo({ id }: { id: string }) {
       <CabecalhoDaPagina
         voltar={{ href: `/painel/anuncio/${id}/quadro`, nome: "Quadro de candidatos" }}
         titulo={w.titulo}
-        selo={!agencia ? <Selo variante="novo">Novo</Selo> : undefined}
+        selo={!agencia ? <Selo variante="novo" desde="2026-11-18">Novo</Selo> : undefined}
         descricao={anuncio.titulo}
       >
         {agencia && <LinhaDoCliente anuncioId={anuncio.id} confidencial={anuncio.contratante_confidencial} />}

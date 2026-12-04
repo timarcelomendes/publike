@@ -238,7 +238,7 @@ async function Conteudo({
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-2 text-label">
               Marcar as entrevistas pelo WhatsApp
-              <Selo variante="novo">Novo</Selo>
+              <Selo variante="novo" desde="2026-11-27">Novo</Selo>
             </span>
             <span className="block text-body-sm text-ink-muted">
               Passe os horários livres e escolha quem chamar: cada pessoa escolhe o horário na conversa e recebe os
@@ -257,7 +257,7 @@ async function Conteudo({
           >
             <Columns3 aria-hidden className="size-4" />
             {etapas.length ? "Etapas do quadro" : "Criar etapas suas"}
-            <Selo variante="novo">Novo</Selo>
+            <Selo variante="novo" desde="2026-11-27">Novo</Selo>
           </Link>
         )}
         {cartoes.length > 1 && (

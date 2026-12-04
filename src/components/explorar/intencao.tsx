@@ -106,7 +106,7 @@ function OpcoesIntencao({
                 <span className="flex min-w-0 flex-col">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-label">
                     {op.nome}
-                    <Selo variante="novo" className="px-2 py-0.5">
+                    <Selo variante="novo" desde="2026-11-18" className="px-2 py-0.5">
                       Novo
                     </Selo>
                   </span>

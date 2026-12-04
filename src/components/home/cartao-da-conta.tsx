@@ -40,6 +40,7 @@ import { formatarLugar, plural } from "@/lib/formato";
 import { agoraDaRequisicao } from "@/lib/tempo";
 import { SeloVerificado } from "../selo-verificado";
 import { FotoDaConta } from "./foto-da-conta";
+import { ehNovidade } from "@/lib/novidade";
 
 const TIPO: Record<string, string> = { empresa: "Empresa", comercio: "Comércio", agencia: "Agência / RH" };
 
@@ -420,7 +421,13 @@ async function LinksDaLinha({ id, uso }: { id: string; uso: string }) {
       linkConexoes,
       linkVisitas,
       // os cursos grátis (claude/plano-cursos-gratis.md; Marcelo: "não fica visível para o usuário quando ele acessa")
-      { nome: "Cursos grátis", href: "/cursos", icone: GraduationCap, numero: "Novo", destaque: true },
+      {
+        nome: "Cursos grátis",
+        href: "/cursos",
+        icone: GraduationCap,
+        // o "Novo" por 21 dias (src/lib/novidade.ts)
+        ...(ehNovidade("2026-12-04") ? { numero: "Novo", destaque: true } : {}),
+      },
     ];
   }
   return (

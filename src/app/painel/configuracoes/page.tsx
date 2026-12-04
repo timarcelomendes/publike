@@ -91,7 +91,7 @@ async function Conteudo({ aba }: { aba: Aba }) {
     <div className="flex flex-col gap-6">
       <CabecalhoDaPagina
         titulo="Configurações"
-        selo={<Selo variante="novo">Novo</Selo>}
+        selo={<Selo variante="novo" desde="2026-11-18">Novo</Selo>}
         descricao={
           <>
             O jeito da sua {agencia ? "agência" : "empresa"} de contratar, em todas as vagas.

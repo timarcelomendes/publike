@@ -85,7 +85,7 @@ async function Conteudo({ sp }: { sp: Record<string, string | string[] | undefin
       <CabecalhoDaPagina
         voltar={{ href: voltar, nome: vaga ? "Automações da vaga" : "Automações" }}
         titulo={id ? "Mudar a regra" : "Nova regra"}
-        selo={<Selo variante="novo">Novo</Selo>}
+        selo={<Selo variante="novo" desde="2026-11-18">Novo</Selo>}
         descricao="Escolha quando ela age, para quem e o que o Publike faz. Cada regra age uma vez por pessoa, e tudo fica anotado, com Desfazer."
       />
       {/* um formulário: numa coluna de ler bem */}

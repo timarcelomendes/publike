@@ -44,6 +44,7 @@ import type { Intencao } from "@/lib/intencao";
 import { PARA_TODOS, PERFIS, type IconeRecurso } from "@/lib/recursos";
 import { Selo } from "./ui/basicos";
 import { classesBotao } from "./ui/botao";
+import { ehNovidade } from "@/lib/novidade";
 
 const ICONES: Record<IconeRecurso, LucideIcon> = {
   mapa: MapPin,
@@ -103,7 +104,7 @@ export function RecursosPorPerfil({ inicial, linkDetalhes = false }: { inicial: 
   // o selo "Novo" em no máximo 2 por perfil (os primeiros da lista): com 7, ele deixava de chamar atenção
   const novos = new Set(
     [...perfil.recursos, ...(perfil.extras?.recursos ?? [])]
-      .filter((r) => r.novo)
+      .filter((r) => ehNovidade(r.novo))
       .slice(0, 2)
       .map((r) => r.titulo),
   );

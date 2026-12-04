@@ -87,7 +87,7 @@ async function Conteudo({ id, p }: { id: string; p: string }) {
       <CabecalhoDaPagina
         voltar={volta}
         titulo={`Comparar ${pessoas.length} candidatos`}
-        selo={<Selo variante="novo">Novo</Selo>}
+        selo={<Selo variante="novo" desde="2026-11-18">Novo</Selo>}
         descricao={anuncio.titulo}
       />
 

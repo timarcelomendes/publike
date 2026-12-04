@@ -83,7 +83,8 @@ export type Secao = {
   href: string;
   nome: string;
   /** a ferramenta nova: "Novo" ao lado do nome, até sair */
-  novo?: boolean;
+  /** o dia do lançamento ("AAAA-MM-DD"): o selo "Novo" fica 21 dias (src/lib/novidade.ts) */
+  novo?: string;
   icone:
     | "hoje"
     | "caixa"
@@ -300,7 +301,7 @@ export function gruposDoModo(
           ? [{ href: "/painel/video", nome: "Entrevista em vídeo", icone: "video" as const, cortesia: extras.pilulas.video ?? false }]
           : []),
         // o mutirão de contratação (migração 20270417120000): nos planos, o primeiro é grátis
-        { href: "/painel/mutiroes", nome: "Mutirão", icone: "mutirao", novo: true },
+        { href: "/painel/mutiroes", nome: "Mutirão", icone: "mutirao", novo: "2026-11-18" },
         // as Automações personalizadas (migração 20270114120000): as prontas, de graça, ficam em cada vaga
         ...(extras.pilulas && extras.pilulas.automacoes !== undefined
           ? [

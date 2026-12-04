@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LocalizacaoDaPagina } from "@/components/local/localizacao-da-pagina";
+import { avisoDaVez } from "@/lib/servidor/aviso-da-vez";
 import { Eye } from "lucide-react";
 import { Suspense, type ReactNode } from "react";
 import { DadosEstruturados } from "@/components/dados-estruturados";
@@ -239,7 +240,7 @@ function LinhaDaConta({ searchParams, soOlhar = false }: { searchParams: Paramet
             {/* o convite da localização e, para a pessoa sem bairro, "É onde você mora?" (decididos no servidor) */}
             {!soOlhar && (
               <div className="mb-4 empty:hidden">
-                <LocalizacaoDaPagina />
+                <LocalizacaoDaVez searchParams={searchParams} />
               </div>
             )}
             {/* Quem contrata perto no começo da linha (só para quem procura trabalho; a chamada some para empresa) */}
@@ -384,4 +385,10 @@ async function ContratandoAcimaDoMapa({ jeito = "coluna" }: { jeito?: "coluna" |
 /** Gente contratada pelo Publike (com o sim dos dois lados): aparece com 3 ou mais. */
 async function Contratados() {
   return <ContratacoesNaHome agora={await agoraDaRequisicao()} />;
+}
+
+/** O convite da localização, quando é a vez dele (um aviso por vez: src/lib/servidor/aviso-da-vez.ts). */
+async function LocalizacaoDaVez({ searchParams }: { searchParams: Parametros }) {
+  const vez = await avisoDaVez(chaveDaLinha(await searchParams)).catch(() => "localizacao");
+  return <LocalizacaoDaPagina calar={vez !== "localizacao"} />;
 }

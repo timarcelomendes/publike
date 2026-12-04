@@ -1640,7 +1640,7 @@ export function FormAnuncio({
           <span>
             <span className="flex flex-wrap items-center gap-2 text-label">
               Começa já: precisa de alguém para começar logo
-              <Selo variante="novo">Novo</Selo>
+              <Selo variante="novo" desde="2026-11-28">Novo</Selo>
             </span>
             <span className="mt-0.5 block text-body-sm text-ink">
               A vaga ganha a etiqueta “Começa já”, e quem pode começar na hora acha pelo filtro. Desmarque quando a
@@ -1667,7 +1667,7 @@ export function FormAnuncio({
           <span>
             <span className="flex flex-wrap items-center gap-2 text-label">
               Vaga sempre aberta: banco de reserva
-              <Selo variante="novo">Novo</Selo>
+              <Selo variante="novo" desde="2026-11-28">Novo</Selo>
             </span>
             <span className="mt-0.5 block text-body-sm text-ink-muted">
               Para a função que você contrata sempre (portaria, limpeza, atendente). A vaga não vence, quem se candidata

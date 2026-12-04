@@ -14,7 +14,7 @@ export function AvisoTriagem() {
       <div className="flex flex-col gap-1">
         <p className="flex flex-wrap items-center gap-2 text-label">
           Esta empresa usa a Triagem com IA
-          <Selo variante="novo">Novo</Selo>
+          <Selo variante="novo" desde="2026-11-18">Novo</Selo>
         </p>
         <p className="text-ink-muted">
           <IA forma="Nome" /> compara o seu currículo com o que a vaga pede, sem nome, foto nem contato. Quem decide é

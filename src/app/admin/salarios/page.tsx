@@ -56,7 +56,10 @@ async function Conteudo({ q }: { q: string }) {
         titulo="Salários do mercado"
         descricao={
           <>
-            <Selo variante="novo">Novo</Selo> As faixas de salário por função e região, contadas nos microdados do Novo
+            <Selo variante="novo" desde="2026-11-18">
+              Novo
+            </Selo>{" "}
+            As faixas de salário por função e região, contadas nos microdados do Novo
             Caged dos 12 últimos meses: só contratações com carteira em Goiás, em jornada integral, sem aprendiz e sem
             intermitente. Aparecem no publicar e no currículo. O robô do GitHub (tarefa “Salários do mercado”) roda toda
             segunda e só carrega quando sai um mês novo.
