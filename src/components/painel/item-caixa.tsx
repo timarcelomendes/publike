@@ -1,4 +1,4 @@
-import { CalendarClock, MessagesSquare } from "lucide-react";
+import { CalendarClock, FileCheck2, FileX2, Hand, MessagesSquare } from "lucide-react";
 import Link from "next/link";
 import { abaDaEtapa, esperaResposta } from "@/lib/constantes";
 import { tempoRelativo } from "@/lib/formato";
@@ -89,8 +89,31 @@ export function ItemDaLista({
             }`}
           >
             {c.entrevista && <CalendarClock aria-hidden className="size-4 shrink-0" />}
-            {estado.texto}
+            {/* o "sem currículo" fica no selo embaixo */}
+            {estado.texto.replace(", sem currículo", "")}
           </span>
+          {/* o currículo à vista, em selo (04/12/2026, Marcelo: "esse demonstrou interesse deveria ficar mais evidente,
+              assim como com currículo") */}
+          {!encerrado && (
+            <span className="mt-1.5 flex flex-wrap gap-1.5">
+              {c.interesse ? (
+                <span className="inline-flex items-center gap-1 rounded-pill bg-ipe/25 px-2 text-[12px] leading-5 font-semibold text-ink">
+                  <Hand aria-hidden className="size-3.5" />
+                  Interesse, sem currículo
+                </span>
+              ) : c.tem_curriculo ? (
+                <span className="inline-flex items-center gap-1 rounded-pill bg-cerrado/15 px-2 text-[12px] leading-5 font-semibold text-cerrado-text">
+                  <FileCheck2 aria-hidden className="size-3.5" />
+                  Com currículo
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-pill border border-line bg-surface-200 px-2 text-[12px] leading-[18px] font-semibold text-ink-muted">
+                  <FileX2 aria-hidden className="size-3.5" />
+                  Sem currículo
+                </span>
+              )}
+            </span>
+          )}
           {c.mensagem && !encerrado && esperaResposta(c) && (
             <span className="mt-0.5 line-clamp-1 text-body-sm text-ink">“{c.mensagem}”</span>
           )}
