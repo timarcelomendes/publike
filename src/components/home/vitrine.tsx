@@ -1,4 +1,4 @@
-import { BriefcaseBusiness } from "lucide-react";
+import { BriefcaseBusiness, GraduationCap } from "lucide-react";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { iaLigadaNoSite } from "@/lib/dados";
@@ -51,6 +51,17 @@ export async function HeroVitrine({ busca }: { busca: ReactNode }) {
           {/* Quem contrata perto, logo abaixo da busca: o número de lugares perto e um toque até o mapa. Sem Suspense:
               vem com a faixa, antes da lista (num Suspense próprio, chegava depois e empurrava a lista; até 300 ms) */}
           <ChamadaQuemContrata className="sm:max-w-xl" />
+          {/* os cursos grátis (claude/plano-cursos-gratis.md; Marcelo, 04/12: "na área não logada não tem nada?") */}
+          <Link
+            href="/cursos"
+            className="flex items-center gap-2 px-1 text-body-sm text-ink-muted hover:text-ink sm:p-0 sm:text-body"
+          >
+            <GraduationCap aria-hidden className="size-5 shrink-0 text-terra-text" />
+            <span>
+              <span className="font-semibold text-ink underline underline-offset-2">Cursos grátis com certificado</span>{" "}
+              para turbinar o currículo
+            </span>
+          </Link>
           <Suspense fallback={null}>
             <PortaDeQuemContrata />
           </Suspense>
