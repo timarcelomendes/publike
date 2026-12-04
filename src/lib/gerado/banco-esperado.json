@@ -477,7 +477,8 @@
   "20271204120000_aberto_a_propostas",
   "20271205120000_responde_devagar",
   "20271206120000_cursos_gratis_no_funil",
-  "20271207120000_parar_todos_os_emails"
+  "20271207120000_parar_todos_os_emails",
+  "20271208120000_corrigir_vagas_do_curriculo"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -3972,6 +3973,7 @@
   "f|public.admin_whatsapp_sem_entrega(p_dias integer, p_numeros text)": "50cde3e929",
   "f|public.admin_whatsapp_teto()": "55339c025c",
   "f|public.admin_whatsapp_vagas(p_dias integer)": "c2775f3efa",
+  "f|public.admin_whatsapp_vagas_do_curriculo_para_corrigir()": "0cd0da1268",
   "f|public.agenda_da_vaga(p_anuncio uuid)": "b8f5e013e4",
   "f|public.agendar_remocao(p_anuncio uuid, p_horas integer, p_nota text, p_so_sem_resposta boolean)": "d833edd36c",
   "f|public.antes_da_requisicao()": "71f0327ec2",

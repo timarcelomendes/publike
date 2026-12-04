@@ -5222,6 +5222,10 @@ export type Database = {
       admin_whatsapp_conversa: { Args: { p_conversa: string }; Returns: Json };
       admin_whatsapp_conversa_situacao: { Args: { p_conversa: string; p_situacao: string }; Returns: undefined };
       admin_whatsapp_conversa_numero: { Args: { p_conversa: string }; Returns: Json };
+      admin_whatsapp_vagas_do_curriculo_para_corrigir: {
+        Args: never;
+        Returns: { chave: string; nome: string | null; final: string; em: string }[];
+      };
       admin_whatsapp_conversa_registrar: {
         Args: { p_conversa: string; p_texto: string; p_wamid: string };
         Returns: undefined;

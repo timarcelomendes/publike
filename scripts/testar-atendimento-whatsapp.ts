@@ -1979,6 +1979,29 @@ async function main() {
   conferir(rcv === "economico" && enviados.length === 0, "currículo salvo no modo econômico: nada sai");
   teto = { teto: 5000, enviadas: 10, economico: false, respondida_hoje: false };
 
+  // a correção das vagas do currículo de antes (04/12/2026): a IA lê a conversa sem a mensagem errada e escolhe de novo
+  const antigaCv =
+    "Pronto, seu currículo está no Publike! 🎉 Olha as vagas que mais combinam com você agora:\n\n" +
+    "*Atendente de farmácia* · Pague Menos\n📍 Setor Bueno, Goiânia · 72% de match\nhttps://publike.org/w/20a6e48d\n\n" +
+    "*Atendente de balcão* · JS3\n📍 Capuava, Goiânia · 72% de match\nhttps://publike.org/w/b73b82c6\n\n" +
+    "É só abrir e tocar em *Curtir* para se candidatar.";
+  conversaTi.push({ de: "robo", texto: antigaCv });
+  respostaIA = { ...iaDoCv([{ n: 1, exata: true }]), busca: { ...iaDoCv([]).busca, cidade: "Goiânia" } };
+  const corr = await a.correcaoDasVagasDoCurriculo("c1", "Lucas", { banco: bancoCv, chave: "k" });
+  console.log("\n--- a correção ---\n" + (corr.ok ? corr.texto : corr.motivo) + "\n---\n");
+  conferir(
+    corr.ok && corr.texto.startsWith("Oi, Lucas! " + a.MARCA_DA_CORRECAO) && corr.texto.includes("elas não combinam") &&
+      corr.texto.includes("Desculpe pelo erro") && corr.texto.includes("/w/5e5e5e5e") && !corr.texto.includes("20a6e48d"),
+    "a correção: reconhece o erro e manda a vaga certa",
+    corr,
+  );
+  const pedidoDaCorr = JSON.stringify(pedidosIA.at(-1) ?? {});
+  conferir(!pedidoDaCorr.includes("Atendente de farmácia"), "a correção: a IA não lê a mensagem errada", pedidoDaCorr.slice(0, 300));
+  conversaTi.push({ de: "robo", texto: corr.ok ? corr.texto : "" });
+  const deNovo = await a.correcaoDasVagasDoCurriculo("c1", "Lucas", { banco: bancoCv, chave: "k" });
+  conferir(!deNovo.ok && deNovo.motivo.includes("já foi"), "a correção vai uma vez só", deNovo);
+  conversaTi.splice(4);
+
   // --- O currículo pelo WhatsApp (migração 20270902120000) ---------------------------------------------------------
   {
     const cv = await import("../src/lib/curriculo-pelo-whatsapp");

@@ -4885,6 +4885,123 @@ export async function mandarVagasDoCurriculo(
   }
 }
 
+// --- A correção das vagas do currículo salvo (04/12/2026; Marcelo: "Quero que as pessoas que receberam mensagens
+// equivocadas sejam respondidas, que o próprio chat reconheça o erro e envie a informação correta") ------------------
+// Até 04/12, a mensagem depois do currículo salvo vinha só da conta do match ("Olha as vagas que mais combinam com você
+// agora"), e mandou vagas de outra área (o analista de TI com três de atendente). A conversa que recebeu essa mensagem e
+// ainda está na janela das 24 horas passa pela escolha nova (a conversa e o currículo, mandarVagasDoCurriculo); as vagas
+// de antes que a IA não escolhe agora eram o erro. A mensagem reconhece o erro, diz quais não combinam e manda as que
+// combinam (ou que não tem, com o aviso de vaga nova). Admin › WhatsApp mostra cada uma antes; só vai a que a equipe
+// mandar.
+
+/** O começo da mensagem de antes, a que pode ter vindo errada. */
+export const MARCA_DAS_VAGAS_DO_CURRICULO_ANTIGAS = "Olha as vagas que mais combinam com você agora";
+/** O começo da correção (uma por conversa). */
+export const MARCA_DA_CORRECAO = "Uma correção sobre as vagas";
+
+export type CorrecaoDoCurriculo = { ok: true; texto: string } | { ok: false; motivo: string };
+
+/** A correção para a conversa (sem enviar): o que estava errado e as vagas certas. */
+export async function correcaoDasVagasDoCurriculo(
+  conversa: string,
+  nome: string | null,
+  /** só nos testes: o banco de mentira */
+  teste?: { banco: ClienteBanco; chave: string },
+): Promise<CorrecaoDoCurriculo> {
+  const acesso = teste ? { cliente: teste.banco, chave: teste.chave } : acessoFila();
+  if (!acesso) return { ok: false, motivo: "Falta a chave do servidor." };
+  const { cliente: banco, chave } = acesso;
+  const { data: ultima } = await banco.rpc("servidor_whatsapp_conversa_ultima", { p_chave: chave, p_conversa: conversa });
+  const historico = ((ultima as { historico?: Mensagem[] } | null)?.historico ?? []).filter(
+    (x): x is Mensagem => Boolean(x && typeof x.texto === "string"),
+  );
+  const i = historico.findLastIndex((x) => x.de === "robo" && x.texto.includes(MARCA_DAS_VAGAS_DO_CURRICULO_ANTIGAS));
+  if (i < 0) return { ok: false, motivo: "A conversa andou: a mensagem das vagas do currículo já saiu das últimas." };
+  if (historico.slice(i).some((x) => x.de !== "pessoa" && x.texto.includes(MARCA_DA_CORRECAO)))
+    return { ok: false, motivo: "A correção já foi." };
+  // as vagas de antes: o título (a linha com *) e o código do link
+  const antigas = [...historico[i].texto.matchAll(/\*([^*\n]+)\*[^\n]*\n[^\n]*\n[^\n]*\/[wifm]\/([0-9a-f]{8})/g)].map((m) => ({
+    titulo: m[1].trim(),
+    codigo: m[2],
+  }));
+  if (!antigas.length) return { ok: false, motivo: "Não achei as vagas na mensagem de antes." };
+  const modelo = await modeloDoAtendimento();
+  if (!modelo) return { ok: false, motivo: "A IA do atendimento está desligada." };
+  // a conversa sem a mensagem errada (a IA não se guia pelo que mandamos de errado)
+  const semAErrada = historico.filter((_, k) => k !== i);
+  const busca = await buscaDaConversa(semAErrada, modelo);
+  const funcoes = busca ? unicos((busca.funcoes?.length ? busca.funcoes : [busca.texto]).map(funcaoSemJeito), 3) : [];
+  if (!busca || !funcoes.length) return { ok: false, motivo: "A IA não achou na conversa o que a pessoa procura." };
+  const local = lugarDaBusca(busca.cidade ?? "", busca.bairro ?? "");
+  // as de antes podem ser escolhidas de novo (as que combinam continuam valendo); as outras que já foram, não
+  const codigosAntigos = new Set(antigas.map((x) => x.codigo));
+  const jaForam = new Set([...(await vagasQueJaForam(banco, chave, conversa, historico))].filter((c) => !codigosAntigos.has(c)));
+  const achou = await procurarVagas(
+    {
+      texto: busca.texto ?? "",
+      funcoes,
+      parecidas: busca.parecidas ?? [],
+      categoria: busca.categoria || "todas",
+      jeito: (busca.jeito ?? []).filter(ehJeito),
+      relato: relatoDaPessoa(semAErrada),
+    },
+    { local },
+    3,
+    jaForam,
+    undefined,
+    true,
+  );
+  const escolhidas = (achou && "texto" in achou ? achou.vagas : null) ?? [];
+  const certas = antigas.filter((x) => escolhidas.some((v) => codigoDaVaga(v.id) === x.codigo));
+  const erradas = antigas.filter((x) => !certas.includes(x));
+  if (!erradas.length) return { ok: false, motivo: "As vagas de antes combinam: não tem o que corrigir." };
+  const novas = escolhidas.filter((v) => !codigosAntigos.has(codigoDaVaga(v.id)));
+  const aqui = local ? " perto de você" : "";
+  const avisa = await avisoDeVagaLigado(banco, chave, conversa);
+  if (avisa) anotarEGuardar(banco, chave, conversa, funcoes, local);
+  const linhas = novas.length && achou && "texto" in achou
+    ? (achou.texto ?? "")
+        .split("\n\n")
+        .filter((bloco) => novas.some((v) => bloco.includes(codigoDaVaga(v.id))))
+        .join("\n\n")
+    : "";
+  const texto = [
+    `${oi(primeiroNome(nome))} ${MARCA_DA_CORRECAO} que te mandei depois do seu currículo: ${
+      erradas.length === antigas.length ? "elas não combinam" : `${listaE(erradas.map((x) => x.titulo))} não combina${erradas.length > 1 ? "m" : ""}`
+    } com o que você procura. Desculpe pelo erro. 🙏`,
+    certas.length ? `${listaE(certas.map((x) => x.titulo))} continua${certas.length > 1 ? "m" : ""} valendo.` : null,
+    linhas
+      ? `Estas combinam com você:\n\n${linhas}\n\nPara se candidatar, abra a vaga e toque em *Curtir*.`
+      : `Agora não tem vaga no ar de ${listaE(funcoes)}${aqui}.`,
+    avisa
+      ? jaPrometeuAviso(historico)
+        ? `Quando entrar vaga nova de ${listaE(funcoes)}${aqui}, eu te aviso aqui.`
+        : prometerAviso(funcoes, Boolean(local))
+      : null,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  return { ok: true, texto };
+}
+
+/** Envia a correção que a equipe viu (se ainda não foi). */
+export async function enviarCorrecaoDoCurriculo(
+  conversa: string,
+  numero: string,
+  texto: string,
+): Promise<{ ok: true } | { ok: false; erro: string }> {
+  const cfg = configMeta();
+  const acesso = acessoFila();
+  if (!cfg || !acesso) return { ok: false, erro: "Faltam as chaves do WhatsApp ou do servidor." };
+  if (!texto.includes(MARCA_DA_CORRECAO)) return { ok: false, erro: "Esta não é a mensagem da correção." };
+  const { cliente: banco, chave } = acesso;
+  const { data: ultima } = await banco.rpc("servidor_whatsapp_conversa_ultima", { p_chave: chave, p_conversa: conversa });
+  const historico = (ultima as { historico?: Mensagem[] } | null)?.historico ?? [];
+  if (historico.some((x) => x.de !== "pessoa" && typeof x.texto === "string" && x.texto.includes(MARCA_DA_CORRECAO)))
+    return { ok: false, erro: "A correção já foi para esta conversa." };
+  return mandarDoRobo(cfg, banco, chave, conversa, numero, texto, null);
+}
+
 type ContaDoAceite = { id: string; nome: string; esperando: number; vagas: { titulo: string; n: number }[] };
 
 /**

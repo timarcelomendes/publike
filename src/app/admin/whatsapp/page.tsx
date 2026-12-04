@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { BuscaDeNovo } from "@/components/admin/busca-de-novo";
+import { CorrecaoDoCurriculo } from "@/components/admin/correcao-do-curriculo";
 import { ConviteInstagramWhatsapp, TetoDoMesWhatsapp } from "@/components/admin/teto-whatsapp-dados";
 import {
   diaDaMensagem,
@@ -1685,6 +1686,7 @@ function AbaConversas({
       </Secao>
 
       {/* as conversas que pararam no "não achei vaga": a busca nova, vista antes de ir */}
+      <CorrecaoDoCurriculo />
       <BuscaDeNovo />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
