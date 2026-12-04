@@ -36,7 +36,7 @@ const ABAS: { valor: Aba; nome: string; icone: LucideIcon }[] = [
  * As abas da linha do tempo, sublinhadas como as outras abas do site: cada uma mostra quantas
  * novidades chegaram (Tudo e Vagas, desde a última visita; Serviços e Posts, desde que a pessoa abriu a aba). Ficam
  * presas no alto ao rolar. À direita, Filtros (no celular, o ícone ao lado da busca); o painel dos filtros abre logo
- * embaixo, numa linha só que rola de lado. A linha abre sempre em Vagas: a aba escolhida não fica guardada.
+ * embaixo, numa linha só que rola de lado. A linha abre em Vagas (a empresa, em Tudo): a aba escolhida não fica guardada.
  */
 export function AbasDaLinha({
   aba,
@@ -48,7 +48,10 @@ export function AbasDaLinha({
   filtros,
   ordem = null,
   novidades = null,
+  nomes = {},
 }: {
+  /** outros nomes para as abas (a empresa: "Outras vagas") */
+  nomes?: Partial<Record<Aba, string>>;
   aba: Aba;
   numeros: Record<Aba, string | null>;
   hrefs: Record<Aba, string>;
@@ -162,7 +165,7 @@ export function AbasDaLinha({
                       </span>
                     )}
                   </span>
-                  {nome}
+                  {nomes[valor] ?? nome}
                   {n && (
                     <span className="hidden min-w-[22px] rounded-pill bg-terra-soft px-[7px] py-0.5 text-center text-[12px] leading-4 font-bold text-terra-text tabular-nums sm:inline-block">
                       {n}

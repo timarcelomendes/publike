@@ -44,6 +44,7 @@ import { dadosDoDeOnde, partirDoLocal, textoDaOrigem } from "@/lib/servidor/busc
 import { anunciosComContatoDireto } from "@/lib/servidor/contato-direto";
 import { fotosDosAutores } from "@/lib/servidor/fotos-autores";
 import { matchDasVagas, origemDoTempo, quemProcura, requisitosDaLista } from "@/lib/servidor/lista-anuncios";
+import { soOlharComoPessoa } from "@/lib/servidor/so-olhar";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { recadosDaLinha, type Recado } from "@/lib/servidor/recados";
 import { agoraDaRequisicao } from "@/lib/tempo";
@@ -256,6 +257,8 @@ export type DadosDaLinha = {
   naoVistos: { servicos: NovidadeDaAba; posts: NovidadeDaAba } | null;
   /** a pessoa pode escrever recado (tem conta) e o que ela faz ("pessoa" escreve o que procura) */
   autorTipo: string | null;
+  /** quem vê é comércio, empresa ou agência (fora do "só olhar"): Tudo sem as vagas das outras empresas */
+  empresa: boolean;
   /** as perguntas da conquista da pessoa ("Deu certo?", "Mostrar no Publike?"), no alto do feed */
   conquistasPendentes: ConquistaPendente[];
   /** "A empresa te respondeu?" (migração 20270526120000), no alto do feed */
@@ -295,8 +298,16 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
   // a aba: a da URL; sem ela, Vagas, para todo mundo e sem guardar a última escolhida (17/11/2026, Marcelo: "voltar ao
   // padrao de abrir vagas como padrao ao acessar e o usuário muda se quiser ver outra aba da linha do tempo"). O que
   // chega em Serviços e em Posts aparece no número da aba e no aviso embaixo das abas (`naoVistos`)
+  // comércio, empresa e agência (fora do "só olhar"): a linha abre em Tudo, sem as vagas das outras empresas, que ficam
+  // na aba Vagas (04/12/2026, claude/plano-redesenho-para-o-publico.md, item 2)
+  const empresa =
+    usuario !== null &&
+    ((await obterMeuPerfil().catch(() => null))?.tipo ?? "pessoa") !== "pessoa" &&
+    !(await soOlharComoPessoa().catch(() => false));
   const aba: AbaDaLinha =
-    primeiro(sp.tipo) === "recado" ? "recado" : (lidos.tipo ?? (lidos.tudo ? "tudo" : "vaga"));
+    primeiro(sp.tipo) === "recado"
+      ? "recado"
+      : (lidos.tipo ?? (lidos.tudo || (empresa && !primeiro(sp.tipo)) ? "tudo" : "vaga"));
   const filtrosDaBusca: Filtros = {
     ...lidos,
     tipo: aba === "vaga" || aba === "servico" ? aba : null,
@@ -455,7 +466,9 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
   const naOrdem = relevantes
     ? ordenarDaPessoa(filtrados, requisitos, sinais, matches, agora, curtidasDaOrdem, respostaDaOrdem)
     : filtrados;
-  const anuncios = naOrdem.slice(0, LIMITE);
+  const anuncios = (
+    empresa && aba === "tudo" ? naOrdem.filter((a) => a.tipo !== "vaga" || a.autor_id === usuarioId) : naOrdem
+  ).slice(0, LIMITE);
   const deOutros = anuncios.filter((a) => a.tipo === "vaga" && a.autor_id !== usuarioId);
   const vagasDaLinha = anuncios.filter((a) => a.tipo === "vaga").map((a) => a.id);
   // o que os cartões mostram, mais as curtidas (em Recentes) e as respostas aos comentários: numa ida só (eram três)
@@ -682,6 +695,7 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
     novas,
     naoVistos,
     autorTipo: perfil?.tipo ?? null,
+    empresa,
     conquistasPendentes: conquistasPendentesDaConta,
     perguntasDeResposta: respostasDaConta,
     meuNome: perfil?.nome ?? null,

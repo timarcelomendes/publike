@@ -274,6 +274,8 @@ export async function TopoDaConta({ searchParams, soOlhar = false }: { searchPar
       <div aria-hidden className="h-3 sm:h-4" />
       <AbasDaLinha
         aba={d.aba}
+        // a empresa abre em Tudo, sem as vagas das outras empresas: elas ficam na aba à parte
+        nomes={d.empresa ? { vaga: "Outras vagas" } : undefined}
         numeros={{
           tudo: numeroDaAba(d.novas.tudo),
           vaga: numeroDaAba(d.novas.vaga),
