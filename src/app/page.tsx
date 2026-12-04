@@ -64,6 +64,15 @@ type Parametros = PageProps<"/">["searchParams"];
 // a página inicial tem um endereço só para o Google: os filtros (?q=, ?cidade=…) são a mesma página
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
+// as colunas dos lados, presas ao rolar: mais altas que a tela, rolam por dentro (senão o fim nunca aparece; 04/12/2026,
+// Marcelo: "Chegaram perto de você" cortado); a margem negativa e o respiro deixam a sombra dos cartões fora do corte
+const ROLA_POR_DENTRO_LG =
+  "lg:max-h-[calc(100dvh-104px)] lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:thin] " +
+  "lg:-mx-2 lg:px-2 lg:pb-3 lg:*:shrink-0";
+const ROLA_POR_DENTRO_XL =
+  "xl:max-h-[calc(100dvh-104px)] xl:overflow-y-auto xl:overscroll-contain xl:[scrollbar-width:thin] " +
+  "xl:-mx-2 xl:px-2 xl:pb-3 xl:*:shrink-0";
+
 export default function Inicio({ searchParams }: PageProps<"/">) {
   return (
     <>
@@ -202,8 +211,8 @@ function LinhaDaConta({ searchParams, soOlhar = false }: { searchParams: Paramet
       {/* com o mapa da lista na coluna da direita (a busca em Blocos + mapa), ela fica da largura da lista: é o mapa que
           mostra o caminho até o anúncio da vez (26/11/2026) */}
       <div className="lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:items-start lg:gap-6 xl:grid-cols-[232px_minmax(0,1fr)_280px] xl:has-[[data-mapa-da-lista]]:grid-cols-[232px_minmax(0,1fr)_minmax(0,1fr)]">
-        {/* as colunas dos lados ficam presas ao rolar (a grade é alta; a coluna, do tamanho dela) */}
-        <aside className="hidden flex-col gap-4 lg:sticky lg:top-[88px] lg:flex">
+        {/* as colunas dos lados ficam presas ao rolar (a grade é alta; a coluna, do tamanho dela), e rolam por dentro */}
+        <aside className={`hidden flex-col gap-4 lg:sticky lg:top-[88px] lg:flex ${ROLA_POR_DENTRO_LG}`}>
           {soOlhar ? (
             <CartaoSoOlhar />
           ) : (
@@ -344,7 +353,10 @@ async function LadoDaLinha({
     return <ColunaDoMapa className="hidden min-w-0 flex-col gap-4 self-stretch xl:flex" />;
   }
   return (
-    <aside aria-label="Perto de você" className="hidden min-w-0 xl:sticky xl:top-[88px] xl:block">
+    <aside
+      aria-label="Perto de você"
+      className={`hidden min-w-0 xl:sticky xl:top-[88px] xl:block ${ROLA_POR_DENTRO_XL}`}
+    >
       <Suspense fallback={<Esqueleto className="aspect-[4/5] rounded-lg" />}>
         <LateralDaLinha searchParams={searchParams} acima={contratando} />
       </Suspense>
