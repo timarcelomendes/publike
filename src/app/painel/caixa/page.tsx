@@ -109,8 +109,12 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/cai
   const lista = `/painel/candidatos${vaga ? `?vaga=${vaga}` : ""}`;
 
   // a visão (11/11/2026, claude/plano-visoes-dos-candidatos.md): a pedida (?visao=); um endereço da Mesa (a ficha
-  // aberta, a etapa, a ordem) fica na Mesa; senão, a última escolhida (cookie). As pagas sem a migração: a Mesa.
-  const daMesa = Object.keys(sp).some((k) => !["vaga", "visao", "semana"].includes(k));
+  // aberta, a etapa, a ordem) fica na Mesa; com alguém esperando você, a Mesa, que abre em "Esperam você" (o
+  // número do menu leva a essas pessoas; 04/12/2026); senão, a última escolhida (cookie). As pagas sem a migração:
+  // a Mesa.
+  const daMesa =
+    Object.keys(sp).some((k) => !["vaga", "visao", "semana"].includes(k)) ||
+    itens.some((c) => c.espera && (!pedidaVaga || c.anuncio_id === pedidaVaga));
   const pedidaVisao = lerVisaoDosCandidatos(
     primeiro(sp.visao) ?? (daMesa ? "mesa" : (await cookies()).get(COOKIE_VISAO_CANDIDATOS)?.value),
   );

@@ -28,7 +28,9 @@ import { recursosPagos } from "@/lib/dados";
 import { formatarLugar, formatarNumero } from "@/lib/formato";
 import { marcaDoRecurso, NOME_RECURSO, type EstadoRecurso, type FerramentaDeAvaliar } from "@/lib/recursos-pagos";
 import type { Saude } from "@/lib/saude-vaga";
+import { listaDeQuemEspera } from "@/lib/espera";
 import { candidaturasDaVaga, contarCandidaturas, type ContagemDaVaga } from "@/lib/servidor/numeros-da-vaga";
+import { quemEsperaAConta } from "@/lib/servidor/quem-espera";
 import { agoraDaRequisicao } from "@/lib/tempo";
 import type { StatusAnuncio } from "@/lib/tipos";
 import { SeloCortesia } from "../selo-cortesia";
@@ -88,12 +90,15 @@ export async function CabecalhoDaVaga({
   /** a saúde da vaga (nas páginas de Candidatos) */
   saude?: Saude | null;
 }) {
-  const [recursos, agora, candidaturas] = await Promise.all([
+  const [recursos, agora, candidaturas, espera] = await Promise.all([
     recursosPagos(),
     agoraDaRequisicao(),
     candidaturasDaVaga(anuncio.id),
+    quemEsperaAConta().catch(() => null),
   ]);
-  const contagem = candidaturas ? contarCandidaturas(candidaturas) : null;
+  const contagem = candidaturas
+    ? contarCandidaturas(candidaturas, espera?.filter((e) => e.anuncio_id === anuncio.id) ?? null)
+    : null;
   // sem a migração 20270104120000, a Entrevista em vídeo não aparece
   const ferramentas: FerramentaDeAvaliar[] = [
     "copiloto",
@@ -355,9 +360,10 @@ function LinhaDosNumeros({
   return (
     <p className="-mt-1 flex flex-wrap items-center gap-x-5 gap-y-0.5 text-body-sm">
       {n.esperam > 0 ? (
-        <Link href={`/painel/caixa?aba=novos&vaga=${id}`} className={`${item} font-semibold text-terra-text`}>
+        // a lista de quem espera nesta vaga (a mesma de "Suas vagas" e dos avisos)
+        <Link href={listaDeQuemEspera(id)} className={`${item} font-semibold text-terra-text`}>
           <strong className="tabular-nums">{formatarNumero(n.esperam)}</strong>
-          {n.esperam === 1 ? "espera a sua resposta" : "esperam a sua resposta"}
+          {n.esperam === 1 ? "espera" : "esperam"} {n.retorno ? "o seu retorno" : "a sua resposta"}
         </Link>
       ) : (
         <span className="inline-flex min-h-8 items-center gap-1.5 text-ink-muted">

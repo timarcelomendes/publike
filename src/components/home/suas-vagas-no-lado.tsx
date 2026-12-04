@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
+import { listaDeQuemEspera } from "@/lib/espera";
 import { plural } from "@/lib/formato";
 import { quemEsperaAEmpresa } from "@/lib/servidor/quem-espera";
 
@@ -8,7 +9,9 @@ const QUANTAS = 8;
 /**
  * À direita do Início da empresa, no lugar de "Contratando perto de você" e do mapa (as vagas das outras empresas: a
  * concorrência de quem contrata; 04/12/2026, Marcelo: o Início "carregado demais"): as vagas no ar, as que têm gente
- * esperando antes, com quantos esperam (o mesmo número da saudação e do "Para fazer").
+ * esperando antes, com quantos esperam (somados, o número da saudação, do "Para fazer" e do menu Candidatos; por
+ * isso entra também a vaga fora do ar com gente esperando). Tocar na vaga com gente esperando abre a lista dessas
+ * pessoas.
  */
 export async function SuasVagasNoLado() {
   const q = await quemEsperaAEmpresa();
@@ -49,10 +52,13 @@ export async function SuasVagasNoLado() {
             return (
               <li key={v.id} className="border-t border-line first:border-t-0">
                 <Link
-                  href={`/painel/anuncio/${v.id}`}
+                  href={v.esperam ? listaDeQuemEspera(v.id) : `/painel/anuncio/${v.id}`}
                   className="-mx-2 flex flex-col gap-0.5 rounded-md px-2 py-2.5 transition-colors hover:bg-surface-300"
                 >
-                  <span className="truncate text-body-sm font-semibold text-ink">{v.titulo}</span>
+                  <span className="flex items-baseline gap-2">
+                    <span className="min-w-0 truncate text-body-sm font-semibold text-ink">{v.titulo}</span>
+                    {v.fora && <span className="shrink-0 text-caption text-ink-muted">{v.fora}</span>}
+                  </span>
                   <span
                     className={`text-caption ${v.esperam ? "font-semibold text-terra-text" : "text-ink-muted"}`}
                   >

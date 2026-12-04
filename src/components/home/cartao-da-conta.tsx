@@ -15,20 +15,20 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { esperaResposta } from "@/lib/constantes";
 import { forcaDoCurriculo } from "@/lib/curriculo-forca";
 import { pendenciasDeConexao } from "@/lib/conexoes";
 import {
   contarMinhasSalvas,
   listarMeusAnuncios,
-  listarMeusCandidatos,
   listarMinhasCurtidas,
   minhasBuscasSalvas,
   obterMeuCurriculo,
   obterMeuPerfil,
   obterUsuario,
 } from "@/lib/dados";
+import { listaDeQuemEspera } from "@/lib/espera";
 import { minhasConexoes } from "@/lib/servidor/conexoes";
+import { quemEsperaAConta } from "@/lib/servidor/quem-espera";
 import { resumoDasVisitas } from "@/lib/servidor/visitas";
 import { notaDoCurriculo } from "@/lib/servidor/curriculo-mercado";
 import type { Curriculo as CurriculoSalvo } from "@/lib/tipos";
@@ -359,12 +359,13 @@ async function LinksDaLinha({ id, uso }: { id: string; uso: string }) {
   let barra: number | null = null;
   let links: LinkDoCartao[];
   if (uso === "contratar") {
-    const [anuncios, candidatos] = await Promise.all([
+    const [anuncios, espera] = await Promise.all([
       listarMeusAnuncios().catch(() => []),
-      listarMeusCandidatos().catch(() => null),
+      quemEsperaAConta().catch(() => null),
     ]);
     const noAr = anuncios.filter((a) => a.tipo === "vaga" && a.status === "ativo").length;
-    const esperam = (candidatos ?? []).filter(esperaResposta).length;
+    // a resposta ou o retorno: o número do menu Candidatos
+    const esperam = espera?.length ?? 0;
     links = [
       { nome: "Painel de vagas", href: "/painel", icone: Briefcase, numero: noAr ? `${noAr} no ar` : null },
       // com vaga no ar, quem espera já está na saudação, no "Para fazer" e em "Suas vagas" (04/12/2026); sem vaga no ar,
@@ -374,7 +375,7 @@ async function LinksDaLinha({ id, uso }: { id: string; uso: string }) {
         : [
             {
               nome: "Candidatos esperando",
-              href: "/painel/caixa?aba=novos",
+              href: listaDeQuemEspera(),
               icone: Inbox,
               numero: esperam ? String(esperam) : null,
               destaque: esperam > 0,

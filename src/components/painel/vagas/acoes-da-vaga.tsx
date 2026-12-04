@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { mudarStatusAnuncio, renovarAnuncio } from "@/lib/acoes/anuncios";
 import { testarVisoesDasVagas } from "@/lib/acoes/recursos";
+import { listaDeQuemEspera } from "@/lib/espera";
 import type { Acao } from "@/lib/visoes-das-vagas";
 import { AcoesAnuncio } from "../acoes";
 import { Botao, classesBotao } from "../../ui/botao";
@@ -25,7 +26,7 @@ export function AcaoDaVaga({ id, acao, largo = false }: { id: string; acao: Acao
   }`;
   const href =
     acao.tipo === "responder"
-      ? `/painel/caixa?vaga=${id}`
+      ? listaDeQuemEspera(id)
       : acao.tipo === "entrevista"
         ? `/painel/anuncio/${id}?etapa=entrevista`
         : acao.tipo === "divulgar"

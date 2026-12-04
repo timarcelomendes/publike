@@ -32,7 +32,8 @@ import type { ConversaPessoa } from "@/lib/conversas";
 import { caminhoDaConta, type Caminho } from "@/lib/servidor/caminho";
 import { ComecePorAqui, type PrimeiroPasso } from "./caminho-hoje";
 import { ParaFazerAgora, Saudacao, type Cartao } from "./hoje";
-import { quemEsperaAEmpresa } from "@/lib/servidor/quem-espera";
+import { listaDeQuemEspera } from "@/lib/espera";
+import { quemEsperaAConta, quemEsperaAEmpresa, type QuemEspera } from "@/lib/servidor/quem-espera";
 import { Agora, ParaFazerCurto, type ItemAgora, type LinhaParaFazer } from "./agora";
 import { pedidosDaAgencia, resumoDosPedidos } from "@/lib/servidor/pedidos-do-cliente";
 import { indicadosDasVagas } from "@/lib/servidor/indicacao";
@@ -165,6 +166,7 @@ export async function PainelRecrutador({
     selos,
     quemContratou,
     noPrazoDaResposta,
+    espera,
   ] = await Promise.all([
     dadosExtras(
       vagas.map((v) => v.id),
@@ -195,6 +197,8 @@ export async function PainelRecrutador({
     vagas.length > 0 ? minhasPerguntasQuemContratou() : Promise.resolve([]),
     // a resposta no prazo (migração 20271008120000; sem ela, nada): as vagas com alerta e as suspensas
     vagas.length > 0 ? minhasVagasNoPrazo() : Promise.resolve([]),
+    // quem espera a resposta ou o retorno, pessoa por pessoa (o número do menu Candidatos; migração 20271211120000)
+    vagas.length > 0 ? quemEsperaAConta().catch(() => null) : Promise.resolve([]),
   ]);
   const noPrazo = pedidosAg?.noPrazo ?? null;
   // agência: o prazo dos finalistas de cada vaga ligada a um pedido ainda sem finalistas ("Finalistas até")
@@ -208,7 +212,21 @@ export async function PainelRecrutador({
   const nomeDe = new Map(todos.map((c) => [c.perfil_id, c.nome]));
   const tituloDe = new Map(vagas.map((v) => [v.id, v.titulo]));
 
-  const pendentes = todos.filter(esperaResposta);
+  // quem espera a sua resposta ou o seu retorno, quem espera há mais tempo primeiro (sem ler a lista do banco, as
+  // candidaturas sem decisão, como antes)
+  const esperam: QuemEspera[] =
+    espera ??
+    todos
+      .filter(esperaResposta)
+      .map((c) => ({
+        anuncio_id: c.anuncio_id,
+        perfil_id: c.perfil_id,
+        motivo: "resposta" as const,
+        desde: c.curtido_em,
+      }))
+      .sort((a, b) => Date.parse(a.desde) - Date.parse(b.desde));
+  const quemEspera = new Set(esperam.map((c) => `${c.anuncio_id}:${c.perfil_id}`));
+  const esperaVoce = (c: { anuncio_id: string; perfil_id: string }) => quemEspera.has(`${c.anuncio_id}:${c.perfil_id}`);
   const semana = entrevistas.filter((e) => new Date(e.quando).getTime() <= agora + 7 * DIA);
 
   // ------------------------------------------------------------ para fazer agora
@@ -251,30 +269,30 @@ export async function PainelRecrutador({
       acao: "Responder o pedido",
     });
   }
-  if (pendentes.length) {
-    // por vaga: "Atendente: 4. Caixa: 2." e há quanto tempo espera o mais antigo
+  if (esperam.length) {
+    // por vaga: "Atendente: 4. Caixa: 2.", quantos já aceitos esperam o retorno e há quanto tempo espera quem espera
+    // há mais tempo; o mesmo número do menu Candidatos, e o botão abre a lista dessas pessoas
     const porVaga = new Map<string, number>();
-    for (const c of pendentes) porVaga.set(c.anuncio_id, (porVaga.get(c.anuncio_id) ?? 0) + 1);
-    const maisAntigo = Math.min(...pendentes.map((c) => new Date(c.curtido_em).getTime()));
+    for (const c of esperam) porVaga.set(c.anuncio_id, (porVaga.get(c.anuncio_id) ?? 0) + 1);
+    const maisAntigo = Math.min(...esperam.map((c) => Date.parse(c.desde)));
     const dias = Math.floor((agora - maisAntigo) / DIA);
+    const aceitas = esperam.filter((c) => c.motivo === "retorno").length;
+    const doRetorno = aceitas ? ` ${plural(aceitas, "já aceita espera", "já aceitas esperam")} uma palavra sua.` : "";
     cartoes.push({
       grupo: "retorno",
       icone: Clock,
       tom: "urgente",
       principal: true,
       quando: "Agora",
-      titulo: `${plural(pendentes.length, "candidato espera", "candidatos esperam")} a sua resposta`,
+      titulo: `${plural(esperam.length, "pessoa espera", "pessoas esperam")} o seu retorno`,
       texto: `${[...porVaga]
         .slice(0, 3)
         .map(([id, n]) => `${tituloDe.get(id) ?? "Vaga"}: ${n}`)
-        .join(". ")}.${dias >= 1 ? ` O mais antigo curtiu há ${plural(dias, "dia", "dias")}.` : ""}`,
-      href: "/painel/caixa/triagem",
-      acao: "Decidir agora",
+        .join(". ")}.${doRetorno}${dias >= 1 ? ` A mais antiga espera há ${plural(dias, "dia", "dias")}.` : ""}`,
+      href: listaDeQuemEspera(),
+      acao: "Responder",
       // quem espera há mais tempo primeiro: as iniciais no cartão escuro
-      pessoas: [...pendentes]
-        .sort((a, b) => Date.parse(a.curtido_em) - Date.parse(b.curtido_em))
-        .slice(0, 3)
-        .map((c) => c.nome.split(" ")[0]),
+      pessoas: esperam.slice(0, 3).map((c) => primeiroNome(c.perfil_id)),
     });
   }
   // os documentos da admissão de quem começa em até 3 dias (ou já começou): o que falta, ou baixar para o contador
@@ -692,7 +710,8 @@ export async function PainelRecrutador({
             : v.estado === "devagar"
               ? "A vaga está no ar, mas mais abaixo na busca. Dispense quem não serve ou fale com quem você aceitou (mensagem, WhatsApp ou entrevista): o aviso sai sozinho."
               : `Até ${v.prazo_ate ? diaEMes(v.prazo_ate) : "o prazo"}, dispense quem não serve ou fale com quem você aceitou (mensagem, WhatsApp ou entrevista); só aceitar não é retorno. Sem retorno, a vaga desce na busca e mostra “Responde devagar”.`,
-        href: `/painel/anuncio/${v.anuncio_id}/quadro`,
+        // a lista de quem espera nesta vaga (o alerta e o "Responde devagar" do sino abrem a mesma)
+        href: listaDeQuemEspera(v.anuncio_id),
         acao: "Dar o retorno",
       }),
     ),
@@ -743,7 +762,7 @@ export async function PainelRecrutador({
     {
       titulo: "Responder quem curtiu",
       texto: "Aceite ou dispense com um toque. Aceitou, o contato aparece para os dois.",
-      feito: divulgou && pendentes.length < todos.length,
+      feito: divulgou && todos.filter(esperaResposta).length < todos.length,
     },
     ...(agencia
       ? [
@@ -885,7 +904,8 @@ export async function PainelRecrutador({
       href: `/painel/anuncio/${v.id}/quadro`,
       meta,
       novos: naEtapa("novos"),
-      esperam: daVaga.filter((c) => abaDaEtapa(c) === "novos" && esperaResposta(c)).length,
+      // entre os novos, quem espera você (a resposta ou o retorno: o "espera você" de Candidatos)
+      esperam: daVaga.filter((c) => abaDaEtapa(c) === "novos" && esperaVoce(c)).length,
       analise: naEtapa("analise"),
       entrevista: naEtapa("entrevista"),
       contratados: naEtapa("contratados"),
@@ -907,12 +927,14 @@ export async function PainelRecrutador({
   // no alto do Início de quem tem vaga no ar (04/12/2026, claude/plano-redesenho-para-o-publico.md, item 2): o que
   // espera a empresa vem antes das vagas dos outros; sem nada para fazer, a faixa curta de sempre
   if (soAgora) {
-    if (contaNova || cartoes.length === 0) return null;
-    // quem espera a resposta ou o retorno, em todas as vagas, numa linha só: o mesmo número da saudação e de "Suas
-    // vagas" (quem-espera.ts); o resto, uma linha por tarefa, sem as explicações (ficam no painel)
+    if (contaNova) return null;
+    // quem espera a resposta ou o retorno, em todas as vagas, numa linha só: o mesmo número do menu Candidatos, da
+    // saudação e de "Suas vagas" (quem-espera.ts); o resto, uma linha por tarefa, sem as explicações (ficam no
+    // painel)
     const q = await quemEsperaAEmpresa();
-    const retorno = q.esperam > 0 && cartoes.some((c) => c.grupo === "retorno");
+    const retorno = q.esperam > 0;
     const outros = retorno ? cartoes.filter((c) => c.grupo !== "retorno") : cartoes;
+    if (!retorno && outros.length === 0) return null;
     const linhas: LinhaParaFazer[] = [];
     if (retorno) {
       const onde = q.unica ? `Em ${q.unica.titulo}` : `Em ${q.vagasQueEsperam} vagas`;
@@ -926,7 +948,8 @@ export async function PainelRecrutador({
           : q.prazoMaisPerto
             ? `prazo até ${diaEMes(q.prazoMaisPerto)}`
             : null,
-        href: q.soRespostas ? "/painel/caixa/triagem" : q.unica ? `/painel/anuncio/${q.unica.id}/quadro` : "/painel",
+        // a lista dessas pessoas, cada uma com o que falta: decidir (nova) ou dar o retorno (aceita)
+        href: listaDeQuemEspera(),
         acao: "Responder",
       });
     }

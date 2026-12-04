@@ -480,7 +480,8 @@
   "20271207120000_parar_todos_os_emails",
   "20271208120000_corrigir_vagas_do_curriculo",
   "20271209120000_tres_emails_por_dia",
-  "20271210120000_completar_o_curriculo_curto"
+  "20271210120000_completar_o_curriculo_curto",
+  "20271211120000_quem_espera_a_conta"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -3377,7 +3378,7 @@
   "f|privado.equipe_com_poderes()": "85b290bac9",
   "f|privado.equipe_publike()": "7180134808",
   "f|privado.esperando_demais(p_anuncio uuid)": "03a4bfc50b",
-  "f|privado.esperando_retorno(p_anuncio uuid)": "6376ed957d",
+  "f|privado.esperando_retorno(p_anuncio uuid)": "d395ae7c31",
   "f|privado.estagio_do_curriculo(p_estagio jsonb, p_escolaridade text, p_curso text, p_estudos jsonb, p_estudando jsonb, p_hoje date)": "2de2f2a2fa",
   "f|privado.estagio_limpo(p jsonb)": "55074e6909",
   "f|privado.estudantes_da_vaga(p_anuncio uuid, p_eu uuid)": "398111bc8c",
@@ -4373,6 +4374,7 @@
   "f|public.pular_regra(p_anuncio uuid, p_perfil uuid, p_regra text, p_motivo text)": "9319243a6d",
   "f|public.quantos_contratam(p_lat double precision, p_lng double precision, p_raio_km numeric, p_cbos text[])": "04ecb76349",
   "f|public.quem_contratou_pelo_link(p_token text)": "fcd87b9c83",
+  "f|public.quem_espera_a_conta()": "7b38d5537c",
   "f|public.quem_viu_meu_perfil(p_dias integer)": "bc0b367ec5",
   "f|public.quero_continuar(p_recurso text)": "7dcd15ad14",
   "f|public.quero_oferecer_servicos()": "b0640cdea4",
@@ -4712,7 +4714,7 @@
   "f|public.servidor_regras_tempo(p_chave text, p_agora timestamp with time zone)": "7c9e7a2c2b",
   "f|public.servidor_remover_agendados(p_chave text)": "271c85b959",
   "f|public.servidor_reputacao(p_chave text, p_contas uuid[])": "e8e904767d",
-  "f|public.servidor_respostas_no_prazo(p_chave text, p_limite integer, p_agora boolean)": "3704630d99",
+  "f|public.servidor_respostas_no_prazo(p_chave text, p_limite integer, p_agora boolean)": "345230c454",
   "f|public.servidor_resultado_avaliacao(p_chave text, p_avaliacao bigint, p_parte text, p_versao text, p_decisao text, p_categorias text[], p_explicacao text, p_modelo text)": "3c487dbe61",
   "f|public.servidor_resultado_comentario(p_chave text, p_comentario uuid, p_versao text, p_decisao text, p_categorias text[], p_explicacao text, p_modelo text)": "ea9f5c0abc",
   "f|public.servidor_resultado_ia(p_chave text, p_anuncio uuid, p_versao text, p_decisao text, p_categorias text[], p_explicacao text, p_modelo text)": "a387e7ef5d",

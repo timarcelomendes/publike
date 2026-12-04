@@ -1,11 +1,11 @@
 import { Briefcase, CircleCheck } from "lucide-react";
 import Link from "next/link";
-import { esperaResposta } from "@/lib/constantes";
 import { HojeContratar } from "@/components/painel/hoje-contratar";
-import { listarMeusAnuncios, listarMeusCandidatos, obterMeuPerfil, obterUsuario } from "@/lib/dados";
+import { listarMeusAnuncios, obterMeuPerfil, obterUsuario } from "@/lib/dados";
 import { minhasConexoes } from "@/lib/servidor/conexoes";
 import { conversasPorPessoa } from "@/lib/servidor/conversas";
-import { contaDeEmpresa } from "@/lib/servidor/quem-espera";
+import { listaDeQuemEspera } from "@/lib/espera";
+import { contaDeEmpresa, quemEsperaAConta } from "@/lib/servidor/quem-espera";
 import { plural } from "@/lib/formato";
 import { ONDE_FUNCIONA } from "@/lib/pracas";
 import { agoraDaRequisicao } from "@/lib/tempo";
@@ -15,18 +15,18 @@ const UM_DIA = 24 * 60 * 60 * 1000;
 /**
  * No topo do feed, para quem tem vaga no ar: um atalho, não outra tela (o Início é igual para todos).
  * Vaga publicada há menos de um dia e sem candidato: "Sua vaga está no ar" e onde ela aparece (quem
- * publica não via a vaga em lugar nenhum e achava que não tinha saído). Senão: as vagas no ar, os
- * candidatos para responder e o painel.
+ * publica não via a vaga em lugar nenhum e achava que não tinha saído). Senão: as vagas no ar, quem espera a sua
+ * resposta ou o seu retorno (o número do menu Candidatos) e o painel.
  */
 export async function FaixaDeQuemContrata() {
-  const [anuncios, candidatos, agora] = await Promise.all([
+  const [anuncios, espera, agora] = await Promise.all([
     listarMeusAnuncios().catch(() => []),
-    listarMeusCandidatos().catch(() => []),
+    quemEsperaAConta().catch(() => null),
     agoraDaRequisicao(),
   ]);
   const noAr = anuncios.filter((a) => a.tipo === "vaga" && a.status === "ativo");
   if (!noAr.length) return null;
-  const esperam = (candidatos ?? []).filter(esperaResposta).length;
+  const esperam = espera?.length ?? 0;
   const nova = noAr
     .filter((a) => agora - new Date(a.criado_em).getTime() < UM_DIA && a.curtidas_total === 0)
     .sort((a, b) => (a.criado_em < b.criado_em ? 1 : -1))[0];
@@ -61,7 +61,8 @@ export async function FaixaDeQuemContrata() {
   // empresa: as vagas no ar e quem espera já estão na saudação e em "Suas vagas", ao lado (04/12/2026)
   if (await contaDeEmpresa()) return null;
 
-  // nada para fazer: a faixa curta. No celular e no tablet, os candidatos para responder já estão no menu (Candidatos, com o número) e
+  // nada para fazer: a faixa curta. No celular e no tablet, quem espera você já está no menu (Candidatos, com o
+  // número) e
   // no botão do topo: a faixa fica só no computador (a home do celular mostra a primeira vaga mais cedo)
   return (
     <section
@@ -74,11 +75,8 @@ export async function FaixaDeQuemContrata() {
         {esperam > 0 && (
           <>
             {" · "}
-            <Link
-              href="/painel/caixa?aba=novos"
-              className="font-semibold text-terra-text underline underline-offset-2"
-            >
-              {plural(esperam, "candidato para responder", "candidatos para responder")}
+            <Link href={listaDeQuemEspera()} className="font-semibold text-terra-text underline underline-offset-2">
+              {plural(esperam, "pessoa espera você", "pessoas esperam você")}
             </Link>
           </>
         )}

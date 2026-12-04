@@ -3200,6 +3200,11 @@ export type Database = {
         Args: Record<string, never>;
         Returns: { anuncio_id: string; titulo: string; estado: "alerta" | "suspensa"; prazo_ate: string | null; esperando: number }[];
       };
+      // Quem espera a conta, pessoa por pessoa: a resposta ou o retorno (migração 20271211120000)
+      quem_espera_a_conta: {
+        Args: Record<string, never>;
+        Returns: { anuncio_id: string; perfil_id: string; motivo: string; desde: string }[];
+      };
       // Os selos de reputação de quem publica (migração 20271004120000)
       selos_das_vagas: {
         Args: { p_ids: string[] };

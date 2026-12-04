@@ -23,6 +23,8 @@ import { BotaoLink, classesBotao } from "@/components/ui/botao";
 import { MODO_DEMO } from "@/lib/config";
 import { LIMITES_CONTA, STATUS_ANUNCIO } from "@/lib/constantes";
 import { listarMeusAnuncios, listarMeusCandidatos, obterMeuPerfil } from "@/lib/dados";
+import { listaDeQuemEspera } from "@/lib/espera";
+import { quemEsperaAConta } from "@/lib/servidor/quem-espera";
 import { ateQuando, formatarLugar, primeiro, rotuloModalidade, semPrazo, tempoRelativo } from "@/lib/formato";
 import { empresasDasVagas, listarMeusClientes, type EmpresaNaVaga } from "@/lib/servidor/clientes";
 import { minhasVagasSoPeloChat } from "@/lib/servidor/contato-por";
@@ -75,7 +77,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/anu
   if (MODO_DEMO) return <SoComSupabase />;
   const sp = await searchParams;
   const usuario = await exigirUsuario("/painel/anuncios");
-  const [anuncios, perfil, candidatos, extras, daAgencia, soPeloChat] = await Promise.all([
+  const [anuncios, perfil, candidatos, extras, daAgencia, soPeloChat, espera] = await Promise.all([
     listarMeusAnuncios(),
     obterMeuPerfil(),
     listarMeusCandidatos(),
@@ -93,6 +95,8 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/anu
     ),
     // as vagas em que a conversa é só pelo chat do Publike (a etiqueta)
     minhasVagasSoPeloChat(usuario.id),
+    // quem espera a sua resposta ou o seu retorno em cada vaga (o número do menu Candidatos)
+    quemEsperaAConta().catch(() => null),
   ]);
   const [clientes, empresas] = daAgencia ?? [null, null];
   const nomeDoCliente = new Map((clientes ?? []).map((c) => [c.id, c.nome]));
@@ -166,6 +170,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/anu
                 candidatos,
                 listaDeEntrevistas,
                 agora,
+                espera,
               ),
             ] as const;
           })
@@ -266,7 +271,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/anu
             : v.estado === "devagar"
               ? "A vaga continua no ar, mas mais abaixo na busca. Dispense quem não serve ou fale com quem você aceitou (mensagem, WhatsApp ou entrevista): o aviso sai sozinho. "
               : `Até ${v.prazo_ate ? new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(v.prazo_ate)) : "o prazo"}, dispense quem não serve ou fale com quem você aceitou (mensagem, WhatsApp ou entrevista). Só aceitar não é retorno; sem retorno, a vaga desce na busca e mostra “Responde devagar”. `}
-          <Link href={`/painel/anuncio/${v.anuncio_id}/quadro`} className="font-medium underline underline-offset-2">
+          <Link href={listaDeQuemEspera(v.anuncio_id)} className="font-medium underline underline-offset-2">
             Dar o retorno agora
           </Link>
         </Aviso>

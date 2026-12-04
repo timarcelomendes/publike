@@ -108,7 +108,7 @@ export function abasDaBarra(
       numero: segunda,
       leitor:
         modo === "contratar"
-          ? plural(segunda, "candidato para responder", "candidatos para responder")
+          ? plural(segunda, "pessoa espera você", "pessoas esperam você")
           : plural(segunda, "pedido novo", "pedidos novos"),
     },
     modo === "contratar" ? PUBLICAR.vaga : PUBLICAR.servico,

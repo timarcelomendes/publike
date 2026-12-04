@@ -1,7 +1,8 @@
 import "server-only";
 import { diaADiaDasVagas, jeitosDasPessoas } from "./jeito-de-trabalhar";
 import { calcularAderencia, ordemDaNota, requisitosDaVaga, type Aderencia } from "@/lib/aderencia";
-import { abaDaEtapa, esperaCurriculo, esperaResposta } from "@/lib/constantes";
+import { abaDaEtapa, esperaCurriculo } from "@/lib/constantes";
+import type { MotivoDaEspera } from "@/lib/espera";
 import {
   listarCurriculosDosInteressados,
   listarMeusCandidatos,
@@ -15,6 +16,7 @@ import { atividadesDaVaga } from "./atividades-da-vaga";
 import type { CurriculoDoInteressado } from "@/lib/tipos";
 import { juntarTriagem, perguntasDoBanco, textoDaResposta } from "@/lib/vaga-extra";
 import { conversasPorPessoa } from "./conversas";
+import { esperaPorCandidatura } from "./quem-espera";
 import { entrevistasDasVagas, type Entrevista } from "./quadro";
 import { obterTriagens } from "./triagem";
 import { comFuncaoDasVagas, comFuncoes } from "./funcoes-pelo-contexto";
@@ -28,6 +30,11 @@ export type Candidato = NonNullable<Awaited<ReturnType<typeof listarMeusCandidat
 export type ItemCaixa = Candidato & {
   chave: string;
   aceita: boolean;
+  /**
+   * espera você (o número do menu Candidatos): a sua resposta (a candidatura sem decisão) ou, já aceita, o seu
+   * retorno há 5 dias ou mais (a regra do "Responde devagar"); null: não espera
+   */
+  espera: MotivoDaEspera | null;
   pedeCurriculo: boolean;
   /** a vaga pede currículo e a pessoa ainda não mandou: o primeiro nome dela */
   semCurriculo: string | null;
@@ -129,11 +136,15 @@ const quandoEntrevista = (a: ItemCaixa, b: ItemCaixa) => {
   return 0;
 };
 
-export function ordenar(aba: Aba, lista: ItemCaixa[], ordem: Ordem = "") {
+/**
+ * A ordem de uma etapa (ou de "Esperam você": quem espera há mais tempo primeiro). Quem espera você (a resposta ou o
+ * retorno) vem antes, em qualquer ordem.
+ */
+export function ordenar(aba: Aba | "espera", lista: ItemCaixa[], ordem: Ordem = "") {
   const l = [...lista];
-  // quem espera a sua resposta vem antes, em qualquer ordem
-  const espera = (a: ItemCaixa, b: ItemCaixa) => Number(esperaResposta(b)) - Number(esperaResposta(a));
-  if (ordem === "combina") l.sort((a, b) => espera(a, b) || peso(b) - peso(a) || recente(b, a));
+  const espera = (a: ItemCaixa, b: ItemCaixa) => Number(Boolean(b.espera)) - Number(Boolean(a.espera));
+  if (aba === "espera" && !ordem) l.sort((a, b) => recente(b, a));
+  else if (ordem === "combina") l.sort((a, b) => espera(a, b) || peso(b) - peso(a) || recente(b, a));
   else if (ordem === "recentes") l.sort((a, b) => espera(a, b) || recente(a, b));
   else if (ordem === "antigos") l.sort((a, b) => espera(a, b) || recente(b, a));
   else if (aba === "novos" || aba === "analise") l.sort((a, b) => espera(a, b) || peso(b) - peso(a) || recente(b, a));
@@ -145,7 +156,11 @@ export function ordenar(aba: Aba, lista: ItemCaixa[], ordem: Ordem = "") {
 
 /** Todos os candidatos com o que a ficha precisa. null: não deu para ler. */
 export async function montarCaixa(agora: number): Promise<ItemCaixa[] | null> {
-  const [todos, conversas] = await Promise.all([listarMeusCandidatos(), conversasPorPessoa()]);
+  const [todos, conversas, espera] = await Promise.all([
+    listarMeusCandidatos(),
+    conversasPorPessoa(),
+    esperaPorCandidatura().catch(() => new Map<string, MotivoDaEspera>()),
+  ]);
   if (!todos) return null;
   const vagas = [...new Set(todos.map((c) => c.anuncio_id))];
   const comCurriculo = vagas.filter((id) => todos.some((c) => c.anuncio_id === id && c.tem_curriculo));
@@ -196,6 +211,7 @@ export async function montarCaixa(agora: number): Promise<ItemCaixa[] | null> {
       ...c,
       chave,
       aceita: esperaCurriculo(c),
+      espera: espera.get(chave) ?? null,
       pedeCurriculo,
       semCurriculo: pedeCurriculo && !c.tem_curriculo ? c.nome.split(" ")[0] : null,
       curriculo: cv,

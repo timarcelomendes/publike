@@ -1,4 +1,5 @@
 import { abaDaEtapa, esperaResposta, STATUS_ANUNCIO } from "./constantes";
+import type { MotivoDaEspera, QuemEspera } from "./espera";
 import { semPrazo } from "./formato";
 import { ENTREVISTA_ABERTA } from "./recrutamento";
 import type { StatusAnuncio } from "./tipos";
@@ -125,12 +126,16 @@ function horaBr(iso: string) {
   return m === "00" ? `${Number(h)}h` : `${Number(h)}h${m}`;
 }
 
-/** O resumo de uma vaga para as quatro visões. */
+/**
+ * O resumo de uma vaga para as quatro visões. `espera`: quem espera a conta (migração 20271211120000, o número do
+ * menu Candidatos); sem ela, as candidaturas sem decisão.
+ */
 export function resumirVaga(
   v: EntradaDaVaga,
   candidatos: Candidato[],
   entrevistas: Entrevista[],
   agora: number,
+  espera: QuemEspera[] | null = null,
 ): ResumoDaVaga {
   const status = (v.status in STATUS_ANUNCIO ? v.status : "ativo") as StatusAnuncio;
   const daVaga = candidatos.filter((c) => c.anuncio_id === v.id);
@@ -139,7 +144,12 @@ export function resumirVaga(
     const aba = abaDaEtapa(c);
     if (aba !== "nao_seguiu") etapas[aba] += 1;
   }
-  const esperando = daVaga.filter((c) => esperaResposta({ status: c.status, aceita_em: c.aceita_em ?? null }));
+  // quem espera a sua resposta (a candidatura sem decisão) ou o seu retorno (já aceito)
+  const esperando: { curtido_em: string; motivo: MotivoDaEspera }[] = espera
+    ? espera.filter((e) => e.anuncio_id === v.id).map((e) => ({ curtido_em: e.desde, motivo: e.motivo }))
+    : daVaga
+        .filter((c) => esperaResposta({ status: c.status, aceita_em: c.aceita_em ?? null }))
+        .map((c) => ({ curtido_em: c.curtido_em, motivo: "resposta" }));
   const maisAntigo = esperando.reduce((m, c) => Math.min(m, new Date(c.curtido_em).getTime()), Infinity);
   const esperaHa = esperando.length ? Math.max(0, Math.floor((agora - maisAntigo) / DIA)) : null;
 
@@ -197,7 +207,8 @@ export function resumirVaga(
         : { tipo: "abrir", rotulo: "Abrir a vaga" };
   } else if (esperando.length) {
     grupo = "pedem";
-    agoraTexto = esperando.length === 1 ? "1 espera a sua resposta" : `${esperando.length} esperam a sua resposta`;
+    const oQue = esperando.some((c) => c.motivo === "retorno") ? "o seu retorno" : "a sua resposta";
+    agoraTexto = esperando.length === 1 ? `1 espera ${oQue}` : `${esperando.length} esperam ${oQue}`;
     detalhe = esperaHa ? `O mais antigo espera há ${dias(esperaHa)}` : "Chegaram hoje";
     alerta = true;
     acao = { tipo: "responder", rotulo: `Responder ${esperando.length}` };

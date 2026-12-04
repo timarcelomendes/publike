@@ -8,7 +8,6 @@ import { FiltrosDaMesa, type OpcaoDoFiltro } from "@/components/painel/filtros-d
 import { ItemDaLista } from "@/components/painel/item-caixa";
 import { RecolherLista } from "@/components/painel/recolher-lista";
 import { RegistrarVisitaPerfil } from "@/components/visitas/registrar-visita";
-import { esperaResposta } from "@/lib/constantes";
 import {
   COOKIE_FILTROS_DA_MESA,
   dicaDosFiltros,
@@ -17,7 +16,7 @@ import {
   fraseDosFiltros,
   type FiltroDoCurriculo,
 } from "@/lib/filtros-da-mesa";
-import { primeiro } from "@/lib/formato";
+import { plural, primeiro } from "@/lib/formato";
 import { anunciosComContatoDireto } from "@/lib/servidor/contato-direto";
 import { estadosDeConexao } from "@/lib/servidor/conexoes";
 import { empresasDosTrabalhos } from "@/lib/servidor/empresas";
@@ -53,8 +52,16 @@ import { DicaUmaVez } from "../ui/dica-uma-vez";
 // do caminho (Novos → Em análise → Entrevista → Contratados, e Não seguiu à parte), com quantos tem em cada uma; a
 // etapa escolhida (`?aba=`, ou `?etapa=` na vaga) lista os candidatos embaixo, um por linha, e a ficha de quem está
 // aberto fica ao lado (no celular, a lista e a ficha viram duas telas). Sem etapa pedida, abre na que pede ação.
+//
+// Antes das etapas, "Esperam você" (`?aba=espera`; 04/12/2026, Marcelo: o número do menu Candidatos é o mesmo da
+// saudação do Início, e tocar nele mostra essas pessoas): de todas as etapas, quem espera a sua resposta (a
+// candidatura sem decisão) ou o seu retorno (aceita há 5 dias ou mais sem uma palavra sua), quem espera há mais
+// tempo primeiro. É a lista que abre quando alguém espera, e a dos avisos.
 
 type Busca = Record<string, string | string[] | undefined>;
+
+/** A lista aberta: uma etapa ou "Esperam você". */
+type Lista = Aba | "espera";
 
 /** O que cada seção diz, embaixo do nome da etapa. */
 const O_QUE_FAZER: Record<Aba, string> = {
@@ -122,40 +129,48 @@ export async function MesaDeCandidatos({
     ? daVagaToda.filter((c) => Boolean(c.tem_curriculo) === (curriculo === "com"))
     : daVagaToda;
 
-  // ?aba= (Candidatos) ou ?etapa= (a vaga e os números do alto): uma etapa só
+  // ?aba= (Candidatos) ou ?etapa= (a vaga e os números do alto): uma etapa só, ou "espera"
   const pedidaAba = primeiro(sp.aba) ?? primeiro(sp.etapa) ?? "";
   const ETAPA_ANTIGA: Record<string, Aba> = { ...ABA_ANTIGA, novo: "novos", contratado: "contratados" };
-  const so: Aba | null = ABAS.some((a) => a.valor === pedidaAba)
-    ? (pedidaAba as Aba)
-    : (ETAPA_ANTIGA[pedidaAba] ?? null);
+  const so: Lista | null =
+    pedidaAba === "espera"
+      ? "espera"
+      : ABAS.some((a) => a.valor === pedidaAba)
+        ? (pedidaAba as Aba)
+        : (ETAPA_ANTIGA[pedidaAba] ?? null);
   const pedidaOrdem = primeiro(sp.ordem) ?? "";
   const ordem: Ordem = ORDENS.some((o) => o.valor === pedidaOrdem) ? (pedidaOrdem as Ordem) : "";
   const porEtapa = Object.fromEntries(
     ABAS.map((a) => [a.valor, ordenar(a.valor, daVaga.filter(naAba[a.valor]), ordem)]),
   ) as Record<Aba, ItemCaixa[]>;
+  // quem espera você, de todas as etapas (com a vaga e o currículo escolhidos; sem filtro, o número do menu)
+  const esperamVoce = ordenar("espera", daVaga.filter((c) => c.espera), ordem);
   const pedido = primeiro(sp.c);
   const escolhido = Boolean(pedido && itens.some((c) => c.chave === pedido));
   const daPessoa = escolhido ? (itens.find((c) => c.chave === pedido) ?? null) : null;
-  // a etapa da lista: a pedida; senão a de quem foi aberto; senão a que pede ação (quem espera, a entrevista que
-  // já passou), e por fim a primeira com alguém
+  // a lista: a pedida; senão a etapa de quem foi aberto; senão a que pede ação (quem espera você, os novos, a
+  // entrevista que já passou), e por fim a primeira etapa com alguém
   const passou = porEtapa.entrevista.some((c) => grupoDaEntrevista(c, agora) === "passou");
-  const atual: Aba =
+  const atual: Lista =
     so ??
     (daPessoa ? abaDe(daPessoa) : null) ??
-    (porEtapa.novos.length
-      ? "novos"
-      : passou
-        ? "entrevista"
-        : ((["analise", "entrevista", "contratados", "nao_seguiu"] as Aba[]).find((a) => porEtapa[a].length) ??
-          "novos"));
-  // a ordem de passar (anterior e próximo): a da etapa aberta
-  const emOrdem = porEtapa[atual];
+    (esperamVoce.length
+      ? "espera"
+      : porEtapa.novos.length
+        ? "novos"
+        : passou
+          ? "entrevista"
+          : ((["analise", "entrevista", "contratados", "nao_seguiu"] as Aba[]).find((a) => porEtapa[a].length) ??
+            "novos"));
+  // a ordem de passar (anterior e próximo): a da lista aberta
+  const emOrdem = atual === "espera" ? esperamVoce : porEtapa[atual];
   const aberto: ItemCaixa | null = escolhido
     ? (itens.find((c) => c.chave === pedido) ?? null)
-    : (emOrdem.find(esperaResposta) ?? emOrdem[0] ?? null);
+    : (emOrdem.find((c) => c.espera) ?? emOrdem[0] ?? null);
+  const nomeDaLista = atual === "espera" ? "Esperam você" : (ABAS.find((a) => a.valor === atual)?.nome ?? atual);
   const posicao = aberto ? emOrdem.findIndex((c) => c.chave === aberto.chave) : -1;
 
-  const href = (mudar: { aba?: Aba | null; c?: string | null }) => {
+  const href = (mudar: { aba?: Lista | null; c?: string | null }) => {
     const q = new URLSearchParams();
     const aba = mudar.aba !== undefined ? mudar.aba : atual;
     if (aba) q.set(vagaFixa ? "etapa" : "aba", aba);
@@ -256,12 +271,14 @@ export async function MesaDeCandidatos({
       {!escolhido && (
         <DicaUmaVez chave="publike_dica_mesa">
           toque no nome para abrir a ficha. Embaixo dela fica o próximo passo (Chamar para entrevista, Contratar,
-          Dispensar), e tudo tem Desfazer. Quem espera a sua resposta vem primeiro.
+          Dispensar), e tudo tem Desfazer. Quem espera você vem primeiro.
         </DicaUmaVez>
       )}
 
       <EtapasNoAlto
         porEtapa={porEtapa}
+        esperamVoce={esperamVoce}
+        agora={agora}
         atual={atual}
         href={(aba) => href({ aba, c: null })}
         esconderNoCelular={escolhido}
@@ -275,7 +292,7 @@ export async function MesaDeCandidatos({
       >
         <div className={escolhido ? "hidden lg:block" : ""}>
           <div
-            aria-label={`Candidatos em ${ABAS.find((a) => a.valor === atual)?.nome ?? atual}`}
+            aria-label={atual === "espera" ? "Candidatos que esperam você" : `Candidatos em ${nomeDaLista}`}
             role="region"
             className="flex flex-col overflow-hidden rounded-lg border border-line bg-surface-200 lg:max-h-[calc(100dvh-13rem)] lg:overflow-y-auto"
           >
@@ -284,8 +301,8 @@ export async function MesaDeCandidatos({
                 {curriculo ? (
                   <>
                     {curriculo === "com"
-                      ? "Ninguém com currículo nesta etapa."
-                      : "Ninguém sem currículo nesta etapa."}{" "}
+                      ? `Ninguém com currículo ${atual === "espera" ? "esperando você" : "nesta etapa"}.`
+                      : `Ninguém sem currículo ${atual === "espera" ? "esperando você" : "nesta etapa"}.`}{" "}
                     <Link
                       href={hrefDoCurriculo(null)}
                       scroll={false}
@@ -294,6 +311,8 @@ export async function MesaDeCandidatos({
                       Mostrar todos
                     </Link>
                   </>
+                ) : atual === "espera" ? (
+                  "Ninguém espera você agora: todos tiveram a sua resposta. Quem se candidatar aparece aqui."
                 ) : (
                   ABAS.find((a) => a.valor === atual)?.vazio
                 )}
@@ -472,25 +491,30 @@ function vagaHref(base: string, vaga: string | null, ordem: Ordem, curriculo: Fi
 }
 
 /**
- * As etapas numa linha no alto, na ordem do caminho, com quantos tem em cada uma (e quantos esperam você em Novos);
+ * As etapas numa linha no alto, na ordem do caminho, com quantos tem em cada uma (e quantos esperam você em cada uma);
  * a escolhida fica marcada e lista os candidatos embaixo. Não seguiu fica à parte, depois de um traço. No celular, a
- * linha rola de lado dentro dela mesma.
+ * linha rola de lado dentro dela mesma. Antes das etapas, "Esperam você" (quando alguém espera): a lista de quem
+ * espera a sua resposta ou o seu retorno, de todas as etapas.
  */
 function EtapasNoAlto({
   porEtapa,
+  esperamVoce,
+  agora,
   atual,
   href,
   esconderNoCelular,
 }: {
   porEtapa: Record<Aba, ItemCaixa[]>;
-  atual: Aba;
-  href: (aba: Aba) => string;
+  esperamVoce: ItemCaixa[];
+  agora: number;
+  atual: Lista;
+  href: (aba: Lista) => string;
   esconderNoCelular: boolean;
 }) {
   const item = (aba: Aba) => {
     const nome = ABAS.find((a) => a.valor === aba)?.nome ?? aba;
     const lista = porEtapa[aba];
-    const esperam = lista.filter(esperaResposta).length;
+    const esperam = lista.filter((c) => c.espera).length;
     const ativa = aba === atual;
     return (
       <Link
@@ -517,23 +541,67 @@ function EtapasNoAlto({
       </Link>
     );
   };
-  return (
-    // o nome em cima, como nos filtros: quem nunca viu a tela sabe o que é a linha
-    <nav aria-labelledby="etapas-da-mesa" className={`flex flex-col gap-2 ${esconderNoCelular ? "max-lg:hidden" : ""}`}>
-      <p id="etapas-da-mesa" className="text-label text-ink-muted">
-        Etapa do processo
-      </p>
-      <div className="flex snap-x items-stretch gap-1 overflow-x-auto rounded-lg border border-line bg-surface-200 p-1.5 [scrollbar-width:thin]">
-        {CAMINHO.map((aba, i) => (
-          <div key={aba} className="flex shrink-0 items-center gap-1 lg:min-w-0 lg:flex-1">
-            {i > 0 && <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-muted" />}
-            {item(aba)}
-          </div>
-        ))}
-        <span aria-hidden className="mx-1 w-px shrink-0 self-stretch bg-line" />
-        <div className="flex shrink-0 lg:min-w-0 lg:flex-1">{item("nao_seguiu")}</div>
+
+  // "Esperam você": quantos e há quanto tempo espera quem espera há mais tempo
+  const n = esperamVoce.length;
+  const naEspera = atual === "espera";
+  const maisAntiga = n ? Math.min(...esperamVoce.map((c) => Date.parse(c.curtido_em))) : agora;
+  const dias = Math.max(0, Math.floor((agora - maisAntiga) / 864e5));
+  const espera =
+    n > 0 || naEspera ? (
+      <div
+        className={`shrink-0 rounded-lg border p-1.5 lg:w-60 ${
+          naEspera ? "border-line bg-surface-200" : "border-terra/40 bg-terra-soft"
+        }`}
+      >
+        <Link
+          href={href("espera")}
+          scroll={false}
+          aria-current={naEspera ? "page" : undefined}
+          className={`flex min-h-16 items-center gap-3 rounded-md px-3.5 py-2 transition-colors ${
+            naEspera ? "bg-ink text-surface-100" : "hover:bg-surface-100/60"
+          }`}
+        >
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="flex items-baseline gap-2">
+              <span className={`font-display text-h3 tabular-nums ${naEspera ? "" : "text-terra-text"}`}>{n}</span>
+              <span className="text-label">{n === 1 ? "Espera você" : "Esperam você"}</span>
+            </span>
+            <span className={`text-caption ${naEspera ? "text-surface-100/80" : "text-ink-muted"}`}>
+              {n === 0
+                ? "ninguém agora"
+                : dias >= 1
+                  ? `${n === 1 ? "há" : "a mais antiga há"} ${plural(dias, "dia", "dias")}`
+                  : n === 1
+                    ? "chegou hoje"
+                    : "chegaram hoje"}
+            </span>
+          </span>
+          {!naEspera && <ChevronRight aria-hidden className="size-5 shrink-0 text-terra-text lg:hidden" />}
+        </Link>
       </div>
-    </nav>
+    ) : null;
+
+  return (
+    <div className={`flex flex-col gap-3 lg:flex-row lg:items-end ${esconderNoCelular ? "max-lg:hidden" : ""}`}>
+      {espera}
+      {/* o nome em cima, como nos filtros: quem nunca viu a tela sabe o que é a linha */}
+      <nav aria-labelledby="etapas-da-mesa" className="flex min-w-0 flex-1 flex-col gap-2">
+        <p id="etapas-da-mesa" className="text-label text-ink-muted">
+          Etapa do processo
+        </p>
+        <div className="flex snap-x items-stretch gap-1 overflow-x-auto rounded-lg border border-line bg-surface-200 p-1.5 [scrollbar-width:thin]">
+          {CAMINHO.map((aba, i) => (
+            <div key={aba} className="flex shrink-0 items-center gap-1 lg:min-w-0 lg:flex-1">
+              {i > 0 && <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-muted" />}
+              {item(aba)}
+            </div>
+          ))}
+          <span aria-hidden className="mx-1 w-px shrink-0 self-stretch bg-line" />
+          <div className="flex shrink-0 lg:min-w-0 lg:flex-1">{item("nao_seguiu")}</div>
+        </div>
+      </nav>
+    </div>
   );
 }
 

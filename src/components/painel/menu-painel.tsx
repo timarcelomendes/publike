@@ -200,7 +200,11 @@ export function MenuPainel({
         className="ml-auto min-w-6 rounded-pill bg-terra-soft px-1.5 text-center text-caption leading-6 text-terra-text tabular-nums"
       >
         {n > 99 ? "99+" : n}
-        <span className="sr-only"> {n === 1 ? "novo" : "novos"}</span>
+        {/* Candidatos: quem espera a sua resposta ou o seu retorno (não só os novos) */}
+        <span className="sr-only">
+          {" "}
+          {s.contador === "responder" ? (n === 1 ? "espera você" : "esperam você") : n === 1 ? "novo" : "novos"}
+        </span>
       </span>
     );
   }

@@ -206,12 +206,16 @@ export function FichaCandidato({
   // a vaga em análise ou removida pela moderação: sem responder, sem etapa
   const naModeracao = estado === "moderacao" || estado === "removida";
   // aceito e na etapa Contratados: o selo diz Contratado
+  // aceito e sem uma palavra sua há 5 dias ou mais (conta para o "Responde devagar"): o selo diz que espera você
+  const retorno = estado === "match" && c.espera === "retorno";
   const situacao =
     estado === "match" && extras?.aba === "contratados"
       ? { nome: "Contratado", variante: "match" as const }
       : estado === "match" && extras?.aba === "nao_seguiu"
         ? { nome: "Não seguiu", variante: "contorno" as const }
-        : SITUACAO[estado];
+        : retorno
+          ? { nome: "Espera o seu retorno", variante: "aviso" as const }
+          : SITUACAO[estado];
   const primeiro = c.nome.split(" ")[0];
   const match = estado === "match";
   const encerrado = estado === "dispensada" || estado === "desfeito";
@@ -289,6 +293,17 @@ export function FichaCandidato({
           )}
         </p>
       </header>
+
+      {retorno && (
+        // o que conta como retorno (privado.empresa_deu_retorno): só aceitar não basta
+        <p className="rounded-md bg-terra-soft px-3 py-2 text-body-sm text-ink">
+          <span className="font-semibold text-terra-text">
+            {primeiro} espera o seu retorno {tempoRelativo(c.curtido_em, agora)}.
+          </span>{" "}
+          Mande uma mensagem, toque no WhatsApp ou no telefone aqui na ficha, ou marque a entrevista. Se não for
+          seguir, mova para Não seguiu.
+        </p>
+      )}
 
       {naModeracao ? (
         <VagaNaModeracao status={c.anuncio_status} anuncioId={c.anuncio_id} className="rounded-md bg-surface-300 px-3 py-2" />

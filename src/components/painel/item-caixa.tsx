@@ -16,6 +16,9 @@ export function estadoEmPalavras(c: ItemCaixa, agora: number): { texto: string; 
   if (c.status === "desfeito") return { texto: "Desfez o match", destaque: false };
   if (esperaResposta(c))
     return { texto: `Espera a sua resposta · ${tempoRelativo(c.curtido_em, agora)}`, destaque: true };
+  // aceita há 5 dias ou mais sem uma palavra sua (a regra do "Responde devagar"; o tempo conta da candidatura)
+  if (c.espera === "retorno")
+    return { texto: `Espera o seu retorno · ${tempoRelativo(c.curtido_em, agora)}`, destaque: true };
   if (c.aceita) return { texto: "Aceito: esperando o currículo", destaque: false };
   const aba = abaDaEtapa(c);
   if (aba === "contratados") return { texto: "Contratado", destaque: false };

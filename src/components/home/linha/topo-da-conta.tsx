@@ -1,9 +1,9 @@
 import { ArrowLeft, FileText, GraduationCap, Inbox, Plus, Search, Store, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { esperaResposta } from "@/lib/constantes";
 import { forcaDoCurriculo } from "@/lib/curriculo-forca";
-import { listarMeusAnuncios, listarMeusCandidatos, obterMeuCurriculo, obterMeuPerfil, obterUsuario } from "@/lib/dados";
+import { listarMeusAnuncios, obterMeuCurriculo, obterMeuPerfil, obterUsuario } from "@/lib/dados";
 import { nomeDoTempo } from "@/lib/deslocamento";
+import { listaDeQuemEspera } from "@/lib/espera";
 import { filtrosMudados, hrefFiltros, SEM_FILTROS } from "@/lib/filtros";
 import { plural, primeiro, tempoRelativo } from "@/lib/formato";
 import { numeroDaAba, quandoFoi, saudacao } from "@/lib/linha-do-tempo";
@@ -17,7 +17,7 @@ import { NovidadesDasAbas } from "./novidades-das-abas";
 import { RaioDaLinha } from "./raio-da-linha";
 import { FaixaDeQuemContrata } from "./faixa-de-quem-contrata";
 import { BotaoPostar, BuscaERecado } from "./busca-e-recado";
-import { quemEsperaAEmpresa } from "@/lib/servidor/quem-espera";
+import { quemEsperaAConta, quemEsperaAEmpresa } from "@/lib/servidor/quem-espera";
 import { cidadeDaVisita } from "@/lib/servidor/cidade";
 import { meuPdfNaoSalvo } from "@/lib/servidor/curriculo-pendente";
 import { Aviso } from "../../ui/basicos";
@@ -32,12 +32,12 @@ type Acao = { texto: string; href: string; icone: LucideIcon; noCartao?: boolean
 async function proximaAcao(): Promise<Acao | null> {
   const uso = await perfilDeUso();
   if (uso === "contratar") {
-    const candidatos = await listarMeusCandidatos().catch(() => null);
-    const esperam = (candidatos ?? []).filter(esperaResposta).length;
+    // quem espera a resposta ou o retorno: o número do menu Candidatos, e a lista dessas pessoas
+    const esperam = (await quemEsperaAConta().catch(() => null))?.length ?? 0;
     return esperam
       ? {
           texto: `Responder ${plural(esperam, "candidato", "candidatos")}`,
-          href: "/painel/caixa?aba=novos",
+          href: listaDeQuemEspera(),
           icone: Inbox,
         }
       : { texto: "Publicar vaga", href: "/publicar", icone: Plus };
@@ -139,16 +139,25 @@ export async function TopoDaConta({ searchParams, soOlhar = false }: { searchPar
   // os cursos grátis no alto do celular só quando nenhum outro aviso tem a vez
   const cursosNaVez = !soOlhar && (await avisoDaVez(chaveDaLinha(sp)).catch(() => "cursos")) === "cursos";
   // a empresa com vaga no ar (04/12/2026, Marcelo: o Início "carregado demais"): na saudação, as vagas no ar e quem
-  // espera (o mesmo número do "Para fazer" e de "Suas vagas"); sem o botão ao lado (o "Publicar vaga" já está no
-  // cabeçalho e na barra de baixo), e o post abre pelo "Postar"
+  // espera (o mesmo número do menu Candidatos, do "Para fazer" e de "Suas vagas"; tocar abre a lista dessas pessoas);
+  // sem o botão ao lado (o "Publicar vaga" já está no cabeçalho e na barra de baixo), e o post abre pelo "Postar"
   const espera = d.empresa ? await quemEsperaAEmpresa().catch(() => null) : null;
   const mesa = Boolean(espera && espera.noAr > 0);
   const resumo =
-    espera && mesa
-      ? `${plural(espera.noAr, "vaga no ar", "vagas no ar")}${
-          espera.esperam ? ` · ${plural(espera.esperam, "pessoa espera", "pessoas esperam")} você` : ""
-        }.`
-      : null;
+    espera && mesa ? (
+      <>
+        {plural(espera.noAr, "vaga no ar", "vagas no ar")}
+        {espera.esperam > 0 && (
+          <>
+            {" · "}
+            <Link href={listaDeQuemEspera()} className="underline underline-offset-2 hover:text-ink">
+              {plural(espera.esperam, "pessoa espera", "pessoas esperam")} você
+            </Link>
+          </>
+        )}
+        .
+      </>
+    ) : null;
   const acao: Acao | null = mesa
     ? null
     : pdfNaoSalvo && proxima?.href === "/perfil/curriculo"
