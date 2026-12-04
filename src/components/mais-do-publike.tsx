@@ -1,4 +1,4 @@
-import { Calculator, Clock, FileText, HandCoins } from "lucide-react";
+import { Calculator, Clock, FileText, GraduationCap, HandCoins } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { caminhoDasRecentes, DIAS_RECENTES } from "@/lib/paginas-busca";
@@ -9,7 +9,7 @@ import { CardAnuncio } from "./card-anuncio";
 // O fim das ferramentas grátis (claude/plano-ferramentas-compartilhar-e-vagas.md): as outras ferramentas e as vagas
 // mais novas de Goiânia. Quem calcula a rescisão ou monta o currículo está, quase sempre, procurando emprego.
 
-export type Ferramenta = "curriculo" | "seguro" | "rescisao";
+export type Ferramenta = "curriculo" | "seguro" | "rescisao" | "cursos";
 
 const CIDADE = "Goiânia";
 const QUANTAS_VAGAS = 6;
@@ -36,6 +36,13 @@ const FERRAMENTAS: { id: Ferramenta; href: string; nome: string; texto: string; 
     texto: "Veja se tem direito, quantas parcelas e de quanto.",
     icone: HandCoins,
   },
+  {
+    id: "cursos",
+    href: "/cursos",
+    nome: "Cursos grátis",
+    texto: "Com certificado, pela sua profissão. Fez? Põe no currículo.",
+    icone: GraduationCap,
+  },
 ];
 
 export function MaisDoPublike({ atual }: { atual: Ferramenta }) {
@@ -46,7 +53,7 @@ export function MaisDoPublike({ atual }: { atual: Ferramenta }) {
         <h2 id="mais-ferramentas" className="text-h3">
           Mais ferramentas grátis
         </h2>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {FERRAMENTAS.filter((f) => f.id !== atual).map((f) => (
             <li key={f.id} className="grid">
               <Cartao href={f.href} nome={f.nome} texto={f.texto} Icone={f.icone} />

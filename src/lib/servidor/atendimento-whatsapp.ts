@@ -4,6 +4,14 @@ import { fraseDaEntrevista } from "@/lib/whatsapp";
 import { vagaDaAreaContabil } from "@/lib/paginas-busca";
 import { textoDaAjuda } from "@/lib/ajuda";
 import { BAIRROS } from "@/lib/bairros";
+import {
+  cursoGratis,
+  cursosDaTrilha,
+  detalhesDoCurso,
+  trilha as trilhaDoCurso,
+  type CursoGratis,
+  type TrilhaId,
+} from "@/lib/cursos-gratis";
 import { LOGIN_CELULAR, REDES_DO_PUBLIKE, SITE_URL } from "@/lib/config";
 import { respostaAutomaticaDaEmpresa, semRespostasAutomaticas } from "@/lib/resposta-automatica";
 import { CATEGORIAS, CIDADES, LIMITES_CONTA, REGIMES, type Cidade } from "@/lib/constantes";
@@ -233,6 +241,53 @@ export function pedeAEquipe(texto: string, minhaUltima = "") {
   if (/^(atendente|atendimento)$/.test(t) && perguntouAlgo(minhaUltima)) return false;
   return /^(quero |queria |posso |pode |preciso )?(falar|conversar)? ?(com )?(a |o |uma |um |alguem da )?(equipe|atendente|atendimento|pessoa|humano|alguem)( do publike| de verdade)?( por favor)?$/.test(t);
 }
+/**
+ * Quem pede cursos (claude/plano-cursos-gratis.md): "cursos", "curso grátis", "quero fazer um curso", "tem curso de
+ * cozinha?". Respondendo a uma pergunta do Publike, não (pode ser o curso que a pessoa fez).
+ */
+export function pedeCursos(texto: string, minhaUltima = "") {
+  const t = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+  if (!t || perguntouAlgo(minhaUltima)) return false;
+  return /^(oi |ola |bom dia |boa tarde |boa noite )?(tem |tem algum |voces tem |quero |queria |gostaria de |preciso de |quero fazer |queria fazer |como faco )?(um |uns |algum |os )?(curso|cursos)( gratis| gratuito| gratuitos| de graca| online| com certificado)*( de [a-z ]{2,30}| para [a-z ]{2,30}| na area de [a-z ]{2,30})?$/.test(
+    t,
+  );
+}
+
+/** A resposta a quem pede cursos: os 3 da área (pelo que escreveu) ou os 3 de começo, e o link da página. */
+export function respostaDosCursos(texto: string): { texto: string; trilha: string | null } {
+  const t = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const id = trilhaPeloTexto(t);
+  const deComeco = ["bradesco-novo-emprego", "sebrae-atendimento", "bradesco-excel"].map(cursoGratis);
+  const lista = (id ? cursosDaTrilha(id) : deComeco).filter((c): c is CursoGratis => Boolean(c)).slice(0, 3);
+  const nome = id ? trilhaDoCurso(id)?.nome : null;
+  return {
+    trilha: id,
+    texto: [
+      nome
+        ? `Cursos grátis, com certificado, para *${nome}*: 🎓`
+        : "Cursos grátis, com certificado, para quem procura emprego: 🎓",
+      "",
+      ...lista.map((c) => `• *${c.nome}* (${c.instituicao}, ${detalhesDoCurso(c)})\n${c.url}`),
+      "",
+      "Tem mais, separados pela sua profissão, na página abaixo. Fez algum? Lá você põe no currículo com um toque, " +
+        "e ele conta nas vagas que pedem.",
+    ].join("\n"),
+  };
+}
+
+/** A área pelo que a pessoa escreveu ("curso de cozinha", "cursos de informática"). */
+function trilhaPeloTexto(t: string): TrilhaId | null {
+  if (/cozinh|aliment|culinar|padar|confeit|garcom|lanchonete|restaurante/.test(t)) return "cozinha";
+  if (/inform[a-z]*|computador|excel|word|administra|escritorio|secretar|recepc|contab|rh\b|recursos humanos/.test(t))
+    return "escritorio";
+  if (/venda|vendedor|atendi|caixa|comercio|loja/.test(t)) return "atendimento";
+  if (/programa|tecnologia|\bti\b|dados|inteligencia artificial|\bia\b|desenvolv/.test(t)) return "tecnologia";
+  if (/estoque|logistic|produc|fabrica|industria|motorista|obra/.test(t)) return "producao";
+  if (/limpeza|servicos gerais|diarista|portar|cuidador|domestic/.test(t)) return "servicos";
+  if (/jovem aprendiz|aprendiz|primeiro emprego|curriculo|entrevista/.test(t)) return "primeiro-emprego";
+  return null;
+}
+
 /** A mensagem do Publike pede uma resposta ("?", "Me conta", "Me diz"). */
 const perguntouAlgo = (t: string) => /\?|\b(me conta|me diz|me fala|conte|escreva)\b/i.test(semBotoes(t));
 /** O lembrete da equipe nas mensagens com o botão do site (que não pode ter outro botão junto). */
@@ -2780,6 +2835,13 @@ export async function atenderConversa(
       motivo: "a pessoa pediu",
       botoes: [BOTAO_VOLTAR_AO_AUTOMATICO, BOTAO_DENUNCIAR],
     });
+  // os cursos grátis (claude/plano-cursos-gratis.md): a resposta a quem pediu, sem custo (a pessoa escreveu)
+  if (!m.payload && textos.length === 1 && pedeCursos(textos[0], minhaUltima)) {
+    const r = respostaDosCursos(textos[0]);
+    return saida(r.texto, {
+      botao: { titulo: "Ver os cursos", caminho: r.trilha ? `/cursos?trilha=${r.trilha}` : "/cursos" },
+    });
+  }
   const nome = primeiroNome(e.nome);
   // a vaga recusada como golpe e a pessoa explicou: a equipe confere (sem repetir a recusa)
   if (!m.payload && contestaARecusa(minhaUltima, textos))

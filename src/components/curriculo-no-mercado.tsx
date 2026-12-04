@@ -2,6 +2,7 @@ import { ResumoParaAsEmpresas } from "./resumo-para-as-empresas";
 import { Lock, Sparkles } from "lucide-react";
 import { IA } from "@/components/apelido-da-ia";
 import Link from "next/link";
+import { cursoGratisPara, cursosDaTrilha, detalhesDoCurso, jaNoCurriculo, trilha, trilhaDaFuncao } from "@/lib/cursos-gratis";
 import { plural } from "@/lib/formato";
 import { fonteDaFaixa, nomeDaRegiao, reaisDaFaixa } from "@/lib/salarios";
 import {
@@ -110,11 +111,13 @@ export async function CurriculoNoMercado({
                   <a href={NO_FORMULARIO[x.campo].href} className="text-label underline underline-offset-2">
                     {NO_FORMULARIO[x.campo].texto}
                   </a>
+                  <FazerGratis curso={x.curso} />
                 </li>
               ))}
             </ul>
           </div>
         )}
+        <CursosDaFuncao cbo={funcao?.cbo ?? null} cursos={curriculo.cursos} />
       </div>
 
       {ia && (
@@ -257,6 +260,51 @@ async function LeituraDoCurriculo() {
           </ul>
         </div>
       )}
+    </div>
+  );
+}
+
+/** O caminho de graça para o curso que abre vagas (claude/plano-cursos-gratis.md): "Fazer grátis: Excel na Prática". */
+function FazerGratis({ curso }: { curso?: string }) {
+  const c = cursoGratisPara(curso);
+  if (!c) return null;
+  return (
+    <span className="mt-1 block">
+      Não tem?{" "}
+      <a href={c.url} target="_blank" rel="noopener noreferrer" className="text-label underline underline-offset-2">
+        Fazer grátis: {c.nome}
+      </a>{" "}
+      ({c.instituicao}, {detalhesDoCurso(c)}).
+    </span>
+  );
+}
+
+/** Três cursos grátis da trilha da função, os que ainda não estão no currículo, e o link da página. */
+function CursosDaFuncao({ cbo, cursos }: { cbo: string | null; cursos: string[] }) {
+  const t = trilha(trilhaDaFuncao(cbo));
+  if (!t) return null;
+  const lista = cursosDaTrilha(t.id)
+    .filter((c) => !jaNoCurriculo(c, cursos))
+    .slice(0, 3);
+  if (!lista.length) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="text-label">Cursos grátis para a sua profissão</h3>
+      <ul className="flex flex-col gap-1.5 text-body-sm">
+        {lista.map((c) => (
+          <li key={c.chave}>
+            <a href={c.url} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
+              {c.nome}
+            </a>{" "}
+            <span className="text-ink-muted">
+              · {c.instituicao} · {detalhesDoCurso(c)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <Link href={`/cursos?trilha=${t.id}`} className="text-body-sm font-semibold underline underline-offset-2">
+        Ver todos e pôr no currículo
+      </Link>
     </div>
   );
 }

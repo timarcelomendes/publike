@@ -70,6 +70,8 @@ export type MudancaQueAbre = {
   mais: number;
   /** quanto as vagas que abrem pagam a mais por mês, em média (com 2 salários ou mais de cada lado), ou null */
   pagamMais: number | null;
+  /** no curso: o nome dele na lista das vagas ("Excel"), para achar o curso grátis (src/lib/cursos-gratis.ts) */
+  curso?: string;
 };
 
 export type CurriculoNoMercado = {
@@ -361,7 +363,9 @@ function mudancasQueAbrem(
   const textos = new Map(fora.map((v) => [v.id, normalizarTexto(`${v.titulo} ${v.descricao}`)]));
   const cursos = CURSOS_DAS_VAGAS.filter((c) => !c.busca.test(meusCursos)).flatMap((c) => {
     const vagas = fora.filter((v) => c.busca.test(textos.get(v.id) ?? ""));
-    return vagas.length ? [testar("cursos", c.texto, { ...cv, cursos: [...(cv.cursos ?? []), c.nome] }, vagas)] : [];
+    return vagas.length
+      ? [{ ...testar("cursos", c.texto, { ...cv, cursos: [...(cv.cursos ?? []), c.nome] }, vagas), curso: c.nome }]
+      : [];
   });
   const curso = cursos.sort((a, b) => b.mais - a.mais)[0];
   if (curso) opcoes.push(curso);

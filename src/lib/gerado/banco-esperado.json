@@ -475,7 +475,8 @@
   "20271126120000_duas_etapas_da_equipe",
   "20271203120000_chat_das_curtidas_rapido",
   "20271204120000_aberto_a_propostas",
-  "20271205120000_responde_devagar"
+  "20271205120000_responde_devagar",
+  "20271206120000_cursos_gratis_no_funil"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -4381,7 +4382,7 @@
   "f|public.registrar_aviso_csp(p_diretiva text, p_bloqueado text, p_pagina text)": "59f762f1bb",
   "f|public.registrar_contato_candidato(p_anuncio uuid, p_perfil uuid, p_canal text)": "8730a91da8",
   "f|public.registrar_falha_cadastro(p_onde text, p_etapa text, p_mensagem text, p_detalhe text, p_codigo text, p_campos text[], p_pagina text, p_navegador text)": "c8e1ee4d47",
-  "f|public.registrar_funil_visitante(p_evento text)": "1306f8f373",
+  "f|public.registrar_funil_visitante(p_evento text)": "95b71ce503",
   "f|public.registrar_ida_ao_site(p_anuncio uuid)": "379f767d49",
   "f|public.registrar_indicacao(p_anuncio uuid, p_codigo text, p_origem uuid)": "bf4e3d5f7f",
   "f|public.registrar_motivo_encerramento(p_anuncio uuid, p_motivo text, p_detalhe text)": "e654915477",

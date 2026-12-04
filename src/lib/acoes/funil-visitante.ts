@@ -22,6 +22,10 @@ const EVENTOS = new Set([
   "chat_tocou",
   "saida_mostrou",
   "saida_tocou",
+  // os cursos grátis (migração 20271206120000): a página, o toque em "Fazer o curso" e o "pôr no currículo"
+  "cursos_pagina",
+  "curso_tocou",
+  "curso_no_curriculo",
 ]);
 
 export async function registrarFunilVisitante(evento: string): Promise<void> {

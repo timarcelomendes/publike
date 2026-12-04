@@ -20,6 +20,9 @@ const CONVITES = [
   // o chat que abre sozinho (claude/plano-ajuda-chat-e-descobrir.md): "tocaram" é perguntar ou tocar num botão
   { mostrou: "chat_mostrou", fez: "chat_tocou", nome: "Chat abriu sozinho (Deixa comigo)", verbo: "usaram" },
   { mostrou: "saida_mostrou", fez: "saida_tocou", nome: "Chat na saída (Antes de ir)", verbo: "usaram" },
+  // os cursos grátis (claude/plano-cursos-gratis.md; migração 20271206120000)
+  { mostrou: "cursos_pagina", fez: "curso_tocou", nome: "Cursos grátis: a página", verbo: "tocaram num curso" },
+  { mostrou: "curso_tocou", fez: "curso_no_curriculo", nome: "Cursos grátis: pôr no currículo", verbo: "puseram" },
 ];
 
 const pct = (n: number, de: number) => (de > 0 ? `${Math.round((100 * n) / de)}%` : "–");

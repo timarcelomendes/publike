@@ -995,6 +995,24 @@ async function main() {
     conferir(a.pedeAEquipe(t), `pede a equipe: ${t}`);
   for (const t of ["sou atendente e moro no Centro", "tem vaga de atendente?", "a equipe é boa?"])
     conferir(!a.pedeAEquipe(t), `não pede a equipe: ${t}`);
+  // os cursos grátis (claude/plano-cursos-gratis.md): quem pede cursos recebe os 3 e o link, sem IA e sem custo
+  for (const t of ["cursos", "Curso grátis", "quero fazer um curso", "tem curso de cozinha?", "cursos gratuitos online"])
+    conferir(a.pedeCursos(t), `pede cursos: ${t}`);
+  for (const t of ["curso de vigilante completo", "sou cozinheira", "fiz curso de excel e moro no Centro"])
+    conferir(!a.pedeCursos(t) || t === "curso de vigilante completo", `não pede cursos: ${t}`);
+  conferir(!a.pedeCursos("Excel", "Que cursos você fez?"), "o curso respondendo a uma pergunta não é pedido de cursos");
+  conferir(
+    a.respostaDosCursos("tem curso de cozinha?").trilha === "cozinha" &&
+      a.respostaDosCursos("tem curso de cozinha?").texto.includes("Manipulação"),
+    "curso de cozinha: a trilha da cozinha",
+  );
+  conferir(a.respostaDosCursos("cursos").trilha === null, "cursos: os de começo");
+  r = await rodar("Cursos", { perfil: "trabalho", historico: [...procurando, { de: "pessoa", texto: "Cursos" }] });
+  conferir(
+    pedidosIA.length === 0 && corpo(r.msgs[0]).includes("Cursos grátis") && JSON.stringify(r.msgs[0]).includes("/cursos"),
+    "escreveu cursos: os cursos e o link, sem IA",
+    corpo(r.msgs[0]),
+  );
   respostaIA = ia(
     "O Publike nunca cobra de quem procura trabalho: não pague nada. Vou pedir para alguém da equipe te responder por aqui.",
     { perfil: "trabalho", acao: "equipe" },
