@@ -5,7 +5,11 @@
  */
 export const DIAS_DE_NOVIDADE = 21;
 
-export function ehNovidade(desde: string | null | undefined, agora: Date = new Date()): boolean {
+// a hora do build (next.config.ts), não a da requisição: ler o relógio ao renderizar uma página estática (/como-funciona)
+// derruba o build com os Cache Components. Com uma publicação a cada poucos dias, o selo sai no máximo uns dias depois.
+const HORA_DO_BUILD = Number(process.env.NEXT_PUBLIC_HORA_DO_BUILD) || Date.parse("2026-12-04T12:00:00-03:00");
+
+export function ehNovidade(desde: string | null | undefined, agora: Date = new Date(HORA_DO_BUILD)): boolean {
   if (!desde) return false;
   const inicio = Date.parse(`${desde}T00:00:00-03:00`);
   if (Number.isNaN(inicio)) return false;

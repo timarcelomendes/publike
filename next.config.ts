@@ -56,7 +56,9 @@ const nextConfig: NextConfig = {
   // aqui. Quem é gente continua recebendo a página no streaming, sem esperar.
   htmlLimitedBots:
     /Googlebot|Google-InspectionTool|Storebot-Google|[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|bingbot|BingPreview|msnbot|Slurp|DuckDuckBot|DuckAssistBot|baiduspider|yandex|sogou|Applebot|PetalBot|SeznamBot|Qwantbot|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-SearchBot|Claude-User|PerplexityBot|Perplexity-User|CCBot|Amazonbot|meta-externalagent|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|TelegramBot|WhatsApp|SkypeUriPreview|Pinterest|Yeti|googleweblight/i,
-  env: { NEXT_PUBLIC_VERSAO: VERSAO },
+  // a hora do build: o selo "Novo" conta os 21 dias a partir dela (src/lib/novidade.ts), sem ler o relógio na
+  // renderização (com os Cache Components, ler a hora numa página estática derruba o build)
+  env: { NEXT_PUBLIC_VERSAO: VERSAO, NEXT_PUBLIC_HORA_DO_BUILD: String(Date.now()) },
   cacheComponents: true,
   // sem o partialPrefetching (17/11/2026, "deixe a performance invejável"): ele punha uma segunda cópia do código da
   // página dentro do HTML (em bytes), e o HTML ficava com quase o dobro do tamanho (a página de Goiânia: ~330 KB a

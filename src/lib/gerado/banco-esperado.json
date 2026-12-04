@@ -478,7 +478,8 @@
   "20271205120000_responde_devagar",
   "20271206120000_cursos_gratis_no_funil",
   "20271207120000_parar_todos_os_emails",
-  "20271208120000_corrigir_vagas_do_curriculo"
+  "20271208120000_corrigir_vagas_do_curriculo",
+  "20271209120000_tres_emails_por_dia"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -3361,7 +3362,7 @@
   "f|privado.emails_do_selo(p_perfil uuid)": "c0fbc4e130",
   "f|privado.empresa_deu_retorno(p_anuncio uuid, p_autor uuid, p_perfil uuid, p_desde timestamp with time zone)": "a7b15a7adb",
   "f|privado.empresa_do_nome(p_nome text)": "5df4cecccb",
-  "f|privado.enfileirar_email(p_usuario uuid, p_modelo text, p_dados jsonb)": "04df1d0995",
+  "f|privado.enfileirar_email(p_usuario uuid, p_modelo text, p_dados jsonb)": "ad0efa359e",
   "f|privado.entrevista_na_mensagem()": "f3d032d705",
   "f|privado.equipe_anota_curtida()": "f226c6e71f",
   "f|privado.equipe_anota_entrevista()": "1fff97d641",
