@@ -711,7 +711,8 @@ export function FormCurriculo({
   const [escolaridade, setEscolaridade] = useState(inicial?.escolaridade ?? semente?.escolaridade ?? "");
   const [curso, setCurso] = useState(inicial?.curso ?? semente?.curso ?? "");
   const [estudos, setEstudos] = useState<ItemEstudo[]>(() =>
-    (inicial?.estudos ?? semente?.estudos ?? []).map((e) => ({ chave: novaChave(), nivel: e.nivel, curso: e.curso })),
+    // a chave do começo pela posição (04/12/2026): a sorteada mudava entre o servidor e o navegador (hidratação)
+    (inicial?.estudos ?? semente?.estudos ?? []).map((e, i) => ({ chave: `e${i}`, nivel: e.nivel, curso: e.curso })),
   );
   const [cnh, setCnh] = useState(inicial?.cnh ?? semente?.cnh ?? "");
   // o que estuda agora (02/12/2026): o EstudandoAgora guarda o que a pessoa escolhe; aqui ficam o começo dele (que a
@@ -731,9 +732,9 @@ export function FormCurriculo({
   );
   const [experiencias, setExperiencias] = useState<ItemExperiencia[]>(() =>
     semente
-      ? semente.experiencias.map((x) => ({ chave: novaChave(), ...x }))
-      : (inicial?.experiencias ?? []).map((e) => ({
-          chave: novaChave(),
+      ? semente.experiencias.map((x, i) => ({ chave: `x${i}`, ...x }))
+      : (inicial?.experiencias ?? []).map((e, i) => ({
+          chave: `x${i}`,
           cargo: e.cargo,
           onde: e.onde,
           unidade: e.unidade ?? "",
