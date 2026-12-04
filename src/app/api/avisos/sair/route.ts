@@ -12,7 +12,9 @@ function chaveEGrupo(request: Request) {
 export async function POST(request: Request) {
   const { chave, grupo } = chaveEGrupo(request);
   const r = await sairDosAvisos(chave, grupo);
-  return new Response(r.ok ? "Pronto: este tipo de aviso não chega mais por e-mail." : r.erro, {
+  const pronto =
+    grupo === "todos" ? "Pronto: os e-mails do Publike não chegam mais." : "Pronto: este tipo de aviso não chega mais por e-mail.";
+  return new Response(r.ok ? pronto : r.erro, {
     status: r.ok ? 200 : 400,
     headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
   });

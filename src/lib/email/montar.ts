@@ -166,26 +166,36 @@ function rodape(
   if (modelo.modelo.startsWith("conta_")) return so("Este é um aviso sobre a sua conta no Publike.");
   if (modelo.modelo === "mensagem_equipe")
     return so("Mensagem da equipe do Publike para a sua conta. Para responder, é só responder este e-mail.");
+  const escolher = `${site}/perfil/preferencias#avisos`;
   if (!sair) {
     return so(
-      `Você recebeu este aviso porque tem uma conta no Publike. Para não receber mais avisos por e-mail, desmarque a opção no seu perfil: ${site}/perfil`,
+      `Você recebeu este e-mail porque tem uma conta no Publike. Para não receber mais e-mails, desligue em Preferências: ${escolher}`,
     );
   }
-  const parar = linkParaSair(site, sair);
-  const escolher = `${site}/perfil/preferencias`;
-  const link = (href: string, texto: string) =>
-    `<a href="${escaparHtml(href)}" style="color:${CORES.apagado};text-decoration:underline;">${escaparHtml(texto)}</a>`;
+  // o "parar de receber" claro, em todo e-mail (04/12/2026, Marcelo: "uma opção clara, se o usuário deseja deixar de
+  // receber o e-mail"): todos os e-mails num toque, em destaque; só este tipo e as Preferências, embaixo
+  const todos = linkParaSair(site, { chave: sair.chave, grupo: "todos" });
+  const soEste = sair.grupo !== "todos" ? linkParaSair(site, sair) : null;
+  const link = (href: string, texto: string, cor: string = CORES.apagado) =>
+    `<a href="${escaparHtml(href)}" style="color:${cor};text-decoration:underline;">${escaparHtml(texto)}</a>`;
   return {
     // no texto, um link por linha (o ponto final não gruda no endereço)
     texto: [
-      "Você recebeu este aviso porque tem uma conta no Publike. Este endereço não recebe respostas.",
-      `Para parar de receber este tipo de aviso por e-mail: ${parar}`,
-      `Para escolher o que chega no e-mail e no celular: ${escolher}`,
-    ].join("\n"),
+      `Não quer mais receber e-mails do Publike? Pare aqui: ${todos}`,
+      "Você recebeu este e-mail porque tem uma conta no Publike. Este endereço não recebe respostas.",
+      soEste ? `Ou pare só este tipo de aviso: ${soEste}` : null,
+      `Escolher o que chega no e-mail e no celular: ${escolher}`,
+    ]
+      .filter(Boolean)
+      .join("\n"),
     html:
-      `${escaparHtml("Você recebeu este aviso porque tem uma conta no Publike. Este endereço não recebe respostas.")} ` +
-      `${link(parar, "Parar de receber este tipo de aviso por e-mail")}. ` +
-      `${escaparHtml("Para escolher o que chega no e-mail e no celular, abra ")}${link(escolher, "Preferências")}.`,
+      `<span style="display:block;margin:0 0 8px;font-size:14px;color:${CORES.tinta};">` +
+      `${escaparHtml("Não quer mais receber e-mails do Publike? ")}` +
+      `<a href="${escaparHtml(todos)}" style="color:${CORES.tinta};font-weight:600;text-decoration:underline;">` +
+      `${escaparHtml("Parar de receber e-mails")}</a></span>` +
+      `${escaparHtml("Você recebeu este e-mail porque tem uma conta no Publike. Este endereço não recebe respostas.")} ` +
+      (soEste ? `${link(soEste, "Parar só este tipo de aviso")} · ` : "") +
+      `${link(escolher, "Escolher o que chega no e-mail e no celular")}.`,
   };
 }
 

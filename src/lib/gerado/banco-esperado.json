@@ -476,7 +476,8 @@
   "20271203120000_chat_das_curtidas_rapido",
   "20271204120000_aberto_a_propostas",
   "20271205120000_responde_devagar",
-  "20271206120000_cursos_gratis_no_funil"
+  "20271206120000_cursos_gratis_no_funil",
+  "20271207120000_parar_todos_os_emails"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -3359,7 +3360,7 @@
   "f|privado.emails_do_selo(p_perfil uuid)": "c0fbc4e130",
   "f|privado.empresa_deu_retorno(p_anuncio uuid, p_autor uuid, p_perfil uuid, p_desde timestamp with time zone)": "a7b15a7adb",
   "f|privado.empresa_do_nome(p_nome text)": "5df4cecccb",
-  "f|privado.enfileirar_email(p_usuario uuid, p_modelo text, p_dados jsonb)": "ec508948da",
+  "f|privado.enfileirar_email(p_usuario uuid, p_modelo text, p_dados jsonb)": "04df1d0995",
   "f|privado.entrevista_na_mensagem()": "f3d032d705",
   "f|privado.equipe_anota_curtida()": "f226c6e71f",
   "f|privado.equipe_anota_entrevista()": "1fff97d641",
@@ -4432,7 +4433,7 @@
   "f|public.rotulo_motivo_desfeito(p_motivo text)": "1d072d5271",
   "f|public.sair_da_equipe(p_agencia uuid)": "6fa87f313b",
   "f|public.sair_das_indicacoes(p_codigo text)": "bfcc9484f7",
-  "f|public.sair_dos_avisos(p_chave uuid, p_grupo text)": "da8cf5b0a1",
+  "f|public.sair_dos_avisos(p_chave uuid, p_grupo text)": "99253dbb46",
   "f|public.sair_dos_convites(p_token text)": "1ec3560551",
   "f|public.salario_da_funcao(p_cbo text, p_regiao text)": "ca2b0a336a",
   "f|public.salarios_da_conta()": "fd50826b77",

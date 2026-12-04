@@ -179,7 +179,8 @@ export async function enviarEmailsPendentes(limite = 10): Promise<ResultadoEmail
             "Auto-Submitted": "auto-generated",
             ...(sair
               ? {
-                  "List-Unsubscribe": `<${linkParaSair(site, sair, "um_toque")}>`,
+                  // o "Cancelar inscrição" do Gmail e do Yahoo para todos os e-mails, como quem toca nele espera
+                  "List-Unsubscribe": `<${linkParaSair(site, { chave: sair.chave, grupo: "todos" }, "um_toque")}>`,
                   "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
                 }
               : sairIndicacao

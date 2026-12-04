@@ -91,7 +91,7 @@ export function grupoParaConta(valor: GrupoDeAviso, empresa: boolean) {
  * entrar, não se sabe se a conta é de empresa: o da semana tem um nome que serve para as duas.
  */
 export function nomeDoQueSai(valor: string) {
-  if (valor === "todos") return "Todos os avisos por e-mail (menos os da sua conta e da moderação)";
+  if (valor === "todos") return "Todos os e-mails do Publike (menos os avisos da sua conta e da moderação)";
   if (valor === "semana") return "Vagas e talentos que combinam, toda semana";
   return ehGrupoDeAviso(valor) ? grupoParaConta(valor, false).nome : null;
 }

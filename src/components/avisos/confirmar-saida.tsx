@@ -31,7 +31,8 @@ export function ConfirmarSaida({ chave, grupo, nome }: { chave: string; grupo: s
           Não chega mais por e-mail: <strong>{nomeDoQueSai(saiu) ?? nome}</strong>.
         </p>
         <p className="mt-2 text-body-sm text-ink-muted">
-          Os avisos continuam no sino do Publike. Mudou de ideia? Ligue de novo em Preferências.
+          Os avisos continuam no sino do Publike, e os da sua conta e da moderação chegam sempre. Mudou de ideia? Ligue
+          de novo em Preferências.
         </p>
         <div className="mt-5">
           <BotaoLink href="/perfil/preferencias#avisos" variante="secundario">
@@ -56,7 +57,7 @@ export function ConfirmarSaida({ chave, grupo, nome }: { chave: string; grupo: s
         </Botao>
         {grupo !== "todos" && (
           <Botao variante="fantasma" disabled={pendente} onClick={() => sair("todos")}>
-            Parar todos os avisos por e-mail
+            Parar todos os e-mails do Publike
           </Botao>
         )}
       </div>
