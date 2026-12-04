@@ -748,11 +748,6 @@ async function DetalheAnuncio({
           )}
           {/* os selos de quem publicou (migração 20271004120000): a explicação abre no toque */}
           {selos && <SelosDeReputacao selos={selos} tipo={anuncio.autor_tipo} className="mt-2" />}
-          {vaga && !proprio && anuncio.status === "ativo" && !anuncio.preenchida_em && (
-            <Suspense fallback={null}>
-              <AtalhosDaVaga anuncioId={anuncio.id} titulo={anuncio.titulo} logado={usuario !== null} />
-            </Suspense>
-          )}
           {nota.total > 0 && (
             <p className="mt-1">
               <a href="#avaliacoes" className="hover:underline">
@@ -919,7 +914,8 @@ async function DetalheAnuncio({
             <Aviso tipo="sucesso" titulo="Você chegou por uma indicação" className="mt-6">
               {linkNoSite
                 ? "Se a vaga combinar com você, toque em “Candidatar no site da empresa” para se candidatar lá."
-                : "Se a vaga combinar com você, toque em Curtir para se candidatar. A empresa vê que foi indicação."}
+                : "Se a vaga combinar com você, toque em Quero esta vaga para se candidatar. " +
+                  "A empresa vê que foi indicação."}
             </Aviso>
           )}
 
@@ -938,6 +934,18 @@ async function DetalheAnuncio({
             </p>
           )}
 
+          {/* Comentar e Indicar depois da descrição (04/12/2026, plano-redesenho-para-o-publico): no alto, vinham antes
+              do botão de candidatura */}
+          {vaga && !proprio && anuncio.status === "ativo" && !anuncio.preenchida_em && (
+            <Suspense fallback={null}>
+              <AtalhosDaVaga
+                anuncioId={anuncio.id}
+                titulo={anuncio.titulo}
+                logado={usuario !== null}
+                className="mt-5"
+              />
+            </Suspense>
+          )}
           {vaga && (
             <Suspense fallback={null}>
               <SecaoComentarios anuncioId={anuncio.id} agora={agora} />

@@ -351,7 +351,7 @@ async function Conteudo({
       {!filtrando && vagas.length >= 6 && <VagasAgrupadas grupos={gruposDas(vagas, base, filtros)} cor={cor ? corLegivel(cor) : null} />}
 
       <p className="mt-8 text-body-sm text-ink-muted">
-        Para se candidatar, abra a vaga e toque em Curtir. O Publike é grátis para quem procura trabalho.
+        Para se candidatar, abra a vaga e toque em Quero esta vaga. O Publike é grátis para quem procura trabalho.
       </p>
     </>
   );

@@ -118,7 +118,8 @@ async function Conteudo({ cidade }: { cidade: string }) {
         <span>
           {novas.length === 0
             ? `Nenhuma vaga nova nos últimos ${DIAS_RECENTES} dias em ${cidade}.`
-            : `${novas.length === 1 ? "1 vaga nova" : `${novas.length} vagas novas`} nos últimos ${DIAS_RECENTES} dias. Curtir é se candidatar, de graça.`}
+            : `${novas.length === 1 ? "1 vaga nova" : `${novas.length} vagas novas`} nos últimos ${DIAS_RECENTES} dias. ` +
+              "Tocar em Quero esta vaga é se candidatar, de graça."}
         </span>
         <AvisarBusca caminho="/?tipo=vaga" salvaId={null} logado={false} />
       </div>

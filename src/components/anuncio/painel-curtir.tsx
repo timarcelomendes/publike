@@ -574,7 +574,7 @@ export function PainelCurtir({
         <p role="status" className="rounded-md bg-like-soft px-3 py-2 text-label text-like-text">
           {pendente || (sozinha && !erro && !pedeWhatsapp)
             ? `Pronto, você entrou. Enviando ${servico ? "o seu pedido" : "a sua curtida"}…`
-            : `Pronto, você entrou. Falta só tocar em “${servico ? "Quero contratar" : "Curtir a vaga"}”.`}
+            : `Pronto, você entrou. Falta só tocar em “${servico ? "Quero contratar" : "Quero esta vaga"}”.`}
         </p>
       )}
       <div>
@@ -717,6 +717,8 @@ export function PainelCurtir({
       <button
         ref={botaoCurtir}
         type="button"
+        // a barra fixa do celular some quando este botão aparece (BarraCurtirCelular)
+        data-acao-principal
         onClick={
           pedeWhatsapp
             ? salvarECurtir
@@ -729,21 +731,22 @@ export function PainelCurtir({
         className={
           passoDoCurriculo && !pedeWhatsapp
             ? "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-pill px-5 text-label text-ink-muted underline-offset-2 hover:underline disabled:opacity-60"
-            : "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-pill border border-line-strong bg-surface-200 px-5 text-label text-ink transition-colors hover:bg-like-soft hover:text-like-text disabled:opacity-60"
+            : // cheio, na cor do coração: é a ação da página (04/12/2026, plano-redesenho-para-o-publico)
+              "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-pill bg-like px-5 text-label text-on-like transition-[filter] hover:brightness-110 disabled:opacity-60"
         }
       >
-        {!(passoDoCurriculo && !pedeWhatsapp) && <Heart aria-hidden className="size-5 text-like" />}
+        {!(passoDoCurriculo && !pedeWhatsapp) && <Heart aria-hidden className="size-5" />}
         {pendente && !irAoCurriculo.current
           ? "Enviando…"
           : passoDoCurriculo && !pedeWhatsapp
-            ? "Só curtir agora, sem currículo"
+            ? "Só me candidatar agora, sem currículo"
             : pedeWhatsapp
-            ? `Salvar e ${servico ? "pedir o serviço" : "curtir a vaga"}`
+            ? `Salvar e ${servico ? "pedir o serviço" : "me candidatar"}`
             : servico
               ? "Quero contratar"
               : reserva
                 ? "Entrar na reserva"
-                : "Curtir a vaga"}
+                : "Quero esta vaga"}
       </button>
       {!logado && <p className="text-center text-body-sm text-ink-muted">Entrar é rápido, sem senha e grátis.</p>}
       {!servico && <NuncaPague />}

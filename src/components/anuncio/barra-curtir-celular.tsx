@@ -4,8 +4,8 @@ import { ExternalLink, Heart, PartyPopper } from "lucide-react";
 import { useEffect, useState } from "react";
 
 /**
- * No celular, lendo a descrição, o Curtir fica à vista: quando o quadro "Quer se candidatar?" sai
- * da tela, uma barra fixa aparece em cima da barra de baixo e some quando o quadro volta. O botão
+ * No celular, o "Quero esta vaga" fica sempre à vista: enquanto o botão do quadro "Quer se candidatar?" está fora
+ * da tela, uma barra fixa aparece em cima da barra de baixo, e some quando o botão aparece. O botão
  * rola até o quadro (que tem a mensagem e as perguntas), em vez de curtir direto. No computador
  * (lg), o quadro já fica fixo na coluna ao lado: a barra não aparece.
  */
@@ -32,11 +32,14 @@ export function BarraCurtirCelular({
   useEffect(() => {
     const quadro = document.getElementById(alvo);
     if (!quadro) return;
+    // o botão do quadro, não o quadro (04/12/2026): ao abrir a página, o alto do quadro aparece e o botão fica embaixo
+    // da tela; olhando o quadro, a barra não aparecia, e o botão de candidatura não estava à vista
+    const botao = quadro.querySelector<HTMLElement>("[data-acao-principal]") ?? quadro;
     const observador = new IntersectionObserver(([e]) => setVisivel(!e.isIntersecting), {
       // a barra de baixo e a própria barra tapam o fim da tela
       rootMargin: "0px 0px -128px 0px",
     });
-    observador.observe(quadro);
+    observador.observe(botao);
     return () => observador.disconnect();
   }, [alvo]);
 
@@ -67,7 +70,7 @@ export function BarraCurtirCelular({
       : status === "pendente"
         ? servico
           ? "Pedido enviado"
-          : "Você curtiu"
+          : "Me candidatei"
         : null;
 
   return (
@@ -116,7 +119,7 @@ export function BarraCurtirCelular({
             className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-pill bg-like px-5 text-label text-on-like hover:brightness-110"
           >
             <Heart aria-hidden className="size-4" />
-            {servico ? "Quero contratar" : "Curtir a vaga"}
+            {servico ? "Quero contratar" : "Quero esta vaga"}
           </button>
         )}
       </div>

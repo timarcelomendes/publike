@@ -198,7 +198,6 @@ export async function Explorar({
   abasDaBusca = false,
   contrata = false,
   doPublike = null,
-  janelaFora = false,
 }: {
   searchParams: Parametros;
   variante?: "vitrine" | "feed";
@@ -219,11 +218,6 @@ export async function Explorar({
   contrata?: boolean;
   /** o cartão "Do Publike" (só na vitrine de quem não tem conta, sem busca por palavra) */
   doPublike?: ReactNode;
-  /**
-   * a janela da primeira visita vem de fora da lista (PerguntaDaChegada, no alto da home de quem está sem conta):
-   * a lista não espera a busca dos anúncios para mostrá-la
-   */
-  janelaFora?: boolean;
 }) {
   const feed = variante === "feed";
   const parametros = await searchParams;
@@ -530,17 +524,19 @@ export async function Explorar({
       // blocos (16 px), e os cartões começavam abaixo do mapa ao lado (12/11/2026)
       // com a janela da primeira visita (fixa, por cima de tudo, já no HTML), o bloco não ocupa lugar na coluna
       // (display: contents): fechada a janela, ela some sem a lista pular
-      <div className={`empty:hidden has-[>[data-janela-intencao]]:contents ${respondidas ? "lg:hidden" : ""}`}>
+      <div className={`col-span-full empty:hidden ${respondidas ? "lg:hidden" : ""}`}>
         <PerguntasNaLista
           filtros={filtros}
           intencao={intencao}
           temLocal={Boolean(local)}
           proximoPasso={proximoPasso}
           cidade={visita.cidade}
-          janelaFora={janelaFora}
         />
       </div>
     );
+  // sem a resposta do "O que você procura?", a pergunta vai no meio da lista, depois dos dois primeiros anúncios: a
+  // primeira tela é das vagas (04/12/2026, claude/plano-redesenho-para-o-publico.md)
+  const perguntaNoMeio = Boolean(perguntas) && n > 0 && !intencao;
   // Poucas vagas (o começo): no fim da lista, o aviso de vaga nova e a distância maior, para quem procura trabalho
   const poucas = n > 0 && n < 10 && !filtros.meus && filtros.tipo !== "servico" && procuraTrabalho && !combina;
   // No fim da lista, o convite para quem tem vaga: no começo, são as vagas que mais faltam.
@@ -574,6 +570,7 @@ export async function Explorar({
         }
         itens={anuncios.map((a) => ({ id: a.id }))}
         entre={!feed && !usuario && !busca && !filtros.meus ? doPublike : null}
+        pergunta={perguntaNoMeio ? perguntas : null}
         maisHref={hrefDeTodos}
         cartoes={anuncios.slice(0, todosOsCartoes ? undefined : CARTOES_NA_PAGINA).map((a) => (
           <Fragment key={a.id}>
@@ -585,7 +582,7 @@ export async function Explorar({
               pertoDeCasa={local ? a.prioridade : null}
               tempoDe={tempoDe}
               // sem de onde contar: o convite para ver a distância e o tempo (pede a localização)
-              pedirOrigem={!tempoDe}
+              pedirOrigem={false}
               match={matches.get(a.id) ?? null}
               resposta={a.tipo === "vaga" ? (resposta.get(a.autor_id) ?? null) : null}
               devagar={devagar.has(a.id)}
@@ -859,11 +856,11 @@ export async function Explorar({
         {listaComQuadro}
         {perguntas}
       </div>
-    ) : perguntas || linhaDoMatch || avisoDoCurriculo ? (
+    ) : (perguntas && !perguntaNoMeio) || linhaDoMatch || avisoDoCurriculo ? (
       <div className="flex flex-col gap-4">
         {avisoDoCurriculo}
         {linhaDoMatch}
-        {perguntas}
+        {perguntaNoMeio ? null : perguntas}
         {listaComQuadro}
       </div>
     ) : (

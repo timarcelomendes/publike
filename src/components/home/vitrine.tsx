@@ -38,8 +38,8 @@ export async function HeroVitrine({ busca }: { busca: ReactNode }) {
             </Selo>
           </div>
           <p className="hidden text-body text-ink-muted sm:block sm:text-body-lg">
-            Vagas com carteira, diárias, freelances e profissionais do bairro. Curtir é se candidatar: deu match, vocês
-            conversam.{" "}
+            Vagas com carteira, diárias, freelances e profissionais do bairro. Tocar em Quero esta vaga é se
+            candidatar: deu match, vocês conversam.{" "}
             <a
               href="#entenda"
               className="whitespace-nowrap text-ink underline underline-offset-2 hover:text-terra-text"

@@ -1,5 +1,6 @@
 import {
   ClipboardList,
+  FileUser,
   Heart,
   House,
   Inbox,
@@ -59,7 +60,15 @@ const PUBLICAR: Record<"vaga" | "servico", Item> = {
  * As Mensagens juntam as conversas, os matches e as conexões: o número é só das mensagens novas (16/11/2026: os
  * pedidos de conexão não são mensagem por ler; ficam no aviso do sino e em Conexões).
  */
-export function abasDaBarra(modo: ModoPainel | null, numeros: NumerosDaBarra = {}): Item[] {
+export function abasDaBarra(
+  modo: ModoPainel | null,
+  numeros: NumerosDaBarra = {},
+  /**
+   * o botão do meio do visitante (04/12/2026, claude/plano-redesenho-para-o-publico.md): o Currículo para quem procura
+   * trabalho ou ainda não respondeu (quase todo visitante); o Publicar para quem disse que contrata ou oferece serviço
+   */
+  centroDoVisitante: "curriculo" | "publicar" = "curriculo",
+): Item[] {
   const novas = numeros.mensagens ?? 0;
   const mensagens: Item = {
     id: "mensagens",
@@ -73,7 +82,11 @@ export function abasDaBarra(modo: ModoPainel | null, numeros: NumerosDaBarra = {
     return [
       INICIO,
       { id: "segunda", ...SEGUNDA.trabalhar },
-      PUBLICAR.vaga,
+      centroDoVisitante === "publicar"
+        ? PUBLICAR.vaga
+        : // o mesmo lugar e o mesmo destaque do Publicar; sem conta, o currículo dá para preencher e entra só
+          // para salvar
+          { id: "publicar", href: "/perfil/curriculo", nome: "Currículo", icone: FileUser },
       { id: "entrar", href: "/entrar", nome: "Entrar", icone: LogIn },
     ];
   }

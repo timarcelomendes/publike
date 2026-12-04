@@ -152,7 +152,7 @@ async function PaginaDoBairro({ params }: { params: Promise<{ cidade: string; ba
         {total === 0
           ? `Ainda não há vaga no ar no ${nome}.`
           : `Vagas no ar no ${nome} agora.`}{" "}
-        Curtir é se candidatar, de graça. Se quem publicou aceitar, o WhatsApp dos dois aparece.
+        Tocar em Quero esta vaga é se candidatar, de graça. Se quem publicou aceitar, o WhatsApp dos dois aparece.
       </p>
       {total > 0 && (
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

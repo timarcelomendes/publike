@@ -27,7 +27,7 @@ import { SituacaoDaContinua } from "./anuncio/vaga-continua";
 import { SelosDeReputacao } from "./selos-de-reputacao";
 import { BotaoCurtir } from "./botao-curtir";
 import { AnelDeMatch, ehOutraArea, SeloMatch, type MatchResumo } from "./match-vaga";
-import { AnelMatchFechado, SeloMatchFechado } from "./selo-match-fechado";
+import { SeloMatchFechado } from "./selo-match-fechado";
 import { Avatar, Selo } from "./ui/basicos";
 import { SeloVerificado } from "@/components/selo-verificado";
 import { TrajetoAteAVaga } from "./trajeto";
@@ -190,7 +190,9 @@ export function CardAnuncio({
   const noSite = anuncio.tipo === "vaga" && candidaturaNoSite(anuncio);
   // sem conta: o % embaçado chama para entrar e ver o quanto a vaga combina (11/11/2026)
   const fechado = usuarioId === null && anuncio.tipo === "vaga" && !preenchida && !match;
-  const anel = Boolean(comMatch) || fechado;
+  // sem conta, o anel "?%" saiu do rodapé dos Blocos (04/12/2026, claude/plano-redesenho-para-o-publico.md): não dizia
+  // nada a quem chega e disputava o lugar com o "Quero esta vaga"; o "Ver % de match" continua na grade e na lista
+  const anel = Boolean(comMatch);
   const prazo = extras && !proprio && !preenchida ? encerra(extras.expiraEm, agora) : null;
   // mais de uma vaga: a faixa no alto do cartão (preenchida, não conta mais)
   const vagas = extras && !servico && !preenchida ? extras.vagas : 1;
@@ -463,10 +465,10 @@ export function CardAnuncio({
           <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-2.5 border-t border-line pt-2.5 text-body-sm text-ink-muted group-data-[visao=grade]/visao:hidden group-data-[visao=lista]/visao:col-start-2 group-data-[visao=lista]/visao:row-span-2 group-data-[visao=lista]/visao:row-start-2 group-data-[visao=lista]/visao:mt-0 group-data-[visao=lista]/visao:justify-end group-data-[visao=lista]/visao:self-start group-data-[visao=lista]/visao:border-0 group-data-[visao=lista]/visao:pt-0">
             {anel && (
               // em Blocos, o % de match num anel à esquerda dos botões, na mesma linha e do tamanho deles (11/11/2026:
-              // o selo largo empurrava os botões para outra linha); sem conta, o anel chama para entrar. flex: sem a
-              // linha de texto em volta, o anel fica no meio da altura dos botões
+              // o selo largo empurrava os botões para outra linha). flex: sem a linha de texto em volta, o anel fica no
+              // meio da altura dos botões
               <span className="flex shrink-0 group-data-[visao=lista]/visao:hidden">
-                {comMatch ? <AnelDeMatch match={comMatch} /> : <AnelMatchFechado />}
+                {comMatch && <AnelDeMatch match={comMatch} />}
               </span>
             )}
             {/* os indicadores, também para quem está sem conta: como quem publicou responde e quantos já curtiram */}

@@ -24,15 +24,17 @@ export async function AtalhosDaVaga({
   anuncioId,
   titulo,
   logado,
+  className = "mt-3",
 }: {
   anuncioId: string;
   titulo: string;
   logado: boolean;
+  className?: string;
 }) {
   if (MODO_DEMO) return null;
   const n = (await comentariosDasVagas([anuncioId]).catch(() => new Map())).get(anuncioId)?.total ?? 0;
   return (
-    <div className="mt-3 flex flex-wrap gap-2">
+    <div className={`flex flex-wrap gap-2 ${className}`}>
       <a
         href="#comentarios"
         className="inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-line-strong bg-surface-200 px-3.5 text-label text-ink transition-colors hover:bg-surface-300"

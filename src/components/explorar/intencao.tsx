@@ -12,8 +12,9 @@ import { INTENCAO_EM_DESTAQUE, INTENCOES, PAGINA_DA_INTENCAO, VOCE, type Intenca
 import { PRACA_PADRAO } from "@/lib/pracas";
 
 // "O que você quer fazer no Publike?"
-//   1ª visita: FolhaIntencao, numa janela (depois vem o "Onde você mora?"); "Agora não" deixa
-//   para a próxima visita.
+//   1ª visita: CartaoIntencao, no meio da lista, depois dos dois primeiros anúncios (até 04/12/2026, a FolhaIntencao
+//   numa janela por cima); depois vem o "Onde você mora?". "Agora não" deixa para a próxima visita. A FolhaIntencao
+//   continua para quem toca em "Mudar" e escolhe abrir a janela.
 //   Depois: FaixaIntencao ("Você procura trabalho  Mudar"), com o próximo passo que faz
 //   sentido para a resposta (currículo, vitrine, publicar).
 // Os dois ficam em cima da lista de anúncios (PerguntasNaLista), sem partir a lista no meio.
@@ -236,6 +237,72 @@ export function FolhaIntencao({
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * A pergunta da primeira visita, no meio da lista, depois dos dois primeiros anúncios (04/12/2026,
+ * claude/plano-redesenho-para-o-publico.md: a janela por cima cobria as vagas na chegada, e no celular o Google
+ * rebaixa a página que abre coberta). As duas respostas mais comuns à vista; as outras em "Outras opções".
+ */
+export function CartaoIntencao({ aoEscolher, aoAdiar }: { aoEscolher: (i: Intencao) => void; aoAdiar: () => void }) {
+  const titulo = useId();
+  const [todas, setTodas] = useState(false);
+  const { tocada, escolher, pendente, erro } = useEscolher(aoEscolher);
+  const principais: Intencao[] = ["trabalho", "contratar_pessoa"];
+  return (
+    <section
+      aria-labelledby={titulo}
+      className="col-span-full flex flex-col gap-3 rounded-lg border border-line-strong bg-surface-200 p-4 shadow-card"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 id={titulo} className="text-label sm:text-h3">
+            O que você procura no Publike?
+          </h2>
+          <p className="mt-0.5 text-body-sm text-ink-muted">Grátis, sempre. A busca abre no que interessa a você.</p>
+        </div>
+        <button type="button" onClick={aoAdiar} className={`${classesAgoraNao} shrink-0`}>
+          Agora não
+        </button>
+      </div>
+      {todas ? (
+        <OpcoesIntencao rotuladoPor={titulo} escolhida={tocada} pendente={pendente} escolher={escolher} />
+      ) : (
+        <div role="radiogroup" aria-labelledby={titulo} className="grid grid-cols-2 gap-2">
+          {principais.map((valor) => {
+            const op = INTENCOES.find((x) => x.valor === valor)!;
+            const Icone = ICONES_INTENCAO[valor];
+            return (
+              <button
+                key={valor}
+                type="button"
+                role="radio"
+                aria-checked={tocada === valor}
+                disabled={pendente}
+                onClick={() => escolher(valor)}
+                className={`flex min-h-12 items-center gap-2 rounded-md border px-3 py-2 text-left text-label transition-colors disabled:opacity-70 ${
+                  tocada === valor ? "border-ink bg-surface-300" : "border-line-strong bg-surface-200 hover:bg-surface-300"
+                }`}
+              >
+                <Icone aria-hidden className="size-5 shrink-0 text-terra-text" />
+                {op.curto}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {!todas && (
+        <button type="button" onClick={() => setTodas(true)} className={`${classesAgoraNao} self-start`}>
+          Outras opções: serviços e currículo
+        </button>
+      )}
+      {erro && (
+        <p role="alert" className="text-body-sm text-danger">
+          {erro}
+        </p>
+      )}
+    </section>
   );
 }
 

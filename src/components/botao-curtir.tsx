@@ -259,7 +259,7 @@ export function BotaoCurtir({
         aria-pressed={curtido}
         // o funil de quem chega sem conta (ContarFunilDaVitrine)
         data-funil={logado ? undefined : "curtir"}
-        title={!servico && !curtido ? "Curtir é se candidatar a esta vaga" : undefined}
+        title={!servico && !curtido ? "Quero esta vaga: é a sua candidatura" : undefined}
         aria-describedby={dica ? `${eu}-dica` : undefined}
         className={`inline-flex min-h-10 items-center gap-1.5 rounded-pill border px-3.5 text-label transition-colors disabled:opacity-70 ${estilo}`}
       >
@@ -273,14 +273,14 @@ export function BotaoCurtir({
           : desfeito
             ? servico
               ? "Pedir de novo"
-              : "Curtir de novo"
+              : "Quero de novo"
             : curtido
               ? servico
                 ? "Pedido enviado"
-                : "Curtido"
+                : "Me candidatei"
               : servico
                 ? "Contratar"
-                : "Curtir"}
+                : "Quero esta vaga"}
       </button>
       {erro && (
         <p
@@ -347,7 +347,7 @@ export function BotaoCurtir({
         >
           <p className="flex items-center gap-1.5 text-label">
             <Heart aria-hidden className="size-4 shrink-0 text-like" fill="currentColor" />
-            Curtir é se candidatar
+            É a sua candidatura
           </p>
           <p className="mt-1 opacity-90">
             Não é só um “gostei”: {quem || "quem publicou"} recebe o seu perfil e decide se aceita. Se aceitar, vocês

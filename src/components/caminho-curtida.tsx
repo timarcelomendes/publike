@@ -127,13 +127,13 @@ export function CaminhoDaCurtida({
     situacao === "antes"
       ? servico
         ? { estado: "agora", texto: "Você pede o serviço" }
-        : { estado: "agora", texto: "Você curte a vaga", ajuda: "Curtir é se candidatar" }
+        : { estado: "agora", texto: "Você toca em Quero esta vaga", ajuda: "É a sua candidatura" }
       : servico
         ? { estado: "feito", texto: "Você pediu o serviço" }
         : situacao === "aceita"
           ? // a candidatura espera o currículo: "enviada" e "aceitou você" pareciam o fim (03/12/2026)
-            { estado: "feito", texto: "Você curtiu a vaga", ajuda: "Sua candidatura está anotada" }
-          : { estado: "feito", texto: "Você curtiu a vaga", ajuda: "Sua candidatura foi enviada" };
+            { estado: "feito", texto: "Você se candidatou", ajuda: "Sua candidatura está anotada" }
+          : { estado: "feito", texto: "Você se candidatou", ajuda: "Sua candidatura foi enviada" };
 
   const aceite: Passo = aceitou
     ? situacao === "aceita"
@@ -156,7 +156,7 @@ export function CaminhoDaCurtida({
           ajuda:
             situacao === "pendente"
               ? "A vaga pede. Mandando antes, o match sai na hora do aceite"
-              : "A vaga pede. Dá para mandar antes ou depois de curtir",
+              : "A vaga pede. Dá para mandar antes ou depois de se candidatar",
         };
 
   const conexao: Passo =

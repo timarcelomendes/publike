@@ -63,7 +63,7 @@ export function MaisDoPublike({ atual }: { atual: Ferramenta }) {
             <Cartao
               href={recentes}
               nome={`Vagas dos últimos ${DIAS_RECENTES} dias`}
-              texto={`O que abriu agora em ${CIDADE}. Curtir é se candidatar, de graça.`}
+              texto={`O que abriu agora em ${CIDADE}. Tocar em Quero esta vaga é se candidatar, de graça.`}
               Icone={Clock}
             />
           </li>

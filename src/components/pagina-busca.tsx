@@ -264,7 +264,7 @@ async function Conteudo({ tipo, cidade, area }: Busca) {
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-ink-muted">
           <span>
             {/* sem o número de vagas (30/11/2026, Marcelo: "como não é uma quantidade incrível, acho melhor não mostrar") */}
-            Curtir é se candidatar, de graça.
+            Tocar em Quero esta vaga é se candidatar, de graça.
           </span>
           <AvisarBusca caminho={verNoMapa} salvaId={null} logado={false} />
         </div>

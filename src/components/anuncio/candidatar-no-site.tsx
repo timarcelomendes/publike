@@ -129,6 +129,7 @@ export function QuadroNoSite({
           target="_blank"
           rel="noopener noreferrer nofollow"
           onClick={aoTocar}
+          data-acao-principal
           className={classesBotao("primario", "md", "w-full")}
         >
           Candidatar no site da empresa

@@ -8,6 +8,7 @@ import { RedesDoPublike } from "./redes-do-publike";
 import { caminhoDaBusca, caminhoDeAnunciar, CIDADES_PRINCIPAIS } from "@/lib/paginas-busca";
 import { caminhoDaFuncao, comMaiuscula, funcaoDaListaPeloSlug } from "@/lib/funcoes-das-paginas";
 import { Container, LARGO_NO_PAINEL, Logo } from "./ui/basicos";
+import { obterIntencao } from "@/lib/servidor/intencao";
 import { navegacaoDaConta } from "@/lib/servidor/navegacao";
 
 export function BarraInferior() {
@@ -25,7 +26,16 @@ export function BarraInferior() {
  */
 async function BarraDoModo() {
   const conta = await navegacaoDaConta();
-  return <BarraInferiorAtiva modo={conta?.modo ?? null} numeros={conta?.numeros} />;
+  // sem conta, o botão do meio segue o que a pessoa disse que quer (o Currículo, para quem procura trabalho)
+  const intencao = conta ? null : await obterIntencao().catch(() => null);
+  const publica = intencao === "contratar_pessoa" || intencao === "oferecer_servico";
+  return (
+    <BarraInferiorAtiva
+      modo={conta?.modo ?? null}
+      numeros={conta?.numeros}
+      centroDoVisitante={publica ? "publicar" : "curriculo"}
+    />
+  );
 }
 
 // as funções mais procuradas, com link fixo no rodapé (claude/plano-rodape-e-comunicados-organicos.md)

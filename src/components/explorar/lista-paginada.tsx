@@ -36,6 +36,7 @@ export function ListaPaginada({
   cartoes,
   depois,
   entre,
+  pergunta,
   className,
   maisHref,
 }: {
@@ -51,6 +52,8 @@ export function ListaPaginada({
    * ponta da grade, que é densa, fica logo embaixo da primeira linha cheia e não toma o lugar de um anúncio
    */
   entre?: ReactNode;
+  /** a pergunta da primeira visita, depois dos dois primeiros (04/12/2026: antes, numa janela por cima) */
+  pergunta?: ReactNode;
   className: string;
 }) {
   const porPagina = usePorPagina();
@@ -82,6 +85,7 @@ export function ListaPaginada({
               {/* no servidor vão 12 (ele não sabe o tamanho da tela): o CSS já esconde os que a tela não mostra, e o
                   celular abre com os 4 dele, sem a página encolher depois (17/11/2026: era o pulo da home no celular) */}
               <div className={`contents ${escondidoNaTela(i)}`}>{cartoes[it.i]}</div>
+              {n === 1 && pergunta && i === Math.min(desta.length, 2) - 1 && pergunta}
               {n === 1 && entre && i === Math.min(desta.length, 3) - 1 && entre}
             </Fragment>
           ))}

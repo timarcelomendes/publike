@@ -527,7 +527,7 @@ export function PilhaDeVagas({
           type="button"
           onClick={() => decidir("curtir")}
           aria-label="Curtir: me candidatar (seta para a direita)"
-          title="Curtir é se candidatar"
+          title="Quero esta vaga: é a sua candidatura"
           className="flex size-14 items-center justify-center rounded-pill bg-like text-on-like shadow-card transition-transform hover:scale-105 active:scale-95 sm:size-16"
         >
           <Heart aria-hidden className="size-7 sm:size-8" fill="currentColor" />

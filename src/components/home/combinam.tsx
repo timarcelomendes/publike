@@ -94,7 +94,7 @@ export async function VagasQueCombinamAgora({
         <Sparkles aria-hidden className="size-5 shrink-0 text-cerrado-text" />
         Vagas que combinam com o seu currículo
       </h2>
-      <p className="mt-1 text-body-sm text-ink-muted">Abra a vaga e toque em Curtir para se candidatar.</p>
+      <p className="mt-1 text-body-sm text-ink-muted">Abra a vaga e toque em Quero esta vaga para se candidatar.</p>
       <ul className="mt-3 flex flex-col gap-1">
         {vagas.map((v) => (
           <li key={v.id}>

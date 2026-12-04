@@ -124,12 +124,12 @@ function Formulario({
         <div role="status" className="flex flex-col gap-2 rounded-md border border-line bg-terra-soft p-3 text-body-sm">
           <p>
             <strong>Comentário não chega como candidatura.</strong> Para a empresa receber seu currículo, toque em
-            Curtir na vaga.
+            Quero esta vaga.
           </p>
           <div className="flex flex-wrap gap-2">
             <Botao tamanho="sm" onClick={() => (aoCurtir ? aoCurtir() : irParaCurtir(anuncioId, noFeed))}>
               <Heart aria-hidden />
-              Curtir a vaga
+              Quero esta vaga
             </Botao>
             <Botao tamanho="sm" variante="secundario" onClick={() => mandar()} disabled={pendente}>
               Comentar mesmo assim
