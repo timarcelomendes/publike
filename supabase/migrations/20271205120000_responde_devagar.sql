@@ -477,6 +477,7 @@ create trigger vagas_demora_devagar
 do $$
 declare
   r record;
+  v_n integer;
 begin
   for r in
     select d.anuncio_id, d.suspensa_em, a.titulo, a.autor_id,
@@ -492,10 +493,15 @@ begin
       delete from public.notificacoes nt
        where nt.destinatario_id = r.autor_id and nt.anuncio_id = r.anuncio_id
          and nt.tipo in ('demora_alerta', 'demora_suspensa');
+      -- o aviso do "devagar" (assunto e botão de "dar o retorno"), não o de "voltou ao normal": a empresa não pode ler
+      -- que está tudo resolvido (03/12/2026, Marcelo: "pode confundir as empresas?")
+      v_n := privado.esperando_demais(r.anuncio_id);
       insert into public.notificacoes (destinatario_id, tipo, anuncio_id, texto, link)
-      values (r.autor_id, 'demora_religada', r.anuncio_id,
-              left('A vaga “' || r.titulo || '” voltou ao ar. Mudamos a regra: em vez de suspender, a vaga fica no ar, '
-                   || 'mais abaixo na busca e com o aviso “Responde devagar”, até você dar o retorno a quem espera.', 300),
+      values (r.autor_id, 'demora_suspensa', r.anuncio_id,
+              left('Mudamos a regra: a vaga “' || r.titulo || '” voltou ao ar, mas aparece mais abaixo na busca e com o '
+                   || 'aviso “Responde devagar”, porque '
+                   || case when v_n = 1 then '1 pessoa ainda espera' else v_n || ' pessoas ainda esperam' end
+                   || ' o seu retorno. Dispense quem não serve ou fale com quem aceitou, e o aviso sai sozinho.', 300),
               '/painel/anuncio/' || r.anuncio_id || '/quadro');
       perform privado.registrar('vaga_responde_devagar', 'anuncio', r.anuncio_id::text, r.titulo,
                                 jsonb_build_object('de_suspensa', true));
