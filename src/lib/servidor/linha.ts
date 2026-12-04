@@ -257,7 +257,7 @@ export type DadosDaLinha = {
   naoVistos: { servicos: NovidadeDaAba; posts: NovidadeDaAba } | null;
   /** a pessoa pode escrever recado (tem conta) e o que ela faz ("pessoa" escreve o que procura) */
   autorTipo: string | null;
-  /** quem vê é comércio, empresa ou agência (fora do "só olhar"): Tudo sem as vagas das outras empresas */
+  /** quem vê é comércio, empresa ou agência (fora do "só olhar"): Tudo sem os serviços dos outros */
   empresa: boolean;
   /** as perguntas da conquista da pessoa ("Deu certo?", "Mostrar no Publike?"), no alto do feed */
   conquistasPendentes: ConquistaPendente[];
@@ -298,8 +298,9 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
   // a aba: a da URL; sem ela, Vagas, para todo mundo e sem guardar a última escolhida (17/11/2026, Marcelo: "voltar ao
   // padrao de abrir vagas como padrao ao acessar e o usuário muda se quiser ver outra aba da linha do tempo"). O que
   // chega em Serviços e em Posts aparece no número da aba e no aviso embaixo das abas (`naoVistos`)
-  // comércio, empresa e agência (fora do "só olhar"): a linha abre em Tudo, sem as vagas das outras empresas, que ficam
-  // na aba Vagas (04/12/2026, claude/plano-redesenho-para-o-publico.md, item 2)
+  // comércio, empresa e agência (fora do "só olhar"): a linha abre em Tudo (04/12/2026,
+  // claude/plano-redesenho-para-o-publico.md, item 2), com as vagas de todos (no fim do dia, Marcelo: "as vagas de
+  // hoje não apareceram no Tudo"); as das outras empresas também ficam na aba "Outras vagas"
   const empresa = await contaDeEmpresa();
   const aba: AbaDaLinha =
     primeiro(sp.tipo) === "recado"
@@ -466,9 +467,12 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
   const naOrdem = relevantes
     ? ordenarDaPessoa(filtrados, requisitos, sinais, matches, agora, curtidasDaOrdem, respostaDaOrdem)
     : filtrados;
-  // na empresa, Tudo só tem os anúncios dela: as vagas das outras ficam em "Outras vagas" e os serviços não aparecem
-  const soOsDela = empresa && aba === "tudo";
-  const anuncios = (soOsDela ? naOrdem.filter((a) => a.autor_id === usuarioId) : naOrdem).slice(0, LIMITE);
+  // na empresa, Tudo tem as vagas de todos (as das outras empresas com "Ver a vaga") e, dos serviços, só os dela
+  // (04/12/2026, Marcelo: "remove apenas serviços")
+  const semServicosDosOutros = empresa && aba === "tudo";
+  const anuncios = (
+    semServicosDosOutros ? naOrdem.filter((a) => a.tipo === "vaga" || a.autor_id === usuarioId) : naOrdem
+  ).slice(0, LIMITE);
   const deOutros = anuncios.filter((a) => a.tipo === "vaga" && a.autor_id !== usuarioId);
   const vagasDaLinha = anuncios.filter((a) => a.tipo === "vaga").map((a) => a.id);
   // o que os cartões mostram, mais as curtidas (em Recentes) e as respostas aos comentários: numa ida só (eram três)

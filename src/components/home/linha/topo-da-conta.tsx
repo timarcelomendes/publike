@@ -330,13 +330,13 @@ export async function TopoDaConta({ searchParams, soOlhar = false }: { searchPar
       <div aria-hidden className="h-3 sm:h-4" />
       <AbasDaLinha
         aba={d.aba}
-        // a empresa abre em Tudo, sem as vagas das outras empresas: elas ficam na aba à parte. E sem a aba Serviços
-        // (04/12/2026, Marcelo: "remove apenas serviços")
+        // a empresa abre em Tudo (com as vagas de todos; as das outras empresas também na aba à parte) e não tem a aba
+        // Serviços (04/12/2026, Marcelo: "remove apenas serviços")
         nomes={d.empresa ? { vaga: "Outras vagas" } : undefined}
         esconder={d.empresa ? ["servico"] : undefined}
         numeros={{
-          // na empresa, Tudo não tem as vagas dos outros nem os serviços: conta o resto (posts, aceites)
-          tudo: numeroDaAba(d.empresa ? d.novas.tudo - d.novas.vaga - d.novas.servico : d.novas.tudo),
+          // na empresa, Tudo não tem os serviços: eles não contam
+          tudo: numeroDaAba(d.empresa ? d.novas.tudo - d.novas.servico : d.novas.tudo),
           vaga: numeroDaAba(d.novas.vaga),
           // Serviços e Posts: o que chegou desde que a pessoa abriu a aba (o mesmo número do aviso embaixo das abas)
           servico: numeroDaAba(d.naoVistos ? d.naoVistos.servicos.quantos : d.novas.servico),
