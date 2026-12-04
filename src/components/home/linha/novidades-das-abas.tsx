@@ -14,15 +14,18 @@ export function NovidadesDasAbas({
   aba,
   naoVistos,
   hrefs,
+  semServicos = false,
 }: {
   aba: "tudo" | "vaga" | "servico" | "recado";
+  /** a empresa não tem a aba Serviços: sem o aviso dos serviços novos */
+  semServicos?: boolean;
   naoVistos: { servicos: NovidadeDaAba; posts: NovidadeDaAba } | null;
   hrefs: { servico: string; recado: string };
 }) {
   if (!naoVistos) return null;
   const { posts, servicos } = naoVistos;
   const mostrarPosts = aba !== "recado" && posts.quantos > 0;
-  const mostrarServicos = aba !== "servico" && aba !== "tudo" && servicos.quantos > 0;
+  const mostrarServicos = !semServicos && aba !== "servico" && aba !== "tudo" && servicos.quantos > 0;
   if (!mostrarPosts && !mostrarServicos) return null;
   return (
     <nav

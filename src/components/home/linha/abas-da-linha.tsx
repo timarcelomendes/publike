@@ -36,7 +36,8 @@ const ABAS: { valor: Aba; nome: string; icone: LucideIcon }[] = [
  * As abas da linha do tempo, sublinhadas como as outras abas do site: cada uma mostra quantas
  * novidades chegaram (Tudo e Vagas, desde a última visita; Serviços e Posts, desde que a pessoa abriu a aba). Ficam
  * presas no alto ao rolar. À direita, Filtros (no celular, o ícone ao lado da busca); o painel dos filtros abre logo
- * embaixo, numa linha só que rola de lado. A linha abre em Vagas (a empresa, em Tudo): a aba escolhida não fica guardada.
+ * embaixo, numa linha só que rola de lado. A linha abre em Vagas (a empresa, em Tudo, e sem a aba Serviços): a aba
+ * escolhida não fica guardada.
  */
 export function AbasDaLinha({
   aba,
@@ -49,9 +50,12 @@ export function AbasDaLinha({
   ordem = null,
   novidades = null,
   nomes = {},
+  esconder = [],
 }: {
   /** outros nomes para as abas (a empresa: "Outras vagas") */
   nomes?: Partial<Record<Aba, string>>;
+  /** as abas que não aparecem (a empresa: Serviços) */
+  esconder?: Aba[];
   aba: Aba;
   numeros: Record<Aba, string | null>;
   hrefs: Record<Aba, string>;
@@ -105,9 +109,12 @@ export function AbasDaLinha({
 
   // numa coluna estreita (no computador, a do meio da home tem 544px), os números das abas podem não caber
   // junto dos ícones: com muitos, as abas ficam só com o nome (a conta, em px, é por cima)
+  const abas = ABAS.filter((a) => !esconder.includes(a.valor));
   const larguraDosNumeros =
-    Object.values(numeros).reduce((soma, n) => soma + (n ? 8 + Math.max(22, 14 + 8 * n.length) : 0), 0) +
-    (mudados > 0 ? 26 : 0);
+    abas.reduce((soma, { valor }) => {
+      const n = numeros[valor];
+      return soma + (n ? 8 + Math.max(22, 14 + 8 * n.length) : 0);
+    }, 0) + (mudados > 0 ? 26 : 0);
   const semIcone = larguraDosNumeros > 92;
 
   const botaoFiltros = (classe: string) => (
@@ -143,7 +150,7 @@ export function AbasDaLinha({
         <nav aria-label="O que ver na linha do tempo" className="@container flex items-end border-b border-line">
           <div className="sem-barra -mb-px flex min-w-0 flex-1 items-end overflow-x-auto pb-px sm:gap-3 sm:@min-[600px]:gap-4 sm:@min-[760px]:gap-6">
             {/* o contorno do foco fica por dentro de cada aba: a faixa rola de lado e cortaria o de fora */}
-            {ABAS.map(({ valor, nome, icone: Icone }) => {
+            {abas.map(({ valor, nome, icone: Icone }) => {
               const atual = valor === aba;
               const n = numeros[valor];
               return (

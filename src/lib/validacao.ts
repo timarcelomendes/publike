@@ -50,6 +50,7 @@ import {
   VALORES_ESCOLARIDADE,
 } from "./constantes";
 import { tituloLegivel } from "./conferir-anuncio";
+import { postPelaMetade } from "./modelos-do-post";
 
 // A mesma regra do banco (public.tem_contato): contato só aparece no match.
 const TELEFONE = /(\(?\d{2}\)?[ .-]?)?9?\d{4}[ .-]?\d{4}/;
@@ -1122,6 +1123,10 @@ export const esquemaRecado = z.object({
         .max(280, { error: "Use no máximo 280 letras." })
         .refine((t) => !temContatoNoTexto(t), {
           error: "Tire o telefone, o e-mail ou o link. O contato é pela conversa do Publike.",
+        })
+        // só o começo do modelo ("Procuro trabalho de"): o post fica pela metade no feed
+        .refine((t) => !postPelaMetade(t), {
+          error: (iss) => postPelaMetade(String(iss.input)) ?? "Complete o post.",
         }),
     ),
   foto: z

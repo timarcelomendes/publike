@@ -16,7 +16,7 @@ export function FotoDoRecado({ src, autor }: { src: string; autor: string }) {
       <button
         type="button"
         onClick={() => janela.current?.showModal()}
-        className="relative z-10 mt-2.5 block w-fit max-w-full cursor-zoom-in overflow-hidden rounded-[12px] bg-surface-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="relative z-10 block w-fit max-w-full cursor-zoom-in overflow-hidden rounded-[12px] bg-surface-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt="" loading="lazy" className="block max-h-[280px] w-auto max-w-full object-cover" />

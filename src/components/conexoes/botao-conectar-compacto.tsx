@@ -10,10 +10,10 @@ import { pedirConexao } from "@/lib/acoes/conexoes";
 import { caminhoConexao, type EstadoConexao } from "@/lib/conexoes";
 import { caminhoConversa } from "@/lib/conversas";
 
-// "rodape": sem borda, como o Indicar no rodapé do recado; "pilula": pequeno e com borda, numa
-// lista apertada (Contratando, na home).
+// "rodape": sem borda e discreto, como a Força e o Indicar no rodapé do post (acao-do-post.ts); "pilula": pequeno e
+// com borda, numa lista apertada (Contratando, na home).
 const JEITOS = {
-  rodape: "min-h-9 px-3 text-label hover:bg-surface-100",
+  rodape: "min-h-9 px-2.5 text-[13px] leading-[18px] font-semibold hover:bg-surface-300",
   pilula: "h-8 border border-line-strong px-3 text-body-sm font-semibold hover:bg-surface-300",
   // só o ícone, numa linha com o nome (as listas dos lados da home)
   icone: "size-8 justify-center border border-line-strong hover:bg-surface-300",
@@ -43,9 +43,9 @@ export function BotaoConectarCompacto({
   // pessoa: o primeiro nome; empresa: o nome inteiro
   const nome = outro.tipo === "pessoa" ? outro.nome.split(" ")[0] : outro.nome;
   const base = `relative z-10 inline-flex shrink-0 items-center gap-1.5 rounded-pill whitespace-nowrap transition-colors disabled:opacity-60 ${JEITOS[jeito]}`;
-  // no rodapé do recado, no celular, fica só o ícone (Força, Indicar e o menu cabem na linha)
-  const texto = jeito === "rodape" ? "max-[419px]:sr-only" : jeito === "icone" ? "sr-only" : "";
-  const icone = jeito === "rodape" ? "size-[18px]" : "size-4";
+  // no rodapé do post, só num celular bem estreito fica só o ícone (os botões pequenos cabem na linha com o nome)
+  const texto = jeito === "rodape" ? "max-[359px]:sr-only" : jeito === "icone" ? "sr-only" : "";
+  const icone = "size-4";
   const dica = jeito === "icone" ? `Conectar com ${nome}` : undefined;
   // depois do pedido, na pílula: só o texto (é um estado, não uma ação)
   const estadoBase =
@@ -126,7 +126,7 @@ export function BotaoConectarCompacto({
             setErro(r.erro);
           })
         }
-        className={`${base} text-ink`}
+        className={`${base} ${jeito === "rodape" ? "text-ink-muted hover:text-ink" : "text-ink"}`}
       >
         <UserPlus aria-hidden className={icone} />
         <span className={texto}>{pendente ? "Enviando…" : "Conectar"}</span>

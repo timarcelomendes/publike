@@ -6,10 +6,12 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
 import { darForca } from "@/lib/acoes/recados";
+import { ACAO_DO_POST, ACAO_DO_POST_SOLTA } from "./acao-do-post";
 
 /**
  * A Força de um recado (a reação: no Publike, "Curtir" é candidatar-se). Muda na hora e volta
  * atrás se o servidor recusar. No próprio recado, só o número. Sem conta, leva para entrar.
+ * Discreta como as outras ações do post; quem deu Força vê o botão no amarelo dos posts.
  */
 export function BotaoForca({
   recadoId,
@@ -33,19 +35,17 @@ export function BotaoForca({
 
   if (proprio) {
     return (
-      <span className="inline-flex min-h-9 items-center gap-1.5 px-1 text-label text-ink-muted">
-        <BicepsFlexed aria-hidden className="size-[18px]" />
+      <span className={`${ACAO_DO_POST} text-ink-muted`}>
+        <BicepsFlexed aria-hidden className="size-4" />
         {forcas > 0 ? rotulo : "Sem Força ainda"}
       </span>
     );
   }
-  const classe = `relative z-10 inline-flex min-h-9 items-center gap-1.5 rounded-pill border px-3.5 text-label transition-colors ${
-    dei ? "border-ink bg-ink text-surface-100" : "border-line-strong bg-surface-100 text-ink hover:bg-surface-300"
-  }`;
+  const classe = `${ACAO_DO_POST} ${dei ? "bg-tom-recado text-ink hover:brightness-[0.97]" : ACAO_DO_POST_SOLTA}`;
   if (!logado) {
     return (
       <Link rel="nofollow" href={`/entrar?next=${encodeURIComponent(`/post/${recadoId}`)}`} className={classe}>
-        <BicepsFlexed aria-hidden className="size-[18px]" />
+        <BicepsFlexed aria-hidden className="size-4" />
         Força{forcas > 0 && <span className="tabular-nums">{forcas}</span>}
       </Link>
     );
@@ -79,7 +79,7 @@ export function BotaoForca({
         }}
         className={classe}
       >
-        <BicepsFlexed aria-hidden className="size-[18px]" />
+        <BicepsFlexed aria-hidden className="size-4" />
         Força
         {forcas > 0 && <span className="tabular-nums">{forcas}</span>}
         <span className="sr-only">{dei ? " (você deu Força)" : ""}</span>

@@ -304,7 +304,10 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
   const aba: AbaDaLinha =
     primeiro(sp.tipo) === "recado"
       ? "recado"
-      : (lidos.tipo ?? (lidos.tudo || (empresa && !primeiro(sp.tipo)) ? "tudo" : "vaga"));
+      : // a empresa não tem a aba Serviços (04/12/2026, Marcelo: "remove apenas serviços"): o endereço cai em Tudo
+        empresa && lidos.tipo === "servico"
+        ? "tudo"
+        : (lidos.tipo ?? (lidos.tudo || (empresa && !primeiro(sp.tipo)) ? "tudo" : "vaga"));
   const filtrosDaBusca: Filtros = {
     ...lidos,
     tipo: aba === "vaga" || aba === "servico" ? aba : null,
@@ -463,9 +466,9 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
   const naOrdem = relevantes
     ? ordenarDaPessoa(filtrados, requisitos, sinais, matches, agora, curtidasDaOrdem, respostaDaOrdem)
     : filtrados;
-  const anuncios = (
-    empresa && aba === "tudo" ? naOrdem.filter((a) => a.tipo !== "vaga" || a.autor_id === usuarioId) : naOrdem
-  ).slice(0, LIMITE);
+  // na empresa, Tudo só tem os anúncios dela: as vagas das outras ficam em "Outras vagas" e os serviços não aparecem
+  const soOsDela = empresa && aba === "tudo";
+  const anuncios = (soOsDela ? naOrdem.filter((a) => a.autor_id === usuarioId) : naOrdem).slice(0, LIMITE);
   const deOutros = anuncios.filter((a) => a.tipo === "vaga" && a.autor_id !== usuarioId);
   const vagasDaLinha = anuncios.filter((a) => a.tipo === "vaga").map((a) => a.id);
   // o que os cartões mostram, mais as curtidas (em Recentes) e as respostas aos comentários: numa ida só (eram três)

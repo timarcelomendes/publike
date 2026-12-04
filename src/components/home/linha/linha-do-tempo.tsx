@@ -18,7 +18,7 @@ import { obterMeuPerfil } from "@/lib/dados";
 import { chaveDaLinha, dadosDaLinha, type DadoDaLinha, type DadosDaLinha } from "@/lib/servidor/linha";
 import { BalaoDoRecado } from "../../recados/balao-do-recado";
 import { RecadosRecolhidos } from "../../recados/recados-recolhidos";
-import { Avatar, Vazio } from "../../ui/basicos";
+import { Vazio } from "../../ui/basicos";
 import { BotaoLink } from "../../ui/botao";
 import { ListaDaLinha } from "./lista-da-linha";
 import { FimDoRaio } from "./raio-da-linha";
@@ -55,6 +55,8 @@ const NO = {
   conquista: "bg-cerrado/15 text-cerrado-text",
   // a vaga que as pessoas estão curtindo: o coração da curtida
   curtidas: "bg-like-soft text-like",
+  // o post: o balão, no amarelo dos posts (a foto de quem escreveu fica dentro do cartão, como a da empresa na vaga)
+  recado: "bg-tom-recado text-ink",
   // a notícia do Publike: o jornal, no tom neutro (não é anúncio nem conversa)
 };
 
@@ -65,32 +67,6 @@ function No({ icone: Icone, tipo }: { icone: LucideIcon; tipo: keyof typeof NO }
       className={`relative z-[1] mt-2.5 hidden size-8 place-items-center justify-self-center rounded-pill shadow-[0_0_0_4px_var(--pk-surface-100)] sm:grid ${NO[tipo]}`}
     >
       <Icone className="size-4" />
-    </span>
-  );
-}
-
-/** O nó de quem escreveu (recado) ou de quem está escrevendo agora (com o anel ipê). */
-function NoDaFoto({
-  nome,
-  foto,
-  tipo,
-  agora = false,
-}: {
-  nome: string;
-  foto: string | null;
-  tipo: string;
-  agora?: boolean;
-}) {
-  return (
-    <span
-      aria-hidden
-      className={`relative z-[1] mt-1.5 hidden justify-self-center rounded-pill sm:block ${
-        agora
-          ? "shadow-[0_0_0_2px_var(--pk-surface-100),0_0_0_4px_var(--pk-ipe),0_0_0_7px_var(--pk-surface-100)]"
-          : "shadow-[0_0_0_4px_var(--pk-surface-100)]"
-      }`}
-    >
-      <Avatar nome={nome} foto={foto} tamanho={32} forma={tipo === "pessoa" ? "redonda" : "quadrada"} colorida />
     </span>
   );
 }
@@ -148,7 +124,7 @@ function Item({
         </>
       ) : "recado" in dados ? (
         <>
-          <NoDaFoto nome={dados.recado.autor_nome} foto={dados.recado.autor_foto} tipo={dados.recado.autor_tipo} />
+          <No icone={MessageSquareText} tipo="recado" />
           <BalaoDoRecado
             r={dados.recado}
             logado={logado}

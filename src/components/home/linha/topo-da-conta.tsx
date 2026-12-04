@@ -300,10 +300,13 @@ export async function TopoDaConta({ searchParams, soOlhar = false }: { searchPar
       <div aria-hidden className="h-3 sm:h-4" />
       <AbasDaLinha
         aba={d.aba}
-        // a empresa abre em Tudo, sem as vagas das outras empresas: elas ficam na aba à parte
+        // a empresa abre em Tudo, sem as vagas das outras empresas: elas ficam na aba à parte. E sem a aba Serviços
+        // (04/12/2026, Marcelo: "remove apenas serviços")
         nomes={d.empresa ? { vaga: "Outras vagas" } : undefined}
+        esconder={d.empresa ? ["servico"] : undefined}
         numeros={{
-          tudo: numeroDaAba(d.novas.tudo),
+          // na empresa, Tudo não tem as vagas dos outros nem os serviços: conta o resto (posts, aceites)
+          tudo: numeroDaAba(d.empresa ? d.novas.tudo - d.novas.vaga - d.novas.servico : d.novas.tudo),
           vaga: numeroDaAba(d.novas.vaga),
           // Serviços e Posts: o que chegou desde que a pessoa abriu a aba (o mesmo número do aviso embaixo das abas)
           servico: numeroDaAba(d.naoVistos ? d.naoVistos.servicos.quantos : d.novas.servico),
@@ -311,7 +314,11 @@ export async function TopoDaConta({ searchParams, soOlhar = false }: { searchPar
         }}
         hrefs={hrefsDasAbas}
         // a empresa: sem a faixa das novidades (o número já está na aba) e com a ordem dentro dos Filtros
-        novidades={mesa ? null : <NovidadesDasAbas aba={d.aba} naoVistos={d.naoVistos} hrefs={hrefsDasAbas} />}
+        novidades={
+          mesa ? null : (
+            <NovidadesDasAbas aba={d.aba} naoVistos={d.naoVistos} hrefs={hrefsDasAbas} semServicos={d.empresa} />
+          )
+        }
         mudados={mudados}
         abrirFiltros={casa}
         textoDoRaio={textoDoRaio}

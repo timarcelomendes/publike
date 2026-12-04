@@ -6,6 +6,7 @@ import { Briefcase, FileUser, ImagePlus, Quote, Smile, Wrench, X } from "lucide-
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
+import { COMECO_DICA, COMECO_PROCURO, postPelaMetade } from "@/lib/modelos-do-post";
 import {
   escreverRecado,
   procurarCurriculoParaCitar,
@@ -22,10 +23,10 @@ const MAXIMO = 280;
 // pronto (dá para completar); "Estamos contratando" pede uma vaga sua no ar e "Bastidores", uma foto.
 type Modelo = "livre" | "procuro" | "dica" | "contratando" | "bastidores";
 const MODELOS_PESSOA: { valor: Modelo; nome: string; comeco: string }[] = [
-  { valor: "procuro", nome: "Procuro trabalho", comeco: "Procuro trabalho de " },
+  { valor: "procuro", nome: "Procuro trabalho", comeco: COMECO_PROCURO },
   // pessoa também contrata (diarista, ajudante): o post leva a vaga que ela já publicou
   { valor: "contratando", nome: "Quero contratar", comeco: "Estou contratando! " },
-  { valor: "dica", nome: "Dica para quem procura", comeco: "Dica para quem procura trabalho: " },
+  { valor: "dica", nome: "Dica para quem procura", comeco: COMECO_DICA },
   { valor: "livre", nome: "Do meu jeito", comeco: "" },
 ];
 const MODELOS_CONTRATA: { valor: Modelo; nome: string; comeco: string }[] = [
@@ -245,6 +246,8 @@ export function EscreverRecado({
 
   function publicar() {
     if (!texto.trim()) return setAviso({ ok: false, texto: "Escreva o post." });
+    const pelaMetade = postPelaMetade(texto);
+    if (pelaMetade) return setAviso({ ok: false, texto: pelaMetade });
     if (modelo === "contratando" && (!citado || citado.tipo !== "vaga"))
       return setAviso({
         ok: false,

@@ -28,7 +28,7 @@ export async function SecaoRecados({
         <ul className="mt-4 flex max-w-2xl flex-col gap-3">
           {recados.map((r) => (
             <li key={r.id}>
-              <BalaoDoRecado r={r} logado={logado} hora={tempoRelativo(r.quando, agora)} comFoto="sempre" />
+              <BalaoDoRecado r={r} logado={logado} hora={tempoRelativo(r.quando, agora)} horaNoCanto="sempre" />
             </li>
           ))}
         </ul>

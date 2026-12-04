@@ -452,11 +452,13 @@
   position: absolute;
   inset: 0;
   border-radius: 18px;
-  /* o corpo branco e o canhoto no tom do tipo (a divisão é seca, no picote: não é degradê) */
+  /* o corpo branco e o canhoto no tom do tipo (a divisão é seca, no picote: não é degradê). O corpo pode mudar
+     com --corpo (a vaga citada dentro do post, que é um cartão branco, fica creme): sem valor aqui, porque esta regra
+     vale mais que a classe que o muda */
   background: linear-gradient(
     to left,
-    var(--tom, var(--pk-surface-200)) var(--canhoto),
-    var(--pk-surface-200) var(--canhoto)
+    var(--tom, var(--corpo, var(--pk-surface-200))) var(--canhoto),
+    var(--corpo, var(--pk-surface-200)) var(--canhoto)
   );
   -webkit-mask:
     radial-gradient(circle var(--furo) at calc(100% - var(--canhoto)) 0, #0000 97%, #000) top / 100% 51% no-repeat,
@@ -507,8 +509,8 @@
     /* no celular, o canhoto fica embaixo */
     background: linear-gradient(
       to top,
-      var(--tom, var(--pk-surface-200)) var(--canhoto),
-      var(--pk-surface-200) var(--canhoto)
+      var(--tom, var(--corpo, var(--pk-surface-200))) var(--canhoto),
+      var(--corpo, var(--pk-surface-200)) var(--canhoto)
     );
     -webkit-mask:
       radial-gradient(circle var(--furo) at 0 calc(100% - var(--canhoto)), #0000 97%, #000) left / 51% 100% no-repeat,
@@ -527,8 +529,9 @@
     border-left: 0;
     border-top: 2px dashed var(--pk-line);
   }
-  /* o pequeno (vaga citada) fica sem canhoto no celular */
+  /* o pequeno (vaga citada) fica sem canhoto no celular: só o corpo */
   .tiquete-pequeno .tiquete-fundo::before {
+    background: var(--corpo, var(--pk-surface-200));
     -webkit-mask: none;
     mask: none;
   }

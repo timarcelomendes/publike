@@ -63,7 +63,7 @@ async function Conteudo({ params }: { params: PageProps<"/post/[id]">["params"] 
         r={r}
         logado={logado}
         hora={tempoRelativo(r.quando, agora)}
-        comFoto="sempre"
+        horaNoCanto="sempre"
         conexao={conexao}
       />
       <div className="mt-6 flex flex-col gap-3 rounded-lg border border-line bg-surface-200 p-5 sm:flex-row sm:items-center">

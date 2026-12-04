@@ -4,6 +4,7 @@ import { Check, Link2, MessageCircle, Share2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { SITE_URL } from "@/lib/config";
 import { comOrigem } from "@/lib/origem";
+import { ACAO_DO_POST, ACAO_DO_POST_SOLTA } from "./acao-do-post";
 
 /**
  * Indicar: manda o link do recado. No celular, abre o compartilhar do aparelho; no computador,
@@ -53,9 +54,9 @@ export function BotaoIndicar({ recadoId, autor }: { recadoId: string; autor: str
         aria-expanded={aberto}
         aria-controls={id}
         onClick={indicar}
-        className="inline-flex min-h-9 items-center gap-1.5 rounded-pill px-3 text-label text-ink hover:bg-surface-100"
+        className={`${ACAO_DO_POST} ${aberto ? "bg-surface-300 text-ink" : ACAO_DO_POST_SOLTA}`}
       >
-        <Share2 aria-hidden className="size-[18px]" />
+        <Share2 aria-hidden className="size-4" />
         Indicar
       </button>
       {aberto && (
