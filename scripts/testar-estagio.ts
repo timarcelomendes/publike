@@ -311,7 +311,7 @@ conferir(a2?.modo === "pergunta" && a2.titulo === "Em que período você está?"
 const a3 = aviso({ escolaridade: "superior", curso: "Ciências Contábeis" });
 conferir(
   a3?.modo === "aviso" && a3.titulo === "Esta vaga é só para quem está estudando" &&
-    a3.texto.startsWith("Seu currículo diz que você já terminou a faculdade.") && a3.texto.endsWith("a empresa decide."),
+    a3.texto.startsWith("Seu currículo diz que você já terminou a faculdade.") && a3.texto.endsWith("diga aqui para poder se candidatar."),
   "aviso: já formado",
   a3,
 );

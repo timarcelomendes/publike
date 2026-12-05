@@ -554,7 +554,7 @@ export function avisoDoEstagio(
     return {
       modo: "aviso",
       titulo: "Esta vaga é só para quem está estudando",
-      texto: `Seu currículo diz que você já terminou ${c.formado ?? "o estudo"}. Pela Lei do Estágio, só quem está estudando pode ser estagiário. Se você voltou a estudar, diga aqui. ${seguir}`,
+      texto: `Seu currículo diz que você já terminou ${c.formado ?? "o estudo"}. Pela Lei do Estágio, só quem está estudando pode ser estagiário. Se você voltou a estudar, diga aqui para poder se candidatar.`,
       botao: "Voltei a estudar",
     };
   if (c.motivo === "fora_do_periodo" && c.estudo)
@@ -574,7 +574,7 @@ export function avisoDoEstagio(
   return {
     modo: "aviso",
     titulo: "Esta vaga é só para quem está estudando",
-    texto: `A vaga é ${pede}, e o seu currículo não diz que você estuda agora. Se você estuda, diga aqui. ${seguir}`,
+    texto: `A vaga é ${pede}, e o seu currículo não diz que você estuda agora. Pela Lei do Estágio, só quem está estudando pode ser estagiário. Se você estuda, diga aqui para poder se candidatar.`,
     botao: "Estou estudando",
   };
 }

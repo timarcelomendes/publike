@@ -219,6 +219,8 @@ export async function curtirAnuncio(
     if (error.hint === "perguntas") return { ok: false, erro: mensagemDeErro(error), ir: RESPONDER(anuncioId) };
     // a vaga recebe os candidatos no site da empresa (migração 20270513120000): a página dela tem o botão
     if (error.hint === "site") return { ok: false, erro: mensagemDeErro(error), ir: voltar };
+    // a vaga de estágio e quem não estuda agora (migração 20271213120000): a página da vaga tem o "Voltei a estudar"
+    if (error.hint === "estagio") return { ok: false, erro: mensagemDeErro(error), ir: voltar };
     if (precisaCompletarPerfil(error) || error.code === "23503") {
       return {
         ok: false,

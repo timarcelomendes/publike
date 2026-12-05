@@ -481,6 +481,11 @@ async function DetalheAnuncio({
   // o contato direto do estágio só vale para quem pode ser estagiário (migração 20271213120000, privado.pode_estagiar):
   // o resto vira candidatura comum, e a empresa decide (04/12/2026, Marcelo: "tem que ajustar")
   const estagioAbreContato = !doEstagio || doEstagio.resultado === "sim" || doEstagio.resultado === "talvez";
+  // quem não estuda nada agora não se candidata ao estágio (a mesma migração; Marcelo: "é uma condição legal"): no lugar
+  // do botão, o porquê, até dizer que voltou a estudar
+  const naoEstuda =
+    Boolean(doEstagio && (doEstagio.motivo === "formado" || doEstagio.motivo === "sem_estudo")) &&
+    anuncio.minha_curtida == null;
   const requisitos = [
     anuncio.escolaridade_minima && !estagio ? `${nomeEscolaridade(anuncio.escolaridade_minima)}` : null,
     nomeExperiencia(anuncio.experiencia),
@@ -580,6 +585,14 @@ async function DetalheAnuncio({
           Publicar uma vaga
         </BotaoLink>
         <BotaoLink href="/painel">Abrir o painel</BotaoLink>
+      </div>
+    ) : naoEstuda ? (
+      <div className="flex flex-col gap-2 rounded-lg border border-line bg-surface-200 p-5 shadow-card">
+        <p className="font-display text-h3">Só para quem está estudando</p>
+        <p className="text-body-sm text-ink-muted">
+          Pela Lei do Estágio, só quem está estudando pode ser estagiário. Se você voltou a estudar, diga no aviso desta
+          página e o botão para se candidatar aparece.
+        </p>
       </div>
     ) : linkNoSite ? (
       <QuadroNoSite
@@ -930,7 +943,7 @@ async function DetalheAnuncio({
             {caixaDeTestes}
             {avisoTriagem}
           </div>
-          {!proprio && !deEmpresa && !(anuncio.preenchida_em && anuncio.minha_curtida !== "match") && (
+          {!proprio && !deEmpresa && !naoEstuda && !(anuncio.preenchida_em && anuncio.minha_curtida !== "match") && (
             <BarraCurtirCelular
               alvo="quadro-celular"
               titulo={anuncio.titulo}

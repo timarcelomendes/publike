@@ -2,7 +2,13 @@
 -- vaga de estágio com contato direto, já formado: a página dizia "Você ainda pode se candidatar: a empresa decide", mas
 -- a curtida virava match na hora (o contato direto só olhava o currículo). "Tem que ajustar". Pode rodar de novo.
 --
+-- Depois, Marcelo: "Se a pessoa não estuda não faz sentido a empresa perder tempo, pois é uma condição legal, jurídica,
+-- a não ser que ele clique que voltou a estudar".
+--
 -- O que muda:
+--   - na vaga de estágio, quem não estuda nada agora (já se formou ou o currículo não mostra estudo) não se candidata: a
+--     curtida é recusada (hint "estagio") até a pessoa dizer que voltou a estudar. Sem currículo, a página da vaga pede
+--     o currículo antes (como sempre);
 --   - privado.pode_estagiar(vaga, pessoa): fora do estágio, sempre; na vaga de estágio, só quem estuda o que a vaga
 --     pede (privado.estagio_do_curriculo: "sim" ou "talvez", o mesmo curso, no período ou sem o período dito). Quem já
 --     se formou, estuda outra coisa ou está fora do período: não;
@@ -143,5 +149,42 @@ begin
   return null;
 end
 $$;
+
+-- quem não estuda nada agora não se candidata ao estágio (o mesmo "não estuda" da página: privado.estudos_para_estagio
+-- sem nenhuma linha, como o "formado" e o "sem estudo" de src/lib/estagio.ts)
+create or replace function privado.estagio_pede_quem_estuda()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  a public.anuncios;
+  v_cv record;
+begin
+  select * into a from public.anuncios where id = new.anuncio_id;
+  if a.id is null or a.tipo <> 'vaga' or (a.estagio is null and coalesce(a.regime, '') <> 'estagio') then
+    return new;
+  end if;
+  select cv.escolaridade, cv.curso, cv.estudos, cv.estudando into v_cv
+    from public.curriculos cv where cv.perfil_id = new.perfil_id;
+  if not found then
+    return new;
+  end if;
+  if exists (select 1 from privado.estudos_para_estagio(v_cv.escolaridade, v_cv.curso, v_cv.estudos, v_cv.estudando,
+                                                         (now() at time zone 'America/Sao_Paulo')::date)) then
+    return new;
+  end if;
+  raise exception 'Esta vaga de estágio é só para quem está estudando (Lei do Estágio). Se você voltou a estudar, diga na página da vaga.'
+    using errcode = 'P0001', hint = 'estagio';
+end
+$$;
+
+revoke execute on function privado.estagio_pede_quem_estuda() from public, anon, authenticated;
+
+drop trigger if exists curtida_estagio_pede_quem_estuda on public.curtidas;
+create trigger curtida_estagio_pede_quem_estuda
+  before insert on public.curtidas
+  for each row execute function privado.estagio_pede_quem_estuda();
 
 select privado.migracao_aplicada('20271213120000_estagio_sem_contato_direto');

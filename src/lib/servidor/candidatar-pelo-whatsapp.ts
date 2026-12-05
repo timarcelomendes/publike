@@ -310,6 +310,11 @@ function respostaDoErro(erro: string | undefined, titulo: string | undefined, an
     case "bloqueado":
     case "limite":
       return { texto: mensagem || "Não consegui mandar a sua candidatura agora. 😕", botao: null };
+    case "estagio":
+      return {
+        texto: `A vaga de ${vaga} é de estágio, e pela Lei do Estágio só quem está estudando pode ser estagiário. O seu currículo não diz que você estuda agora. Se você voltou a estudar, toque em *Ver a vaga* e diga lá.`,
+        botao: verAVaga,
+      };
     case "preenchida_agora":
       return { texto: `A vaga de ${vaga} acabou de ser preenchida. 😕` };
     default:
