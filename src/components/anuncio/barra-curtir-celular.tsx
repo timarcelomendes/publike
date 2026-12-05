@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Heart, PartyPopper } from "lucide-react";
+import { ExternalLink, Heart, Lock, PartyPopper } from "lucide-react";
 import { useEffect, useState } from "react";
 
 /**
@@ -17,7 +17,13 @@ export function BarraCurtirCelular({
   servico,
   noSite = false,
   interesse = false,
+  soEstudantes = null,
 }: {
+  /**
+   * a vaga de estágio e quem não estuda agora (migração 20271213120000): o botão aparece apagado, e o toque leva ao
+   * aviso do estudo (o id dele), com o "Voltei a estudar"
+   */
+  soEstudantes?: string | null;
   /** o id do quadro do celular */
   alvo: string;
   titulo: string;
@@ -60,7 +66,7 @@ export function BarraCurtirCelular({
   if (status !== null && status !== "pendente" && status !== "match") return null;
 
   function irAoQuadro() {
-    const quadro = document.getElementById(alvo);
+    const quadro = document.getElementById(soEstudantes ?? alvo);
     if (!quadro) return;
     const reduzir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     quadro.scrollIntoView({ behavior: reduzir ? "auto" : "smooth", block: "center" });
@@ -89,9 +95,23 @@ export function BarraCurtirCelular({
       <div className="mx-auto flex max-w-2xl items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-label">{titulo}</p>
-          <p className="truncate text-body-sm text-ink-muted">{valor}</p>
+          <p className={`truncate text-body-sm ${soEstudantes ? "font-semibold text-terra-text" : "text-ink-muted"}`}>
+            {soEstudantes ? "Só para quem está estudando" : valor}
+          </p>
         </div>
-        {rotulo ? (
+        {soEstudantes && !rotulo ? (
+          // apagado, mas tocável: leva ao aviso, que explica e tem o "Voltei a estudar"
+          <button
+            type="button"
+            onClick={irAoQuadro}
+            aria-disabled="true"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-pill bg-surface-300 px-5 text-label text-ink-muted"
+          >
+            <Lock aria-hidden className="size-4" />
+            {servico ? "Quero contratar" : "Quero esta vaga"}
+            <span className="sr-only">: só para quem está estudando. Toque para ver o aviso.</span>
+          </button>
+        ) : rotulo ? (
           <button
             type="button"
             onClick={irAoQuadro}

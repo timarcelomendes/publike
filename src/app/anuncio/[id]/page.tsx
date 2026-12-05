@@ -20,6 +20,7 @@ import {
   Gift,
   GraduationCap,
   ListChecks,
+  Lock,
   MessageCircleQuestion,
   MessageCircleReply,
   MapPin,
@@ -587,12 +588,29 @@ async function DetalheAnuncio({
         <BotaoLink href="/painel">Abrir o painel</BotaoLink>
       </div>
     ) : naoEstuda ? (
-      <div className="flex flex-col gap-2 rounded-lg border border-line bg-surface-200 p-5 shadow-card">
-        <p className="font-display text-h3">Só para quem está estudando</p>
+      // o botão apagado (04/12/2026, Marcelo: "mostrar o botão desabilitado não é melhor"): quem vê entende que é aqui que
+      // se candidata, e por que ainda não dá
+      <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface-200 p-5 shadow-card">
+        <p className="font-display text-h3">Quer se candidatar?</p>
+        <button
+          type="button"
+          disabled
+          data-acao-principal
+          className="inline-flex min-h-12 w-full cursor-not-allowed items-center justify-center gap-2 rounded-pill bg-surface-300 px-5 text-label text-ink-muted"
+        >
+          <Lock aria-hidden className="size-4" />
+          Quero esta vaga
+        </button>
         <p className="text-body-sm text-ink-muted">
-          Pela Lei do Estágio, só quem está estudando pode ser estagiário. Se você voltou a estudar, diga no aviso desta
-          página e o botão para se candidatar aparece.
+          <span className="font-semibold text-ink">Só para quem está estudando.</span> Pela Lei do Estágio, só quem
+          estuda pode ser estagiário. Voltou a estudar? Diga e o botão é liberado.
         </p>
+        <a
+          href="#aviso-do-estudo"
+          className="inline-flex min-h-11 items-center justify-center rounded-pill border border-line-strong px-4 text-label text-ink hover:bg-surface-300"
+        >
+          Voltei a estudar
+        </a>
       </div>
     ) : linkNoSite ? (
       <QuadroNoSite
@@ -925,6 +943,7 @@ async function DetalheAnuncio({
           </dl>
 
           {avisoDoEstudo && curriculo && (
+            <div id="aviso-do-estudo" className="scroll-mt-24">
             <EstudoDoEstagio
               anuncioId={anuncio.id}
               aviso={avisoDoEstudo}
@@ -934,6 +953,7 @@ async function DetalheAnuncio({
               hoje={hoje.slice(0, 7)}
               className="mt-6"
             />
+            </div>
           )}
 
           {/* No celular, curtir fica logo aqui; no computador, na coluna ao lado */}
@@ -943,7 +963,7 @@ async function DetalheAnuncio({
             {caixaDeTestes}
             {avisoTriagem}
           </div>
-          {!proprio && !deEmpresa && !naoEstuda && !(anuncio.preenchida_em && anuncio.minha_curtida !== "match") && (
+          {!proprio && !deEmpresa && !(anuncio.preenchida_em && anuncio.minha_curtida !== "match") && (
             <BarraCurtirCelular
               alvo="quadro-celular"
               titulo={anuncio.titulo}
@@ -952,6 +972,7 @@ async function DetalheAnuncio({
               servico={!vaga}
               noSite={Boolean(linkNoSite)}
               interesse={interesse}
+              soEstudantes={naoEstuda ? "aviso-do-estudo" : null}
             />
           )}
 
