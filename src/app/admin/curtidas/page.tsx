@@ -55,6 +55,8 @@ const SITUACOES: Record<
   match: { nome: "Deu match" },
   dispensada: { nome: "Não foi dessa vez" },
   desfeito: { nome: "Match desfeito" },
+  // a vaga sempre aberta (migração 20271017120000): quem se candidata fica na fila, e a empresa chama quando precisa
+  reserva: { nome: "Na reserva" },
 };
 /** Quem respondeu (migração 20270215120000; as antigas são uma estimativa pelo que ficou registrado). Humano: alguém
  * clicou; automático: ninguém clicou (a IA não responde curtidas). */
@@ -76,6 +78,7 @@ const COR: Record<CurtidaAdmin["situacao"], string> = {
   match: "bg-cerrado",
   dispensada: "bg-line-strong",
   desfeito: "bg-line-strong",
+  reserva: "bg-ipe",
 };
 // Os filtros (08/11/2026): cada linha com o nome dela; o número de cada opção já conta os outros filtros escolhidos
 // (o que aparece ao clicar); opção com 0 some; a linha "Depois do match" só aparece quando faz sentido; busca por
@@ -288,7 +291,7 @@ async function Conteudo({
   const pessoaRespondeu = matches.filter((x) => x.chat?.empresaEscreveuEm && x.chat?.pessoaRespondeuEm).length;
   const conversaram = matches.filter((x) => noFiltroDoChat(x, "conversaram")).length;
   const conta = (s: CurtidaAdmin["situacao"]) => todas.filter((x) => x.situacao === s).length;
-  const respondidas = todas.filter((x) => x.situacao !== "pendente").length;
+  const respondidas = todas.filter((x) => x.situacao !== "pendente" && x.situacao !== "reserva").length;
   // os matches em que alguém tocou no WhatsApp, no telefone ou no e-mail
   const comContato = matches.filter(tocouNoContato).length;
   const humanas = todas.filter((x) => x.respondida_por && POR[x.respondida_por]?.humano).length;

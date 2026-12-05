@@ -1191,7 +1191,7 @@ export type CurtidaAdmin = {
   /** quem respondeu (migração 20270215120000): empresa, pessoa, direto, automacao, regra ou publike; null: não se sabe */
   respondida_por: string | null;
   /** pendente; aceita (o aceite saiu, falta o currículo); match; dispensada; desfeito */
-  situacao: "pendente" | "aceita" | "match" | "dispensada" | "desfeito";
+  situacao: "pendente" | "aceita" | "match" | "dispensada" | "desfeito" | "reserva";
   /**
    * `criado_em`: quando a conta entrou no Publike; `acesso`: o último acesso; `loginWhatsapp`: sem acesso no site, a
    * conta entra só pelo WhatsApp (migração 20271002120000)
