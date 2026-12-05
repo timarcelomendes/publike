@@ -475,10 +475,12 @@ async function DetalheAnuncio({
   // o estágio e o currículo de quem vê (02/12/2026): sem o período, a pergunta; não combinando, o aviso antes de se
   // candidatar (dá para seguir). Depois do match, nada.
   const hoje = hojeEmBrasilia(agora);
+  const doEstagio = estagio && curriculo ? compararComEstagio(estagio, curriculo, hoje) : null;
   const avisoDoEstudo =
-    estagio && curriculo && anuncio.minha_curtida !== "match"
-      ? avisoDoEstagio(compararComEstagio(estagio, curriculo, hoje), estagio)
-      : null;
+    estagio && doEstagio && anuncio.minha_curtida !== "match" ? avisoDoEstagio(doEstagio, estagio) : null;
+  // o contato direto do estágio só vale para quem pode ser estagiário (migração 20271213120000, privado.pode_estagiar):
+  // o resto vira candidatura comum, e a empresa decide (04/12/2026, Marcelo: "tem que ajustar")
+  const estagioAbreContato = !doEstagio || doEstagio.resultado === "sim" || doEstagio.resultado === "talvez";
   const requisitos = [
     anuncio.escolaridade_minima && !estagio ? `${nomeEscolaridade(anuncio.escolaridade_minima)}` : null,
     nomeExperiencia(anuncio.experiencia),
@@ -615,7 +617,7 @@ async function DetalheAnuncio({
         curtirSozinho={primeiro(sp.curtir) === "auto"}
         autorId={anuncio.autor_id}
         entrevista={entrevista}
-        contatoDireto={anuncio.contato_direto && anuncio.status === "ativo"}
+        contatoDireto={anuncio.contato_direto && anuncio.status === "ativo" && estagioAbreContato}
         soChat={soChat}
         reserva={reserva}
         chamadaEm={chamadaEm}
