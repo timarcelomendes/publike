@@ -1,8 +1,32 @@
 import { Award, Mic, Sparkles, Star } from "lucide-react";
 import { funcaoDoDesafio, linhasDoCartaz, nomeDaReferencia } from "@/lib/desafio";
 
-// As peças do Resolve aí (versão clara, 06/12/2026): o cartaz amarelo do ipê, a figurinha e o selo dourado. O amarelo
+// As peças do Desafio Publike (versão clara, 06/12/2026): o cartaz amarelo do ipê, a figurinha e o selo dourado. O amarelo
 // do cartaz e o dourado são as únicas cores fortes; o resto fica no creme do site.
+
+// A largura de uma palavra do cartaz, em "em": a Bricolage extra-negrito em caixa alta, medida no navegador (06/12/2026)
+// a 12px e arredondada para cima. A letra pequena é mais larga (o tamanho óptico da fonte), então a medida vale para os
+// tamanhos maiores com folga. A palavra mais comprida tem de caber na largura do cartaz: "PRATELEIRA" vazava do cartaz
+// pequeno, no celular.
+function emsDaPalavra(palavra: string) {
+  let w = 0;
+  for (const c of palavra.toUpperCase()) {
+    if ("'.,:".includes(c)) w += 0.25;
+    else if ("IÍ!".includes(c)) w += 0.3;
+    else if ("-1J;".includes(c)) w += 0.36;
+    else if (c === "?") w += 0.42;
+    else if (c === "L") w += 0.5;
+    else if ("7ZFT523EÉÊ".includes(c)) w += 0.62;
+    else if (c === "N") w += 0.78;
+    else if ("MW%".includes(c)) w += 1.02;
+    else w += 0.72;
+  }
+  return w;
+}
+
+// quantas "em" cabem numa linha, por tamanho: o pequeno tem 112px menos as margens (88px), com a letra de 18px; o médio,
+// a coluna de 17rem menos as margens (224px), com a de 34px
+const CABE_NA_LINHA = { grande: 7, medio: 6.5, mini: 4.85 } as const;
 
 /** O cartaz da situação: as linhas grandes, em caixa alta, no amarelo do ipê. */
 export function Cartaz({
@@ -19,6 +43,9 @@ export function Cartaz({
   className?: string;
 }) {
   const linhas = linhasDoCartaz(cartaz);
+  // a letra diminui só o bastante para a palavra mais comprida caber (as linhas ainda quebram nos espaços)
+  const maior = Math.max(1, ...linhas.flatMap((l) => l.split(/\s+/)).map(emsDaPalavra));
+  const escala = Math.min(1, CABE_NA_LINHA[tamanho] / maior);
   const letra =
     tamanho === "grande"
       ? "text-[44px] sm:text-[56px]"
@@ -40,7 +67,7 @@ export function Cartaz({
         className={`font-display leading-[0.92] font-extrabold tracking-[-0.02em] uppercase ${letra} ${tamanho === "mini" ? "" : "mt-4"}`}
       >
         {linhas.map((l, i) => (
-          <span key={i} aria-hidden className="block">
+          <span key={i} aria-hidden className="block" style={escala < 1 ? { fontSize: `${escala.toFixed(3)}em` } : undefined}>
             {l}
           </span>
         ))}
@@ -88,7 +115,7 @@ export function Figurinha({
 export function SeloDourado({ funcao, className = "" }: { funcao: string; className?: string }) {
   return (
     <span
-      title="Ganhou a figurinha dourada do Resolve aí: ficou entre as melhores respostas da semana."
+      title="Ganhou a figurinha dourada do Desafio Publike: ficou entre as melhores respostas da semana."
       className={`inline-flex shrink-0 items-center gap-1 rounded-pill bg-[linear-gradient(140deg,#f8d56b,#e8ad0f)] px-2.5 py-1 text-caption whitespace-nowrap text-[#3a2a00] uppercase ${className}`}
     >
       <Star aria-hidden className="size-3.5 fill-current" />
@@ -100,9 +127,17 @@ export function SeloDourado({ funcao, className = "" }: { funcao: string; classN
 /** Os 3 passos (o "Como funciona" da página). */
 export function ComoFunciona() {
   const passos = [
-    { icone: Mic, titulo: "Responda falando", texto: "Toda segunda sai uma situação de trabalho. Conte em 1 minuto o que você faria." },
+    {
+      icone: Mic,
+      titulo: "Responda falando",
+      texto: "Toda segunda, às 12h, sai uma situação de trabalho de cada área. Conte em 1 minuto o que você faria.",
+    },
     { icone: Sparkles, titulo: "Veja sua nota", texto: "A IA dá a nota na hora, com o que você mandou bem e o que faltou." },
-    { icone: Star, titulo: "Ganhe a dourada", texto: "No domingo, as melhores respostas ganham a figurinha dourada no currículo." },
+    {
+      icone: Star,
+      titulo: "Ganhe a dourada",
+      texto: "No domingo, as melhores respostas ganham a figurinha dourada no currículo, que as empresas veem.",
+    },
   ];
   return (
     <ol className="grid gap-3 sm:grid-cols-3">
@@ -128,7 +163,7 @@ export function ComoFunciona() {
 export function SeloReferencia({ funcao, className = "" }: { funcao: string; className?: string }) {
   return (
     <span
-      title="Tem 2 anos ou mais nesta função, pelo currículo. No Resolve aí, o voto vale o dobro e dá dicas a quem começa."
+      title="Tem 2 anos ou mais nesta função, pelo currículo. No Desafio Publike, o voto vale o dobro e dá dicas a quem começa."
       className={`inline-flex shrink-0 items-center gap-1 rounded-pill border border-line-strong bg-surface-200 px-2.5 py-1 text-caption whitespace-nowrap text-ink uppercase ${className}`}
     >
       <Award aria-hidden className="size-3.5 text-terra-text" />

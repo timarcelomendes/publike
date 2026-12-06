@@ -6,7 +6,7 @@ import { imagemDoPost } from "@/lib/servidor/imagens-do-desafio";
 import { clienteAdminOuNulo } from "@/lib/supabase/admin";
 import { UUID } from "@/lib/validacao";
 
-// O post #QuemVocêContrataria (Admin › Resolve aí, fase 2): a situação e duas respostas de quem deixou usar, sem nome.
+// O post #QuemVocêContrataria (Admin › Desafio Publike, fase 2): a situação e duas respostas de quem deixou usar, sem nome.
 // Só no computador do dono.
 
 export async function GET(request: NextRequest) {

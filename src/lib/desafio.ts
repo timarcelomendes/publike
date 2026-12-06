@@ -1,4 +1,4 @@
-// Resolve aí (claude/plano-desafio-resolve-ai.md, 06/12/2026): uma situação de trabalho por semana em cada função, a
+// Desafio Publike (claude/plano-desafio-resolve-ai.md, 06/12/2026): uma situação de trabalho por semana em cada função, a
 // nota da IA na hora e a figurinha dourada no domingo. Só o que as telas e o servidor dividem (sem nada do servidor).
 
 export const FUNCOES_DESAFIO = [
@@ -167,3 +167,33 @@ export type CidadeDaLiga = {
 
 /** A nota que já dá para postar no status (abaixo disso, só a própria pessoa vê). */
 export const NOTA_PARA_O_STATUS = 7;
+
+/**
+ * A área do desafio de quem procura trabalho, pelo currículo: o que a pessoa diz que faz (o título, "Auxiliar de
+ * cozinha") e, sem ele, a função em que trabalhou mais meses. Null: nenhuma das quatro.
+ * `mesAtual`: "AAAA-MM" de hoje (o trabalho atual conta até ele).
+ */
+export function areaDoCurriculo(
+  c: { titulo?: string | null; experiencias?: { cargo: string; inicio: string; fim: string | null; atual?: boolean }[] },
+  mesAtual: string,
+): FuncaoDesafio | null {
+  const doTitulo = c.titulo ? funcaoDaVaga(c.titulo) : null;
+  if (doTitulo) return doTitulo;
+  const mes = (s: string | null | undefined) => (s && /^\d{4}-\d{2}$/.test(s) ? Number(s.slice(0, 4)) * 12 + Number(s.slice(5)) : null);
+  const meses = new Map<FuncaoDesafio, number>();
+  for (const e of c.experiencias ?? []) {
+    const f = funcaoDaVaga(e.cargo);
+    const inicio = mes(e.inicio);
+    const fim = mes(e.fim) ?? (e.atual !== false ? mes(mesAtual) : null);
+    if (!f) continue;
+    meses.set(f, (meses.get(f) ?? 0) + (inicio && fim ? Math.max(1, fim - inicio + 1) : 1));
+  }
+  return [...meses].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
+/** O estado da situação na prévia da equipe: "aprovada para a semana de 14/12" ou "sugerida, ainda falta aprovar". */
+export function estadoNaPrevia(s: { estado: string; semana: string | null }) {
+  return s.estado === "aprovada" && s.semana
+    ? `aprovada para a semana de ${s.semana.split("-").reverse().slice(0, 2).join("/")}`
+    : "sugerida, ainda falta aprovar no Admin";
+}

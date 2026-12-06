@@ -385,7 +385,7 @@ async function Lista({
   const { lista: daBusca, total } = resultado;
   // "Procurando agora": quem postou "Procuro trabalho" nos últimos 14 dias vem primeiro na página, com o selo
   // e quem já trabalha e está aberto a propostas (o selo; a empresa onde a pessoa começou pelo Publike não vê)
-  // e a dourada do Resolve aí (o selo "Destaque em …"; migração 20271214120000)
+  // e a dourada do Desafio Publike (o selo "Destaque em …"; migração 20271214120000)
   const [procurando, abertos, destaques, referencias] = await Promise.all([
     procurandoAgora(daBusca.map((t) => t.perfil_id)),
     abertosAPropostas(daBusca.map((t) => t.perfil_id)),

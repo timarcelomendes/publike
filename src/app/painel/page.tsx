@@ -307,7 +307,7 @@ function HojeTrabalhar({
   atividades: ModoPainel[];
   contadores: Contadores;
   agora: number;
-  /** o Resolve aí (null: sem a migração) */
+  /** o Desafio Publike (null: sem a migração) */
   desafio: ResumoDoDesafio | null;
 }) {
   const vagas = (curtidas ?? []).filter((c) => c.tipo === "vaga");

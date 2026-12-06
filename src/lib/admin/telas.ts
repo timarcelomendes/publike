@@ -50,7 +50,7 @@ export const GRUPOS_ADMIN: {
       { href: "/admin/vagas-paradas", nome: "Vagas paradas" },
       { href: "/admin/procuradas", nome: "Procuradas sem vaga" },
       { href: "/admin/qualificados", nome: "Qualificados" },
-      { href: "/admin/desafio", nome: "Resolve aí" },
+      { href: "/admin/desafio", nome: "Desafio Publike" },
       { href: "/admin/triagem", nome: "Triagem com IA" },
       { href: "/admin/aderencia", nome: "Nota de aderência" },
       { href: "/admin/retorno", nome: "Retorno" },

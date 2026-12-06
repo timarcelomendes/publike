@@ -14,9 +14,9 @@ import type { SituacaoNoAdmin } from "@/lib/acoes/desafio";
 import { FUNCOES_DESAFIO, funcaoDoDesafio } from "@/lib/desafio";
 import { exigirAdminLocal } from "@/lib/supabase/admin";
 
-export const metadata: Metadata = { title: "Resolve aí" };
+export const metadata: Metadata = { title: "Desafio Publike" };
 
-// Admin › Resolve aí (migração 20271214120000; claude/plano-desafio-resolve-ai.md), só no computador do dono. Nada vai
+// Admin › Desafio Publike (migração 20271214120000; claude/plano-desafio-resolve-ai.md), só no computador do dono. Nada vai
 // ao ar sem a equipe aprovar a situação com a semana, e os avisos (segunda 12h e domingo 18h) começam desligados.
 
 type Dados = {
@@ -41,7 +41,7 @@ async function Conteudo() {
   if (error) {
     return (
       <Aviso tipo="alerta" titulo="Rode a migração">
-        Falta rodar a migração 20271214120000 no banco para usar o Resolve aí.
+        Falta rodar a migração 20271214120000 no banco para usar o Desafio Publike.
       </Aviso>
     );
   }
@@ -65,7 +65,7 @@ async function Conteudo() {
     }));
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-h1">Resolve aí</h1>
+      <h1 className="text-h1">Desafio Publike</h1>
       <Secao
         titulo="Esta semana"
         descricao={`Semana de ${d.semana}: ${daSemana.length} de 4 funções no ar, ${d.votos_semana} votos e ${d.avisados_semana} avisos mandados.`}

@@ -13,10 +13,10 @@ import { transcrever } from "@/lib/ia/transcrever";
 import { formatoDoAudio, MAX_AUDIO_BYTES, MIN_AUDIO_BYTES } from "@/lib/servidor/ler-curriculo";
 import { acessoFila } from "@/lib/servidor/filas";
 
-// Resolve aí (claude/plano-desafio-resolve-ai.md): a fala vira texto, a IA dá a nota pela referência da situação
+// Desafio Publike (claude/plano-desafio-resolve-ai.md): a fala vira texto, a IA dá a nota pela referência da situação
 // (o que uma boa resposta tem) e a resposta fica guardada. O áudio não fica guardado em lugar nenhum.
 
-const SISTEMA = `Você avalia respostas do "Resolve aí", um desafio semanal do Publike (site de vagas de Goiânia) em que quem procura trabalho conta, falando ou escrevendo, o que faria numa situação real de trabalho. A nota mostra às empresas quem resolve bem, então ela precisa ser justa e coerente.
+const SISTEMA = `Você avalia respostas do "Desafio Publike", um desafio semanal (site de vagas de Goiânia) em que quem procura trabalho conta, falando ou escrevendo, o que faria numa situação real de trabalho. A nota mostra às empresas quem resolve bem, então ela precisa ser justa e coerente.
 
 Dê de 0 a 2,5 pontos (em passos de 0,5) em cada critério:
 - resolve: resolve o problema de verdade, com passos concretos e na ordem certa.
@@ -233,14 +233,14 @@ export async function avisarDesafio(): Promise<{ avisos: number; resultados: num
   const { data, error } = await acesso.cliente.rpc("servidor_desafio_avisos", { p_chave: acesso.chave, p_limite: 200 });
   if (error) {
     if (error.code === "PGRST202") return { avisos: 0, resultados: 0 };
-    console.error("Publike: falha nos avisos do Resolve aí:", error.message);
-    return { avisos: 0, resultados: 0, motivo: "Não foi possível mandar os avisos do Resolve aí." };
+    console.error("Publike: falha nos avisos do Desafio Publike:", error.message);
+    return { avisos: 0, resultados: 0, motivo: "Não foi possível mandar os avisos do Desafio Publike." };
   }
   const r = (data ?? {}) as { semana?: number; resultado?: number };
   return { avisos: Number(r.semana ?? 0), resultados: Number(r.resultado ?? 0) };
 }
 
-const SISTEMA_SITUACOES = `Você escreve situações para o "Resolve aí", o desafio semanal do Publike (vagas de Goiânia). Cada situação é um problema real e comum do dia a dia da função, que uma pessoa resolve contando em 1 minuto o que faria. Use nomes de coisas de Goiânia quando couber, valores em reais, linguagem simples. Nada de pegadinha, nada de tema sensível (religião, política, assédio, violência).
+const SISTEMA_SITUACOES = `Você escreve situações para o "Desafio Publike", o desafio semanal (vagas de Goiânia). Cada situação é um problema real e comum do dia a dia da função, que uma pessoa resolve contando em 1 minuto o que faria. Use nomes de coisas de Goiânia quando couber, valores em reais, linguagem simples. Nada de pegadinha, nada de tema sensível (religião, política, assédio, violência).
 
 Para cada situação, dê:
 - titulo: 2 a 4 palavras (até 30 letras), o nome da figurinha ("Troco errado").
@@ -297,7 +297,7 @@ export async function sugerirSituacoes(funcao: string, evitar: string[], quantas
 
 /**
  * A IA revisa a dica de uma Referência (a mesma revisão dos comentários das vagas): publicada ou retida para a equipe.
- * Se a IA falhar, a dica fica pendente e aparece no Admin › Resolve aí.
+ * Se a IA falhar, a dica fica pendente e aparece no Admin › Desafio Publike.
  */
 export async function moderarDica(dicaId: string): Promise<"publicada" | "retida" | "pendente"> {
   const acesso = acessoFila();
@@ -310,7 +310,7 @@ export async function moderarDica(dicaId: string): Promise<"publicada" | "retida
     const decisao = await revisarComentario(
       {
         texto: d.texto,
-        vaga: `Resolve aí (desafio de trabalho): ${d.situacao}. É a dica de uma pessoa experiente para quem respondeu.`,
+        vaga: `Desafio Publike (desafio de trabalho): ${d.situacao}. É a dica de uma pessoa experiente para quem respondeu.`,
         respondendo: d.resposta.slice(0, 600),
         de_quem_publicou: false,
       },
@@ -325,7 +325,7 @@ export async function moderarDica(dicaId: string): Promise<"publicada" | "retida
     });
     return publicar ? "publicada" : "retida";
   } catch (e) {
-    console.error("Publike: a IA não revisou a dica do Resolve aí:", e instanceof Error ? e.message : e);
+    console.error("Publike: a IA não revisou a dica do Desafio Publike:", e instanceof Error ? e.message : e);
     return "pendente";
   }
 }

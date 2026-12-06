@@ -8,17 +8,19 @@ import { obterUsuario } from "@/lib/dados";
 import { FIGURINHAS_POR_ALBUM, FUNCOES_DESAFIO, nomeDaReferencia, notaComVirgula, tempoNaFuncao } from "@/lib/desafio";
 import { meuAlbum, minhasDicas } from "@/lib/servidor/desafio-dados";
 
-export const metadata: Metadata = { title: "Meu álbum do Resolve aí", robots: { index: false } };
+export const metadata: Metadata = { title: "Meu álbum do desafio", robots: { index: false } };
 
 // O álbum: um por função, com 12 figurinhas (uma por semana). A dourada fica no currículo por 6 meses.
 
 export default function PaginaAlbum() {
   return (
-    <Container className="flex max-w-4xl flex-col gap-6 py-6 sm:py-10">
-      <h1 className="font-display text-h1">Meu álbum</h1>
-      <Suspense fallback={<Esqueleto className="h-96" />}>
-        <Album />
-      </Suspense>
+    <Container className="py-6 sm:py-10">
+      <div className="mx-auto flex max-w-4xl flex-col gap-6">
+        <h1 className="font-display text-h1">Meu álbum</h1>
+        <Suspense fallback={<Esqueleto className="h-96" />}>
+          <Album />
+        </Suspense>
+      </div>
     </Container>
   );
 }

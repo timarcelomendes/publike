@@ -11,8 +11,8 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 import type { Resultado } from "@/lib/tipos";
 import { UUID } from "@/lib/validacao";
 
-// Resolve aí (claude/plano-desafio-resolve-ai.md): o "Quem você contrataria?", o deixar as empresas lerem a resposta e
-// o Admin › Resolve aí.
+// Desafio Publike (claude/plano-desafio-resolve-ai.md): o "Quem você contrataria?", o deixar as empresas lerem a resposta e
+// o Admin › Desafio Publike.
 
 async function logado() {
   if (MODO_DEMO) return { erro: { ok: false as const, erro: MENSAGEM_DEMO } };
@@ -108,7 +108,7 @@ export async function deixarDica(respostaId: string, texto: string): Promise<Res
   };
 }
 
-// ------------------------------------------------------------------ Admin › Resolve aí
+// ------------------------------------------------------------------ Admin › Desafio Publike
 
 // só no computador do dono (as funções do banco pedem o admin)
 async function bancoDoAdmin(): Promise<ClienteBanco | null> {

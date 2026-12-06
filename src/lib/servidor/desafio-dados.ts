@@ -2,17 +2,20 @@ import "server-only";
 import { cache } from "react";
 import { MODO_DEMO } from "@/lib/config";
 import {
+  areaDoCurriculo,
   funcaoDaVaga,
   type CidadeDaLiga,
+  type FuncaoDesafio,
   type DicaDaReferencia,
   type FigurinhaDoAlbum,
   type SituacaoDaSemana,
 } from "@/lib/desafio";
-import { minhaEquipe } from "@/lib/dados";
+import { minhaEquipe, obterMeuCurriculo } from "@/lib/dados";
+import { agoraDaRequisicao } from "@/lib/tempo";
 import { ehAdminLocal } from "@/lib/supabase/admin";
 import { criarClientePublico, criarClienteServidor } from "@/lib/supabase/servidor";
 
-// As leituras do Resolve aí. Sem a migração 20271214120000 (entre a publicação e a migração no banco), `null`: a tela
+// As leituras do Desafio Publike. Sem a migração 20271214120000 (entre a publicação e a migração no banco), `null`: a tela
 // mostra que o desafio ainda não começou, sem erro.
 
 /** As situações da semana no ar (aberta a quem não entrou). Null: sem a migração ou sem banco. */
@@ -94,7 +97,7 @@ export async function resumoDoDesafio(): Promise<ResumoDoDesafio | null> {
 }
 
 /**
- * O convite do Resolve aí na vaga em que a pessoa se candidatou: a situação da semana da mesma função, ainda aberta e
+ * O convite do Desafio Publike na vaga em que a pessoa se candidatou: a situação da semana da mesma função, ainda aberta e
  * sem resposta. Null quando a vaga não é das quatro funções ou não tem desafio.
  */
 export async function desafioDaVaga(titulo: string): Promise<{ id: string; funcao: string; titulo: string } | null> {
@@ -175,3 +178,12 @@ export async function daEquipe(): Promise<boolean> {
   const equipe = await minhaEquipe().catch(() => null);
   return Boolean(equipe?.daEquipe);
 }
+
+/** A área do desafio de quem entrou, pelo currículo (o título ou a função com mais meses). Null: sem currículo ou nenhuma. */
+export const minhaArea = cache(async (): Promise<FuncaoDesafio | null> => {
+  if (MODO_DEMO) return null;
+  const [curriculo, agora] = await Promise.all([obterMeuCurriculo().catch(() => null), agoraDaRequisicao()]);
+  if (!curriculo) return null;
+  const mes = new Date(agora).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }).slice(0, 7);
+  return areaDoCurriculo(curriculo, mes);
+});

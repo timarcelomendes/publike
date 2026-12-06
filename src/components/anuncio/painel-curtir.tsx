@@ -85,7 +85,7 @@ type Props = {
   reserva?: boolean;
   /** na reserva: quando a empresa chamou ("ainda tem interesse?"); null, ainda não chamou */
   chamadaEm?: string | null;
-  /** o Resolve aí da mesma função, depois da candidatura (src/lib/servidor/desafio-dados.ts) */
+  /** o Desafio Publike da mesma função, depois da candidatura (src/lib/servidor/desafio-dados.ts) */
   desafio?: { id: string; funcao: string; titulo: string } | null;
 };
 
@@ -910,7 +910,7 @@ function mascaraDoWhatsapp(valor: string) {
   return `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`;
 }
 
-/** Depois da candidatura: o Resolve aí da mesma função (a dourada aparece para a empresa na ficha). */
+/** Depois da candidatura: o Desafio Publike da mesma função (a dourada aparece para a empresa na ficha). */
 function ConviteDoDesafio({ desafio }: { desafio: { id: string; funcao: string; titulo: string } }) {
   return (
     <Link

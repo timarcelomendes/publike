@@ -7,7 +7,7 @@ import { imagemDoStatus } from "@/lib/servidor/imagens-do-desafio";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { UUID } from "@/lib/validacao";
 
-// O cartão do Resolve aí para o status do WhatsApp (fase 2): só da própria pessoa, da dourada ou da nota 7 ou mais.
+// O cartão do Desafio Publike para o status do WhatsApp (fase 2): só da própria pessoa, da dourada ou da nota 7 ou mais.
 // Sem a migração 20271215120000, 404.
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ resposta: string }> }) {

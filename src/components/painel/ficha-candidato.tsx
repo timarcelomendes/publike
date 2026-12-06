@@ -198,7 +198,7 @@ export function FichaCandidato({
   direto?: boolean;
   /** o botão Conectar com a pessoa (conexão sem vaga, que fica depois da vaga acabar) */
   conectar?: ReactNode;
-  /** o Resolve aí: a dourada e as respostas que a pessoa deixou ler (src/components/desafio/no-curriculo.tsx) */
+  /** o Desafio Publike: a dourada e as respostas que a pessoa deixou ler (src/components/desafio/no-curriculo.tsx) */
   desafio?: ReactNode;
   /** a ajuda da IA está ligada (resumo do currículo) */
   comIA?: boolean;

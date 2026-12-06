@@ -486,7 +486,8 @@
   "20271213120000_estagio_sem_contato_direto",
   "20271214120000_resolve_ai",
   "20271215120000_resolve_ai_fase_2",
-  "20271216120000_resolve_ai_previa"
+  "20271216120000_resolve_ai_previa",
+  "20271217120000_desafio_publike_nome"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -4658,7 +4659,7 @@
   "f|public.servidor_curriculos_sem_abrir(p_chave text, p_limite integer)": "a28cef8fa8",
   "f|public.servidor_dados_para_atividades(p_chave text)": "d208050c71",
   "f|public.servidor_definir_funcao(p_chave text, p_anuncio uuid, p_cbo text, p_origem text, p_contexto boolean)": "c404003a2e",
-  "f|public.servidor_desafio_avisos(p_chave text, p_limite integer)": "243f06e903",
+  "f|public.servidor_desafio_avisos(p_chave text, p_limite integer)": "9292e2b6dc",
   "f|public.servidor_desafio_dica(p_chave text, p_dica uuid)": "29df1b7181",
   "f|public.servidor_desafio_ja_respondeu(p_chave text, p_perfil uuid, p_situacao uuid)": "ac7e35ef20",
   "f|public.servidor_desafio_moderar_dica(p_chave text, p_dica uuid, p_publicar boolean, p_motivo text)": "3af14705e2",

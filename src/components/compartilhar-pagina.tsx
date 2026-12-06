@@ -17,7 +17,7 @@ export function CompartilharPagina({
 }: {
   caminho: string;
   texto: string;
-  /** o texto do botão (o Resolve aí: "Postar no status") */
+  /** o texto do botão (o Desafio Publike: "Postar no status") */
   rotulo?: string;
 }) {
   const [aberto, setAberto] = useState(false);

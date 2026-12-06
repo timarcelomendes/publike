@@ -10,17 +10,19 @@ import { obterUsuario } from "@/lib/dados";
 import { funcaoDoDesafio, funcaoNaFrase, notaComVirgula } from "@/lib/desafio";
 import { meuAlbum } from "@/lib/servidor/desafio-dados";
 
-export const metadata: Metadata = { title: "Resultado do Resolve aí", robots: { index: false } };
+export const metadata: Metadata = { title: "Resultado do desafio", robots: { index: false } };
 
 // O resultado do domingo (o aviso das 18h leva para cá): a posição em cada situação da última semana fechada e, para
 // quem ganhou, a dourada com o "Postar no status" (o link do desafio; a imagem do status fica para a fase 2).
 
 export default function PaginaResultado() {
   return (
-    <Container className="flex max-w-2xl flex-col gap-6 py-6 sm:py-10">
-      <Suspense fallback={<Esqueleto className="h-96" />}>
-        <Resultado />
-      </Suspense>
+    <Container className="py-6 sm:py-10">
+      <div className="mx-auto flex max-w-2xl flex-col gap-6">
+        <Suspense fallback={<Esqueleto className="h-96" />}>
+          <Resultado />
+        </Suspense>
+      </div>
     </Container>
   );
 }
@@ -59,7 +61,7 @@ async function Resultado() {
           <div className="flex w-full flex-col gap-2 sm:flex-row">
             <PostarNoStatus
               respostaId={dourada.resposta_id}
-              texto={`Ganhei a figurinha dourada no Resolve aí do Publike: fiquei entre as melhores respostas de ${funcaoNaFrase(dourada.funcao)} da semana. Topa resolver também?`}
+              texto={`Ganhei a figurinha dourada no Desafio Publike: fiquei entre as melhores respostas de ${funcaoNaFrase(dourada.funcao)} da semana. Topa resolver também?`}
               className="sm:flex-1"
             />
             <BotaoLink href="/perfil/curriculo" variante="secundario" className="sm:flex-1">

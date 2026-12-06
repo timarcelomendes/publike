@@ -51,7 +51,7 @@ export function destinoDoAviso(n: AvisoComDestino, usuarioId: string) {
   // procuraram e não acharam vaga: publicar de novo a vaga de antes, ou publicar (migração 20270822120000)
   // o currículo na semana (migração 20270904120000): Meu currículo
   if (n.tipo === "curriculo_semana") return n.link ?? "/perfil/curriculo";
-  // o Resolve aí (migração 20271214120000): o desafio da semana e o resultado do domingo
+  // o Desafio Publike (migração 20271214120000): o desafio da semana e o resultado do domingo
   if (n.tipo === "desafio_semana") return n.link ?? "/desafio";
   if (n.tipo === "desafio_resultado") return n.link ?? "/desafio/resultado";
   // a vaga que combina com o currículo de quem está pronto (migração 20271104120000)

@@ -376,7 +376,7 @@ async function DetalheAnuncio({
   // sem currículo: o currículo em três toques no quadro pede o bairro só se o perfil não tem (MiniCurriculo)
   const semBairro =
     temCurriculo === false ? !(await obterMeuPerfil().catch(() => null))?.bairro?.trim() : false;
-  // o Resolve aí depois do "Quero esta vaga": a situação da semana da mesma função, se ainda não respondeu
+  // o Desafio Publike depois do "Quero esta vaga": a situação da semana da mesma função, se ainda não respondeu
   const desafio =
     paraQuemProcura && anuncio.minha_curtida === "pendente" ? await desafioDaVaga(anuncio.titulo) : null;
   // à mostra na aba Talentos: no contato direto, o link do currículo vai na mensagem do WhatsApp

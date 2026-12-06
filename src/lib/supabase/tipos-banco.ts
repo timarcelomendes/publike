@@ -3428,7 +3428,7 @@ export type Database = {
       };
       admin_refazer_perguntas_da_funcao: { Args: { p_cbo: string }; Returns: undefined };
       servidor_avisar_curriculos_da_semana: { Args: { p_chave: string; p_limite?: number; p_agora?: boolean }; Returns: number };
-      // Resolve aí (migração 20271214120000)
+      // Desafio Publike (migração 20271214120000)
       desafio_da_semana: {
         Args: Record<string, never>;
         Returns: {
@@ -3497,7 +3497,7 @@ export type Database = {
         Returns: string;
       };
       admin_desafio_avisos: { Args: { p_ligados: boolean }; Returns: undefined };
-      // Resolve aí, a prévia da equipe (migração 20271216120000)
+      // Desafio Publike, a prévia da equipe (migração 20271216120000)
       desafio_previa: {
         Args: Record<string, never>;
         Returns: {
@@ -3515,7 +3515,7 @@ export type Database = {
         Args: { p_chave: string; p_situacao: string };
         Returns: { id: string; funcao: string; titulo: string; texto: string; referencia: string }[];
       };
-      // Resolve aí, fase 2 (migração 20271215120000)
+      // Desafio Publike, fase 2 (migração 20271215120000)
       desafio_minhas_referencias: { Args: Record<string, never>; Returns: { funcao: string; meses: number }[] };
       desafio_referencias: { Args: { p_perfis: string[] }; Returns: { perfil_id: string; funcao: string; meses: number }[] };
       desafio_dar_dica: { Args: { p_resposta: string; p_texto: string }; Returns: string };

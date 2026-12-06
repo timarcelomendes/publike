@@ -5,7 +5,7 @@ import { destaquesDoDesafio, referenciasDoDesafio, respostasDoCandidato } from "
 import { SeloDourado, SeloReferencia } from "./pecas";
 
 /**
- * O Resolve aí na ficha da pessoa (Talentos e Candidatos): as douradas dos últimos 6 meses e, para quem contrata, as
+ * O Desafio Publike na ficha da pessoa (Talentos e Candidatos): as douradas dos últimos 6 meses e, para quem contrata, as
  * respostas que a pessoa deixou as empresas lerem (a transcrição; o áudio não fica guardado). Sem nada, não aparece.
  */
 export async function DesafioNoCurriculo({ perfilId, empresa }: { perfilId: string; empresa: boolean }) {
@@ -19,7 +19,7 @@ export async function DesafioNoCurriculo({ perfilId, empresa }: { perfilId: stri
     <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface-200 p-4">
       <h2 className="flex items-center gap-2 text-label">
         <Trophy aria-hidden className="size-4 text-terra-text" />
-        Resolve aí, o desafio da semana do Publike
+        Desafio Publike: a situação de trabalho da semana
       </h2>
       {destaques.length > 0 && (
         <div className="flex flex-col gap-1.5">

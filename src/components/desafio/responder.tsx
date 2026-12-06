@@ -40,10 +40,21 @@ function lerRascunho(situacaoId: string): Rascunho | null {
     return null;
   }
 }
+// quem mostra o rascunho fica sabendo quando ele muda (o "Salvar" sem sair da página)
+const MUDOU_O_RASCUNHO = "publike-desafio-rascunho";
+function acompanharRascunho(aviso: () => void) {
+  window.addEventListener(MUDOU_O_RASCUNHO, aviso);
+  window.addEventListener("storage", aviso);
+  return () => {
+    window.removeEventListener(MUDOU_O_RASCUNHO, aviso);
+    window.removeEventListener("storage", aviso);
+  };
+}
 function gravarRascunho(situacaoId: string, texto: string) {
   try {
     if (texto.trim()) window.localStorage.setItem(chaveDoRascunho(situacaoId), JSON.stringify({ texto, em: Date.now() }));
     else window.localStorage.removeItem(chaveDoRascunho(situacaoId));
+    window.dispatchEvent(new Event(MUDOU_O_RASCUNHO));
     return true;
   } catch {
     return false;
@@ -72,6 +83,7 @@ export function ResponderDesafio({
   guardada,
   referencia = null,
   previa = false,
+  sair = "/desafio",
 }: {
   situacao: { id: string; titulo: string; numero: number };
   podeFalar: boolean;
@@ -82,6 +94,11 @@ export function ResponderDesafio({
   referencia?: string | null;
   /** a prévia da equipe: a nota de verdade, sem guardar (dá para responder de novo) */
   previa?: boolean;
+  /**
+   * para onde o "Desistir" e o "Salvar e continuar depois" levam; null: a pessoa já está na página do desafio (a
+   * resposta começa de novo ali mesmo)
+   */
+  sair?: string | null;
 }) {
   const gravaAqui = useSyncExternalStore(nadaMuda, podeGravarFala, () => false);
   const [etapa, setEtapa] = useState<Etapa>("escolher");
@@ -93,21 +110,32 @@ export function ResponderDesafio({
   const gravacao = useRef<Gravacao | null>(null);
   const router = useRouter();
   // o rascunho salvo neste aparelho (o texto, lido uma vez; no servidor, nenhum)
+  const [salvo, setSalvo] = useState(false);
   const rascunhoTexto = useSyncExternalStore(
-    nadaMuda,
+    acompanharRascunho,
     () => lerRascunho(situacao.id)?.texto ?? null,
     () => null,
   );
 
   function escrever() {
     setErro(null);
+    setSalvo(false);
     if (!texto && rascunhoTexto) setTexto(rascunhoTexto);
     setEtapa("escrevendo");
   }
 
   function salvarParaDepois() {
-    if (gravarRascunho(situacao.id, texto)) router.push("/desafio");
-    else setErro("Não deu para salvar neste aparelho. Copie o texto antes de sair.");
+    if (!gravarRascunho(situacao.id, texto)) {
+      setErro("Não deu para salvar neste aparelho. Copie o texto antes de sair.");
+      return;
+    }
+    if (sair) {
+      router.push(sair);
+      return;
+    }
+    setTexto("");
+    setEtapa("escolher");
+    setSalvo(true);
   }
 
   /** Desistir: apaga o rascunho e volta para o desafio (nada foi enviado). */
@@ -115,7 +143,12 @@ export function ResponderDesafio({
     gravacao.current?.cancelar();
     gravacao.current = null;
     gravarRascunho(situacao.id, "");
-    router.push("/desafio");
+    setDesde(null);
+    setTexto("");
+    setErro(null);
+    setSalvo(false);
+    if (sair) router.push(sair);
+    else setEtapa("escolher");
   }
 
   async function enviar(dados: FormData) {
@@ -205,6 +238,7 @@ export function ResponderDesafio({
         resposta={resposta}
         resultadoEm={resultadoEm}
         referencia={referencia}
+        naPaginaDoDesafio={!sair}
         deNovo={
           previa
             ? () => {
@@ -226,7 +260,7 @@ export function ResponderDesafio({
         <>
           <div className="flex flex-col gap-2 sm:flex-row">
             {falaAqui && (
-              <Botao variante="primario" onClick={falar} className="sm:flex-1">
+              <Botao variante={rascunhoTexto ? "secundario" : "primario"} onClick={falar} className="sm:flex-1">
                 <Mic aria-hidden className="size-5" />
                 Responder falando
               </Botao>
@@ -240,6 +274,9 @@ export function ResponderDesafio({
               {rascunhoTexto ? "Continuar o que escrevi" : falaAqui ? "Prefiro escrever" : "Escrever a resposta"}
             </Botao>
           </div>
+          {salvo && (
+            <Aviso tipo="sucesso">Rascunho salvo neste aparelho. Volte quando quiser e toque em “Continuar o que escrevi”.</Aviso>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-body-sm text-ink-muted">
               {previa
@@ -248,9 +285,11 @@ export function ResponderDesafio({
                   ? "Você salvou um rascunho neste aparelho. Uma tentativa só: envie quando estiver pronto."
                   : "Uma tentativa só. Sotaque e português do dia a dia não tiram ponto: conta o que você faria."}
             </p>
-            <Botao variante="fantasma" tamanho="sm" onClick={desistirDeTudo}>
-              {rascunhoTexto ? "Desistir e apagar o rascunho" : "Agora não"}
-            </Botao>
+            {(rascunhoTexto || sair) && (
+              <Botao variante="fantasma" tamanho="sm" onClick={desistirDeTudo}>
+                {rascunhoTexto ? "Desistir e apagar o rascunho" : "Agora não"}
+              </Botao>
+            )}
           </div>
         </>
       )}
@@ -357,6 +396,7 @@ function NotaDaResposta({
   resultadoEm,
   referencia,
   deNovo,
+  naPaginaDoDesafio,
 }: {
   situacao: { id: string; titulo: string; numero: number };
   resposta: RespostaGuardada;
@@ -364,6 +404,8 @@ function NotaDaResposta({
   referencia: string | null;
   /** na prévia da equipe: responder de novo (nada fica guardado) */
   deNovo: (() => void) | null;
+  /** já na página do desafio: sem o "Agora não" (que levava para ela) */
+  naPaginaDoDesafio: boolean;
 }) {
   const [votar, setVotar] = useState(false);
   const nota = notaComVirgula(resposta.nota);
@@ -443,7 +485,7 @@ function NotaDaResposta({
         {resposta.nota >= NOTA_PARA_O_STATUS && (
           <PostarNoStatus
             respostaId={resposta.respostaId}
-            texto={`Tirei ${nota} no Resolve aí, o desafio de trabalho do Publike. Topa resolver também?`}
+            texto={`Tirei ${nota} no Desafio Publike desta semana. Topa também?`}
             variante="secundario"
           />
         )}
@@ -472,9 +514,11 @@ function NotaDaResposta({
           <Botao variante="primario" onClick={() => setVotar(true)} className="sm:flex-1">
             Votar em quem você contrataria
           </Botao>
-          <BotaoLink href="/desafio" variante="fantasma">
-            Agora não
-          </BotaoLink>
+          {!naPaginaDoDesafio && (
+            <BotaoLink href="/desafio" variante="fantasma">
+              Agora não
+            </BotaoLink>
+          )}
         </div>
         <p className="text-center text-body-sm">
           <Link href="/desafio/album" className="text-terra-text underline underline-offset-2">

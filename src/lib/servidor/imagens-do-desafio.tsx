@@ -6,7 +6,7 @@ import { lerFontes } from "./kit-imagens";
 
 /* eslint-disable @next/next/no-img-element -- o ImageResponse (Satori) só desenha <img> */
 
-// As imagens do Resolve aí, fase 2 (claude/plano-desafio-resolve-ai.md, "Conexão e tendência"): o cartão para o status
+// As imagens do Desafio Publike, fase 2 (claude/plano-desafio-resolve-ai.md, "Conexão e tendência"): o cartão para o status
 // do WhatsApp (1080×1920), de quem ganhou a dourada ou tirou 7 ou mais, e o post #QuemVocêContrataria (1080×1350) que
 // a equipe monta no Admin com duas respostas de quem deixou usar. Versão clara: o creme do site, o amarelo do ipê no
 // cartaz e o dourado só na figurinha. Sem o nome de ninguém.
@@ -35,7 +35,7 @@ function Marca({ tamanho }: { tamanho: number }) {
     <div style={{ display: "flex", alignItems: "baseline", gap: 14 }}>
       <div style={{ display: "flex", fontFamily: "Bricolage", fontSize: tamanho, color: COR.tinta }}>publike</div>
       <div style={{ display: "flex", fontSize: Math.round(tamanho * 0.55), fontWeight: 700, color: COR.terra }}>
-        Resolve aí
+        Desafio
       </div>
     </div>
   );
@@ -204,7 +204,7 @@ export async function imagemDoStatus(d: DadosDoStatus) {
       </div>
     </div>,
     { width: 1080, height: 1920 },
-    "resolve-ai-status.png",
+    "desafio-publike-status.png",
   );
 }
 

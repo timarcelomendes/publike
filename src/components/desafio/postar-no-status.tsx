@@ -4,7 +4,7 @@ import { Download, LoaderCircle, Share2 } from "lucide-react";
 import { useState } from "react";
 import { Botao } from "../ui/botao";
 
-// "Postar no status" (Resolve aí, fase 2): baixa o cartão (1080×1920) e abre o compartilhar do celular com a imagem
+// "Postar no status" (Desafio Publike, fase 2): baixa o cartão (1080×1920) e abre o compartilhar do celular com a imagem
 // (o WhatsApp aparece lá, com o Status). No computador, ou onde o navegador não compartilha arquivo, a imagem baixa.
 
 export function PostarNoStatus({
@@ -30,7 +30,7 @@ export function PostarNoStatus({
       const resposta = await fetch(`/desafio/cartao/${respostaId}`);
       if (!resposta.ok) throw new Error(String(resposta.status));
       const imagem = await resposta.blob();
-      const arquivo = new File([imagem], "resolve-ai.png", { type: "image/png" });
+      const arquivo = new File([imagem], "desafio-publike.png", { type: "image/png" });
       if (typeof navigator.canShare === "function" && navigator.canShare({ files: [arquivo] })) {
         try {
           await navigator.share({ files: [arquivo], text: `${texto} https://publike.org/desafio` });
@@ -43,7 +43,7 @@ export function PostarNoStatus({
       const url = URL.createObjectURL(imagem);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "resolve-ai.png";
+      a.download = "desafio-publike.png";
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
       setBaixado(true);

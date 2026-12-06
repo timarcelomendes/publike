@@ -50,9 +50,9 @@ export function CartaoTalento({
   distancia?: string | null;
   /** a hora da página: com ela, "atualizou há 3 dias" */
   agora?: number | null;
-  /** as funções em que ganhou a dourada do Resolve aí (últimos 6 meses) */
+  /** as funções em que ganhou a dourada do Desafio Publike (últimos 6 meses) */
   destaques?: string[];
-  /** as funções em que é Referência no Resolve aí (2 anos ou mais, pelo currículo) */
+  /** as funções em que é Referência no Desafio Publike (2 anos ou mais, pelo currículo) */
   referencias?: string[];
 }) {
   const estudo = nomeEscolaridade(t.escolaridade);

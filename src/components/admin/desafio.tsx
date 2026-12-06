@@ -17,7 +17,7 @@ import { Aviso } from "../ui/basicos";
 import { Botao, classesBotao } from "../ui/botao";
 import { classesEntrada, Seletor } from "../ui/campo";
 
-// Admin › Resolve aí: o liga dos avisos, as situações (conferir, editar, aprovar com a semana) e o "Sugerir com IA".
+// Admin › Desafio Publike: o liga dos avisos, as situações (conferir, editar, aprovar com a semana) e o "Sugerir com IA".
 
 export function LigarAvisosDoDesafio({ ligados }: { ligados: boolean }) {
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);

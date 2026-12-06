@@ -61,7 +61,7 @@ export default function PaginaCurriculo({ searchParams }: PageProps<"/perfil/cur
         Meu perfil
       </Link>
       <h1 className="mt-1 text-h2 sm:text-h1">Meu currículo</h1>
-      {/* a dourada do Resolve aí, como as empresas veem (só quem ganhou: para os outros, nada muda de lugar) */}
+      {/* a dourada do Desafio Publike, como as empresas veem (só quem ganhou: para os outros, nada muda de lugar) */}
       <Suspense fallback={null}>
         <MinhaDourada />
       </Suspense>

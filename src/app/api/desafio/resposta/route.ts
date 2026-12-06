@@ -7,7 +7,7 @@ import { daEquipe } from "@/lib/servidor/desafio-dados";
 import { responderDesafio, responderPrevia } from "@/lib/servidor/desafio";
 import { dentroDoLimite } from "@/lib/servidor/limite";
 
-// Resolve aí: a resposta da semana (o áudio gravado no navegador ou o texto escrito). Rota, e não ação do servidor: a
+// Desafio Publike: a resposta da semana (o áudio gravado no navegador ou o texto escrito). Rota, e não ação do servidor: a
 // ação aceita só 1 MB, e a gravação do iPhone passa disso. O áudio não fica guardado.
 
 // a transcrição (até 60 s) e a nota da IA (até 45 s), uma depois da outra

@@ -303,7 +303,7 @@ async function CentroDaLinha({
     <>
       {/* as vagas (ou os talentos) que combinam com a conta, no alto da linha; "só olhar" vê a linha de pessoa */}
       {!soOlhar && <AteALinha bloco={CombinamComVoce().catch(() => null)} chave={chave} />}
-      {/* o Resolve aí: o desafio da semana que falta responder (só quem procura trabalho; migração 20271214120000) */}
+      {/* o Desafio Publike: o desafio da semana que falta responder (só quem procura trabalho; migração 20271214120000) */}
       {!soOlhar && <AteALinha bloco={CartaoDoDesafio().catch(() => null)} chave={chave} />}
       <LinhaDoTempo
         searchParams={searchParams}
