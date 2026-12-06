@@ -2,6 +2,7 @@
 
 import { Check, LoaderCircle, Mic, PenLine, Square, X } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { deixarEmpresasLerem, deixarUsarNasRedes } from "@/lib/acoes/desafio";
 import {
@@ -26,6 +27,28 @@ import { PostarNoStatus } from "./postar-no-status";
 // com o que foi bem e o que faltou, e a figurinha entra no álbum. Depois, o "Quem você contrataria?" (opcional).
 
 const nadaMuda = () => () => {};
+
+// o rascunho da resposta escrita, neste aparelho (06/12/2026, Marcelo: "falta a opção desistir e outra opção salvar,
+// continuar depois"). Só no navegador: sem ele (aba anônima, armazenamento bloqueado), o "Salvar" avisa que não deu.
+type Rascunho = { texto: string; em: number };
+const chaveDoRascunho = (situacaoId: string) => `publike_desafio_rascunho:${situacaoId}`;
+function lerRascunho(situacaoId: string): Rascunho | null {
+  try {
+    const r = JSON.parse(window.localStorage.getItem(chaveDoRascunho(situacaoId)) ?? "null") as Rascunho | null;
+    return r && typeof r.texto === "string" && r.texto.trim() ? r : null;
+  } catch {
+    return null;
+  }
+}
+function gravarRascunho(situacaoId: string, texto: string) {
+  try {
+    if (texto.trim()) window.localStorage.setItem(chaveDoRascunho(situacaoId), JSON.stringify({ texto, em: Date.now() }));
+    else window.localStorage.removeItem(chaveDoRascunho(situacaoId));
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export type RespostaGuardada = {
   respostaId: string;
@@ -68,6 +91,32 @@ export function ResponderDesafio({
   const [desde, setDesde] = useState<number | null>(null);
   const [agora, setAgora] = useState(0);
   const gravacao = useRef<Gravacao | null>(null);
+  const router = useRouter();
+  // o rascunho salvo neste aparelho (o texto, lido uma vez; no servidor, nenhum)
+  const rascunhoTexto = useSyncExternalStore(
+    nadaMuda,
+    () => lerRascunho(situacao.id)?.texto ?? null,
+    () => null,
+  );
+
+  function escrever() {
+    setErro(null);
+    if (!texto && rascunhoTexto) setTexto(rascunhoTexto);
+    setEtapa("escrevendo");
+  }
+
+  function salvarParaDepois() {
+    if (gravarRascunho(situacao.id, texto)) router.push("/desafio");
+    else setErro("Não deu para salvar neste aparelho. Copie o texto antes de sair.");
+  }
+
+  /** Desistir: apaga o rascunho e volta para o desafio (nada foi enviado). */
+  function desistirDeTudo() {
+    gravacao.current?.cancelar();
+    gravacao.current = null;
+    gravarRascunho(situacao.id, "");
+    router.push("/desafio");
+  }
 
   async function enviar(dados: FormData) {
     setEtapa("enviando");
@@ -83,6 +132,7 @@ export function ResponderDesafio({
       r = { ok: false, erro: e instanceof ErroDaFala ? e.message : "A internet caiu no meio do envio. Tente de novo." };
     }
     if (r.ok) {
+      if (!previa) gravarRascunho(situacao.id, "");
       setResposta({ respostaId: r.respostaId, nota: r.nota, bem: r.bem, faltou: r.faltou, texto: r.texto, empresasPodemVer: false });
       return;
     }
@@ -181,14 +231,27 @@ export function ResponderDesafio({
                 Responder falando
               </Botao>
             )}
-            <Botao variante={falaAqui ? "secundario" : "primario"} onClick={() => setEtapa("escrevendo")} className="sm:flex-1">
+            <Botao
+              variante={falaAqui && !rascunhoTexto ? "secundario" : "primario"}
+              onClick={escrever}
+              className="sm:flex-1"
+            >
               <PenLine aria-hidden className="size-5" />
-              {falaAqui ? "Prefiro escrever" : "Escrever a resposta"}
+              {rascunhoTexto ? "Continuar o que escrevi" : falaAqui ? "Prefiro escrever" : "Escrever a resposta"}
             </Botao>
           </div>
-          <p className="text-body-sm text-ink-muted">
-            Uma tentativa só. Sotaque e português do dia a dia não tiram ponto: conta o que você faria.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-body-sm text-ink-muted">
+              {previa
+                ? "Prévia: dá para responder quantas vezes quiser."
+                : rascunhoTexto
+                  ? "Você salvou um rascunho neste aparelho. Uma tentativa só: envie quando estiver pronto."
+                  : "Uma tentativa só. Sotaque e português do dia a dia não tiram ponto: conta o que você faria."}
+            </p>
+            <Botao variante="fantasma" tamanho="sm" onClick={desistirDeTudo}>
+              {rascunhoTexto ? "Desistir e apagar o rascunho" : "Agora não"}
+            </Botao>
+          </div>
         </>
       )}
 
@@ -210,7 +273,7 @@ export function ResponderDesafio({
             </Botao>
             <Botao variante="fantasma" onClick={desistir}>
               <X aria-hidden className="size-4" />
-              Cancelar
+              Desistir
             </Botao>
           </div>
         </div>
@@ -230,7 +293,12 @@ export function ResponderDesafio({
             <span className="text-label">O que você faria?</span>
             <textarea
               value={texto}
-              onChange={(e) => setTexto(e.target.value.slice(0, ESCRITA_MAXIMA))}
+              onChange={(e) => {
+                const v = e.target.value.slice(0, ESCRITA_MAXIMA);
+                setTexto(v);
+                // o rascunho que já existe acompanha o que a pessoa escreve (salvar de novo não é preciso)
+                if (rascunhoTexto && !previa) gravarRascunho(situacao.id, v);
+              }}
               rows={6}
               placeholder="Primeiro eu…"
               className="rounded-md border border-line-strong bg-surface-200 p-3 text-body focus:outline-2 focus:outline-focus"
@@ -245,8 +313,13 @@ export function ResponderDesafio({
             <Botao type="submit" variante="primario" disabled={texto.trim().length < ESCRITA_MINIMA} className="sm:flex-1">
               Enviar e ver a nota
             </Botao>
-            <Botao variante="fantasma" onClick={() => setEtapa("escolher")}>
-              Voltar
+            {!previa && (
+              <Botao variante="secundario" onClick={salvarParaDepois} disabled={!texto.trim()}>
+                Salvar e continuar depois
+              </Botao>
+            )}
+            <Botao variante="fantasma" onClick={desistirDeTudo}>
+              Desistir
             </Botao>
           </div>
         </form>
