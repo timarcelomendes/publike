@@ -16,6 +16,7 @@ import { CartaoDaConta } from "@/components/home/cartao-da-conta";
 import { ContratandoPerto } from "@/components/home/coluna-direita";
 import { NovosPerto } from "@/components/home/novos-perto";
 import { SuasVagasNoLado } from "@/components/home/suas-vagas-no-lado";
+import { ChegaramPertoParaQuemContrata, ProntosNoLado } from "@/components/home/quem-contrata-lados";
 import { CombinamComVoce } from "@/components/home/combinam";
 import { LateralDaLinha } from "@/components/home/linha/lateral-da-linha";
 import { LinhaDoTempo } from "@/components/home/linha/linha-do-tempo";
@@ -223,9 +224,7 @@ function LinhaDaConta({ searchParams, soOlhar = false }: { searchParams: Paramet
               </Suspense>
               {/* quem entrou no Publike nos últimos 30 dias, do mais perto para o mais longe (a empresa: só o cartão) */}
               <Suspense fallback={null}>
-                <ForaDaEmpresa>
-                  <NovosPerto />
-                </ForaDaEmpresa>
+                <NovosPertoDaConta />
               </Suspense>
             </>
           )}
@@ -334,6 +333,14 @@ async function CentroDaLinha({
   );
 }
 
+/**
+ * À esquerda, embaixo do cartão da conta: quem chegou perto. Para quem contrata, só quem procura trabalho, com o
+ * Convidar (06/12/2026; de 04/12 até aqui, a empresa ficava sem a lista).
+ */
+async function NovosPertoDaConta() {
+  return (await contaDeEmpresa()) ? <ChegaramPertoParaQuemContrata /> : <NovosPerto />;
+}
+
 /** O que é de quem procura trabalho ou presta serviço: some para comércio, empresa e agência. */
 async function ForaDaEmpresa({ children }: { children: ReactNode }) {
   return (await contaDeEmpresa()) ? null : children;
@@ -372,7 +379,13 @@ async function LadoDaLinha({
   if (await contaDeEmpresa()) {
     return (
       <aside aria-label="Suas vagas" className={`hidden min-w-0 xl:sticky xl:top-[88px] xl:block ${ROLA_POR_DENTRO_XL}`}>
-        <SuasVagasNoLado />
+        <div className="flex flex-col gap-4">
+          <SuasVagasNoLado />
+          {/* quem está pronto para assumir as vagas (sem ninguém, o quadro diz o que fazer; 06/12/2026) */}
+          <Suspense fallback={<Esqueleto className="h-48 rounded-lg" />}>
+            <ProntosNoLado />
+          </Suspense>
+        </div>
       </aside>
     );
   }
