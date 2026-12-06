@@ -94,6 +94,69 @@ export async function notaDaResposta(s: Situacao, resposta: string): Promise<Not
 
 const ERRO_GERAL = "Não deu para dar a nota agora. Tente de novo daqui a pouco.";
 
+type Entrada = { audio: File; segundos: number | null } | { texto: string };
+
+/** A resposta em texto: a fala transcrita (o áudio não fica guardado) ou o texto escrito, conferido. */
+async function lerEntrada(
+  titulo: string,
+  entrada: Entrada,
+): Promise<{ ok: true; texto: string; falada: boolean; segundos: number | null } | { ok: false; erro: string }> {
+  if ("audio" in entrada) {
+    const { audio } = entrada;
+    if (audio.size < MIN_AUDIO_BYTES) return { ok: false, erro: "A gravação ficou curta demais. Fale de novo, com calma." };
+    if (audio.size > MAX_AUDIO_BYTES) return { ok: false, erro: "A gravação ficou grande demais. Fale em até 2 minutos." };
+    const bytes = Buffer.from(await audio.arrayBuffer());
+    const nome = formatoDoAudio(bytes);
+    if (!nome) return { ok: false, erro: "Não deu para abrir a gravação. Tente de novo." };
+    let texto: string;
+    try {
+      texto = await transcrever(
+        "transcricao_desafio",
+        new Blob([bytes], { type: audio.type || "application/octet-stream" }),
+        nome,
+        `Uma pessoa de Goiânia explica o que faria nesta situação de trabalho: ${titulo}.`,
+      );
+    } catch (e) {
+      console.error("Publike: a transcrição do desafio falhou:", e instanceof Error ? e.message : e);
+      return { ok: false, erro: "Não deu para ouvir a gravação agora. Tente de novo ou escreva." };
+    }
+    texto = texto.replace(/\s+/g, " ").trim().slice(0, 4000);
+    if (texto.replace(/[^\p{L}]/gu, "").length < 15) {
+      return { ok: false, erro: "Não deu para ouvir. Fale perto do celular, num lugar sem barulho, e tente de novo." };
+    }
+    return { ok: true, texto, falada: true, segundos: entrada.segundos };
+  }
+  const texto = entrada.texto.replace(/[ \t]+/g, " ").trim();
+  if (texto.length < ESCRITA_MINIMA) return { ok: false, erro: "Conte um pouco mais: o que você faria, passo a passo." };
+  return { ok: true, texto: texto.slice(0, ESCRITA_MAXIMA), falada: false, segundos: null };
+}
+
+/**
+ * A prévia da equipe (migração 20271216120000): a mesma transcrição e a mesma nota da IA, numa situação que ainda não
+ * está no ar, sem guardar nada. Quem chama confere antes que é da equipe.
+ */
+export async function responderPrevia(situacaoId: string, entrada: Entrada): Promise<RespostaDoDesafio> {
+  const acesso = acessoFila();
+  if (!acesso) return { ok: false, erro: "O desafio não está disponível agora." };
+  const { data, error } = await acesso.cliente.rpc("servidor_desafio_situacao_previa", {
+    p_chave: acesso.chave,
+    p_situacao: situacaoId,
+  });
+  if (error) return { ok: false, erro: error.code === "PGRST202" ? "Falta rodar a migração 20271216120000." : ERRO_GERAL };
+  const situacao = data?.[0];
+  if (!situacao) return { ok: false, erro: "Situação não encontrada." };
+  const lida = await lerEntrada(situacao.titulo, entrada);
+  if (!lida.ok) return lida;
+  try {
+    const nota = await notaDaResposta(situacao, lida.texto);
+    return { ok: true, respostaId: "previa", texto: lida.texto, ...nota };
+  } catch (e) {
+    console.error("Publike: a nota da prévia falhou:", e instanceof Error ? e.message : e);
+    if (e instanceof ErroIA && e.message === USO_DESLIGADO) return { ok: false, erro: "A nota está desligada agora." };
+    return { ok: false, erro: ERRO_GERAL };
+  }
+}
+
 /**
  * Responde a situação: a fala (áudio) vira texto, ou vale o texto escrito; a IA dá a nota e a resposta fica guardada.
  * Uma tentativa só: quem já respondeu recebe `ja: true`.
@@ -101,7 +164,7 @@ const ERRO_GERAL = "Não deu para dar a nota agora. Tente de novo daqui a pouco.
 export async function responderDesafio(
   perfilId: string,
   situacaoId: string,
-  entrada: { audio: File; segundos: number | null } | { texto: string },
+  entrada: Entrada,
 ): Promise<RespostaDoDesafio> {
   const acesso = acessoFila();
   if (!acesso) return { ok: false, erro: "O desafio não está disponível agora." };
@@ -128,38 +191,9 @@ export async function responderDesafio(
   if (ja) return { ok: false, erro: "Você já respondeu esta situação.", ja: true };
 
   // a fala vira texto
-  let texto: string;
-  let falada = false;
-  let segundos: number | null = null;
-  if ("audio" in entrada) {
-    const { audio } = entrada;
-    if (audio.size < MIN_AUDIO_BYTES) return { ok: false, erro: "A gravação ficou curta demais. Fale de novo, com calma." };
-    if (audio.size > MAX_AUDIO_BYTES) return { ok: false, erro: "A gravação ficou grande demais. Fale em até 2 minutos." };
-    const bytes = Buffer.from(await audio.arrayBuffer());
-    const nome = formatoDoAudio(bytes);
-    if (!nome) return { ok: false, erro: "Não deu para abrir a gravação. Tente de novo." };
-    try {
-      texto = await transcrever(
-        "transcricao_desafio",
-        new Blob([bytes], { type: audio.type || "application/octet-stream" }),
-        nome,
-        `Uma pessoa de Goiânia explica o que faria nesta situação de trabalho: ${situacao.titulo}.`,
-      );
-    } catch (e) {
-      console.error("Publike: a transcrição do desafio falhou:", e instanceof Error ? e.message : e);
-      return { ok: false, erro: "Não deu para ouvir a gravação agora. Tente de novo ou escreva." };
-    }
-    texto = texto.replace(/\s+/g, " ").trim().slice(0, 4000);
-    if (texto.replace(/[^\p{L}]/gu, "").length < 15) {
-      return { ok: false, erro: "Não deu para ouvir. Fale perto do celular, num lugar sem barulho, e tente de novo." };
-    }
-    falada = true;
-    segundos = entrada.segundos;
-  } else {
-    texto = entrada.texto.replace(/[ \t]+/g, " ").trim();
-    if (texto.length < ESCRITA_MINIMA) return { ok: false, erro: "Conte um pouco mais: o que você faria, passo a passo." };
-    texto = texto.slice(0, ESCRITA_MAXIMA);
-  }
+  const lida = await lerEntrada(situacao.titulo, entrada);
+  if (!lida.ok) return lida;
+  const { texto, falada, segundos } = lida;
 
   let nota: NotaDaIA;
   try {

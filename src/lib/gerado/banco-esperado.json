@@ -485,7 +485,8 @@
   "20271212120000_demonstrar_interesse",
   "20271213120000_estagio_sem_contato_direto",
   "20271214120000_resolve_ai",
-  "20271215120000_resolve_ai_fase_2"
+  "20271215120000_resolve_ai_fase_2",
+  "20271216120000_resolve_ai_previa"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -3402,6 +3403,7 @@
   "f|privado.data_da_entrevista(p_quando timestamp with time zone)": "f600119c40",
   "f|privado.denuncia_para_equipe()": "84382e4acf",
   "f|privado.desafio_aberto(p_semana date)": "ab76d1c310",
+  "f|privado.desafio_da_equipe()": "9bd15a8a4c",
   "f|privado.desafio_eh_referencia(p_perfil uuid, p_funcao text)": "0bc916e23a",
   "f|privado.desafio_fechar_semana(p_semana date)": "27113bd6cf",
   "f|privado.desafio_funcao_do_cargo(p_cargo text)": "51a4463c14",
@@ -4210,6 +4212,7 @@
   "f|public.desafio_minhas_dicas()": "d2b3005593",
   "f|public.desafio_minhas_referencias()": "c3715a1b5e",
   "f|public.desafio_pode_nas_redes(p_resposta uuid, p_pode boolean)": "18d1b29f5f",
+  "f|public.desafio_previa()": "075d043743",
   "f|public.desafio_referencias(p_perfis uuid[])": "36c94b198a",
   "f|public.desafio_respostas_do_candidato(p_perfil uuid)": "ce77597f9a",
   "f|public.desafio_votar(p_a uuid, p_b uuid, p_escolhida uuid)": "59924c101c",
@@ -4661,6 +4664,7 @@
   "f|public.servidor_desafio_moderar_dica(p_chave text, p_dica uuid, p_publicar boolean, p_motivo text)": "3af14705e2",
   "f|public.servidor_desafio_salvar_resposta(p_chave text, p_perfil uuid, p_situacao uuid, p_texto text, p_falada boolean, p_segundos integer, p_nota numeric, p_criterios jsonb, p_bem text[], p_faltou text)": "31d07fc343",
   "f|public.servidor_desafio_situacao(p_chave text, p_situacao uuid)": "931a800053",
+  "f|public.servidor_desafio_situacao_previa(p_chave text, p_situacao uuid)": "08d89a218c",
   "f|public.servidor_destino_da_entrada(p_chave text, p_token text)": "2f35d16b92",
   "f|public.servidor_devolvida(p_chave text, p_cobranca uuid)": "9a23a8763c",
   "f|public.servidor_documentos_apagados(p_chave text, p_propostas uuid[])": "0609a67ca8",

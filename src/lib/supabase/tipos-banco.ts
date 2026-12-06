@@ -3497,6 +3497,24 @@ export type Database = {
         Returns: string;
       };
       admin_desafio_avisos: { Args: { p_ligados: boolean }; Returns: undefined };
+      // Resolve aí, a prévia da equipe (migração 20271216120000)
+      desafio_previa: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          funcao: string;
+          numero: number;
+          titulo: string;
+          cartaz: string;
+          texto: string;
+          semana: string | null;
+          estado: string;
+        }[];
+      };
+      servidor_desafio_situacao_previa: {
+        Args: { p_chave: string; p_situacao: string };
+        Returns: { id: string; funcao: string; titulo: string; texto: string; referencia: string }[];
+      };
       // Resolve aí, fase 2 (migração 20271215120000)
       desafio_minhas_referencias: { Args: Record<string, never>; Returns: { funcao: string; meses: number }[] };
       desafio_referencias: { Args: { p_perfis: string[] }; Returns: { perfil_id: string; funcao: string; meses: number }[] };

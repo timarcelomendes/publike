@@ -8,7 +8,13 @@ import { BotaoLink } from "@/components/ui/botao";
 import { obterMeuPerfil, obterUsuario } from "@/lib/dados";
 import { funcaoNaFrase, nomeDaReferencia } from "@/lib/desafio";
 import { falaDisponivel } from "@/lib/ia/transcrever";
-import { meuAlbum, minhasDicas, minhasReferencias, situacoesDaSemana } from "@/lib/servidor/desafio-dados";
+import {
+  meuAlbum,
+  minhasDicas,
+  minhasReferencias,
+  situacoesDaPrevia,
+  situacoesDaSemana,
+} from "@/lib/servidor/desafio-dados";
 import { UUID } from "@/lib/validacao";
 
 export const metadata: Metadata = {
@@ -43,6 +49,30 @@ async function Situacao({ params }: { params: Parametros }) {
   const situacoes = await situacoesDaSemana();
   const s = situacoes?.find((x) => x.id === id);
   if (!s) {
+    // a prévia da equipe: a situação que ainda não está no ar (migração 20271216120000)
+    const previa = (await obterUsuario()) ? (await situacoesDaPrevia()).find((x) => x.id === id) : undefined;
+    if (previa) {
+      return (
+        <>
+          <p className="rounded-md border-2 border-dashed border-line-strong p-3 text-body-sm">
+            <span className="font-semibold">Prévia da equipe.</span> Só a equipe vê esta situação agora. A nota é a que a
+            IA daria de verdade, e nada fica guardado.
+          </p>
+          <Cartaz cartaz={previa.cartaz} funcao={previa.funcao} numero={previa.numero} className="-rotate-1" />
+          <section className="flex flex-col gap-2">
+            <h1 className="text-h2">{previa.titulo}</h1>
+            <p className="text-body-lg">{previa.texto}</p>
+          </section>
+          <ResponderDesafio
+            situacao={{ id: previa.id, titulo: previa.titulo, numero: previa.numero }}
+            podeFalar={falaDisponivel()}
+            resultadoEm="domingo, às 18h"
+            guardada={null}
+            previa
+          />
+        </>
+      );
+    }
     return (
       <section className="flex flex-col items-center gap-3 rounded-lg bg-surface-200 p-8 text-center shadow-card">
         <h1 className="text-h2">Esta situação já saiu do ar</h1>

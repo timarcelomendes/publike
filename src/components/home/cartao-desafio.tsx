@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Cartaz } from "@/components/desafio/pecas";
 import { obterMeuPerfil } from "@/lib/dados";
 import { notaComVirgula } from "@/lib/desafio";
-import { meuAlbum, situacoesDaSemana } from "@/lib/servidor/desafio-dados";
+import { meuAlbum, situacoesDaPrevia, situacoesDaSemana } from "@/lib/servidor/desafio-dados";
 
 /**
  * O "Desafio da semana" no alto da linha de quem procura trabalho (Resolve aí, claude/plano-desafio-resolve-ai.md): o
@@ -11,10 +11,33 @@ import { meuAlbum, situacoesDaSemana } from "@/lib/servidor/desafio-dados";
  */
 export async function CartaoDoDesafio() {
   const perfil = await obterMeuPerfil().catch(() => null);
-  if (perfil?.tipo !== "pessoa") return null;
-  const [situacoes, album] = await Promise.all([situacoesDaSemana(), meuAlbum()]);
+  const [situacoes, album] = await Promise.all([situacoesDaSemana(), perfil?.tipo === "pessoa" ? meuAlbum() : null]);
   const abertas = (situacoes ?? []).filter((s) => s.aberto);
-  if (!abertas.length) return null;
+  // a equipe vê o cartão mesmo com a semana vazia (ou sem ser pessoa): a prévia (migração 20271216120000)
+  if (!abertas.length || perfil?.tipo !== "pessoa") {
+    const previa = perfil ? await situacoesDaPrevia() : [];
+    if (!previa.length) return null;
+    return (
+      <section className="mb-6 flex items-center gap-4 rounded-lg border-2 border-dashed border-line-strong bg-surface-200 p-4">
+        <Link href={`/desafio/${previa[0].id}`} aria-hidden tabIndex={-1} className="w-28 shrink-0 -rotate-2 sm:w-32">
+          <Cartaz cartaz={previa[0].cartaz} funcao={previa[0].funcao} tamanho="mini" />
+        </Link>
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <h2 className="text-label">Resolve aí: prévia da equipe</h2>
+          <p className="text-body-sm text-ink-muted">
+            Só a equipe vê. {abertas.length ? "O desafio da semana está no ar." : "Ainda não tem desafio no ar."} Simule
+            a próxima situação de cada função e veja a nota que a IA daria.
+          </p>
+          <Link
+            href="/desafio"
+            className="inline-flex min-h-10 items-center self-start rounded-pill bg-terra px-4 text-label text-on-terra hover:bg-terra-hover"
+          >
+            Simular
+          </Link>
+        </div>
+      </section>
+    );
+  }
   const respondidas = new Map((album ?? []).map((a) => [a.situacao_id, a]));
   const falta = abertas.find((s) => !respondidas.has(s.id));
   if (!falta) return null;

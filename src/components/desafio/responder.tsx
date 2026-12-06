@@ -48,6 +48,7 @@ export function ResponderDesafio({
   resultadoEm,
   guardada,
   referencia = null,
+  previa = false,
 }: {
   situacao: { id: string; titulo: string; numero: number };
   podeFalar: boolean;
@@ -56,6 +57,8 @@ export function ResponderDesafio({
   guardada: RespostaGuardada | null;
   /** "Referência em cozinha" (fase 2): o voto vale o dobro e dá para deixar dicas */
   referencia?: string | null;
+  /** a prévia da equipe: a nota de verdade, sem guardar (dá para responder de novo) */
+  previa?: boolean;
 }) {
   const gravaAqui = useSyncExternalStore(nadaMuda, podeGravarFala, () => false);
   const [etapa, setEtapa] = useState<Etapa>("escolher");
@@ -70,6 +73,7 @@ export function ResponderDesafio({
     setEtapa("enviando");
     setErro(null);
     dados.set("situacao", situacao.id);
+    if (previa) dados.set("previa", "1");
     let r: RespostaDoDesafio;
     try {
       const resp = await fetch("/api/desafio/resposta", { method: "POST", body: dados });
@@ -145,7 +149,23 @@ export function ResponderDesafio({
   }
 
   if (resposta)
-    return <NotaDaResposta situacao={situacao} resposta={resposta} resultadoEm={resultadoEm} referencia={referencia} />;
+    return (
+      <NotaDaResposta
+        situacao={situacao}
+        resposta={resposta}
+        resultadoEm={resultadoEm}
+        referencia={referencia}
+        deNovo={
+          previa
+            ? () => {
+                setResposta(null);
+                setTexto("");
+                setEtapa("escolher");
+              }
+            : null
+        }
+      />
+    );
 
   const falaAqui = podeFalar && gravaAqui;
   return (
@@ -263,11 +283,14 @@ function NotaDaResposta({
   resposta,
   resultadoEm,
   referencia,
+  deNovo,
 }: {
   situacao: { id: string; titulo: string; numero: number };
   resposta: RespostaGuardada;
   resultadoEm: string;
   referencia: string | null;
+  /** na prévia da equipe: responder de novo (nada fica guardado) */
+  deNovo: (() => void) | null;
 }) {
   const [votar, setVotar] = useState(false);
   const nota = notaComVirgula(resposta.nota);
@@ -286,7 +309,7 @@ function NotaDaResposta({
             {nota}
             <span className="text-h3 text-ink-muted">/10</span>
           </p>
-          <p className="text-body-sm text-ink-muted">Foi para o seu álbum.</p>
+          <p className="text-body-sm text-ink-muted">{deNovo ? "Prévia: não fica guardada." : "Foi para o seu álbum."}</p>
         </div>
       </div>
 
@@ -314,7 +337,19 @@ function NotaDaResposta({
         <p className="mt-2 text-body-sm whitespace-pre-line text-ink-muted">{resposta.texto}</p>
       </details>
 
-      {resposta.dicas && resposta.dicas.length > 0 && (
+      {deNovo && (
+        <div className="flex flex-col gap-2 rounded-md bg-surface-300 p-4">
+          <p className="text-body-sm">
+            É a nota que a IA daria de verdade, com a mesma referência. Na prévia, a resposta não vira figurinha, não entra
+            nos duelos e não conta no resultado.
+          </p>
+          <Botao variante="primario" onClick={deNovo} className="self-start">
+            Responder de novo
+          </Botao>
+        </div>
+      )}
+
+      {!deNovo && resposta.dicas && resposta.dicas.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="text-h3">Dicas de quem é da área</h2>
           <ul className="flex flex-col gap-2">
@@ -330,47 +365,51 @@ function NotaDaResposta({
         </section>
       )}
 
-      {resposta.nota >= NOTA_PARA_O_STATUS && (
-        <PostarNoStatus
-          respostaId={resposta.respostaId}
-          texto={`Tirei ${nota} no Resolve aí, o desafio de trabalho do Publike. Topa resolver também?`}
-          variante="secundario"
-        />
+      {!deNovo && (
+        <>
+        {resposta.nota >= NOTA_PARA_O_STATUS && (
+          <PostarNoStatus
+            respostaId={resposta.respostaId}
+            texto={`Tirei ${nota} no Resolve aí, o desafio de trabalho do Publike. Topa resolver também?`}
+            variante="secundario"
+          />
+        )}
+
+        <div className="flex flex-col divide-y divide-line rounded-md border border-line">
+          <Permissao
+            rotulo="Deixar as empresas lerem a minha resposta"
+            ajuda="Aparece na sua ficha quando você se candidata. Sem marcar, elas veem só a nota e a dourada."
+            inicial={resposta.empresasPodemVer}
+            salvar={(v) => deixarEmpresasLerem(resposta.respostaId, v)}
+          />
+          <Permissao
+            rotulo="Pode usar a minha resposta nas redes do Publike, sem o meu nome"
+            ajuda="No post #QuemVocêContrataria. Só marque se você tem 18 anos ou mais."
+            inicial={Boolean(resposta.podeNasRedes)}
+            salvar={(v) => deixarUsarNasRedes(resposta.respostaId, v)}
+          />
+        </div>
+
+        <p className="text-body-sm text-ink-muted">
+          {resultadoEm.charAt(0).toUpperCase() + resultadoEm.slice(1)} sai o resultado: as melhores respostas ganham a
+          figurinha dourada no currículo.
+        </p>
+
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Botao variante="primario" onClick={() => setVotar(true)} className="sm:flex-1">
+            Votar em quem você contrataria
+          </Botao>
+          <BotaoLink href="/desafio" variante="fantasma">
+            Agora não
+          </BotaoLink>
+        </div>
+        <p className="text-center text-body-sm">
+          <Link href="/desafio/album" className="text-terra-text underline underline-offset-2">
+            Ver o meu álbum
+          </Link>
+        </p>
+        </>
       )}
-
-      <div className="flex flex-col divide-y divide-line rounded-md border border-line">
-        <Permissao
-          rotulo="Deixar as empresas lerem a minha resposta"
-          ajuda="Aparece na sua ficha quando você se candidata. Sem marcar, elas veem só a nota e a dourada."
-          inicial={resposta.empresasPodemVer}
-          salvar={(v) => deixarEmpresasLerem(resposta.respostaId, v)}
-        />
-        <Permissao
-          rotulo="Pode usar a minha resposta nas redes do Publike, sem o meu nome"
-          ajuda="No post #QuemVocêContrataria. Só marque se você tem 18 anos ou mais."
-          inicial={Boolean(resposta.podeNasRedes)}
-          salvar={(v) => deixarUsarNasRedes(resposta.respostaId, v)}
-        />
-      </div>
-
-      <p className="text-body-sm text-ink-muted">
-        {resultadoEm.charAt(0).toUpperCase() + resultadoEm.slice(1)} sai o resultado: as melhores respostas ganham a
-        figurinha dourada no currículo.
-      </p>
-
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Botao variante="primario" onClick={() => setVotar(true)} className="sm:flex-1">
-          Votar em quem você contrataria
-        </Botao>
-        <BotaoLink href="/desafio" variante="fantasma">
-          Agora não
-        </BotaoLink>
-      </div>
-      <p className="text-center text-body-sm">
-        <Link href="/desafio/album" className="text-terra-text underline underline-offset-2">
-          Ver o meu álbum
-        </Link>
-      </p>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { Award, BookOpen, Star } from "lucide-react";
+import { Award, BookOpen, Eye, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -9,7 +9,13 @@ import { obterMeuPerfil, obterUsuario } from "@/lib/dados";
 import { FUNCOES_DESAFIO, nomeDaReferencia, notaComVirgula } from "@/lib/desafio";
 import { plural } from "@/lib/formato";
 import { IMAGEM_DO_SITE } from "@/lib/seo";
-import { ligaDasCidades, meuAlbum, minhasReferencias, situacoesDaSemana } from "@/lib/servidor/desafio-dados";
+import {
+  ligaDasCidades,
+  meuAlbum,
+  minhasReferencias,
+  situacoesDaPrevia,
+  situacoesDaSemana,
+} from "@/lib/servidor/desafio-dados";
 
 const TITULO = "Resolve aí";
 const DESCRICAO =
@@ -45,6 +51,9 @@ export default function PaginaDesafio() {
         }
       >
         <Semana />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Previa />
       </Suspense>
       <Suspense fallback={null}>
         <Liga />
@@ -182,6 +191,52 @@ async function Liga() {
         ))}
       </ol>
       <p className="text-body-sm text-ink-muted">A média das notas de cada cidade. Entram as cidades com 3 respostas ou mais.</p>
+    </section>
+  );
+}
+
+/**
+ * A prévia da equipe (migração 20271216120000; 06/12/2026, Marcelo: "eu queria simular, talvez deixar sempre visível
+ * para o admin"): a próxima situação de cada função, para responder e ver a nota de verdade, sem guardar nada. Só a
+ * equipe vê.
+ */
+async function Previa() {
+  if (!(await obterUsuario())) return null;
+  const previa = await situacoesDaPrevia();
+  if (!previa.length) return null;
+  return (
+    <section className="flex flex-col gap-4 rounded-lg border-2 border-dashed border-line-strong p-4 sm:p-5">
+      <div className="flex flex-col gap-1">
+        <h2 className="flex items-center gap-2 text-h2">
+          <Eye aria-hidden className="size-5 text-terra-text" />
+          Prévia da equipe
+        </h2>
+        <p className="text-body-sm text-ink-muted">
+          Só a equipe vê. A próxima situação de cada função, aprovada ou ainda sugerida. Responda para ver a nota que a
+          IA daria: nada fica guardado, não vira figurinha nem entra no resultado.
+        </p>
+      </div>
+      <ul className="grid gap-4 sm:grid-cols-2">
+        {previa.map((s) => (
+          <li key={s.id}>
+            <Link
+              href={`/desafio/${s.id}`}
+              className="group flex h-full flex-col gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-focus"
+            >
+              <Cartaz cartaz={s.cartaz} funcao={s.funcao} numero={s.numero} tamanho="medio" />
+              <span className="flex items-center justify-between gap-2 px-1">
+                <span className="text-label">{s.titulo}</span>
+                <span className="text-label text-terra-text">Simular</span>
+              </span>
+              <span className="px-1 text-body-sm text-ink-muted">
+                {s.estado === "aprovada" && s.semana
+                  ? `Aprovada para a semana de ${s.semana.split("-").reverse().slice(0, 2).join("/")}`
+                  : "Sugerida: ainda falta aprovar no Admin"}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

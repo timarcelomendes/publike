@@ -8,6 +8,8 @@ import {
   type FigurinhaDoAlbum,
   type SituacaoDaSemana,
 } from "@/lib/desafio";
+import { minhaEquipe } from "@/lib/dados";
+import { ehAdminLocal } from "@/lib/supabase/admin";
 import { criarClientePublico, criarClienteServidor } from "@/lib/supabase/servidor";
 
 // As leituras do Resolve aí. Sem a migração 20271214120000 (entre a publicação e a migração no banco), `null`: a tela
@@ -147,4 +149,29 @@ export async function referenciasDoDesafio(perfis: string[]): Promise<Map<string
     mapa.set(r.perfil_id, [...(mapa.get(r.perfil_id) ?? []), { funcao: r.funcao, meses: r.meses }]);
   }
   return mapa;
+}
+
+export type SituacaoDaPrevia = Omit<SituacaoDaSemana, "aberto" | "fim" | "respostas" | "semana"> & {
+  semana: string | null;
+  estado: string;
+};
+
+/**
+ * A prévia da equipe (migração 20271216120000): a próxima situação de cada função, para quem é da equipe simular o
+ * desafio com a semana vazia. Para os outros (ou sem a migração), vazio.
+ */
+export const situacoesDaPrevia = cache(async (): Promise<SituacaoDaPrevia[]> => {
+  if (MODO_DEMO) return [];
+  const { data, error } = await (await criarClienteServidor()).rpc("desafio_previa");
+  if (error) return [];
+  const ordem = ["atendimento", "cozinha", "dp", "vendas"];
+  return ((data ?? []) as SituacaoDaPrevia[]).sort((a, b) => ordem.indexOf(a.funcao) - ordem.indexOf(b.funcao));
+});
+
+/** Quem é da equipe (moderador ou números) ou o admin deste computador: vê e simula a prévia do desafio. */
+export async function daEquipe(): Promise<boolean> {
+  if (MODO_DEMO) return false;
+  if (await ehAdminLocal()) return true;
+  const equipe = await minhaEquipe().catch(() => null);
+  return Boolean(equipe?.daEquipe);
 }
