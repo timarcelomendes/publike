@@ -45,6 +45,12 @@ type Parametros = Promise<Record<string, string | string[] | undefined>>;
 // No computador: a hora, o nó no traço e o objeto (as duas primeiras colunas estreitas, para o tíquete
 // ter espaço). No celular, só o objeto (a hora vai para o canto dele).
 const GRADE = "sm:grid sm:grid-cols-[48px_32px_minmax(0,1fr)] sm:gap-x-2";
+/**
+ * Os quadros entre os cartões ("Abriu perto", "Quem contrata perto", o do Publike): na coluna dos cartões (48 + 8 +
+ * 32 + 8 = 96 px), à direita do traço. Da largura toda, o traço da linha passava por cima do texto deles (06/12/2026,
+ * Marcelo: "não está legal", com o print).
+ */
+const ENTRE_OS_CARTOES = "relative empty:hidden sm:ml-[96px]";
 
 // o nó tem o tom do tipo, como o cartão ao lado
 const NO = {
@@ -381,7 +387,7 @@ export async function LinhaDoTempo({
       // print do celular: a primeira vaga só aparecia depois de três cartões)
       if (n === 2 && abriu) {
         blocos.push(
-          <div key="abriu" className="empty:hidden">
+          <div key="abriu" className={ENTRE_OS_CARTOES}>
             {abriu}
           </div>,
         );
@@ -389,7 +395,7 @@ export async function LinhaDoTempo({
       }
       if (n === 6 && chamada) {
         blocos.push(
-          <div key="chamada" className="empty:hidden">
+          <div key="chamada" className={ENTRE_OS_CARTOES}>
             {chamada}
           </div>,
         );
@@ -397,7 +403,7 @@ export async function LinhaDoTempo({
       }
       if (n === 3 && doPublike) {
         blocos.push(
-          <div key="do-publike" className="empty:hidden">
+          <div key="do-publike" className={ENTRE_OS_CARTOES}>
             {doPublike}
           </div>,
         );
@@ -405,7 +411,7 @@ export async function LinhaDoTempo({
       }
       if (n === 4 && meio) {
         blocos.push(
-          <div key="meio" className="xl:hidden">
+          <div key="meio" className="relative sm:ml-[96px] xl:hidden">
             {meio}
           </div>,
         );
