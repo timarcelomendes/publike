@@ -68,6 +68,7 @@ import { BotaoVagaPreenchida } from "@/components/painel/acoes";
 import { AceiteWhatsapp } from "@/components/whatsapp/aceite-whatsapp";
 import { meuWhatsapp } from "@/lib/acoes/whatsapp";
 import { PainelCurtir } from "@/components/anuncio/painel-curtir";
+import { desafioDaVaga } from "@/lib/servidor/desafio-dados";
 import { SituacaoDaContinua } from "@/components/anuncio/vaga-continua";
 import { SelosDeReputacao } from "@/components/selos-de-reputacao";
 import { QuadroNoSite } from "@/components/anuncio/candidatar-no-site";
@@ -375,6 +376,9 @@ async function DetalheAnuncio({
   // sem currículo: o currículo em três toques no quadro pede o bairro só se o perfil não tem (MiniCurriculo)
   const semBairro =
     temCurriculo === false ? !(await obterMeuPerfil().catch(() => null))?.bairro?.trim() : false;
+  // o Resolve aí depois do "Quero esta vaga": a situação da semana da mesma função, se ainda não respondeu
+  const desafio =
+    paraQuemProcura && anuncio.minha_curtida === "pendente" ? await desafioDaVaga(anuncio.titulo) : null;
   // à mostra na aba Talentos: no contato direto, o link do currículo vai na mensagem do WhatsApp
   const curriculoNaVitrine = curriculo ? await meuCurriculoNaVitrine().catch(() => false) : false;
   // o % de match com o currículo (com pouco para comparar, não aparece)
@@ -652,6 +656,7 @@ async function DetalheAnuncio({
         soChat={soChat}
         reserva={reserva}
         chamadaEm={chamadaEm}
+        desafio={desafio}
       />
     );
 

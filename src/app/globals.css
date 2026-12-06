@@ -375,6 +375,32 @@
   }
 }
 
+/* Resolve aí (src/components/desafio): a onda da gravação e a figurinha que cola no álbum quando a nota sai. Sem
+   movimento para quem pediu menos movimento (motion-reduce:animate-none nas peças). */
+@keyframes onda {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes colar {
+  0% {
+    opacity: 0;
+    transform: scale(1.25) rotate(-8deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.96) rotate(2deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
 /* Linha de chips com rolagem lateral, sem barra visível */
 @utility sem-barra {
   scrollbar-width: none;

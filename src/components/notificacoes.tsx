@@ -42,6 +42,7 @@ import {
   UserSearch,
   UsersRound,
   UserX,
+  Trophy,
   Video, QrCode } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
@@ -150,6 +151,9 @@ const ICONES: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   interesse_local: Store,
   procura_na_regiao: UserSearch,
   curriculo_semana: FileText,
+  // o Resolve aí (migração 20271214120000)
+  desafio_semana: Trophy,
+  desafio_resultado: Star,
   vaga_combina: BadgeCheck,
   // deu match e não chamou: o link de um toque abre o WhatsApp de quem publicou (migração 20271109120000)
   chamar_empresa: Send,

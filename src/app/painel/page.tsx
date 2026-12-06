@@ -10,6 +10,7 @@ import {
   Star,
   Store,
   Wrench,
+  Trophy,
 } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -45,7 +46,9 @@ import {
   obterMeuCurriculo,
   obterMeuPerfil,
 } from "@/lib/dados";
+import { notaComVirgula } from "@/lib/desafio";
 import { formatarNumero, plural } from "@/lib/formato";
+import { resumoDoDesafio, type ResumoDoDesafio } from "@/lib/servidor/desafio-dados";
 import { forcaDoCurriculo } from "@/lib/curriculo-forca";
 import { vapidPublica } from "@/lib/servidor/ambiente";
 import { contadoresDoPainel } from "@/lib/servidor/contadores-do-painel";
@@ -111,7 +114,7 @@ async function Conteudo() {
     const anuncios = await talvez(listarMeusAnuncios(), "os anúncios");
     pagina = <HojeServicos perfil={perfil} anuncios={anuncios} conversas={conversas} agora={agora} />;
   } else {
-    const [curtidas, etapas, curriculo, entrevistas, salvas, visivel, vitrine, contadores] = await Promise.all([
+    const [curtidas, etapas, curriculo, entrevistas, salvas, visivel, vitrine, contadores, desafio] = await Promise.all([
       talvez(listarMinhasCurtidas(), "as curtidas"),
       listarMinhasEtapas(),
       // { c: null } = ainda não tem currículo; null = não deu para ler
@@ -125,6 +128,7 @@ async function Conteudo() {
       meuCurriculoNaVitrine(),
       // os mesmos números do menu (mensagens, visitas e os das outras atividades)
       contadoresDoPainel(),
+      resumoDoDesafio(),
     ]);
     pagina = (
       <HojeTrabalhar
@@ -141,6 +145,7 @@ async function Conteudo() {
         atividades={atividades}
         contadores={contadores}
         agora={agora}
+        desafio={desafio}
       />
     );
   }
@@ -284,6 +289,7 @@ function HojeTrabalhar({
   atividades,
   contadores,
   agora,
+  desafio,
 }: {
   perfil: MeuPerfil | null;
   curtidas: MinhaCurtida[] | null;
@@ -301,6 +307,8 @@ function HojeTrabalhar({
   atividades: ModoPainel[];
   contadores: Contadores;
   agora: number;
+  /** o Resolve aí (null: sem a migração) */
+  desafio: ResumoDoDesafio | null;
 }) {
   const vagas = (curtidas ?? []).filter((c) => c.tipo === "vaga");
   const entrevistaDe = new Map(entrevistas.map((e) => [e.anuncio_id, e]));
@@ -398,6 +406,19 @@ function HojeTrabalhar({
         </ul>
       ),
     },
+    ...(desafio
+      ? [
+          {
+            href: "/desafio",
+            nome: "Desafio da semana",
+            icone: Trophy,
+            destaque: desafio.faltam > 0,
+            texto: desafio.ultimaNota !== null
+              ? `Sua última nota: ${notaComVirgula(desafio.ultimaNota)} · ${plural(desafio.figurinhas, "figurinha", "figurinhas")}${desafio.douradas ? ` · ${plural(desafio.douradas, "dourada", "douradas")}` : ""}`
+              : "Responda uma situação de trabalho em 1 minuto e veja sua nota na hora",
+          } satisfies BlocoDoPainel,
+        ]
+      : []),
     {
       href: "/painel/conexoes",
       nome: "Conexões",

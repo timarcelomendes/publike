@@ -176,6 +176,7 @@ export function FichaCandidato({
   depois,
   comIA = false,
   conectar = null,
+  desafio = null,
   direto = false,
   empresas,
   base = "/painel/caixa",
@@ -197,6 +198,8 @@ export function FichaCandidato({
   direto?: boolean;
   /** o botão Conectar com a pessoa (conexão sem vaga, que fica depois da vaga acabar) */
   conectar?: ReactNode;
+  /** o Resolve aí: a dourada e as respostas que a pessoa deixou ler (src/components/desafio/no-curriculo.tsx) */
+  desafio?: ReactNode;
   /** a ajuda da IA está ligada (resumo do currículo) */
   comIA?: boolean;
   agora: number;
@@ -496,6 +499,7 @@ export function FichaCandidato({
               </p>
             )}
           </Secao>
+          {desafio}
         </div>
         {temLado && (
           <div className="flex min-w-0 flex-col gap-4">

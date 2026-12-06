@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { avisarDesafio } from "@/lib/servidor/desafio";
 import {
   avisarNoticiasDoDia,
   enviarRetornos,
@@ -141,6 +142,9 @@ export async function GET(request: Request) {
   const curriculoSemana = await comTempo(() => avisarCurriculosDaSemana());
   // o mês no Publike: na primeira terça, o ganho do mês, o "Contratou?" e o radar (migração 20271019120000; desligado)
   const mesNoPublike = await comTempo(() => avisarMesNoPublike());
+  // o Resolve aí: o desafio da semana (segunda, 12h) e o resultado (domingo, 18h) (migração 20271214120000; começa
+  // desligado no Admin › Resolve aí)
+  const desafio = await comTempo(() => avisarDesafio());
   // a rota do currículo: uma semana depois de entregar, "Alguém te chamou?" (migração 20270606120000)
   const rotas = await comTempo(() => perguntarRotas());
   // 7 dias depois do match (ou de ir para Contratado): "Deu certo?" para a pessoa e "Começou? Chamaria de novo?" para
@@ -328,6 +332,7 @@ export async function GET(request: Request) {
     atendem.motivo,
     curriculoSemana.motivo,
     mesNoPublike.motivo,
+    desafio.motivo,
     rotas.motivo,
     conquistas.motivo,
     curriculos.motivo,
@@ -396,6 +401,7 @@ export async function GET(request: Request) {
       atendem: atendem.avisos,
       curriculo_semana: curriculoSemana.avisos,
       mes_no_publike: mesNoPublike.avisos,
+      desafio: { semana: desafio.avisos, resultado: desafio.resultados },
       rotas_perguntadas: rotas.perguntas,
       conquistas: conquistas.perguntas,
       curriculos_lembrados: curriculos.lembradas,

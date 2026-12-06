@@ -11,6 +11,11 @@ export const FUNCIONALIDADES_IA = [
   { id: "descobrir", nome: "Descobrir", ajuda: "As notas das vagas indicadas para quem procura." },
   { id: "admin", nome: "Admin", ajuda: "O resumo do painel, o agrupar empresas, os conteúdos e as matérias da Receita (as notícias têm modelo próprio)." },
   {
+    id: "desafio",
+    nome: "Resolve aí",
+    ajuda: "A nota das respostas do desafio da semana e as situações novas que a IA sugere no Admin.",
+  },
+  {
     id: "impulso",
     nome: "Impulso",
     ajuda: "As palavras-chave e os grupos de anúncios das vagas impulsionadas no Google.",
@@ -97,11 +102,14 @@ export const USOS_IA = [
   { id: "impulso_buscas", grupo: "impulso", nome: "Impulso: julgar as buscas", ajuda: "Separa as buscas do Google que servem das que não servem." },
   { id: "impulso_revisar", grupo: "impulso", nome: "Impulso: revisar", ajuda: "Revisa os anúncios e as palavras antes de subir." },
   // Talentos (o modelo padrão fica em Admin › Qualificados)
+  { id: "desafio_nota", grupo: "desafio", nome: "Resolve aí: a nota", ajuda: "Dá a nota de cada resposta do desafio da semana, com o que foi bem e o que faltou." },
+  { id: "desafio_situacoes", grupo: "desafio", nome: "Resolve aí: sugerir situações", ajuda: "Sugere situações novas no Admin › Resolve aí (a equipe confere antes)." },
   { id: "leitura_curriculo", grupo: "qualificar", nome: "Leitura do currículo", ajuda: "As funções indicadas e o resumo dos currículos de Talentos." },
   { id: "atividades_vaga", grupo: "atividades", nome: "Atividades da vaga", ajuda: "Se a pessoa fazia as mesmas atividades da vaga, para o % de combina." },
   // a transcrição (só a OpenAI transcreve)
   { id: "transcricao_curriculo", grupo: "transcricao", nome: "Transcrever o currículo falado", ajuda: "O áudio do currículo falado no site." },
   { id: "transcricao_whatsapp", grupo: "transcricao", nome: "Transcrever áudio do WhatsApp", ajuda: "Os áudios que as pessoas mandam no WhatsApp." },
+  { id: "transcricao_desafio", grupo: "transcricao", nome: "Transcrever o Resolve aí", ajuda: "As respostas faladas do desafio da semana." },
   { id: "transcricao_entrevista", grupo: "transcricao", nome: "Transcrever a entrevista em vídeo", ajuda: "As respostas gravadas na entrevista em vídeo." },
 ] as const satisfies readonly { id: string; grupo: GrupoDoUsoIA; nome: string; ajuda: string }[];
 

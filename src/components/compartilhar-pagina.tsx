@@ -10,7 +10,16 @@ import { comOrigem } from "@/lib/origem";
  * uma frase. No celular, abre o compartilhar do aparelho; no computador, um quadro com "Mandar no WhatsApp" e
  * "Copiar link". O que a pessoa digitou na ferramenta nunca vai junto.
  */
-export function CompartilharPagina({ caminho, texto }: { caminho: string; texto: string }) {
+export function CompartilharPagina({
+  caminho,
+  texto,
+  rotulo = "Compartilhar",
+}: {
+  caminho: string;
+  texto: string;
+  /** o texto do botão (o Resolve aí: "Postar no status") */
+  rotulo?: string;
+}) {
   const [aberto, setAberto] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const id = useId();
@@ -56,7 +65,7 @@ export function CompartilharPagina({ caminho, texto }: { caminho: string; texto:
         className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-line-strong bg-surface-100 px-4 text-label text-ink hover:bg-surface-200"
       >
         <Share2 aria-hidden className="size-[18px]" />
-        Compartilhar
+        {rotulo}
       </button>
       {aberto && (
         <div

@@ -1,0 +1,133 @@
+import { BookOpen, Star } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { Cartaz, ComoFunciona } from "@/components/desafio/pecas";
+import { Container, Esqueleto } from "@/components/ui/basicos";
+import { BotaoLink } from "@/components/ui/botao";
+import { obterMeuPerfil, obterUsuario } from "@/lib/dados";
+import { FUNCOES_DESAFIO, notaComVirgula } from "@/lib/desafio";
+import { plural } from "@/lib/formato";
+import { IMAGEM_DO_SITE } from "@/lib/seo";
+import { meuAlbum, situacoesDaSemana } from "@/lib/servidor/desafio-dados";
+
+const TITULO = "Resolve aí";
+const DESCRICAO =
+  "Toda segunda, uma situação de trabalho em atendimento, cozinha, DP e fiscal e vendas. Responda falando em 1 minuto, veja sua nota na hora e ganhe a figurinha dourada no currículo.";
+
+export const metadata: Metadata = {
+  title: TITULO,
+  description: DESCRICAO,
+  alternates: { canonical: "/desafio" },
+  openGraph: { images: [IMAGEM_DO_SITE], title: `${TITULO}: o desafio da semana · Publike`, description: DESCRICAO, url: "/desafio", type: "website" },
+};
+
+// Resolve aí (claude/plano-desafio-resolve-ai.md, 06/12/2026): o desafio da semana, um cartaz por função. Aberta a
+// quem não entrou (o link do status); para responder, entra.
+
+export default function PaginaDesafio() {
+  return (
+    <Container className="flex max-w-4xl flex-col gap-8 py-8 sm:py-10">
+      <header className="flex flex-col gap-3">
+        <h1 className="font-display text-display">Resolve aí</h1>
+        <p className="max-w-2xl text-body-lg text-ink-muted">
+          Toda segunda, às 12h, sai uma situação de trabalho. Conte o que você faria e mostre às empresas que você resolve.
+        </p>
+      </header>
+      <ComoFunciona />
+      <Suspense
+        fallback={
+          <div className="grid gap-4 sm:grid-cols-2">
+            {FUNCOES_DESAFIO.map((f) => (
+              <Esqueleto key={f.id} className="h-64" />
+            ))}
+          </div>
+        }
+      >
+        <Semana />
+      </Suspense>
+    </Container>
+  );
+}
+
+async function Semana() {
+  const [situacoes, usuario] = await Promise.all([situacoesDaSemana(), obterUsuario()]);
+  const [perfil, album] = usuario ? await Promise.all([obterMeuPerfil(), meuAlbum()]) : [null, null];
+  if (!situacoes?.length) {
+    return (
+      <section className="flex flex-col items-center gap-3 rounded-lg bg-surface-200 p-8 text-center shadow-card">
+        <h2 className="text-h2">O próximo desafio sai na segunda, às 12h</h2>
+        <p className="text-body text-ink-muted">
+          {situacoes === null
+            ? "O Resolve aí está chegando. Enquanto isso, deixe o seu currículo pronto."
+            : "Volte na segunda para ver as situações da semana."}
+        </p>
+        <BotaoLink href="/perfil/curriculo" variante="primario">
+          Ver meu currículo
+        </BotaoLink>
+      </section>
+    );
+  }
+  const respondidas = new Map((album ?? []).map((a) => [a.situacao_id, a]));
+  const empresa = Boolean(perfil && perfil.tipo !== "pessoa");
+  const douradas = (album ?? []).filter((a) => a.dourada).length;
+  const fim = new Date(situacoes[0].fim);
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-h2">Desafio da semana</h2>
+        <p className="text-body-sm text-ink-muted">
+          {situacoes[0].aberto
+            ? `Respostas até domingo, ${fim.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" })}, às 18h`
+            : "As respostas desta semana fecharam. O resultado sai às 18h de domingo."}
+        </p>
+      </div>
+      {empresa && (
+        <p className="rounded-md bg-surface-300 p-4 text-body-sm">
+          O desafio é para quem procura trabalho. Quem ganha a dourada aparece com o selo nos seus candidatos e em
+          Talentos.
+        </p>
+      )}
+      <ul className="grid gap-4 sm:grid-cols-2">
+        {situacoes.map((s) => {
+          const minha = respondidas.get(s.id);
+          return (
+            <li key={s.id}>
+              <Link
+                href={`/desafio/${s.id}`}
+                className="group flex h-full flex-col gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-focus"
+              >
+                <Cartaz cartaz={s.cartaz} funcao={s.funcao} numero={s.numero} tamanho="medio" className="transition-transform group-hover:-rotate-1" />
+                <span className="flex items-center justify-between gap-2 px-1">
+                  <span className="text-label">{s.titulo}</span>
+                  {minha ? (
+                    <span className="text-label text-cerrado-text tabular-nums">Sua nota: {notaComVirgula(minha.nota)}</span>
+                  ) : (
+                    <span className="text-label text-terra-text">{s.aberto && !empresa ? "Responder" : "Ver a situação"}</span>
+                  )}
+                </span>
+                <span className="px-1 text-body-sm text-ink-muted">
+                  {s.respostas > 0 ? `${plural(s.respostas, "pessoa respondeu", "pessoas responderam")}` : "Seja a primeira pessoa a responder"}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      {usuario && !empresa && (
+        <div className="flex flex-wrap gap-2">
+          <BotaoLink href="/desafio/album" variante="secundario">
+            <BookOpen aria-hidden className="size-4" />
+            Meu álbum{album?.length ? ` (${album.length})` : ""}
+          </BotaoLink>
+          {douradas > 0 && (
+            <BotaoLink href="/desafio/resultado" variante="fantasma">
+              <Star aria-hidden className="size-4" />
+              {plural(douradas, "dourada", "douradas")}
+            </BotaoLink>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

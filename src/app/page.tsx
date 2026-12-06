@@ -20,6 +20,7 @@ import { CombinamComVoce } from "@/components/home/combinam";
 import { LateralDaLinha } from "@/components/home/linha/lateral-da-linha";
 import { LinhaDoTempo } from "@/components/home/linha/linha-do-tempo";
 import { AteALinha } from "@/components/home/linha/ate-a-linha";
+import { CartaoDoDesafio } from "@/components/home/cartao-desafio";
 import { AbriuPertoNoFeed } from "@/components/rota/abriu-perto-no-feed";
 import { CartaoDaVisita } from "@/components/cartao-da-visita";
 import { TopoDaConta } from "@/components/home/linha/topo-da-conta";
@@ -303,6 +304,8 @@ async function CentroDaLinha({
     <>
       {/* as vagas (ou os talentos) que combinam com a conta, no alto da linha; "só olhar" vê a linha de pessoa */}
       {!soOlhar && <AteALinha bloco={CombinamComVoce().catch(() => null)} chave={chave} />}
+      {/* o Resolve aí: o desafio da semana que falta responder (só quem procura trabalho; migração 20271214120000) */}
+      {!soOlhar && <AteALinha bloco={CartaoDoDesafio().catch(() => null)} chave={chave} />}
       <LinhaDoTempo
         searchParams={searchParams}
         meio={meio}

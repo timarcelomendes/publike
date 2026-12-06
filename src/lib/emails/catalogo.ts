@@ -69,6 +69,9 @@ const QUEM: Record<string, QuemRecebe[]> = {
   procura_na_regiao: ["contrata"],
   // o currículo na semana (migração 20270904120000)
   curriculo_semana: ["procura"],
+  // o Resolve aí (migração 20271214120000)
+  desafio_semana: ["procura"],
+  desafio_resultado: ["procura"],
   // a vaga que combina com quem está pronto (migração 20271104120000)
   vaga_combina: ["procura"],
   // deu match no contato direto e não chamou (migração 20271109120000)
@@ -171,7 +174,7 @@ export function textoDoIntervalo(minutos: number) {
 /** Os números que valem para todos os e-mails (Admin › E-mails › Todos › Regras gerais). */
 export type NumerosDosEmails = { por_dia: number; semana_dia: number; semana_hora: number };
 
-const DA_SEMANA = new Set(["vagas_semana", "talentos_semana", "resumo_vagas", "talentos_reativar", "curriculo_semana", "mes_no_publike"]);
+const DA_SEMANA = new Set(["vagas_semana", "talentos_semana", "resumo_vagas", "talentos_reativar", "curriculo_semana", "mes_no_publike", "desafio_semana", "desafio_resultado"]);
 const DE_CONTA = new Set(["conta_suspensa", "conta_banida", "conta_reativada", "demora_alerta", "demora_suspensa"]);
 const DE_MODERACAO = new Set(["em_analise", "removido", "liberado"]);
 

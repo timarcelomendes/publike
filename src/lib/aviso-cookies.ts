@@ -12,7 +12,7 @@ export const CHAVE_PERGUNTA_ADIADA = "publike_onde_mora_depois";
 // (/vagas/goiania/alimentacao) e as páginas para empresas (/empresas/fim-da-6x1) são a entrada dos anúncios
 // do Google: a página aparece sem nada por cima.
 export const SEM_BOAS_VINDAS =
-  /^\/(admin|auth|avisos|entrar|perfil|painel|publicar|anuncio\/|email|versao|vagas\/|empresas)/;
+  /^\/(admin|auth|avisos|entrar|perfil|painel|publicar|anuncio\/|email|versao|vagas\/|empresas|desafio)/;
 
 /**
  * O aviso de cookies já vem no HTML do servidor (montado só depois do JavaScript, ele era o "maior conteúdo" da página

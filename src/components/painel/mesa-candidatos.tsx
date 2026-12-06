@@ -1,7 +1,8 @@
 import { ArrowLeft, BadgeCheck, ChevronRight } from "lucide-react";
 import { cookies } from "next/headers";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { DesafioNoCurriculo } from "@/components/desafio/no-curriculo";
 import { BotaoConectar } from "@/components/conexoes/botao-conectar";
 import { FichaCandidato } from "@/components/painel/ficha-candidato";
 import { FiltrosDaMesa, type OpcaoDoFiltro } from "@/components/painel/filtros-da-mesa";
@@ -406,6 +407,11 @@ export async function MesaDeCandidatos({
               extras={extras?.ficha ?? null}
               conversa={extras?.conversa ?? null}
               euId={euId}
+              desafio={
+                <Suspense fallback={null}>
+                  <DesafioNoCurriculo key={aberto.perfil_id} perfilId={aberto.perfil_id} empresa />
+                </Suspense>
+              }
               conectar={
                 <BotaoConectar
                   key={aberto.perfil_id}

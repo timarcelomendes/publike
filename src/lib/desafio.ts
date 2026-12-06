@@ -1,0 +1,126 @@
+// Resolve aí (claude/plano-desafio-resolve-ai.md, 06/12/2026): uma situação de trabalho por semana em cada função, a
+// nota da IA na hora e a figurinha dourada no domingo. Só o que as telas e o servidor dividem (sem nada do servidor).
+
+export const FUNCOES_DESAFIO = [
+  { id: "atendimento", nome: "Atendimento e caixa", curto: "Atendimento", destaque: "Destaque em atendimento" },
+  { id: "cozinha", nome: "Cozinha", curto: "Cozinha", destaque: "Destaque na cozinha" },
+  { id: "dp", nome: "DP e fiscal", curto: "DP e fiscal", destaque: "Destaque em DP e fiscal" },
+  { id: "vendas", nome: "Vendas", curto: "Vendas", destaque: "Destaque em vendas" },
+] as const;
+
+export type FuncaoDesafio = (typeof FUNCOES_DESAFIO)[number]["id"];
+
+export function funcaoDoDesafio(id: string) {
+  return FUNCOES_DESAFIO.find((f) => f.id === id) ?? FUNCOES_DESAFIO[0];
+}
+
+export function ehFuncaoDoDesafio(id: unknown): id is FuncaoDesafio {
+  return FUNCOES_DESAFIO.some((f) => f.id === id);
+}
+
+/** As figurinhas de cada álbum (uma por semana; o padrão do plano). */
+export const FIGURINHAS_POR_ALBUM = 12;
+/** Os duelos do "Quem você contrataria?" por semana. */
+export const VOTOS_POR_SEMANA = 5;
+/** A fala: até 2 minutos (a gravação para sozinha). */
+export const FALA_MAXIMA_SEGUNDOS = 120;
+/** A resposta escrita: de 40 a 1.500 letras. */
+export const ESCRITA_MINIMA = 40;
+export const ESCRITA_MAXIMA = 1500;
+
+/**
+ * A função do desafio de uma vaga, pelo título (a categoria junta funções demais: "Estoquista" é de comércio), para o convite depois do "Quero esta vaga". Null
+ * quando a vaga não é de nenhuma das quatro.
+ */
+export function funcaoDaVaga(titulo: string): FuncaoDesafio | null {
+  const t = ` ${(titulo ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()} `;
+  if (/\b(departamento pessoal|dp|fiscal|folha de pagamento|auxiliar contabil|assistente contabil|contab)/.test(t))
+    return "dp";
+  if (/\b(cozinh|chapeir|pizzai|confeit|padeir|salgadeir|churrasqu|sushi|auxiliar de cozinha|copeir|merendeir)/.test(t))
+    return "cozinha";
+  if (/\b(vendedor|vendedora|vendas|consultor de vendas|consultora de vendas|representante comercial|promotor)/.test(t))
+    return "vendas";
+  if (/\b(atendente|caixa|operador de caixa|operadora de caixa|recepcion|balconist|garcom|garconete|frentista|repositor)/.test(t))
+    return "atendimento";
+  return null;
+}
+
+/** As linhas do cartaz ("O troco|veio|errado.|E agora?"). */
+export function linhasDoCartaz(cartaz: string) {
+  return cartaz
+    .split("|")
+    .map((l) => l.trim())
+    .filter(Boolean);
+}
+
+/** A nota com vírgula ("8,5"). */
+export function notaComVirgula(n: number | string | null | undefined) {
+  const v = Number(n);
+  return Number.isFinite(v) ? v.toFixed(1).replace(".", ",") : "–";
+}
+
+/** Os critérios da nota (cada um vale até 2,5). */
+export const CRITERIOS_DESAFIO = [
+  { id: "resolve", nome: "Resolve o problema" },
+  { id: "cuida", nome: "Cuida das pessoas" },
+  { id: "regras", nome: "Segue as regras" },
+  { id: "clareza", nome: "Explica com clareza" },
+] as const;
+
+export type SituacaoDaSemana = {
+  id: string;
+  funcao: FuncaoDesafio;
+  numero: number;
+  titulo: string;
+  cartaz: string;
+  texto: string;
+  semana: string;
+  aberto: boolean;
+  fim: string;
+  respostas: number;
+};
+
+export type FigurinhaDoAlbum = {
+  resposta_id: string;
+  situacao_id: string;
+  funcao: FuncaoDesafio;
+  numero: number;
+  titulo: string;
+  semana: string;
+  nota: number;
+  criterios: Record<string, number>;
+  bem: string[];
+  faltou: string;
+  texto: string;
+  falada: boolean;
+  empresas_podem_ver: boolean;
+  nota_final: number | null;
+  posicao: number | null;
+  total: number | null;
+  dourada: boolean;
+  fechada: boolean;
+  criada_em: string;
+};
+
+/** A resposta da rota /api/desafio/resposta. */
+export type RespostaDoDesafio =
+  | {
+      ok: true;
+      respostaId: string;
+      nota: number;
+      criterios: Record<string, number>;
+      bem: string[];
+      faltou: string;
+      texto: string;
+    }
+  | { ok: false; erro: string; ja?: boolean };
+
+/** O que volta do voto (o que a IA escolheu e por quê). */
+export type ResultadoDoVoto = {
+  ia: string | null;
+  nota_a: number;
+  nota_b: number;
+  porque: string;
+  faltou: string;
+  votos_feitos: number;
+};

@@ -1,0 +1,354 @@
+"use client";
+
+import { Check, LoaderCircle, Mic, PenLine, Square, X } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { deixarEmpresasLerem } from "@/lib/acoes/desafio";
+import {
+  ESCRITA_MAXIMA,
+  ESCRITA_MINIMA,
+  FALA_MAXIMA_SEGUNDOS,
+  notaComVirgula,
+  type RespostaDoDesafio,
+} from "@/lib/desafio";
+import { comecarGravacao, ErroDaFala, podeGravarFala, relogio, type Gravacao } from "@/lib/gravar-fala";
+import { Aviso } from "../ui/basicos";
+import { Botao, BotaoLink } from "../ui/botao";
+import { Duelo } from "./duelo";
+import { Figurinha } from "./pecas";
+
+// Responder a situação (versão clara): falando (até 2 minutos) ou escrevendo, uma tentativa só. A nota sai na hora,
+// com o que foi bem e o que faltou, e a figurinha entra no álbum. Depois, o "Quem você contrataria?" (opcional).
+
+const nadaMuda = () => () => {};
+
+export type RespostaGuardada = {
+  respostaId: string;
+  nota: number;
+  bem: string[];
+  faltou: string;
+  texto: string;
+  empresasPodemVer: boolean;
+};
+
+type Etapa = "escolher" | "gravando" | "escrevendo" | "enviando";
+
+export function ResponderDesafio({
+  situacao,
+  podeFalar,
+  resultadoEm,
+  guardada,
+}: {
+  situacao: { id: string; titulo: string; numero: number };
+  podeFalar: boolean;
+  /** "domingo, às 18h" */
+  resultadoEm: string;
+  guardada: RespostaGuardada | null;
+}) {
+  const gravaAqui = useSyncExternalStore(nadaMuda, podeGravarFala, () => false);
+  const [etapa, setEtapa] = useState<Etapa>("escolher");
+  const [resposta, setResposta] = useState<RespostaGuardada | null>(guardada);
+  const [erro, setErro] = useState<string | null>(null);
+  const [texto, setTexto] = useState("");
+  const [desde, setDesde] = useState<number | null>(null);
+  const [agora, setAgora] = useState(0);
+  const gravacao = useRef<Gravacao | null>(null);
+
+  async function enviar(dados: FormData) {
+    setEtapa("enviando");
+    setErro(null);
+    dados.set("situacao", situacao.id);
+    let r: RespostaDoDesafio;
+    try {
+      const resp = await fetch("/api/desafio/resposta", { method: "POST", body: dados });
+      if (resp.status === 413) throw new ErroDaFala("A gravação ficou grande demais. Fale em até 2 minutos.");
+      r = (await resp.json()) as RespostaDoDesafio;
+    } catch (e) {
+      r = { ok: false, erro: e instanceof ErroDaFala ? e.message : "A internet caiu no meio do envio. Tente de novo." };
+    }
+    if (r.ok) {
+      setResposta({ respostaId: r.respostaId, nota: r.nota, bem: r.bem, faltou: r.faltou, texto: r.texto, empresasPodemVer: false });
+      return;
+    }
+    if (r.ja) {
+      // respondeu em outra aba: a página mostra a nota guardada
+      window.location.reload();
+      return;
+    }
+    setErro(r.erro);
+    setEtapa(dados.has("texto") ? "escrevendo" : "escolher");
+  }
+
+  async function terminar() {
+    const g = gravacao.current;
+    if (!g || desde === null) return;
+    gravacao.current = null;
+    const segundos = Math.round((Date.now() - desde) / 1000);
+    setDesde(null);
+    const audio = await g.terminar();
+    if (segundos < 5) {
+      setErro("A gravação ficou curta demais. Conte com calma o que você faria.");
+      setEtapa("escolher");
+      return;
+    }
+    const dados = new FormData();
+    dados.set("audio", audio, audio.type.includes("mp4") ? "resposta.mp4" : "resposta.webm");
+    dados.set("segundos", String(segundos));
+    await enviar(dados);
+  }
+
+  useEffect(() => {
+    if (desde === null) return;
+    const t = setInterval(() => {
+      const n = Date.now();
+      setAgora(n);
+      if ((n - desde) / 1000 >= FALA_MAXIMA_SEGUNDOS) void terminar();
+    }, 250);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando começa ou para de gravar
+  }, [desde]);
+
+  // sair da página no meio da gravação desliga o microfone
+  useEffect(() => () => gravacao.current?.cancelar(), []);
+
+  async function falar() {
+    setErro(null);
+    try {
+      gravacao.current = await comecarGravacao();
+    } catch (e) {
+      setErro(e instanceof ErroDaFala ? e.message : "Não deu para ligar o microfone. Escreva a sua resposta.");
+      return;
+    }
+    const n = Date.now();
+    setAgora(n);
+    setDesde(n);
+    setEtapa("gravando");
+  }
+
+  function desistir() {
+    gravacao.current?.cancelar();
+    gravacao.current = null;
+    setDesde(null);
+    setEtapa("escolher");
+  }
+
+  if (resposta) return <NotaDaResposta situacao={situacao} resposta={resposta} resultadoEm={resultadoEm} />;
+
+  const falaAqui = podeFalar && gravaAqui;
+  return (
+    <div className="flex flex-col gap-4">
+      {erro && <Aviso tipo="erro">{erro}</Aviso>}
+
+      {etapa === "escolher" && (
+        <>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            {falaAqui && (
+              <Botao variante="primario" onClick={falar} className="sm:flex-1">
+                <Mic aria-hidden className="size-5" />
+                Responder falando
+              </Botao>
+            )}
+            <Botao variante={falaAqui ? "secundario" : "primario"} onClick={() => setEtapa("escrevendo")} className="sm:flex-1">
+              <PenLine aria-hidden className="size-5" />
+              {falaAqui ? "Prefiro escrever" : "Escrever a resposta"}
+            </Botao>
+          </div>
+          <p className="text-body-sm text-ink-muted">
+            Uma tentativa só. Sotaque e português do dia a dia não tiram ponto: conta o que você faria.
+          </p>
+        </>
+      )}
+
+      {etapa === "gravando" && desde !== null && (
+        <div className="flex flex-col items-center gap-4 rounded-lg bg-surface-200 p-6 shadow-card">
+          <p className="font-display text-display tabular-nums" aria-live="off">
+            {relogio((agora - desde) / 1000)}
+          </p>
+          <Onda />
+          <p className="text-center text-body-sm text-ink-muted">
+            Dica: diga o que faria primeiro, com quem falaria e como explicaria para a pessoa.
+            <br />
+            Para sozinho em {relogio(FALA_MAXIMA_SEGUNDOS)}.
+          </p>
+          <div className="flex w-full flex-col gap-2 sm:flex-row">
+            <Botao variante="primario" onClick={() => void terminar()} className="sm:flex-1">
+              <Square aria-hidden className="size-4 fill-current" />
+              Terminar e ver a nota
+            </Botao>
+            <Botao variante="fantasma" onClick={desistir}>
+              <X aria-hidden className="size-4" />
+              Cancelar
+            </Botao>
+          </div>
+        </div>
+      )}
+
+      {etapa === "escrevendo" && (
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const dados = new FormData();
+            dados.set("texto", texto);
+            void enviar(dados);
+          }}
+        >
+          <label className="flex flex-col gap-1.5">
+            <span className="text-label">O que você faria?</span>
+            <textarea
+              value={texto}
+              onChange={(e) => setTexto(e.target.value.slice(0, ESCRITA_MAXIMA))}
+              rows={6}
+              placeholder="Primeiro eu…"
+              className="rounded-md border border-line-strong bg-surface-200 p-3 text-body focus:outline-2 focus:outline-focus"
+            />
+            <span className="text-body-sm text-ink-muted tabular-nums">
+              {texto.trim().length < ESCRITA_MINIMA
+                ? `Escreva pelo menos ${ESCRITA_MINIMA} letras (${texto.trim().length}).`
+                : `${texto.length} de ${ESCRITA_MAXIMA} letras.`}
+            </span>
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Botao type="submit" variante="primario" disabled={texto.trim().length < ESCRITA_MINIMA} className="sm:flex-1">
+              Enviar e ver a nota
+            </Botao>
+            <Botao variante="fantasma" onClick={() => setEtapa("escolher")}>
+              Voltar
+            </Botao>
+          </div>
+        </form>
+      )}
+
+      {etapa === "enviando" && (
+        <div role="status" className="flex items-center gap-3 rounded-lg bg-surface-200 p-6 shadow-card">
+          <LoaderCircle aria-hidden className="size-6 animate-spin text-terra-text" />
+          <span className="text-body">A IA está lendo a sua resposta…</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A onda da gravação (parada para quem pede menos movimento). */
+function Onda() {
+  const alturas = [40, 70, 55, 90, 60, 100, 75, 50, 85, 45, 65, 35];
+  return (
+    <div aria-hidden className="flex h-12 items-center gap-1">
+      {alturas.map((h, i) => (
+        <span
+          key={i}
+          className="w-1.5 origin-center animate-[onda_1.1s_ease-in-out_infinite] rounded-pill bg-terra motion-reduce:animate-none"
+          style={{ height: `${h}%`, animationDelay: `${(i % 6) * 0.12}s` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function NotaDaResposta({
+  situacao,
+  resposta,
+  resultadoEm,
+}: {
+  situacao: { id: string; titulo: string; numero: number };
+  resposta: RespostaGuardada;
+  resultadoEm: string;
+}) {
+  const [votar, setVotar] = useState(false);
+  const [podem, setPodem] = useState(resposta.empresasPodemVer);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [salvando, iniciar] = useTransition();
+  const nota = notaComVirgula(resposta.nota);
+
+  if (votar) return <Duelo situacaoId={situacao.id} resultadoEm={resultadoEm} />;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center gap-5 rounded-lg bg-surface-200 p-5 shadow-card sm:p-6">
+        <div className="w-24 shrink-0 animate-[colar_.5s_ease-out_both] motion-reduce:animate-none">
+          <Figurinha numero={situacao.numero} titulo={situacao.titulo} nota={nota} />
+        </div>
+        <div className="flex flex-col gap-1">
+          <p className="text-label text-ink-muted">Sua nota</p>
+          <p className="font-display text-[56px] leading-none font-extrabold tabular-nums">
+            {nota}
+            <span className="text-h3 text-ink-muted">/10</span>
+          </p>
+          <p className="text-body-sm text-ink-muted">Foi para o seu álbum.</p>
+        </div>
+      </div>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-h3 text-cerrado-text">Mandou bem</h2>
+        <ul className="flex flex-col gap-1.5">
+          {resposta.bem.map((b) => (
+            <li key={b} className="flex gap-2 text-body">
+              <Check aria-hidden className="mt-1 size-4 shrink-0 text-cerrado-text" />
+              {b}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {resposta.faltou && (
+        <section className="flex flex-col gap-1">
+          <h2 className="text-h3 text-terra-text">O que faltou</h2>
+          <p className="text-body">{resposta.faltou}</p>
+        </section>
+      )}
+
+      <details className="rounded-md bg-surface-300 p-4">
+        <summary className="cursor-pointer text-label">Sua resposta</summary>
+        <p className="mt-2 text-body-sm whitespace-pre-line text-ink-muted">{resposta.texto}</p>
+      </details>
+
+      <label className="flex items-start gap-3 rounded-md border border-line p-4">
+        <input
+          type="checkbox"
+          checked={podem}
+          disabled={salvando}
+          onChange={(e) => {
+            const v = e.target.checked;
+            setPodem(v);
+            iniciar(async () => {
+              const r = await deixarEmpresasLerem(resposta.respostaId, v);
+              setAviso(r.ok ? (r.mensagem ?? null) : r.erro);
+              if (!r.ok) setPodem(!v);
+            });
+          }}
+          className="mt-1 size-5 accent-terra"
+        />
+        <span className="flex flex-col gap-0.5">
+          <span className="text-label">Deixar as empresas lerem a minha resposta</span>
+          <span className="text-body-sm text-ink-muted">
+            Aparece na sua ficha quando você se candidata. Sem marcar, elas veem só a nota e a dourada.
+          </span>
+          {aviso && (
+            <span role="status" className="text-body-sm text-cerrado-text">
+              {aviso}
+            </span>
+          )}
+        </span>
+      </label>
+
+      <p className="text-body-sm text-ink-muted">
+        {resultadoEm.charAt(0).toUpperCase() + resultadoEm.slice(1)} sai o resultado: as melhores respostas ganham a
+        figurinha dourada no currículo.
+      </p>
+
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Botao variante="primario" onClick={() => setVotar(true)} className="sm:flex-1">
+          Votar em quem você contrataria
+        </Botao>
+        <BotaoLink href="/desafio" variante="fantasma">
+          Agora não
+        </BotaoLink>
+      </div>
+      <p className="text-center text-body-sm">
+        <Link href="/desafio/album" className="text-terra-text underline underline-offset-2">
+          Ver o meu álbum
+        </Link>
+      </p>
+    </div>
+  );
+}

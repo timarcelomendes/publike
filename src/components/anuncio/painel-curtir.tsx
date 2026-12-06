@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Heart, HeartCrack, Hourglass, MessagesSquare, PartyPopper, Star, Zap } from "lucide-react";
+import { FileText, Heart, HeartCrack, Hourglass, MessagesSquare, PartyPopper, Star, Trophy, Zap } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -18,6 +18,7 @@ import {
   type ConversaDoMatch,
 } from "@/lib/acoes/curtidas";
 import { motivoParaOutro, nomeMotivoDesfazer } from "@/lib/constantes";
+import { funcaoDoDesafio } from "@/lib/desafio";
 import { linkDoMatch, mensagemComLink } from "@/lib/link-do-match";
 import type { Pergunta, Respostas } from "@/lib/vaga-extra";
 import { LinhaDoAvisoLigado } from "../aviso-ligado";
@@ -84,6 +85,8 @@ type Props = {
   reserva?: boolean;
   /** na reserva: quando a empresa chamou ("ainda tem interesse?"); null, ainda não chamou */
   chamadaEm?: string | null;
+  /** o Resolve aí da mesma função, depois da candidatura (src/lib/servidor/desafio-dados.ts) */
+  desafio?: { id: string; funcao: string; titulo: string } | null;
 };
 
 /** As curtidas que já saíram sozinhas nesta visita (o quadro aparece duas vezes e o efeito pode rodar de novo). */
@@ -122,6 +125,7 @@ export function PainelCurtir({
   soChat = false,
   reserva = false,
   chamadaEm = null,
+  desafio = null,
 }: Props) {
   const router = useRouter();
   const [texto, setTexto] = useState("");
@@ -606,6 +610,7 @@ export function PainelCurtir({
           />
         )}
         {!servico && temCurriculo && <p className="text-body-sm">Seu currículo foi junto com a candidatura.</p>}
+        {!servico && desafio && <ConviteDoDesafio desafio={desafio} />}
         {aviso && <LinhaDoAvisoLigado aviso={aviso} />}
         {!servico && <NuncaPague />}
         {!servico && (
@@ -903,4 +908,25 @@ function mascaraDoWhatsapp(valor: string) {
   if (d.length <= 2) return d;
   if (d.length <= 7) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
   return `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`;
+}
+
+/** Depois da candidatura: o Resolve aí da mesma função (a dourada aparece para a empresa na ficha). */
+function ConviteDoDesafio({ desafio }: { desafio: { id: string; funcao: string; titulo: string } }) {
+  return (
+    <Link
+      href={`/desafio/${desafio.id}`}
+      className="flex items-center gap-3 rounded-md bg-surface-200 p-3 hover:bg-surface-300"
+    >
+      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-md bg-ipe text-on-ipe">
+        <Trophy className="size-5" />
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className="text-label">Enquanto espera: resolva o desafio da semana</span>
+        <span className="text-body-sm text-ink-muted">
+          “{desafio.titulo}”, de {funcaoDoDesafio(desafio.funcao).nome.toLowerCase()}. As melhores respostas ganham o
+          selo de destaque que a empresa vê.
+        </span>
+      </span>
+    </Link>
+  );
 }

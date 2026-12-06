@@ -7,6 +7,7 @@ import { BotaoConectar } from "@/components/conexoes/botao-conectar";
 import { BotaoLiberarContato, OfertaContatoNoConvite } from "@/components/conexoes/contato-no-convite";
 import { BotoesContato } from "@/components/contato";
 import { CurriculoDoTalento } from "@/components/talentos/curriculo-do-talento";
+import { DesafioNoCurriculo } from "@/components/desafio/no-curriculo";
 import { ConvidarTalento } from "@/components/talentos/convidar-talento";
 import { RegistrarVisitaPerfil } from "@/components/visitas/registrar-visita";
 import { Aviso, Avatar, Container, Esqueleto, Selo, Vazio } from "@/components/ui/basicos";
@@ -238,6 +239,7 @@ async function Conteudo({ params }: { params: PageProps<"/talentos/[id]">["param
 
       {cv?.sobre && <p className="text-body whitespace-pre-line">{cv.sobre}</p>}
 
+      <DesafioNoCurriculo perfilId={resumo.perfil_id} empresa={empresa} />
       <CurriculoDoTalento resumo={resumo} cv={cv} hoje={hoje} />
 
       {!usuario && (

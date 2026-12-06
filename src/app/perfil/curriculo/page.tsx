@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, MapPinned, PartyPopper } from "lucide-react";
+import { DesafioNoCurriculo } from "@/components/desafio/no-curriculo";
 import { JeitoDeTrabalhar } from "@/components/jeito-de-trabalhar";
 import { meuJeitoDeTrabalhar } from "@/lib/servidor/jeito-de-trabalhar";
 import type { Metadata } from "next";
@@ -60,6 +61,10 @@ export default function PaginaCurriculo({ searchParams }: PageProps<"/perfil/cur
         Meu perfil
       </Link>
       <h1 className="mt-1 text-h2 sm:text-h1">Meu currículo</h1>
+      {/* a dourada do Resolve aí, como as empresas veem (só quem ganhou: para os outros, nada muda de lugar) */}
+      <Suspense fallback={null}>
+        <MinhaDourada />
+      </Suspense>
       {/* Quem contrata perto em destaque (15/11/2026, Marcelo: a linha de texto "não está chamando a atenção") */}
       <Link
         href="/quem-contrata-perto"
@@ -86,6 +91,16 @@ export default function PaginaCurriculo({ searchParams }: PageProps<"/perfil/cur
         </Suspense>
       </div>
     </Container>
+  );
+}
+
+async function MinhaDourada() {
+  const usuario = await obterUsuario().catch(() => null);
+  if (!usuario) return null;
+  return (
+    <div className="mt-4 empty:hidden">
+      <DesafioNoCurriculo perfilId={usuario.id} empresa={false} />
+    </div>
   );
 }
 

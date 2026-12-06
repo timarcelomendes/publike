@@ -1,4 +1,5 @@
 import { Briefcase, Car, Clock, GraduationCap, History, MapPin } from "lucide-react";
+import { SeloDourado } from "../desafio/pecas";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { nomeDisponibilidade, nomeEscolaridade } from "@/lib/constantes";
@@ -35,6 +36,7 @@ export function CartaoTalento({
   aberto = false,
   distancia = null,
   agora = null,
+  destaques,
 }: {
   t: TalentoResumo;
   acao?: ReactNode;
@@ -47,6 +49,8 @@ export function CartaoTalento({
   distancia?: string | null;
   /** a hora da página: com ela, "atualizou há 3 dias" */
   agora?: number | null;
+  /** as funções em que ganhou a dourada do Resolve aí (últimos 6 meses) */
+  destaques?: string[];
 }) {
   const estudo = nomeEscolaridade(t.escolaridade);
   const turnos = textoDisponibilidade(t.disponibilidade);
@@ -99,6 +103,7 @@ export function CartaoTalento({
             Trabalhando · aberto a propostas
           </span>
         )}
+        {destaques?.slice(0, 2).map((f) => <SeloDourado key={f} funcao={f} />)}
       </div>
 
       <p className="flex items-start gap-2 text-body-sm">

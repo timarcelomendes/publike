@@ -1,0 +1,54 @@
+import { Trophy } from "lucide-react";
+import { notaComVirgula } from "@/lib/desafio";
+import { formatarDataCurta } from "@/lib/formato";
+import { destaquesDoDesafio, respostasDoCandidato } from "@/lib/servidor/desafio-dados";
+import { SeloDourado } from "./pecas";
+
+/**
+ * O Resolve aí na ficha da pessoa (Talentos e Candidatos): as douradas dos últimos 6 meses e, para quem contrata, as
+ * respostas que a pessoa deixou as empresas lerem (a transcrição; o áudio não fica guardado). Sem nada, não aparece.
+ */
+export async function DesafioNoCurriculo({ perfilId, empresa }: { perfilId: string; empresa: boolean }) {
+  const [destaques, respostas] = await Promise.all([
+    destaquesDoDesafio([perfilId]).then((m) => m.get(perfilId) ?? []),
+    empresa ? respostasDoCandidato(perfilId) : Promise.resolve([]),
+  ]).catch(() => [[], []] as const);
+  if (!destaques.length && !respostas.length) return null;
+  return (
+    <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface-200 p-4">
+      <h2 className="flex items-center gap-2 text-label">
+        <Trophy aria-hidden className="size-4 text-terra-text" />
+        Resolve aí, o desafio da semana do Publike
+      </h2>
+      {destaques.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex flex-wrap gap-2">
+            {destaques.map((d) => (
+              <SeloDourado key={d.funcao} funcao={d.funcao} />
+            ))}
+          </div>
+          <p className="text-body-sm text-ink-muted">
+            Ficou entre as melhores respostas da semana
+            {destaques[0].resolvidas > 1 ? ` e já resolveu ${destaques[0].resolvidas} situações` : ""}.
+          </p>
+        </div>
+      )}
+      {respostas.length > 0 && (
+        <ul className="flex flex-col gap-3">
+          {respostas.map((r) => (
+            <li key={`${r.titulo}-${r.semana}`} className="flex flex-col gap-1 border-t border-line pt-3">
+              <p className="flex flex-wrap items-baseline justify-between gap-2 text-label">
+                <span>
+                  {r.titulo} <span className="font-normal text-ink-muted">· {r.nome_da_funcao}</span>
+                </span>
+                <span className="tabular-nums">Nota {notaComVirgula(r.nota)}</span>
+              </p>
+              <p className="text-body-sm whitespace-pre-line">{r.texto}</p>
+              <p className="text-body-sm text-ink-muted">Semana de {formatarDataCurta(`${r.semana}T12:00:00Z`)}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

@@ -3428,6 +3428,75 @@ export type Database = {
       };
       admin_refazer_perguntas_da_funcao: { Args: { p_cbo: string }; Returns: undefined };
       servidor_avisar_curriculos_da_semana: { Args: { p_chave: string; p_limite?: number; p_agora?: boolean }; Returns: number };
+      // Resolve aí (migração 20271214120000)
+      desafio_da_semana: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          funcao: string;
+          numero: number;
+          titulo: string;
+          cartaz: string;
+          texto: string;
+          semana: string;
+          aberto: boolean;
+          fim: string;
+          respostas: number;
+        }[];
+      };
+      desafio_meu_album: { Args: Record<string, never>; Returns: Json[] };
+      desafio_meus_votos: { Args: Record<string, never>; Returns: number };
+      desafio_empresas_podem_ver: { Args: { p_resposta: string; p_pode: boolean }; Returns: undefined };
+      servidor_desafio_salvar_resposta: {
+        Args: {
+          p_chave: string;
+          p_perfil: string;
+          p_situacao: string;
+          p_texto: string;
+          p_falada: boolean;
+          p_segundos: number | null;
+          p_nota: number;
+          p_criterios: Json;
+          p_bem: string[];
+          p_faltou: string;
+        };
+        Returns: string;
+      };
+      servidor_desafio_ja_respondeu: { Args: { p_chave: string; p_perfil: string; p_situacao: string }; Returns: boolean };
+      servidor_desafio_situacao: {
+        Args: { p_chave: string; p_situacao: string };
+        Returns: { id: string; funcao: string; titulo: string; texto: string; referencia: string; semana: string; aberto: boolean }[];
+      };
+      desafio_duelo: {
+        Args: { p_situacao: string };
+        Returns: { resposta_id: string; texto: string; falada: boolean; segundos: number | null; votos_feitos: number }[];
+      };
+      desafio_votar: { Args: { p_a: string; p_b: string; p_escolhida: string }; Returns: Json };
+      servidor_desafio_avisos: { Args: { p_chave: string; p_limite?: number }; Returns: Json };
+      desafio_destaques: {
+        Args: { p_perfis: string[] };
+        Returns: { perfil_id: string; funcao: string; nome_da_funcao: string; semana: string; resolvidas: number }[];
+      };
+      desafio_respostas_do_candidato: {
+        Args: { p_perfil: string };
+        Returns: { titulo: string; nome_da_funcao: string; semana: string; nota: number; dourada: boolean; texto: string }[];
+      };
+      admin_desafio: { Args: Record<string, never>; Returns: Json };
+      admin_desafio_salvar: {
+        Args: {
+          p_id: string | null;
+          p_funcao: string;
+          p_numero: number;
+          p_titulo: string;
+          p_cartaz: string;
+          p_texto: string;
+          p_referencia: string;
+          p_semana: string | null;
+          p_estado: string;
+        };
+        Returns: string;
+      };
+      admin_desafio_avisos: { Args: { p_ligados: boolean }; Returns: undefined };
       admin_curriculo_semana: { Args: Record<string, never>; Returns: Json };
       admin_curriculo_semana_ligar: { Args: { p_ligado: boolean }; Returns: undefined };
       servidor_whatsapp_pergunta_curriculo: {
