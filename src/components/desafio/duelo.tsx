@@ -1,8 +1,8 @@
 "use client";
 
-import { LoaderCircle, Mic, Sparkles } from "lucide-react";
+import { Award, LoaderCircle, Mic, Sparkles } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
-import { buscarDuelo, votarNoDuelo, type RespostaDoDuelo } from "@/lib/acoes/desafio";
+import { buscarDuelo, deixarDica, votarNoDuelo, type RespostaDoDuelo } from "@/lib/acoes/desafio";
 import { notaComVirgula, VOTOS_POR_SEMANA, type ResultadoDoVoto } from "@/lib/desafio";
 import { Aviso } from "../ui/basicos";
 import { Botao, BotaoLink } from "../ui/botao";
@@ -17,7 +17,16 @@ type Estado =
   | { tipo: "fim"; feitos: number }
   | { tipo: "erro"; erro: string };
 
-export function Duelo({ situacaoId, resultadoEm }: { situacaoId: string; resultadoEm: string }) {
+export function Duelo({
+  situacaoId,
+  resultadoEm,
+  referencia = null,
+}: {
+  situacaoId: string;
+  resultadoEm: string;
+  /** "Referência em cozinha", quando quem vota é Referência na função (fase 2) */
+  referencia?: string | null;
+}) {
   const [estado, setEstado] = useState<Estado>({ tipo: "carregando" });
   const [ocupado, iniciar] = useTransition();
 
@@ -94,6 +103,15 @@ export function Duelo({ situacaoId, resultadoEm }: { situacaoId: string; resulta
           {Math.min(numero, VOTOS_POR_SEMANA)} de {VOTOS_POR_SEMANA}
         </span>
       </div>
+      {referencia && (
+        <p className="flex items-start gap-2 rounded-md bg-surface-300 p-3 text-body-sm">
+          <Award aria-hidden className="mt-0.5 size-4 shrink-0 text-terra-text" />
+          <span>
+            <span className="font-semibold">Você é {referencia}.</span> Seu voto vale o dobro e, depois de votar, você
+            pode deixar uma dica para quem respondeu.
+          </span>
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         {respostas.map((r, i) => {
           const escolhida = votado?.escolhida === r.id;
@@ -157,6 +175,9 @@ export function Duelo({ situacaoId, resultadoEm }: { situacaoId: string; resulta
               </p>
             )}
           </Aviso>
+          {(votado.resultado.referencia || referencia) && (
+            <DarDica key={respostas.map((r) => r.id).join()} respostas={respostas} letras={letras} />
+          )}
           <Botao variante="primario" disabled={ocupado} onClick={carregar}>
             {votado.resultado.votos_feitos >= VOTOS_POR_SEMANA ? "Terminar" : "Próximo duelo"}
           </Botao>
@@ -168,6 +189,70 @@ export function Duelo({ situacaoId, resultadoEm }: { situacaoId: string; resulta
             Pular
           </Botao>
         </div>
+      )}
+    </div>
+  );
+}
+
+/** A dica da Referência: escolhe a resposta e escreve (a IA revisa antes de aparecer para a pessoa). */
+function DarDica({ respostas, letras }: { respostas: RespostaDoDuelo[]; letras: string[] }) {
+  const [para, setPara] = useState<string | null>(null);
+  const [texto, setTexto] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [enviando, iniciar] = useTransition();
+  if (msg?.ok) {
+    return (
+      <Aviso tipo="sucesso" titulo="Obrigado pela dica">
+        {msg.texto}
+      </Aviso>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-3 rounded-md border border-line p-4">
+      <p className="text-label">Deixe uma dica, como Referência</p>
+      <div className="flex flex-wrap gap-2">
+        {respostas.map((r, i) => (
+          <Botao
+            key={r.id}
+            tamanho="sm"
+            variante={para === r.id ? "primario" : "secundario"}
+            aria-pressed={para === r.id}
+            onClick={() => setPara(r.id)}
+          >
+            Para quem escreveu a {letras[i]}
+          </Botao>
+        ))}
+      </div>
+      {para && (
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            iniciar(async () => {
+              const r = await deixarDica(para, texto);
+              setMsg(r.ok ? { ok: true, texto: r.mensagem ?? "Dica enviada." } : { ok: false, texto: r.erro });
+            });
+          }}
+        >
+          <label className="flex flex-col gap-1">
+            <span className="text-body-sm text-ink-muted">
+              O que você faria diferente, do jeito que ensinaria um colega novo. Sem telefone nem link.
+            </span>
+            <textarea
+              value={texto}
+              onChange={(e) => setTexto(e.target.value.slice(0, 280))}
+              rows={3}
+              className="rounded-md border border-line-strong bg-surface-200 p-3 text-body focus:outline-2 focus:outline-focus"
+            />
+          </label>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-body-sm text-ink-muted tabular-nums">{texto.length} de 280</span>
+            <Botao type="submit" tamanho="sm" variante="primario" disabled={enviando || texto.trim().length < 10}>
+              Enviar a dica
+            </Botao>
+          </div>
+          {msg && !msg.ok && <Aviso tipo="erro">{msg.texto}</Aviso>}
+        </form>
       )}
     </div>
   );

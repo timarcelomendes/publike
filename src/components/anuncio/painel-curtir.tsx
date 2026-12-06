@@ -18,7 +18,7 @@ import {
   type ConversaDoMatch,
 } from "@/lib/acoes/curtidas";
 import { motivoParaOutro, nomeMotivoDesfazer } from "@/lib/constantes";
-import { funcaoDoDesafio } from "@/lib/desafio";
+import { funcaoNaFrase } from "@/lib/desafio";
 import { linkDoMatch, mensagemComLink } from "@/lib/link-do-match";
 import type { Pergunta, Respostas } from "@/lib/vaga-extra";
 import { LinhaDoAvisoLigado } from "../aviso-ligado";
@@ -923,7 +923,7 @@ function ConviteDoDesafio({ desafio }: { desafio: { id: string; funcao: string; 
       <span className="flex min-w-0 flex-col">
         <span className="text-label">Enquanto espera: resolva o desafio da semana</span>
         <span className="text-body-sm text-ink-muted">
-          “{desafio.titulo}”, de {funcaoDoDesafio(desafio.funcao).nome.toLowerCase()}. As melhores respostas ganham o
+          “{desafio.titulo}”, de {funcaoNaFrase(desafio.funcao)}. As melhores respostas ganham o
           selo de destaque que a empresa vê.
         </span>
       </span>

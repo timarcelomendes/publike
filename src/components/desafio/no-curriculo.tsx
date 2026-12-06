@@ -1,19 +1,20 @@
 import { Trophy } from "lucide-react";
 import { notaComVirgula } from "@/lib/desafio";
 import { formatarDataCurta } from "@/lib/formato";
-import { destaquesDoDesafio, respostasDoCandidato } from "@/lib/servidor/desafio-dados";
-import { SeloDourado } from "./pecas";
+import { destaquesDoDesafio, referenciasDoDesafio, respostasDoCandidato } from "@/lib/servidor/desafio-dados";
+import { SeloDourado, SeloReferencia } from "./pecas";
 
 /**
  * O Resolve aí na ficha da pessoa (Talentos e Candidatos): as douradas dos últimos 6 meses e, para quem contrata, as
  * respostas que a pessoa deixou as empresas lerem (a transcrição; o áudio não fica guardado). Sem nada, não aparece.
  */
 export async function DesafioNoCurriculo({ perfilId, empresa }: { perfilId: string; empresa: boolean }) {
-  const [destaques, respostas] = await Promise.all([
+  const [destaques, respostas, referencias] = await Promise.all([
     destaquesDoDesafio([perfilId]).then((m) => m.get(perfilId) ?? []),
     empresa ? respostasDoCandidato(perfilId) : Promise.resolve([]),
-  ]).catch(() => [[], []] as const);
-  if (!destaques.length && !respostas.length) return null;
+    referenciasDoDesafio([perfilId]).then((m) => m.get(perfilId) ?? []),
+  ]).catch(() => [[], [], []] as const);
+  if (!destaques.length && !respostas.length && !referencias.length) return null;
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface-200 p-4">
       <h2 className="flex items-center gap-2 text-label">
@@ -31,6 +32,13 @@ export async function DesafioNoCurriculo({ perfilId, empresa }: { perfilId: stri
             Ficou entre as melhores respostas da semana
             {destaques[0].resolvidas > 1 ? ` e já resolveu ${destaques[0].resolvidas} situações` : ""}.
           </p>
+        </div>
+      )}
+      {referencias.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {referencias.map((r) => (
+            <SeloReferencia key={r.funcao} funcao={r.funcao} />
+          ))}
         </div>
       )}
       {respostas.length > 0 && (

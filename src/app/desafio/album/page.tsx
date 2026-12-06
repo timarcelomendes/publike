@@ -5,8 +5,8 @@ import { Figurinha, SeloDourado } from "@/components/desafio/pecas";
 import { Container, Esqueleto } from "@/components/ui/basicos";
 import { BotaoLink } from "@/components/ui/botao";
 import { obterUsuario } from "@/lib/dados";
-import { FIGURINHAS_POR_ALBUM, FUNCOES_DESAFIO, notaComVirgula } from "@/lib/desafio";
-import { meuAlbum } from "@/lib/servidor/desafio-dados";
+import { FIGURINHAS_POR_ALBUM, FUNCOES_DESAFIO, nomeDaReferencia, notaComVirgula, tempoNaFuncao } from "@/lib/desafio";
+import { meuAlbum, minhasDicas } from "@/lib/servidor/desafio-dados";
 
 export const metadata: Metadata = { title: "Meu álbum do Resolve aí", robots: { index: false } };
 
@@ -25,7 +25,7 @@ export default function PaginaAlbum() {
 
 async function Album() {
   if (!(await obterUsuario())) redirect("/entrar?next=/desafio/album");
-  const album = (await meuAlbum()) ?? [];
+  const [album, dicas] = await Promise.all([meuAlbum().then((a) => a ?? []), minhasDicas()]);
   if (!album.length) {
     return (
       <section className="flex flex-col items-center gap-3 rounded-lg bg-surface-200 p-8 text-center shadow-card">
@@ -71,6 +71,22 @@ async function Album() {
           </section>
         );
       })}
+      {dicas.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-h2">Dicas de quem é da área</h2>
+          <ul className="flex flex-col gap-2">
+            {dicas.map((d) => (
+              <li key={d.criada_em + d.texto} className="flex flex-col gap-1 rounded-md bg-surface-200 p-4 shadow-card">
+                <p className="text-body">“{d.texto}”</p>
+                <p className="text-body-sm text-ink-muted">
+                  Em {album.find((a) => a.resposta_id === d.resposta_id)?.titulo ?? "uma resposta sua"} ·{" "}
+                  {nomeDaReferencia(d.funcao)}, {tempoNaFuncao(d.meses)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

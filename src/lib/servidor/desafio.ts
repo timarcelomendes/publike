@@ -8,6 +8,7 @@ import {
 } from "@/lib/desafio";
 import { modeloDaFuncionalidade } from "@/lib/ia/funcionalidades";
 import { chamarIA, ErroIA, lerJson, USO_DESLIGADO } from "@/lib/ia/openai";
+import { revisarComentario } from "@/lib/ia/tarefas";
 import { transcrever } from "@/lib/ia/transcrever";
 import { formatoDoAudio, MAX_AUDIO_BYTES, MIN_AUDIO_BYTES } from "@/lib/servidor/ler-curriculo";
 import { acessoFila } from "@/lib/servidor/filas";
@@ -258,4 +259,39 @@ export async function sugerirSituacoes(funcao: string, evitar: string[], quantas
     }))
     .filter((s) => s.titulo.length >= 3 && s.cartaz.length >= 3 && s.texto.length >= 20)
     .slice(0, quantas);
+}
+
+/**
+ * A IA revisa a dica de uma Referência (a mesma revisão dos comentários das vagas): publicada ou retida para a equipe.
+ * Se a IA falhar, a dica fica pendente e aparece no Admin › Resolve aí.
+ */
+export async function moderarDica(dicaId: string): Promise<"publicada" | "retida" | "pendente"> {
+  const acesso = acessoFila();
+  if (!acesso) return "pendente";
+  const { cliente, chave } = acesso;
+  const { data } = await cliente.rpc("servidor_desafio_dica", { p_chave: chave, p_dica: dicaId });
+  const d = data?.[0];
+  if (!d || d.estado !== "pendente") return (d?.estado as "publicada" | "retida") ?? "pendente";
+  try {
+    const decisao = await revisarComentario(
+      {
+        texto: d.texto,
+        vaga: `Resolve aí (desafio de trabalho): ${d.situacao}. É a dica de uma pessoa experiente para quem respondeu.`,
+        respondendo: d.resposta.slice(0, 600),
+        de_quem_publicou: false,
+      },
+      await modeloDaFuncionalidade("revisao"),
+    );
+    const publicar = decisao.decisao === "aprovado";
+    await cliente.rpc("servidor_desafio_moderar_dica", {
+      p_chave: chave,
+      p_dica: dicaId,
+      p_publicar: publicar,
+      p_motivo: decisao.explicacao,
+    });
+    return publicar ? "publicada" : "retida";
+  } catch (e) {
+    console.error("Publike: a IA não revisou a dica do Resolve aí:", e instanceof Error ? e.message : e);
+    return "pendente";
+  }
 }

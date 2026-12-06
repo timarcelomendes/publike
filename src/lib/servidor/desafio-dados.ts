@@ -1,7 +1,13 @@
 import "server-only";
 import { cache } from "react";
 import { MODO_DEMO } from "@/lib/config";
-import { funcaoDaVaga, type FigurinhaDoAlbum, type SituacaoDaSemana } from "@/lib/desafio";
+import {
+  funcaoDaVaga,
+  type CidadeDaLiga,
+  type DicaDaReferencia,
+  type FigurinhaDoAlbum,
+  type SituacaoDaSemana,
+} from "@/lib/desafio";
 import { criarClientePublico, criarClienteServidor } from "@/lib/supabase/servidor";
 
 // As leituras do Resolve aí. Sem a migração 20271214120000 (entre a publicação e a migração no banco), `null`: a tela
@@ -100,4 +106,45 @@ export async function desafioDaVaga(titulo: string): Promise<{ id: string; funca
   } catch {
     return null;
   }
+}
+
+// ------------------------------------------------------------------ fase 2 (migração 20271215120000)
+
+/** As funções em que quem entrou é Referência. Sem a migração, vazio. */
+export const minhasReferencias = cache(async (): Promise<{ funcao: string; meses: number }[]> => {
+  if (MODO_DEMO) return [];
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("desafio_minhas_referencias");
+  if (error) return [];
+  return (data ?? []) as { funcao: string; meses: number }[];
+});
+
+/** As dicas das Referências nas respostas de quem entrou. Sem a migração, vazio. */
+export const minhasDicas = cache(async (): Promise<DicaDaReferencia[]> => {
+  if (MODO_DEMO) return [];
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("desafio_minhas_dicas");
+  if (error) return [];
+  return (data ?? []) as DicaDaReferencia[];
+});
+
+/** A liga das cidades (a semana no ar e a última fechada). Sem a migração, vazio. */
+export async function ligaDasCidades(): Promise<CidadeDaLiga[]> {
+  if (MODO_DEMO) return [];
+  const { data, error } = await criarClientePublico().rpc("desafio_liga");
+  if (error) return [];
+  return ((data ?? []) as CidadeDaLiga[]).map((c) => ({ ...c, media: Number(c.media) }));
+}
+
+/** As Referências de cada pessoa (o selo nas listas e no currículo). Sem a migração, vazio. */
+export async function referenciasDoDesafio(perfis: string[]): Promise<Map<string, { funcao: string; meses: number }[]>> {
+  const mapa = new Map<string, { funcao: string; meses: number }[]>();
+  const ids = [...new Set(perfis)].slice(0, 200);
+  if (MODO_DEMO || !ids.length) return mapa;
+  const { data, error } = await criarClientePublico().rpc("desafio_referencias", { p_perfis: ids });
+  if (error) return mapa;
+  for (const r of (data ?? []) as { perfil_id: string; funcao: string; meses: number }[]) {
+    mapa.set(r.perfil_id, [...(mapa.get(r.perfil_id) ?? []), { funcao: r.funcao, meses: r.meses }]);
+  }
+  return mapa;
 }

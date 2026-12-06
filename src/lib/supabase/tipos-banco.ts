@@ -3497,6 +3497,56 @@ export type Database = {
         Returns: string;
       };
       admin_desafio_avisos: { Args: { p_ligados: boolean }; Returns: undefined };
+      // Resolve aí, fase 2 (migração 20271215120000)
+      desafio_minhas_referencias: { Args: Record<string, never>; Returns: { funcao: string; meses: number }[] };
+      desafio_referencias: { Args: { p_perfis: string[] }; Returns: { perfil_id: string; funcao: string; meses: number }[] };
+      desafio_dar_dica: { Args: { p_resposta: string; p_texto: string }; Returns: string };
+      servidor_desafio_dica: {
+        Args: { p_chave: string; p_dica: string };
+        Returns: { texto: string; situacao: string; resposta: string; estado: string }[];
+      };
+      servidor_desafio_moderar_dica: {
+        Args: { p_chave: string; p_dica: string; p_publicar: boolean; p_motivo: string };
+        Returns: undefined;
+      };
+      desafio_minhas_dicas: {
+        Args: Record<string, never>;
+        Returns: { resposta_id: string; texto: string; funcao: string; meses: number | null; criada_em: string }[];
+      };
+      desafio_pode_nas_redes: { Args: { p_resposta: string; p_pode: boolean }; Returns: undefined };
+      desafio_meu_cartao: {
+        Args: { p_resposta: string };
+        Returns: {
+          funcao: string;
+          numero: number;
+          titulo: string;
+          cartaz: string;
+          nota: number;
+          dourada: boolean;
+          cidade: string | null;
+        }[];
+      };
+      desafio_liga: {
+        Args: Record<string, never>;
+        Returns: { semana: string; fechada: boolean; cidade: string; respostas: number; media: number; douradas: number }[];
+      };
+      admin_desafio_post: {
+        Args: { p_situacao: string };
+        Returns: { resposta_id: string; texto: string; nota: number; falada: boolean; cidade: string | null }[];
+      };
+      admin_desafio_dicas: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          texto: string;
+          estado: string;
+          motivo: string | null;
+          situacao: string;
+          resposta: string;
+          criada_em: string;
+        }[];
+      };
+      admin_desafio_decidir_dica: { Args: { p_dica: string; p_publicar: boolean }; Returns: undefined };
       admin_curriculo_semana: { Args: Record<string, never>; Returns: Json };
       admin_curriculo_semana_ligar: { Args: { p_ligado: boolean }; Returns: undefined };
       servidor_whatsapp_pergunta_curriculo: {

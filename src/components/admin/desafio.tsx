@@ -3,15 +3,18 @@
 import { Sparkles } from "lucide-react";
 import { useState, useTransition } from "react";
 import {
+  decidirDica,
   ligarAvisosDoDesafio,
+  respostasParaPost,
   salvarSituacao,
   sugerirSituacoesComIA,
+  type RespostaParaPost,
   type SituacaoNoAdmin,
 } from "@/lib/acoes/desafio";
-import { FUNCOES_DESAFIO, funcaoDoDesafio } from "@/lib/desafio";
+import { FUNCOES_DESAFIO, funcaoDoDesafio, funcaoNaFrase, notaComVirgula } from "@/lib/desafio";
 import { Cartaz } from "../desafio/pecas";
 import { Aviso } from "../ui/basicos";
-import { Botao } from "../ui/botao";
+import { Botao, classesBotao } from "../ui/botao";
 import { classesEntrada, Seletor } from "../ui/campo";
 
 // Admin › Resolve aí: o liga dos avisos, as situações (conferir, editar, aprovar com a semana) e o "Sugerir com IA".
@@ -217,5 +220,166 @@ export function NovaSituacao({ titulos, proximos }: { titulos: string[]; proximo
         <EditorDeSituacao key={`${n.funcao}-${n.numero}-${n.titulo}`} inicial={n} aberto />
       ))}
     </div>
+  );
+}
+
+/**
+ * O post #QuemVocêContrataria (fase 2): a equipe escolhe a situação e duas respostas de quem deixou usar (sem nome),
+ * confere a imagem e baixa para postar com a legenda.
+ */
+export function PostDaSemana({ situacoes }: { situacoes: { id: string; rotulo: string; titulo: string; funcao: string }[] }) {
+  const [situacao, setSituacao] = useState(situacoes[0]?.id ?? "");
+  const [respostas, setRespostas] = useState<RespostaParaPost[] | null>(null);
+  const [escolhidas, setEscolhidas] = useState<string[]>([]);
+  const [erro, setErro] = useState<string | null>(null);
+  const [ocupado, iniciar] = useTransition();
+  const s = situacoes.find((x) => x.id === situacao);
+
+  function carregar(id: string) {
+    setSituacao(id);
+    setEscolhidas([]);
+    setRespostas(null);
+    iniciar(async () => {
+      const r = await respostasParaPost(id);
+      if (!r.ok) return setErro(r.erro);
+      setErro(null);
+      setRespostas(r.respostas);
+      // a sugestão: a de nota mais alta e a do meio (a comparação ensina mais que a melhor contra a pior)
+      if (r.respostas.length >= 2) setEscolhidas([r.respostas[0].resposta_id, r.respostas[Math.floor(r.respostas.length / 2)].resposta_id].filter((x, i, l) => l.indexOf(x) === i));
+    });
+  }
+
+  if (!situacoes.length) return <p className="text-body-sm text-ink-muted">Nenhuma situação aprovada ainda.</p>;
+  const imagem =
+    escolhidas.length === 2 ? `/admin/desafio/post?situacao=${situacao}&a=${escolhidas[0]}&b=${escolhidas[1]}` : null;
+  const legenda = s
+    ? `#QuemVocêContrataria ${s.titulo}: duas respostas reais de quem procura trabalho em ${funcaoNaFrase(s.funcao)}. Você contrataria a A ou a B? Comente! E você, o que faria? Responda falando em 1 minuto e veja sua nota na hora: publike.org/desafio`
+    : "";
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="flex flex-col gap-1 text-label">
+          Situação
+          <Seletor className={classesEntrada} value={situacao} onChange={(e) => carregar(e.target.value)}>
+            {situacoes.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.rotulo}
+              </option>
+            ))}
+          </Seletor>
+        </label>
+        <Botao tamanho="sm" disabled={ocupado} onClick={() => carregar(situacao)}>
+          {respostas ? "Atualizar" : "Ver as respostas"}
+        </Botao>
+      </div>
+      {erro && <Aviso tipo="erro">{erro}</Aviso>}
+      {respostas && respostas.length < 2 && (
+        <p className="text-body-sm text-ink-muted">
+          {respostas.length === 0 ? "Ninguém" : "Só uma pessoa"} deixou usar a resposta desta situação nas redes. O post
+          precisa de duas.
+        </p>
+      )}
+      {respostas && respostas.length >= 2 && (
+        <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+          <ul className="flex flex-col gap-2">
+            {respostas.map((r) => {
+              const marcada = escolhidas.includes(r.resposta_id);
+              return (
+                <li key={r.resposta_id}>
+                  <label className="flex items-start gap-3 rounded-md border border-line p-3">
+                    <input
+                      type="checkbox"
+                      checked={marcada}
+                      disabled={!marcada && escolhidas.length >= 2}
+                      onChange={() =>
+                        setEscolhidas((l) => (marcada ? l.filter((x) => x !== r.resposta_id) : [...l, r.resposta_id]))
+                      }
+                      className="mt-1 size-5 shrink-0 accent-terra"
+                    />
+                    <span className="flex flex-col gap-1">
+                      <span className="text-body-sm">{r.texto}</span>
+                      <span className="text-body-sm text-ink-muted tabular-nums">
+                        Nota {notaComVirgula(r.nota)}
+                        {r.cidade ? ` · ${r.cidade}` : ""}
+                        {r.falada ? " · falada" : ""}
+                      </span>
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="flex flex-col gap-2">
+            {imagem ? (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element -- a imagem desenhada na hora pelo servidor */}
+                <img src={imagem} alt="O post com as duas respostas" className="w-full rounded-md border border-line" />
+                <a href={imagem} download="quem-voce-contrataria.png" className={classesBotao("primario", "sm")}>
+                  Baixar a imagem
+                </a>
+                <label className="flex flex-col gap-1 text-label">
+                  Legenda
+                  <textarea readOnly rows={6} value={legenda} className={classesEntrada} />
+                </label>
+              </>
+            ) : (
+              <p className="text-body-sm text-ink-muted">Marque duas respostas para montar o post.</p>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** As dicas das Referências que a IA reteve (ou não conseguiu revisar): publicar ou deixar de fora. */
+export function DicasParaOlhar({
+  dicas,
+}: {
+  dicas: { id: string; texto: string; estado: string; motivo: string | null; situacao: string; resposta: string }[];
+}) {
+  const [feitas, setFeitas] = useState<Record<string, string>>({});
+  const [ocupado, iniciar] = useTransition();
+  if (!dicas.length) return <p className="text-body-sm text-ink-muted">Nenhuma dica para olhar.</p>;
+  return (
+    <ul className="flex flex-col gap-2">
+      {dicas.map((d) => (
+        <li key={d.id} className="flex flex-col gap-2 rounded-md border border-line p-3">
+          <p className="text-body">“{d.texto}”</p>
+          <p className="text-body-sm text-ink-muted">
+            {d.estado === "pendente" ? "A IA ainda não revisou" : `Retida: ${d.motivo ?? "sem motivo"}`} · {d.situacao}
+          </p>
+          <details className="text-body-sm text-ink-muted">
+            <summary className="cursor-pointer">A resposta que recebeu a dica</summary>
+            <p className="mt-1 whitespace-pre-line">{d.resposta}</p>
+          </details>
+          {feitas[d.id] ? (
+            <p role="status" className="text-body-sm text-cerrado-text">
+              {feitas[d.id]}
+            </p>
+          ) : (
+            <div className="flex gap-2">
+              {[true, false].map((publicar) => (
+                <Botao
+                  key={String(publicar)}
+                  tamanho="sm"
+                  variante={publicar ? "primario" : "secundario"}
+                  disabled={ocupado}
+                  onClick={() =>
+                    iniciar(async () => {
+                      const r = await decidirDica(d.id, publicar);
+                      setFeitas((f) => ({ ...f, [d.id]: r.ok ? (r.mensagem ?? "Feito.") : r.erro }));
+                    })
+                  }
+                >
+                  {publicar ? "Publicar" : "Deixar de fora"}
+                </Botao>
+              ))}
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }

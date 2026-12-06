@@ -1,5 +1,5 @@
-import { Mic, Sparkles, Star } from "lucide-react";
-import { funcaoDoDesafio, linhasDoCartaz } from "@/lib/desafio";
+import { Award, Mic, Sparkles, Star } from "lucide-react";
+import { funcaoDoDesafio, linhasDoCartaz, nomeDaReferencia } from "@/lib/desafio";
 
 // As peças do Resolve aí (versão clara, 06/12/2026): o cartaz amarelo do ipê, a figurinha e o selo dourado. O amarelo
 // do cartaz e o dourado são as únicas cores fortes; o resto fica no creme do site.
@@ -121,5 +121,18 @@ export function ComoFunciona() {
         </li>
       ))}
     </ol>
+  );
+}
+
+/** O selo de Referência (2 anos ou mais na função, pelo currículo): o voto vale o dobro e dá para deixar dicas. */
+export function SeloReferencia({ funcao, className = "" }: { funcao: string; className?: string }) {
+  return (
+    <span
+      title="Tem 2 anos ou mais nesta função, pelo currículo. No Resolve aí, o voto vale o dobro e dá dicas a quem começa."
+      className={`inline-flex shrink-0 items-center gap-1 rounded-pill border border-line-strong bg-surface-200 px-2.5 py-1 text-caption whitespace-nowrap text-ink uppercase ${className}`}
+    >
+      <Award aria-hidden className="size-3.5 text-terra-text" />
+      {nomeDaReferencia(funcao)}
+    </span>
   );
 }

@@ -2,12 +2,12 @@ import { Star } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { CompartilharPagina } from "@/components/compartilhar-pagina";
 import { Figurinha, SeloDourado } from "@/components/desafio/pecas";
+import { PostarNoStatus } from "@/components/desafio/postar-no-status";
 import { Container, Esqueleto } from "@/components/ui/basicos";
 import { BotaoLink } from "@/components/ui/botao";
 import { obterUsuario } from "@/lib/dados";
-import { funcaoDoDesafio, notaComVirgula } from "@/lib/desafio";
+import { funcaoDoDesafio, funcaoNaFrase, notaComVirgula } from "@/lib/desafio";
 import { meuAlbum } from "@/lib/servidor/desafio-dados";
 
 export const metadata: Metadata = { title: "Resultado do Resolve aí", robots: { index: false } };
@@ -52,15 +52,15 @@ async function Resultado() {
           </div>
           <h1 className="font-display text-h1">Você ganhou a dourada!</h1>
           <p className="text-body text-ink-muted">
-            Sua resposta ficou entre as melhores de {funcaoDoDesafio(dourada.funcao).nome.toLowerCase()} da semana. O selo
+            Sua resposta ficou entre as melhores de {funcaoNaFrase(dourada.funcao)} da semana. O selo
             já está no seu currículo, e as empresas veem.
           </p>
           <SeloDourado funcao={dourada.funcao} />
           <div className="flex w-full flex-col gap-2 sm:flex-row">
-            <CompartilharPagina
-              texto={`Ganhei a figurinha dourada no Resolve aí do Publike: fiquei entre as melhores respostas de ${funcaoDoDesafio(dourada.funcao).nome.toLowerCase()} da semana. Topa resolver também?`}
-              caminho="/desafio"
-              rotulo="Postar no status"
+            <PostarNoStatus
+              respostaId={dourada.resposta_id}
+              texto={`Ganhei a figurinha dourada no Resolve aí do Publike: fiquei entre as melhores respostas de ${funcaoNaFrase(dourada.funcao)} da semana. Topa resolver também?`}
+              className="sm:flex-1"
             />
             <BotaoLink href="/perfil/curriculo" variante="secundario" className="sm:flex-1">
               Ver meu currículo

@@ -14,6 +14,12 @@ export function funcaoDoDesafio(id: string) {
   return FUNCOES_DESAFIO.find((f) => f.id === id) ?? FUNCOES_DESAFIO[0];
 }
 
+/** O nome no meio da frase: "atendimento e caixa", "DP e fiscal". */
+export function funcaoNaFrase(id: string) {
+  const f = funcaoDoDesafio(id);
+  return f.id === "dp" ? f.nome : f.nome.toLowerCase();
+}
+
 export function ehFuncaoDoDesafio(id: unknown): id is FuncaoDesafio {
   return FUNCOES_DESAFIO.some((f) => f.id === id);
 }
@@ -94,6 +100,8 @@ export type FigurinhaDoAlbum = {
   texto: string;
   falada: boolean;
   empresas_podem_ver: boolean;
+  /** deixou usar a resposta, sem o nome, no post das redes (fase 2; sem a migração 20271215120000, vem vazio) */
+  pode_nas_redes?: boolean;
   nota_final: number | null;
   posicao: number | null;
   total: number | null;
@@ -123,4 +131,39 @@ export type ResultadoDoVoto = {
   porque: string;
   faltou: string;
   votos_feitos: number;
+  /** quem votou é Referência na função: o voto valeu o dobro e dá para deixar uma dica (fase 2) */
+  referencia?: boolean;
 };
+
+/** Referência na função: 2 anos ou mais nela, pelo currículo (o voto vale o dobro e dá para deixar dicas). */
+export const MESES_DA_REFERENCIA = 24;
+
+/** "Referência em cozinha" */
+export function nomeDaReferencia(funcao: string) {
+  const f = funcaoDoDesafio(funcao);
+  return `Referência em ${funcaoNaFrase(f.id)}`;
+}
+
+/** "3 anos na função" / "2 anos e meio" */
+export function tempoNaFuncao(meses: number | null | undefined) {
+  const m = Number(meses) || 0;
+  const anos = Math.floor(m / 12);
+  if (anos < 1) return `${m} meses na função`;
+  return `${anos} ${anos === 1 ? "ano" : "anos"}${m % 12 >= 6 ? " e meio" : ""} na função`;
+}
+
+/** A dica de uma Referência, como a pessoa vê. */
+export type DicaDaReferencia = { resposta_id: string; texto: string; funcao: string; meses: number | null; criada_em: string };
+
+/** Uma cidade na liga (só com 3 respostas ou mais). */
+export type CidadeDaLiga = {
+  semana: string;
+  fechada: boolean;
+  cidade: string;
+  respostas: number;
+  media: number;
+  douradas: number;
+};
+
+/** A nota que já dá para postar no status (abaixo disso, só a própria pessoa vê). */
+export const NOTA_PARA_O_STATUS = 7;

@@ -3,12 +3,16 @@
 import { Check, LoaderCircle, Mic, PenLine, Square, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { deixarEmpresasLerem } from "@/lib/acoes/desafio";
+import { deixarEmpresasLerem, deixarUsarNasRedes } from "@/lib/acoes/desafio";
 import {
   ESCRITA_MAXIMA,
   ESCRITA_MINIMA,
   FALA_MAXIMA_SEGUNDOS,
+  nomeDaReferencia,
+  NOTA_PARA_O_STATUS,
   notaComVirgula,
+  tempoNaFuncao,
+  type DicaDaReferencia,
   type RespostaDoDesafio,
 } from "@/lib/desafio";
 import { comecarGravacao, ErroDaFala, podeGravarFala, relogio, type Gravacao } from "@/lib/gravar-fala";
@@ -16,6 +20,7 @@ import { Aviso } from "../ui/basicos";
 import { Botao, BotaoLink } from "../ui/botao";
 import { Duelo } from "./duelo";
 import { Figurinha } from "./pecas";
+import { PostarNoStatus } from "./postar-no-status";
 
 // Responder a situação (versão clara): falando (até 2 minutos) ou escrevendo, uma tentativa só. A nota sai na hora,
 // com o que foi bem e o que faltou, e a figurinha entra no álbum. Depois, o "Quem você contrataria?" (opcional).
@@ -29,6 +34,10 @@ export type RespostaGuardada = {
   faltou: string;
   texto: string;
   empresasPodemVer: boolean;
+  /** deixou usar a resposta, sem o nome, nas redes do Publike (fase 2) */
+  podeNasRedes?: boolean;
+  /** as dicas das Referências (fase 2) */
+  dicas?: DicaDaReferencia[];
 };
 
 type Etapa = "escolher" | "gravando" | "escrevendo" | "enviando";
@@ -38,12 +47,15 @@ export function ResponderDesafio({
   podeFalar,
   resultadoEm,
   guardada,
+  referencia = null,
 }: {
   situacao: { id: string; titulo: string; numero: number };
   podeFalar: boolean;
   /** "domingo, às 18h" */
   resultadoEm: string;
   guardada: RespostaGuardada | null;
+  /** "Referência em cozinha" (fase 2): o voto vale o dobro e dá para deixar dicas */
+  referencia?: string | null;
 }) {
   const gravaAqui = useSyncExternalStore(nadaMuda, podeGravarFala, () => false);
   const [etapa, setEtapa] = useState<Etapa>("escolher");
@@ -132,7 +144,8 @@ export function ResponderDesafio({
     setEtapa("escolher");
   }
 
-  if (resposta) return <NotaDaResposta situacao={situacao} resposta={resposta} resultadoEm={resultadoEm} />;
+  if (resposta)
+    return <NotaDaResposta situacao={situacao} resposta={resposta} resultadoEm={resultadoEm} referencia={referencia} />;
 
   const falaAqui = podeFalar && gravaAqui;
   return (
@@ -249,18 +262,17 @@ function NotaDaResposta({
   situacao,
   resposta,
   resultadoEm,
+  referencia,
 }: {
   situacao: { id: string; titulo: string; numero: number };
   resposta: RespostaGuardada;
   resultadoEm: string;
+  referencia: string | null;
 }) {
   const [votar, setVotar] = useState(false);
-  const [podem, setPodem] = useState(resposta.empresasPodemVer);
-  const [aviso, setAviso] = useState<string | null>(null);
-  const [salvando, iniciar] = useTransition();
   const nota = notaComVirgula(resposta.nota);
 
-  if (votar) return <Duelo situacaoId={situacao.id} resultadoEm={resultadoEm} />;
+  if (votar) return <Duelo situacaoId={situacao.id} resultadoEm={resultadoEm} referencia={referencia} />;
 
   return (
     <div className="flex flex-col gap-5">
@@ -302,34 +314,44 @@ function NotaDaResposta({
         <p className="mt-2 text-body-sm whitespace-pre-line text-ink-muted">{resposta.texto}</p>
       </details>
 
-      <label className="flex items-start gap-3 rounded-md border border-line p-4">
-        <input
-          type="checkbox"
-          checked={podem}
-          disabled={salvando}
-          onChange={(e) => {
-            const v = e.target.checked;
-            setPodem(v);
-            iniciar(async () => {
-              const r = await deixarEmpresasLerem(resposta.respostaId, v);
-              setAviso(r.ok ? (r.mensagem ?? null) : r.erro);
-              if (!r.ok) setPodem(!v);
-            });
-          }}
-          className="mt-1 size-5 accent-terra"
+      {resposta.dicas && resposta.dicas.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-h3">Dicas de quem é da área</h2>
+          <ul className="flex flex-col gap-2">
+            {resposta.dicas.map((d) => (
+              <li key={d.criada_em + d.texto} className="flex flex-col gap-1 rounded-md bg-surface-200 p-4 shadow-card">
+                <p className="text-body">“{d.texto}”</p>
+                <p className="text-body-sm text-ink-muted">
+                  {nomeDaReferencia(d.funcao)} · {tempoNaFuncao(d.meses)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {resposta.nota >= NOTA_PARA_O_STATUS && (
+        <PostarNoStatus
+          respostaId={resposta.respostaId}
+          texto={`Tirei ${nota} no Resolve aí, o desafio de trabalho do Publike. Topa resolver também?`}
+          variante="secundario"
         />
-        <span className="flex flex-col gap-0.5">
-          <span className="text-label">Deixar as empresas lerem a minha resposta</span>
-          <span className="text-body-sm text-ink-muted">
-            Aparece na sua ficha quando você se candidata. Sem marcar, elas veem só a nota e a dourada.
-          </span>
-          {aviso && (
-            <span role="status" className="text-body-sm text-cerrado-text">
-              {aviso}
-            </span>
-          )}
-        </span>
-      </label>
+      )}
+
+      <div className="flex flex-col divide-y divide-line rounded-md border border-line">
+        <Permissao
+          rotulo="Deixar as empresas lerem a minha resposta"
+          ajuda="Aparece na sua ficha quando você se candidata. Sem marcar, elas veem só a nota e a dourada."
+          inicial={resposta.empresasPodemVer}
+          salvar={(v) => deixarEmpresasLerem(resposta.respostaId, v)}
+        />
+        <Permissao
+          rotulo="Pode usar a minha resposta nas redes do Publike, sem o meu nome"
+          ajuda="No post #QuemVocêContrataria. Só marque se você tem 18 anos ou mais."
+          inicial={Boolean(resposta.podeNasRedes)}
+          salvar={(v) => deixarUsarNasRedes(resposta.respostaId, v)}
+        />
+      </div>
 
       <p className="text-body-sm text-ink-muted">
         {resultadoEm.charAt(0).toUpperCase() + resultadoEm.slice(1)} sai o resultado: as melhores respostas ganham a
@@ -350,5 +372,50 @@ function NotaDaResposta({
         </Link>
       </p>
     </div>
+  );
+}
+
+/** Uma permissão da resposta (as empresas lerem, as redes do Publike), salva ao marcar. */
+function Permissao({
+  rotulo,
+  ajuda,
+  inicial,
+  salvar,
+}: {
+  rotulo: string;
+  ajuda: string;
+  inicial: boolean;
+  salvar: (v: boolean) => Promise<{ ok: true; mensagem?: string } | { ok: false; erro: string }>;
+}) {
+  const [marcado, setMarcado] = useState(inicial);
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [salvando, iniciar] = useTransition();
+  return (
+    <label className="flex items-start gap-3 p-4">
+      <input
+        type="checkbox"
+        checked={marcado}
+        disabled={salvando}
+        onChange={(e) => {
+          const v = e.target.checked;
+          setMarcado(v);
+          iniciar(async () => {
+            const r = await salvar(v);
+            setAviso(r.ok ? { ok: true, texto: r.mensagem ?? "Salvo." } : { ok: false, texto: r.erro });
+            if (!r.ok) setMarcado(!v);
+          });
+        }}
+        className="mt-1 size-5 shrink-0 accent-terra"
+      />
+      <span className="flex flex-col gap-0.5">
+        <span className="text-label">{rotulo}</span>
+        <span className="text-body-sm text-ink-muted">{ajuda}</span>
+        {aviso && (
+          <span role="status" className={`text-body-sm ${aviso.ok ? "text-cerrado-text" : "text-danger"}`}>
+            {aviso.texto}
+          </span>
+        )}
+      </span>
+    </label>
   );
 }

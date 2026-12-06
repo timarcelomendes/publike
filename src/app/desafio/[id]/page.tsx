@@ -6,9 +6,9 @@ import { ResponderDesafio } from "@/components/desafio/responder";
 import { Container, Esqueleto } from "@/components/ui/basicos";
 import { BotaoLink } from "@/components/ui/botao";
 import { obterMeuPerfil, obterUsuario } from "@/lib/dados";
-import { funcaoDoDesafio } from "@/lib/desafio";
+import { funcaoNaFrase, nomeDaReferencia } from "@/lib/desafio";
 import { falaDisponivel } from "@/lib/ia/transcrever";
-import { meuAlbum, situacoesDaSemana } from "@/lib/servidor/desafio-dados";
+import { meuAlbum, minhasDicas, minhasReferencias, situacoesDaSemana } from "@/lib/servidor/desafio-dados";
 import { UUID } from "@/lib/validacao";
 
 export const metadata: Metadata = {
@@ -54,7 +54,10 @@ async function Situacao({ params }: { params: Parametros }) {
     );
   }
   const usuario = await obterUsuario();
-  const [perfil, album] = usuario ? await Promise.all([obterMeuPerfil(), meuAlbum()]) : [null, null];
+  const [perfil, album, dicas, referencias] = usuario
+    ? await Promise.all([obterMeuPerfil(), meuAlbum(), minhasDicas(), minhasReferencias()])
+    : [null, null, [], []];
+  const referencia = referencias.some((r) => r.funcao === s.funcao) ? nomeDaReferencia(s.funcao) : null;
   const minha = album?.find((a) => a.situacao_id === s.id) ?? null;
   const pessoa = perfil?.tipo === "pessoa";
 
@@ -64,7 +67,7 @@ async function Situacao({ params }: { params: Parametros }) {
       <section className="flex flex-col gap-2">
         <h1 className="text-h2">{s.titulo}</h1>
         <p className="text-body-lg">{s.texto}</p>
-        <p className="text-body-sm text-ink-muted">Vale uma figurinha no álbum de {funcaoDoDesafio(s.funcao).nome.toLowerCase()}.</p>
+        <p className="text-body-sm text-ink-muted">Vale uma figurinha no álbum de {funcaoNaFrase(s.funcao)}.</p>
       </section>
       {!usuario ? (
         <div className="flex flex-col gap-2 rounded-lg bg-surface-200 p-5 shadow-card">
@@ -86,6 +89,7 @@ async function Situacao({ params }: { params: Parametros }) {
           situacao={{ id: s.id, titulo: s.titulo, numero: s.numero }}
           podeFalar={falaDisponivel()}
           resultadoEm="domingo, às 18h"
+          referencia={referencia}
           guardada={
             minha
               ? {
@@ -95,6 +99,8 @@ async function Situacao({ params }: { params: Parametros }) {
                   faltou: minha.faltou,
                   texto: minha.texto,
                   empresasPodemVer: minha.empresas_podem_ver,
+                  podeNasRedes: Boolean(minha.pode_nas_redes),
+                  dicas: dicas.filter((d) => d.resposta_id === minha.resposta_id),
                 }
               : null
           }

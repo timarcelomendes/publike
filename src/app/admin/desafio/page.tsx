@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { EditorDeSituacao, LigarAvisosDoDesafio, NovaSituacao } from "@/components/admin/desafio";
+import {
+  DicasParaOlhar,
+  EditorDeSituacao,
+  LigarAvisosDoDesafio,
+  NovaSituacao,
+  PostDaSemana,
+} from "@/components/admin/desafio";
 import { EsqueletoAdmin } from "@/components/admin/esqueleto";
 import { Secao } from "@/components/admin/ui";
 import { Aviso } from "@/components/ui/basicos";
 import type { SituacaoNoAdmin } from "@/lib/acoes/desafio";
-import { FUNCOES_DESAFIO } from "@/lib/desafio";
+import { FUNCOES_DESAFIO, funcaoDoDesafio } from "@/lib/desafio";
 import { exigirAdminLocal } from "@/lib/supabase/admin";
 
 export const metadata: Metadata = { title: "Resolve aí" };
@@ -45,6 +51,18 @@ async function Conteudo() {
     FUNCOES_DESAFIO.map((f) => [f.id, Math.max(0, ...d.situacoes.filter((s) => s.funcao === f.id).map((s) => s.numero)) + 1]),
   );
   const semanas = [...new Set(d.situacoes.map((s) => s.semana ?? "sem semana"))];
+  // a fase 2 (migração 20271215120000): sem ela, sem o post e sem as dicas
+  const dicas = await c.rpc("admin_desafio_dicas");
+  // o post: as situações que já foram ao ar (esta semana e as anteriores), da mais nova para a mais antiga
+  const noAr = d.situacoes
+    .filter((s) => s.estado === "aprovada" && s.semana && s.semana <= d.semana)
+    .sort((a, b) => (b.semana ?? "").localeCompare(a.semana ?? "") || a.funcao.localeCompare(b.funcao))
+    .map((s) => ({
+      id: s.id,
+      titulo: s.titulo,
+      funcao: s.funcao,
+      rotulo: `${s.semana} · ${funcaoDoDesafio(s.funcao).curto} · ${s.titulo} (${s.respostas} respostas)`,
+    }));
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-h1">Resolve aí</h1>
@@ -59,6 +77,22 @@ async function Conteudo() {
         </p>
         <LigarAvisosDoDesafio ligados={d.avisos_ligados} />
       </Secao>
+      {!dicas.error && (
+        <>
+          <Secao
+            titulo="Post da semana: #QuemVocêContrataria"
+            descricao="Duas respostas reais, sem nome, só de quem marcou que pode usar nas redes (e que tem 18 anos ou mais). Baixe a imagem e poste com a legenda."
+          >
+            <PostDaSemana situacoes={noAr} />
+          </Secao>
+          <Secao
+            titulo="Dicas das Referências para olhar"
+            descricao="A IA revisa cada dica antes de aparecer para quem respondeu. Aqui ficam as que ela reteve ou não conseguiu revisar."
+          >
+            <DicasParaOlhar dicas={dicas.data ?? []} />
+          </Secao>
+        </>
+      )}
       <Secao
         titulo="Situação nova"
         descricao="Escreva ou peça à IA. Confira o texto e, nas de lei, a regra e a fonte antes de aprovar."

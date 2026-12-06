@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, FileUser, Megaphone, Search, Sparkles, UserSearch, Users } from "lucide-react";
-import { destaquesDoDesafio } from "@/lib/servidor/desafio-dados";
+import { destaquesDoDesafio, referenciasDoDesafio } from "@/lib/servidor/desafio-dados";
 import { LocalizacaoDaPagina } from "@/components/local/localizacao-da-pagina";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -386,10 +386,11 @@ async function Lista({
   // "Procurando agora": quem postou "Procuro trabalho" nos últimos 14 dias vem primeiro na página, com o selo
   // e quem já trabalha e está aberto a propostas (o selo; a empresa onde a pessoa começou pelo Publike não vê)
   // e a dourada do Resolve aí (o selo "Destaque em …"; migração 20271214120000)
-  const [procurando, abertos, destaques] = await Promise.all([
+  const [procurando, abertos, destaques, referencias] = await Promise.all([
     procurandoAgora(daBusca.map((t) => t.perfil_id)),
     abertosAPropostas(daBusca.map((t) => t.perfil_id)),
     destaquesDoDesafio(daBusca.map((t) => t.perfil_id)),
+    referenciasDoDesafio(daBusca.map((t) => t.perfil_id)),
   ]);
   const lista = [...daBusca].sort((a, b) => Number(procurando.has(b.perfil_id)) - Number(procurando.has(a.perfil_id)));
   const paginas = Math.min(Math.ceil(total / TALENTOS_POR_PAGINA), MAX_PAGINAS_TALENTOS);
@@ -485,6 +486,7 @@ async function Lista({
                   procurando={procurando.has(t.perfil_id)}
                   aberto={abertos.has(t.perfil_id)}
                   destaques={destaques.get(t.perfil_id)?.map((d) => d.funcao)}
+                  referencias={referencias.get(t.perfil_id)?.map((r) => r.funcao)}
                   agora={agora}
                   distancia={distanciaDe(t)}
                   acao={

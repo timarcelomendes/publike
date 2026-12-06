@@ -1,4 +1,4 @@
-import { BookOpen, Star } from "lucide-react";
+import { Award, BookOpen, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -6,10 +6,10 @@ import { Cartaz, ComoFunciona } from "@/components/desafio/pecas";
 import { Container, Esqueleto } from "@/components/ui/basicos";
 import { BotaoLink } from "@/components/ui/botao";
 import { obterMeuPerfil, obterUsuario } from "@/lib/dados";
-import { FUNCOES_DESAFIO, notaComVirgula } from "@/lib/desafio";
+import { FUNCOES_DESAFIO, nomeDaReferencia, notaComVirgula } from "@/lib/desafio";
 import { plural } from "@/lib/formato";
 import { IMAGEM_DO_SITE } from "@/lib/seo";
-import { meuAlbum, situacoesDaSemana } from "@/lib/servidor/desafio-dados";
+import { ligaDasCidades, meuAlbum, minhasReferencias, situacoesDaSemana } from "@/lib/servidor/desafio-dados";
 
 const TITULO = "Resolve aí";
 const DESCRICAO =
@@ -46,13 +46,18 @@ export default function PaginaDesafio() {
       >
         <Semana />
       </Suspense>
+      <Suspense fallback={null}>
+        <Liga />
+      </Suspense>
     </Container>
   );
 }
 
 async function Semana() {
   const [situacoes, usuario] = await Promise.all([situacoesDaSemana(), obterUsuario()]);
-  const [perfil, album] = usuario ? await Promise.all([obterMeuPerfil(), meuAlbum()]) : [null, null];
+  const [perfil, album, referencias] = usuario
+    ? await Promise.all([obterMeuPerfil(), meuAlbum(), minhasReferencias()])
+    : [null, null, []];
   if (!situacoes?.length) {
     return (
       <section className="flex flex-col items-center gap-3 rounded-lg bg-surface-200 p-8 text-center shadow-card">
@@ -82,6 +87,18 @@ async function Semana() {
             : "As respostas desta semana fecharam. O resultado sai às 18h de domingo."}
         </p>
       </div>
+      {!empresa && referencias.length > 0 && (
+        <p className="flex items-start gap-2 rounded-md bg-surface-200 p-4 text-body-sm shadow-card">
+          <Award aria-hidden className="mt-0.5 size-5 shrink-0 text-terra-text" />
+          <span>
+            <span className="font-semibold">
+              Você é {referencias.map((r) => nomeDaReferencia(r.funcao)).join(" e ")}.
+            </span>{" "}
+            Pelo seu currículo, você tem 2 anos ou mais na função. No &quot;Quem você contrataria?&quot;, seu voto vale o
+            dobro e você pode deixar dicas para quem está começando.
+          </span>
+        </p>
+      )}
       {empresa && (
         <p className="rounded-md bg-surface-300 p-4 text-body-sm">
           O desafio é para quem procura trabalho. Quem ganha a dourada aparece com o selo nos seus candidatos e em
@@ -128,6 +145,43 @@ async function Semana() {
           )}
         </div>
       )}
+    </section>
+  );
+}
+
+/** A liga das cidades: a média de cada cidade na semana (só com 3 respostas ou mais: ninguém aparece sozinho). */
+async function Liga() {
+  const liga = await ligaDasCidades();
+  if (!liga.length) return null;
+  const semana = liga[0].semana;
+  const daSemana = liga.filter((c) => c.semana === semana).slice(0, 8);
+  const fechada = daSemana[0].fechada;
+  return (
+    <section className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-h2">A liga das cidades</h2>
+        <p className="text-body-sm text-ink-muted">{fechada ? "Resultado da semana" : "Nesta semana, até agora"}</p>
+      </div>
+      <ol className="flex flex-col divide-y divide-line rounded-lg bg-surface-200 shadow-card">
+        {daSemana.map((c, i) => (
+          <li key={c.cidade} className="flex items-center gap-3 px-4 py-3">
+            <span
+              className={`flex size-8 shrink-0 items-center justify-center rounded-pill font-display text-label ${
+                i === 0 ? "bg-ipe text-on-ipe" : "bg-surface-300"
+              }`}
+            >
+              {i + 1}
+            </span>
+            <span className="min-w-0 flex-1 truncate text-label">{c.cidade}</span>
+            <span className="text-body-sm text-ink-muted tabular-nums">
+              {plural(c.respostas, "resposta", "respostas")}
+              {c.douradas ? ` · ${plural(c.douradas, "dourada", "douradas")}` : ""}
+            </span>
+            <span className="w-12 text-right text-label tabular-nums">{notaComVirgula(c.media)}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="text-body-sm text-ink-muted">A média das notas de cada cidade. Entram as cidades com 3 respostas ou mais.</p>
     </section>
   );
 }

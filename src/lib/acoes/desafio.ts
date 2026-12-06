@@ -5,7 +5,7 @@ import { MENSAGEM_DEMO, MODO_DEMO } from "@/lib/config";
 import { obterUsuario } from "@/lib/dados";
 import { ehFuncaoDoDesafio, type ResultadoDoVoto } from "@/lib/desafio";
 import { mensagemDeErro } from "@/lib/erros";
-import { sugerirSituacoes, type SituacaoSugerida } from "@/lib/servidor/desafio";
+import { moderarDica, sugerirSituacoes, type SituacaoSugerida } from "@/lib/servidor/desafio";
 import { clienteAdminOuNulo, type ClienteBanco } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import type { Resultado } from "@/lib/tipos";
@@ -68,6 +68,43 @@ export async function deixarEmpresasLerem(respostaId: string, pode: boolean): Pr
   return {
     ok: true,
     mensagem: pode ? "Pronto: as empresas podem ler esta resposta." : "Pronto: só a nota aparece para as empresas.",
+  };
+}
+
+/** Deixar (ou não) usar a resposta, sem o nome, no post das redes do Publike (a pessoa diz que tem 18 anos ou mais). */
+export async function deixarUsarNasRedes(respostaId: string, pode: boolean): Promise<Resultado> {
+  if (!UUID.test(respostaId)) return { ok: false, erro: "Resposta não encontrada." };
+  const r = await logado();
+  if (!r.supabase) return r.erro;
+  const { error } = await r.supabase.rpc("desafio_pode_nas_redes", { p_resposta: respostaId, p_pode: pode });
+  if (error) {
+    if (error.code === "PGRST202") return { ok: false, erro: "Isso ainda não está disponível. Tente mais tarde." };
+    return { ok: false, erro: mensagemDeErro(error) };
+  }
+  return {
+    ok: true,
+    mensagem: pode ? "Pronto: a resposta pode aparecer nas redes do Publike, sem o seu nome." : "Pronto: a resposta não vai para as redes.",
+  };
+}
+
+/** A dica de uma Referência numa resposta do duelo (a IA revisa antes de aparecer para a pessoa). */
+export async function deixarDica(respostaId: string, texto: string): Promise<Resultado> {
+  if (!UUID.test(respostaId)) return { ok: false, erro: "Resposta não encontrada." };
+  const r = await logado();
+  if (!r.supabase) return r.erro;
+  const { data, error } = await r.supabase.rpc("desafio_dar_dica", { p_resposta: respostaId, p_texto: texto.slice(0, 400) });
+  if (error) {
+    if (error.code === "PGRST202") return { ok: false, erro: "Isso ainda não está disponível. Tente mais tarde." };
+    if (error.code === "23505") return { ok: false, erro: "Você já deixou uma dica nesta resposta." };
+    return { ok: false, erro: mensagemDeErro(error) };
+  }
+  const estado = await moderarDica(String(data));
+  return {
+    ok: true,
+    mensagem:
+      estado === "publicada"
+        ? "Dica enviada. A pessoa vê junto da nota dela, sem o seu nome."
+        : "Dica enviada. A equipe confere antes de ela aparecer.",
   };
 }
 
@@ -155,4 +192,29 @@ export async function sugerirSituacoesComIA(
   } catch (e) {
     return { ok: false, erro: e instanceof Error ? e.message : "A IA não respondeu agora." };
   }
+}
+
+export type RespostaParaPost = { resposta_id: string; texto: string; nota: number; falada: boolean; cidade: string | null };
+
+/** As respostas que podem ir para as redes, de uma situação (para o post #QuemVocêContrataria). */
+export async function respostasParaPost(
+  situacaoId: string,
+): Promise<{ ok: true; respostas: RespostaParaPost[] } | { ok: false; erro: string }> {
+  const c = await bancoDoAdmin();
+  if (!c) return { ok: false, erro: "Só a equipe do Publike." };
+  if (!UUID.test(situacaoId)) return { ok: false, erro: "Escolha a situação." };
+  const { data, error } = await c.rpc("admin_desafio_post", { p_situacao: situacaoId });
+  if (error) return { ok: false, erro: error.code === "PGRST202" ? "Falta rodar a migração 20271215120000 no banco." : error.message };
+  return { ok: true, respostas: (data ?? []).map((r) => ({ ...r, nota: Number(r.nota) })) };
+}
+
+/** Publicar ou deixar de fora uma dica que a IA reteve (ou não revisou). */
+export async function decidirDica(dicaId: string, publicar: boolean): Promise<Resultado> {
+  const c = await bancoDoAdmin();
+  if (!c) return { ok: false, erro: "Só a equipe do Publike." };
+  if (!UUID.test(dicaId)) return { ok: false, erro: "Dica não encontrada." };
+  const { error } = await c.rpc("admin_desafio_decidir_dica", { p_dica: dicaId, p_publicar: publicar });
+  if (error) return { ok: false, erro: error.message };
+  refresh();
+  return { ok: true, mensagem: publicar ? "Dica publicada." : "Dica deixada de fora." };
 }
