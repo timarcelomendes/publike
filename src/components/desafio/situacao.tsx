@@ -1,14 +1,14 @@
-import { Check, ChevronDown, Eye } from "lucide-react";
-import Link from "next/link";
+import { Eye } from "lucide-react";
 import type { ReactNode } from "react";
 import { obterMeuPerfil, obterUsuario } from "@/lib/dados";
-import { FUNCOES_DESAFIO, funcaoNaFrase, nomeDaReferencia, notaComVirgula } from "@/lib/desafio";
+import { FUNCOES_DESAFIO, funcaoNaFrase, nomeDaReferencia } from "@/lib/desafio";
 import { cartaExtraDaSituacao, cartasDaSituacao } from "@/lib/desafio-cartas";
 import { plural } from "@/lib/formato";
 import { falaDisponivel } from "@/lib/ia/transcrever";
 import { meuAlbum, minhasCartas, minhasDicas, minhasReferencias } from "@/lib/servidor/desafio-dados";
 import { BotaoLink } from "../ui/botao";
-import { AcertosNaArea, CartaExtra, JogoDeCartas } from "./cartas";
+import { EscolherArea } from "./areas";
+import { CartaExtra, JogoDeCartas } from "./cartas";
 import { Cartaz } from "./pecas";
 import { ResponderDesafio } from "./responder";
 
@@ -87,83 +87,33 @@ export type AreaNoSeletor = {
   id?: string;
   gabarito?: boolean[] | null;
   acertos?: number | null;
+  /** a área do currículo da pessoa (vem primeiro) e as vagas dela abertas na região (desempatam) */
+  minha?: boolean;
+  vagas?: number;
 };
 
 /**
- * As áreas da semana (07/12/2026, Marcelo, com o print das 10 áreas numa fila que rolava de lado: "se a quantidade
- * aumentar muito esse tipo de filtro não funciona bem e precisa ser bonito e amigável"). No computador, todas à vista,
- * numa grade de 5 por linha; no celular, a área aberta e o "Trocar", que abre a grade. Cada área diz o que a pessoa já
- * fez: o visto com a nota, os acertos nas cartas ou "Jogar".
+ * As áreas da semana, na ordem da pessoa (07/12/2026, Marcelo: "se tiver 50, como fica?"): primeiro a do currículo,
+ * depois as que ela já começou, depois as com mais vagas na região. A escolha (src/components/desafio/areas.tsx) mostra
+ * 6 e guarda o resto na busca.
  */
 export function SeletorDeArea({ areas }: { areas: AreaNoSeletor[] }) {
   if (areas.length < 2) return null;
-  const ativa = areas.find((a) => a.ativa) ?? areas[0];
-  const nomeDe = (a: AreaNoSeletor) => FUNCOES_DESAFIO.find((x) => x.id === a.funcao)?.curto ?? a.funcao;
-  const feitas = areas.filter((a) => a.nota != null || a.acertos != null).length;
-  const grade = (
-    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-      {areas.map((a) => (
-        <li key={a.funcao}>
-          <Link
-            href={a.href}
-            scroll={false}
-            aria-current={a.ativa ? "page" : undefined}
-            className={`flex min-h-14 flex-col justify-center rounded-md border px-3 py-1.5 transition-colors ${
-              a.ativa
-                ? "border-ink bg-ink text-surface-100"
-                : "border-line-strong bg-surface-200 text-ink hover:bg-surface-300"
-            }`}
-          >
-            <span className="truncate text-label">{nomeDe(a)}</span>
-            <span className={`text-body-sm ${a.ativa ? "text-surface-100/80" : "text-ink-muted"}`}>
-              {a.nota != null ? (
-                <span className={`inline-flex items-center gap-0.5 tabular-nums ${a.ativa ? "" : "text-cerrado-text"}`}>
-                  <Check aria-hidden className="size-4" />
-                  Nota {notaComVirgula(a.nota)}
-                </span>
-              ) : a.id && a.gabarito ? (
-                <AcertosNaArea
-                  situacaoId={a.id}
-                  gabarito={a.gabarito}
-                  ativa={a.ativa}
-                  doAlbum={a.acertos}
-                  vazio={a.ativa ? "Aberta agora" : "Jogar"}
-                />
-              ) : a.ativa ? (
-                "Aberta agora"
-              ) : (
-                "Jogar"
-              )}
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-  return (
-    <nav aria-label="Áreas do desafio" className="flex flex-col gap-2">
-      <p className="hidden text-label text-ink-muted sm:block">
-        {areas.length} áreas nesta semana · {feitas} {feitas === 1 ? "feita" : "feitas"}
-      </p>
-      <div className="hidden sm:block">{grade}</div>
-      {/* no celular: a área aberta e o "Trocar"; a grade abre embaixo (a página recarrega na área escolhida) */}
-      <details key={ativa.funcao} className="group rounded-lg bg-surface-200 shadow-card sm:hidden">
-        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 [&::-webkit-details-marker]:hidden">
-          <span className="flex min-w-0 flex-col">
-            <span className="text-body-sm text-ink-muted">
-              Área · {feitas} de {areas.length} {areas.length === 1 ? "feita" : "feitas"}
-            </span>
-            <span className="truncate font-display text-h3">{nomeDe(ativa)}</span>
-          </span>
-          <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-pill border border-line-strong px-3 py-1.5 text-label">
-            Trocar
-            <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
-          </span>
-        </summary>
-        <div className="px-3 pb-3">{grade}</div>
-      </details>
-    </nav>
-  );
+  const peso = (a: AreaNoSeletor) => (a.minha ? 0 : a.nota != null || a.acertos != null ? 1 : 2);
+  const ordem = areas
+    .map((a, i) => ({ a, i }))
+    .sort((x, y) => peso(x.a) - peso(y.a) || (y.a.vagas ?? 0) - (x.a.vagas ?? 0) || x.i - y.i)
+    .map(({ a }) => ({
+      funcao: a.funcao,
+      nome: FUNCOES_DESAFIO.find((x) => x.id === a.funcao)?.curto ?? a.funcao,
+      href: a.href,
+      ativa: a.ativa,
+      nota: a.nota ?? null,
+      id: a.id,
+      gabarito: a.gabarito ?? null,
+      acertos: a.acertos ?? null,
+    }));
+  return <EscolherArea areas={ordem} />;
 }
 
 /**

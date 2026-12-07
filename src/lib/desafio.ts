@@ -19,6 +19,33 @@ export const FUNCOES_DESAFIO = [
 
 export type FuncaoDesafio = (typeof FUNCOES_DESAFIO)[number]["id"];
 
+/**
+ * Os setores, para achar a área quando forem muitas (07/12/2026, Marcelo: "se tiver 50, como fica?"): a escolha mostra
+ * 6 áreas e, em "Ver as áreas", a busca e as áreas por setor. Área nova sem setor cai em "Outras áreas".
+ */
+export const SETORES_DESAFIO: { nome: string; areas: readonly string[] }[] = [
+  { nome: "Comércio e atendimento", areas: ["atendimento", "vendas"] },
+  { nome: "Alimentação", areas: ["cozinha"] },
+  { nome: "Escritório e finanças", areas: ["administrativo", "dp", "financas"] },
+  { nome: "Indústria e logística", areas: ["logistica", "producao"] },
+  { nome: "Saúde", areas: ["saude"] },
+  { nome: "Tecnologia", areas: ["tecnologia"] },
+];
+
+/** Palavras que levam à área na busca (o cargo que a pessoa digita: "estoquista" leva à logística). */
+export const PALAVRAS_DAS_AREAS: Record<string, readonly string[]> = {
+  atendimento: ["atendente", "caixa", "recepcionista", "balconista", "garçom", "garçonete", "frentista", "repositor"],
+  cozinha: ["cozinheiro", "auxiliar de cozinha", "chapeiro", "pizzaiolo", "confeiteiro", "padeiro", "salgadeiro", "copeiro"],
+  dp: ["departamento pessoal", "fiscal", "folha de pagamento", "contábil", "contabilidade", "rh"],
+  vendas: ["vendedor", "vendedora", "consultor de vendas", "representante comercial", "promotor", "comercial"],
+  saude: ["enfermagem", "técnico de enfermagem", "cuidador", "cuidadora", "farmácia", "dentista", "fisioterapeuta"],
+  tecnologia: ["ti", "informática", "suporte técnico", "help desk", "programador", "desenvolvedor", "sistemas", "dados"],
+  logistica: ["estoque", "estoquista", "expedição", "conferente", "almoxarifado", "depósito", "motorista", "entregador", "empilhadeira"],
+  producao: ["indústria", "operador de máquina", "auxiliar de produção", "montador", "torneiro", "soldador", "costureira", "fábrica"],
+  financas: ["financeiro", "contas a pagar", "contas a receber", "cobrança", "faturamento", "tesouraria", "boleto"],
+  administrativo: ["auxiliar administrativo", "assistente administrativo", "escritório", "secretária", "secretário", "arquivo"],
+};
+
 export function funcaoDoDesafio(id: string) {
   return FUNCOES_DESAFIO.find((f) => f.id === id) ?? FUNCOES_DESAFIO[0];
 }

@@ -256,6 +256,8 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
           id: s.id,
           gabarito: naPrevia ? null : gabaritoDaSituacao(s.id),
           acertos: naPrevia ? null : (acertosNoAlbum.get(s.id) ?? null),
+          minha: s.funcao === area,
+          vagas: vagas?.porArea[s.funcao] ?? 0,
         }))}
       />
 
