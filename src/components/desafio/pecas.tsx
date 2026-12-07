@@ -177,3 +177,45 @@ export function SeloReferencia({ funcao, className = "" }: { funcao: string; cla
     </span>
   );
 }
+
+/**
+ * O que aparece no currículo (07/12/2026, Marcelo: "tudo isso precisa ficar claro para pessoas, empresas e agências"):
+ * para quem procura trabalho, o que as empresas veem; para empresas e agências, o que o selo quer dizer. O link "O que é
+ * isso?" da ficha do candidato e do talento chega aqui (#para-quem-contrata).
+ */
+export function OQueApareceNoCurriculo() {
+  const blocos = [
+    {
+      id: "para-quem-procura",
+      titulo: "Para quem procura trabalho",
+      itens: [
+        "A dourada aparece no seu currículo como um selo (★ Destaque em …), para as empresas e agências que buscam talentos ou recebem a sua candidatura.",
+        "A sua nota e a sua resposta só aparecem se você marcar “Deixar as empresas lerem”. Sem marcar, elas veem só a dourada.",
+        "As cartas são treino: o resultado fica só no seu celular. As figurinhas comuns ficam no seu álbum, só para você.",
+      ],
+    },
+    {
+      id: "para-quem-contrata",
+      titulo: "Para empresas e agências",
+      itens: [
+        "O selo ★ Destaque em … quer dizer que a pessoa ficou entre as melhores respostas da semana (os 10% melhores, com nota 7 ou mais) numa situação real da função.",
+        "A nota vem da IA, que avalia a resposta com as palavras da própria pessoa. Com 10 votos ou mais, metade da nota vem dos votos de quem trabalha na área.",
+        "Aparecem as douradas dos últimos 6 meses. Quando a pessoa deixa, você lê a resposta dela na ficha.",
+      ],
+    },
+  ];
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {blocos.map((b) => (
+        <div key={b.id} id={b.id} className="flex scroll-mt-24 flex-col gap-2 rounded-md bg-surface-200 p-4 shadow-card">
+          <h3 className="text-label">{b.titulo}</h3>
+          <ul className="flex list-disc flex-col gap-1.5 pl-5 text-body-sm text-ink-muted">
+            {b.itens.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}

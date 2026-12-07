@@ -2,7 +2,7 @@ import { Award, BookOpen, Eye, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ComoFunciona } from "@/components/desafio/pecas";
+import { ComoFunciona, OQueApareceNoCurriculo } from "@/components/desafio/pecas";
 import { EsperaDoDesafio } from "@/components/desafio/espera";
 import { MarcarDesafioVisto } from "@/components/desafio/no-menu";
 import { SugerirAoDesafio } from "@/components/desafio/sugerir";
@@ -87,6 +87,12 @@ export default function PaginaDesafio({ searchParams }: { searchParams: Parametr
             Como funciona
           </h2>
           <ComoFunciona />
+        </section>
+        <section aria-labelledby="no-curriculo" className="flex flex-col gap-3">
+          <h2 id="no-curriculo" className="text-h3">
+            O que aparece no currículo
+          </h2>
+          <OQueApareceNoCurriculo />
         </section>
         <Suspense fallback={null}>
           <Sugerir />

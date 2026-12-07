@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notaComVirgula } from "@/lib/desafio";
 import { formatarDataCurta } from "@/lib/formato";
 import { destaquesDoDesafio, referenciasDoDesafio, respostasDoCandidato } from "@/lib/servidor/desafio-dados";
@@ -20,6 +21,12 @@ export async function DesafioNoCurriculo({ perfilId, empresa }: { perfilId: stri
       <h2 className="flex items-center gap-2 text-label">
         <IconeDoDesafio aria-hidden className="size-4 text-terra-text" />
         Desafio Publike: a situação de trabalho da semana
+        <Link
+          href="/desafio#para-quem-contrata"
+          className="ml-auto text-body-sm font-normal text-terra-text underline underline-offset-2"
+        >
+          O que é isso?
+        </Link>
       </h2>
       {destaques.length > 0 && (
         <div className="flex flex-col gap-1.5">
