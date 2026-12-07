@@ -1,8 +1,8 @@
 import { notaComVirgula } from "@/lib/desafio";
 import { formatarDataCurta } from "@/lib/formato";
 import { destaquesDoDesafio, referenciasDoDesafio, respostasDoCandidato } from "@/lib/servidor/desafio-dados";
+import { IconeDoDesafio } from "./icone";
 import { SeloDourado, SeloReferencia } from "./pecas";
-import { TrofeuDoDesafio } from "./trofeu";
 
 /**
  * O Desafio Publike na ficha da pessoa (Talentos e Candidatos): as douradas dos últimos 6 meses e, para quem contrata, as
@@ -18,7 +18,7 @@ export async function DesafioNoCurriculo({ perfilId, empresa }: { perfilId: stri
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface-200 p-4">
       <h2 className="flex items-center gap-2 text-label">
-        <TrofeuDoDesafio aria-hidden className="size-4 text-terra-text" />
+        <IconeDoDesafio aria-hidden className="size-4 text-terra-text" />
         Desafio Publike: a situação de trabalho da semana
       </h2>
       {destaques.length > 0 && (
