@@ -108,6 +108,21 @@ export async function deixarDica(respostaId: string, texto: string): Promise<Res
   };
 }
 
+/** Sugerir uma área (a função que falta) e, se quiser, uma situação do dia a dia dela. Só a equipe lê. */
+export async function sugerirAoDesafio(area: string, situacao: string): Promise<Resultado> {
+  const r = await logado();
+  if (!r.supabase) return r.erro;
+  const { error } = await r.supabase.rpc("desafio_sugerir", {
+    p_area: area.slice(0, 80),
+    p_situacao: situacao.slice(0, 500),
+  });
+  if (error) {
+    if (error.code === "PGRST202") return { ok: false, erro: "Isso ainda não está disponível. Tente mais tarde." };
+    return { ok: false, erro: mensagemDeErro(error) };
+  }
+  return { ok: true, mensagem: "Sugestão enviada. Obrigado! A equipe lê todas antes de escolher as próximas situações." };
+}
+
 // ------------------------------------------------------------------ Admin › Desafio Publike
 
 // só no computador do dono (as funções do banco pedem o admin)
@@ -206,6 +221,18 @@ export async function respostasParaPost(
   const { data, error } = await c.rpc("admin_desafio_post", { p_situacao: situacaoId });
   if (error) return { ok: false, erro: error.code === "PGRST202" ? "Falta rodar a migração 20271215120000 no banco." : error.message };
   return { ok: true, respostas: (data ?? []).map((r) => ({ ...r, nota: Number(r.nota) })) };
+}
+
+/** Tirar da lista as sugestões já lidas. */
+export async function marcarSugestoesLidas(ids: string[]): Promise<Resultado> {
+  const c = await bancoDoAdmin();
+  if (!c) return { ok: false, erro: "Só a equipe do Publike." };
+  const validos = ids.filter((i) => UUID.test(i)).slice(0, 300);
+  if (!validos.length) return { ok: false, erro: "Nada para marcar." };
+  const { error } = await c.rpc("admin_desafio_sugestoes_lidas", { p_ids: validos });
+  if (error) return { ok: false, erro: error.message };
+  refresh();
+  return { ok: true, mensagem: "Marcadas como lidas." };
 }
 
 /** Publicar ou deixar de fora uma dica que a IA reteve (ou não revisou). */

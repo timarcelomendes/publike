@@ -6,6 +6,7 @@ import {
   LigarAvisosDoDesafio,
   NovaSituacao,
   PostDaSemana,
+  SugestoesDoDesafio,
 } from "@/components/admin/desafio";
 import { EsqueletoAdmin } from "@/components/admin/esqueleto";
 import { Secao } from "@/components/admin/ui";
@@ -53,6 +54,8 @@ async function Conteudo() {
   const semanas = [...new Set(d.situacoes.map((s) => s.semana ?? "sem semana"))];
   // a fase 2 (migração 20271215120000): sem ela, sem o post e sem as dicas
   const dicas = await c.rpc("admin_desafio_dicas");
+  // as sugestões de quem usa (migração 20271218120000): sem ela, a seção não aparece
+  const sugestoes = await c.rpc("admin_desafio_sugestoes");
   // o post: as situações que já foram ao ar (esta semana e as anteriores), da mais nova para a mais antiga
   const noAr = d.situacoes
     .filter((s) => s.estado === "aprovada" && s.semana && s.semana <= d.semana)
@@ -92,6 +95,14 @@ async function Conteudo() {
             <DicasParaOlhar dicas={dicas.data ?? []} />
           </Secao>
         </>
+      )}
+      {!sugestoes.error && (
+        <Secao
+          titulo="Sugestões de quem usa"
+          descricao="Áreas e situações que as pessoas pediram em /desafio, a área mais pedida primeiro. Use como ideia para as próximas situações."
+        >
+          <SugestoesDoDesafio sugestoes={sugestoes.data ?? []} />
+        </Secao>
       )}
       <Secao
         titulo="Situação nova"

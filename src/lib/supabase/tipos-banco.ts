@@ -3565,6 +3565,12 @@ export type Database = {
         }[];
       };
       admin_desafio_decidir_dica: { Args: { p_dica: string; p_publicar: boolean }; Returns: undefined };
+      desafio_sugerir: { Args: { p_area: string; p_situacao: string }; Returns: undefined };
+      admin_desafio_sugestoes: {
+        Args: Record<string, never>;
+        Returns: { id: string; area: string; situacao: string | null; conta: string; criada_em: string }[];
+      };
+      admin_desafio_sugestoes_lidas: { Args: { p_ids: string[] }; Returns: undefined };
       admin_curriculo_semana: { Args: Record<string, never>; Returns: Json };
       admin_curriculo_semana_ligar: { Args: { p_ligado: boolean }; Returns: undefined };
       servidor_whatsapp_pergunta_curriculo: {

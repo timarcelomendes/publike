@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ComoFunciona } from "@/components/desafio/pecas";
+import { SugerirAoDesafio } from "@/components/desafio/sugerir";
 import { SeletorDeArea, TelaDaSituacao } from "@/components/desafio/situacao";
 import { Container, Esqueleto } from "@/components/ui/basicos";
 import { BotaoLink } from "@/components/ui/botao";
@@ -63,6 +64,9 @@ export default function PaginaDesafio({ searchParams }: { searchParams: Parametr
           </h2>
           <ComoFunciona />
         </section>
+        <Suspense fallback={null}>
+          <Sugerir />
+        </Suspense>
         <Suspense fallback={null}>
           <Liga />
         </Suspense>
@@ -189,6 +193,11 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
       ) : null}
     </div>
   );
+}
+
+/** Sugerir áreas e situações (quem não entrou vê o convite para entrar). */
+async function Sugerir() {
+  return <SugerirAoDesafio logado={Boolean(await obterUsuario())} aqui="/desafio" />;
 }
 
 /** A liga das cidades: a média de cada cidade na semana (só com 3 respostas ou mais: ninguém aparece sozinho). */

@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import {
   decidirDica,
   ligarAvisosDoDesafio,
+  marcarSugestoesLidas,
   respostasParaPost,
   salvarSituacao,
   sugerirSituacoesComIA,
@@ -381,5 +382,84 @@ export function DicasParaOlhar({
         </li>
       ))}
     </ul>
+  );
+}
+
+export type SugestaoNoAdmin = { id: string; area: string; situacao: string | null; conta: string; criada_em: string };
+
+// a mesma área escrita de jeitos diferentes ("Recepção", "recepcao ") cai no mesmo grupo
+const chaveDaArea = (a: string) =>
+  a
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+// o nome do grupo: o jeito mais escrito; no empate, o que tem acento e não está todo em maiúsculas ("Recepção", não
+// "recepcao" nem "RECEPÇÃO")
+function nomeDoGrupo(g: SugestaoNoAdmin[]) {
+  const vezes = new Map<string, number>();
+  for (const x of g) vezes.set(x.area.trim(), (vezes.get(x.area.trim()) ?? 0) + 1);
+  const capricho = (t: string) => (/[À-ÿ]/.test(t) ? 2 : 0) + (t !== t.toUpperCase() ? 1 : 0);
+  const nome = [...vezes.entries()].sort((a, b) => b[1] - a[1] || capricho(b[0]) - capricho(a[0]))[0][0];
+  const limpo = nome === nome.toUpperCase() ? nome.toLowerCase() : nome;
+  return limpo.charAt(0).toUpperCase() + limpo.slice(1);
+}
+
+/** As sugestões de quem usa, agrupadas por área (a mais pedida primeiro). "Marcar como lidas" tira da lista. */
+export function SugestoesDoDesafio({ sugestoes }: { sugestoes: SugestaoNoAdmin[] }) {
+  const [lidas, setLidas] = useState<Set<string>>(new Set());
+  const [msg, setMsg] = useState<string | null>(null);
+  const [ocupado, iniciar] = useTransition();
+  const visiveis = sugestoes.filter((x) => !lidas.has(x.id));
+  if (!visiveis.length) return <p className="text-body-sm text-ink-muted">{msg ?? "Nenhuma sugestão nova."}</p>;
+  const grupos = new Map<string, SugestaoNoAdmin[]>();
+  for (const x of visiveis) grupos.set(chaveDaArea(x.area), [...(grupos.get(chaveDaArea(x.area)) ?? []), x]);
+  const ordem = [...grupos.values()].sort((a, b) => b.length - a.length);
+  const marcar = (ids: string[]) =>
+    iniciar(async () => {
+      const r = await marcarSugestoesLidas(ids);
+      if (r.ok) setLidas((l) => new Set([...l, ...ids]));
+      setMsg(r.ok ? (r.mensagem ?? "Feito.") : r.erro);
+    });
+  return (
+    <div className="flex flex-col gap-3">
+      {msg && (
+        <p role="status" className="text-body-sm text-ink-muted">
+          {msg}
+        </p>
+      )}
+      <ul className="flex flex-col gap-2">
+        {ordem.map((g) => (
+          <li key={chaveDaArea(g[0].area)} className="flex flex-col gap-2 rounded-md border border-line p-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p className="text-label">
+                {nomeDoGrupo(g)} <span className="font-normal text-ink-muted">· {g.length === 1 ? "1 pedido" : `${g.length} pedidos`}</span>
+              </p>
+              <Botao tamanho="sm" variante="fantasma" disabled={ocupado} onClick={() => marcar(g.map((x) => x.id))}>
+                Marcar como lidas
+              </Botao>
+            </div>
+            {g.some((x) => x.situacao) && (
+              <ul className="flex flex-col gap-1.5">
+                {g
+                  .filter((x) => x.situacao)
+                  .map((x) => (
+                    <li key={x.id} className="text-body-sm">
+                      “{x.situacao}”{" "}
+                      <span className="text-ink-muted">
+                        ({x.conta === "pessoa" ? "quem procura trabalho" : "quem contrata"},{" "}
+                        {new Date(x.criada_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })})
+                      </span>
+                    </li>
+                  ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
