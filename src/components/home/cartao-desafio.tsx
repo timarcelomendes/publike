@@ -1,3 +1,4 @@
+import { Star } from "lucide-react";
 import Link from "next/link";
 import { Cartaz } from "@/components/desafio/pecas";
 import { obterMeuPerfil } from "@/lib/dados";
@@ -51,10 +52,20 @@ export async function CartaoDoDesafio() {
         <Cartaz cartaz={falta.cartaz} funcao={falta.funcao} tamanho="mini" />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <h2 className="text-label">Desafio Publike da semana</h2>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <h2 className="text-label">Desafio Publike da semana</h2>
+          {/* o motivo para jogar (07/12/2026, Marcelo: "adiciona uma label que vai para o currículo, quem contrata vê") */}
+          <span
+            title="As melhores respostas da semana ganham a figurinha dourada, que as empresas veem no seu currículo. A nota e a resposta só aparecem se você deixar."
+            className="inline-flex items-center gap-1 rounded-pill bg-[linear-gradient(140deg,#f8d56b,#e8ad0f)] px-2.5 py-0.5 text-caption font-semibold text-[#3a2a00]"
+          >
+            <Star aria-hidden className="size-3.5 shrink-0 fill-current" />
+            Vai para o currículo: quem contrata vê
+          </span>
+        </div>
         <p className="text-body-sm text-ink-muted">
           {feitas.length
-            ? `Sua nota em ${feitas[0].titulo.toLowerCase()}: ${notaComVirgula(respondidas.get(feitas[0].id)?.nota)}. Falta ${falta.titulo.toLowerCase()}.`
+            ? `Sua nota em “${feitas[0].titulo}”: ${notaComVirgula(respondidas.get(feitas[0].id)?.nota)}. Falta “${falta.titulo}”.`
             : "Escolha as cartas e veja na hora se acertou. Depois, responda a carta extra e dispute a dourada."}
         </p>
         <Link
