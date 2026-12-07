@@ -408,6 +408,27 @@
   }
 }
 
+/* O jogo de cartas do Desafio: a mão que mostra que dá para arrastar e a carta que balança junto, até a pessoa mexer */
+@keyframes cartas-mao {
+  0%,
+  100% {
+    transform: translateX(-52px) rotate(-14deg);
+  }
+  50% {
+    transform: translateX(52px) rotate(14deg);
+  }
+}
+
+@keyframes cartas-balanco {
+  0%,
+  100% {
+    transform: translateX(-12px) rotate(-3deg);
+  }
+  50% {
+    transform: translateX(12px) rotate(3deg);
+  }
+}
+
 @keyframes colar {
   0% {
     opacity: 0;
