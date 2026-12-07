@@ -127,6 +127,62 @@ const CARTAS: Record<string, CartaDoDesafio[]> = {
       porque: "É o sinal de interesse: a hora certa de ajudar.",
     },
   ],
+  // saúde 1: Agulha no chão (07/12/2026, migração 20271221120000)
+  "9a0b00bb-74a4-407d-9c5d-3b45ec30b07b": [
+    {
+      texto: "Ponho a tampa de volta na agulha antes de jogar fora",
+      faria: false,
+      porque: "Reencapar é proibido pela NR 32: é a hora em que mais gente se fura.",
+    },
+    {
+      texto: "Recolho com pinça, sem tocar na ponta, e descarto no coletor amarelo",
+      faria: true,
+      porque: "Agulha usada vai direto para o coletor de perfurocortantes, sem passar da linha.",
+    },
+    {
+      texto: "Peço para o paciente ficar parado até eu recolher a agulha",
+      faria: true,
+      porque: "Assim ninguém pisa nem se fura enquanto você resolve.",
+    },
+    {
+      texto: "Jogo no lixo comum do consultório, que está mais perto",
+      faria: false,
+      porque: "O lixo comum fura quem recolhe. Perfurocortante vai só no coletor próprio.",
+    },
+    {
+      texto: "Se eu me furar, termino o plantão e vejo isso depois",
+      faria: false,
+      porque: "Acidente com agulha é urgência: lava com água e sabão e avisa na hora, porque o atendimento tem prazo.",
+    },
+  ],
+  // tecnologia 1: Sistema fora do ar
+  "acd69410-2a21-48ea-87e8-ada9df136649": [
+    {
+      texto: "Peço a senha dela para entrar no sistema e ver de perto",
+      faria: false,
+      porque: "Senha é pessoal: o suporte nunca pede.",
+    },
+    {
+      texto: "Pergunto o que aparece na tela e anoto a mensagem de erro",
+      faria: true,
+      porque: "A mensagem de erro é a primeira pista e fica registrada no chamado.",
+    },
+    {
+      texto: "Reinicio o servidor central na hora, sem avisar ninguém",
+      faria: false,
+      porque: "Isso derruba todas as lojas. Mudança grande só com aviso e autorização.",
+    },
+    {
+      texto: "Vejo se é só esse caixa ou se as outras lojas também pararam",
+      faria: true,
+      porque: "Se todas pararam, o problema é maior e outra equipe precisa entrar na hora.",
+    },
+    {
+      texto: "Se eu não resolver, passo para o nível acima e aviso a gerente do prazo",
+      faria: true,
+      porque: "Quem espera precisa saber o que está acontecendo e quando volta.",
+    },
+  ],
 };
 
 /** As cartas da situação (null: a situação não tem cartas, e segue só com a resposta falada). */

@@ -6,6 +6,9 @@ export const FUNCOES_DESAFIO = [
   { id: "cozinha", nome: "Cozinha", curto: "Cozinha", destaque: "Destaque na cozinha" },
   { id: "dp", nome: "DP e fiscal", curto: "DP e fiscal", destaque: "Destaque em DP e fiscal" },
   { id: "vendas", nome: "Vendas", curto: "Vendas", destaque: "Destaque em vendas" },
+  // 07/12/2026 (migração 20271221120000): Marcelo, "adicione cartas de saúde e tecnologia"
+  { id: "saude", nome: "Saúde", curto: "Saúde", destaque: "Destaque em saúde" },
+  { id: "tecnologia", nome: "Tecnologia", curto: "Tecnologia", destaque: "Destaque em tecnologia" },
 ] as const;
 
 export type FuncaoDesafio = (typeof FUNCOES_DESAFIO)[number]["id"];
@@ -36,7 +39,8 @@ export const ESCRITA_MAXIMA = 1500;
 
 /**
  * A função do desafio de uma vaga, pelo título (a categoria junta funções demais: "Estoquista" é de comércio), para o convite depois do "Quero esta vaga". Null
- * quando a vaga não é de nenhuma das quatro.
+ * quando a vaga não é de nenhuma das áreas. A mesma regra de privado.desafio_funcao_do_cargo (migração 20271221120000):
+ * saúde e tecnologia antes de vendas e atendimento ("atendente de farmácia" continua atendimento).
  */
 export function funcaoDaVaga(titulo: string): FuncaoDesafio | null {
   const t = ` ${(titulo ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()} `;
@@ -44,6 +48,18 @@ export function funcaoDaVaga(titulo: string): FuncaoDesafio | null {
     return "dp";
   if (/\b(cozinh|chapeir|pizzai|confeit|padeir|salgadeir|churrasqu|sushi|auxiliar de cozinha|copeir|merendeir)/.test(t))
     return "cozinha";
+  if (
+    /\b(enfermag|enfermeir|cuidador|cuidadora|socorrista|maqueiro|fisioterapeut|dentista|saude bucal|radiolog|farmaceutic|agente comunitario de saude|instrumentador)/.test(
+      t,
+    )
+  )
+    return "saude";
+  if (
+    /(tecnologia da informacao| ti |suporte tecnico|help ?desk|desenvolvedor|desenvolvedora|programador|programadora|analista de sistemas|analista de suporte|tecnico de informatica|tecnico em informatica|analista de dados|infraestrutura de ti)/.test(
+      t,
+    )
+  )
+    return "tecnologia";
   if (/\b(vendedor|vendedora|vendas|consultor de vendas|consultora de vendas|representante comercial|promotor)/.test(t))
     return "vendas";
   if (/\b(atendente|caixa|operador de caixa|operadora de caixa|recepcion|balconist|garcom|garconete|frentista|repositor)/.test(t))

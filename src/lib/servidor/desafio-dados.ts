@@ -4,6 +4,7 @@ import { cache } from "react";
 import { MODO_DEMO } from "@/lib/config";
 import {
   areaDoCurriculo,
+  FUNCOES_DESAFIO,
   funcaoDaVaga,
   type CidadeDaLiga,
   type FuncaoDesafio,
@@ -200,7 +201,7 @@ export const situacoesDaPrevia = cache(async (): Promise<SituacaoDaPrevia[]> => 
   if (MODO_DEMO) return [];
   const { data, error } = await (await criarClienteServidor()).rpc("desafio_previa");
   if (error) return [];
-  const ordem = ["atendimento", "cozinha", "dp", "vendas"];
+  const ordem: string[] = FUNCOES_DESAFIO.map((f) => f.id);
   return ((data ?? []) as SituacaoDaPrevia[]).sort((a, b) => ordem.indexOf(a.funcao) - ordem.indexOf(b.funcao));
 });
 
