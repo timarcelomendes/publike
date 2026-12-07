@@ -679,16 +679,19 @@ export function AcertosNaArea({
   gabarito,
   ativa,
   doAlbum = null,
+  vazio = null,
 }: {
   situacaoId: string;
   gabarito: boolean[];
   ativa: boolean;
   /** os acertos que estão no álbum (valem mais que os do aparelho) */
   doAlbum?: number | null;
+  /** o que mostrar quando a pessoa ainda não jogou ("Jogar") */
+  vazio?: ReactNode;
 }) {
   const guardado = useSyncExternalStore(ouvirCartas, () => lerGuardadas(situacaoId), () => null);
   const acertos = doAlbum ?? acertosGuardados(gabarito, guardado);
-  if (acertos === null) return null;
+  if (acertos === null) return vazio ?? null;
   return (
     <span className={`inline-flex items-center gap-0.5 tabular-nums ${ativa ? "" : "text-cerrado-text"}`}>
       <Check aria-hidden className="size-4" />

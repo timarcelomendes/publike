@@ -529,7 +529,9 @@ export function CardAnuncio({
               </Link>
             )}
             {!proprio && (
-              <span className="ml-auto flex shrink-0 items-center gap-2">
+              // 07/12/2026 (Marcelo, com o print do "Quero esta vaga" cortado): sem espaço, os botões quebram a linha em
+              // vez de passar da borda do cartão
+              <span className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
                 {comentarios !== null && !servico && !preenchida && (
                   <AcoesDaVagaNoCartao
                     anuncioId={anuncio.id}

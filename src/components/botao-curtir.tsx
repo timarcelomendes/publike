@@ -261,7 +261,7 @@ export function BotaoCurtir({
         data-funil={logado ? undefined : "curtir"}
         title={!servico && !curtido ? "Quero esta vaga: é a sua candidatura" : undefined}
         aria-describedby={dica ? `${eu}-dica` : undefined}
-        className={`inline-flex min-h-10 items-center gap-1.5 rounded-pill border px-3.5 text-label transition-colors disabled:opacity-70 ${estilo}`}
+        className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-pill border px-3.5 text-label whitespace-nowrap transition-colors disabled:opacity-70 ${estilo}`}
       >
         <Heart
           aria-hidden
