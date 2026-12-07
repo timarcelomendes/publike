@@ -76,37 +76,137 @@ export function Cartaz({
   );
 }
 
-/** A figurinha do álbum: com a nota, vazia (a semana que falta) ou dourada. */
+/**
+ * A figurinha do álbum (07/12/2026, Marcelo, com o print do álbum: "achando fraco"). Como a de papel: a borda branca, o
+ * brilho e o amarelo do baralho do desafio, com o número no canto, o título grande e, embaixo, o que a pessoa fez: os
+ * acertos nas cartas e a nota da carta extra. A dourada é de ouro, com a estrela. As letras acompanham a largura (a
+ * figurinha aparece pequena na nota e maior no álbum).
+ */
 export function Figurinha({
   numero,
   titulo,
   nota,
+  acertos,
   dourada = false,
 }: {
   numero: number;
   titulo?: string;
+  /** a nota da carta extra ("4,5") */
   nota?: string;
+  /** os acertos nas cartas ("4/5") */
+  acertos?: string;
   dourada?: boolean;
 }) {
-  if (!titulo) {
-    return (
-      <div className="flex aspect-[3/4] flex-col items-center justify-center rounded-md border-2 border-dashed border-line-strong text-ink-muted">
-        <span className="font-display text-h2 tabular-nums">{String(numero).padStart(2, "0")}</span>
+  const n = String(numero).padStart(2, "0");
+  if (!titulo) return <EspacoDaFigurinha numero={numero} />;
+  // a letra diminui só o bastante para a palavra mais comprida caber na largura ("ESTRANHO", "DEZEMBRO")
+  const maior = Math.max(1, ...titulo.split(/\s+/).map(emsDaPalavra));
+  const letra = Math.min(15, 78 / maior);
+  return (
+    <div className="@container relative aspect-[3/4] rounded-[14px] bg-surface-200 p-1.5 shadow-card">
+      <div
+        className={`relative flex h-full flex-col overflow-hidden rounded-[9px] border-2 border-ink ${
+          dourada
+            ? "bg-[linear-gradient(135deg,#fff1a8_0%,#f2c230_22%,#b97f00_48%,#ffe27a_66%,#a86f00_100%)] text-[#2b1f00]"
+            : "bg-ipe text-on-ipe"
+        }`}
+      >
+        {dourada && (
+          // a estrela grande, gravada no ouro
+          <Star aria-hidden className="absolute -right-[12cqw] -bottom-[4cqw] size-[70cqw] fill-current opacity-[0.13]" />
+        )}
+        <div className="relative flex items-start justify-between gap-1 p-[7cqw]">
+          <span className="rounded-pill bg-ink px-[6cqw] py-[2cqw] font-display text-[11cqw] leading-none font-extrabold text-surface-100 tabular-nums">
+            {n}
+          </span>
+          {dourada && <Star aria-label="Dourada" className="size-[15cqw] fill-current" />}
+        </div>
+        <p
+          className="relative mt-auto px-[8cqw] pb-[7cqw] font-display leading-[0.95] font-extrabold tracking-[-0.01em] uppercase"
+          style={{ fontSize: `${letra.toFixed(2)}cqw` }}
+        >
+          {titulo}
+        </p>
+        {(acertos || nota || dourada) && (
+          <p
+            className={`relative flex flex-wrap items-center gap-x-[7cqw] border-t-2 border-ink px-[8cqw] py-[5cqw] text-[11cqw] leading-tight font-semibold tabular-nums ${
+              dourada ? "bg-ink text-[#f6cd52]" : "bg-surface-200 text-ink"
+            }`}
+          >
+            {dourada && <span>Dourada</span>}
+            {acertos && (
+              <span className="inline-flex items-center gap-[2cqw]">
+                <Layers aria-hidden className="size-[11cqw] shrink-0" />
+                <span className="sr-only">Cartas: </span>
+                {acertos}
+              </span>
+            )}
+            {nota && <span>Nota {nota}</span>}
+          </p>
+        )}
       </div>
-    );
-  }
+      {/* o brilho do papel */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 rounded-[14px] bg-[linear-gradient(120deg,transparent_38%,rgb(255_255_255/0.5)_48%,transparent_58%)] opacity-60 mix-blend-soft-light"
+      />
+    </div>
+  );
+}
+
+/**
+ * O espaço vazio do álbum: o número impresso, como no álbum de papel. A semana no ar fica em destaque (a figurinha que
+ * dá para colar agora); a próxima, com o dia.
+ */
+export function EspacoDaFigurinha({
+  numero,
+  rotulo,
+  destaque = false,
+}: {
+  numero: number;
+  rotulo?: string;
+  destaque?: boolean;
+}) {
   return (
     <div
-      className={`relative flex aspect-[3/4] flex-col justify-between rounded-md p-2.5 shadow-card ${
-        dourada ? "bg-[linear-gradient(140deg,#f8d56b,#e0a100_55%,#f6cd52)] text-[#3a2a00]" : "bg-surface-200 text-ink"
+      className={`@container flex aspect-[3/4] flex-col items-center justify-center gap-[5cqw] rounded-[14px] border-2 border-dashed ${
+        destaque ? "border-terra bg-surface-200 text-terra-text" : "border-line-strong/40 text-ink-muted"
       }`}
     >
-      <span className="flex items-center justify-between text-[11px] font-bold tabular-nums">
+      <span
+        className={`font-display text-[24cqw] leading-none font-extrabold tabular-nums ${destaque ? "" : "opacity-45"}`}
+      >
         {String(numero).padStart(2, "0")}
-        {dourada && <Star aria-label="Dourada" className="size-3.5 fill-current" />}
       </span>
-      <span className="font-display text-[15px] leading-tight font-extrabold">{titulo}</span>
-      {nota && <span className="text-label tabular-nums">{nota}</span>}
+      {rotulo && <span className="px-[6cqw] text-center text-[11cqw] leading-tight font-semibold">{rotulo}</span>}
+    </div>
+  );
+}
+
+/**
+ * As semanas que ainda vêm, numa pilha só: o álbum mostra o que foi colado e a semana no ar; a pilha diz quantas faltam
+ * e, se já tem data, quando sai a próxima.
+ */
+export function MaisFigurinhas({ de, ate, proxima }: { de: number; ate: number; proxima?: string | null }) {
+  const n = (x: number) => String(x).padStart(2, "0");
+  return (
+    <div className="@container relative aspect-[3/4]">
+      <div
+        aria-hidden
+        className="absolute inset-0 translate-x-[6cqw] translate-y-[6cqw] rounded-[14px] border-2 border-dashed border-line-strong/25"
+      />
+      <div
+        aria-hidden
+        className="absolute inset-0 translate-x-[3cqw] translate-y-[3cqw] rounded-[14px] border-2 border-dashed border-line-strong/30"
+      />
+      <div className="relative flex h-full flex-col items-center justify-center gap-[4cqw] rounded-[14px] border-2 border-dashed border-line-strong/40 bg-surface-100 text-ink-muted">
+        <span className="font-display text-[16cqw] leading-none font-extrabold tabular-nums opacity-60">
+          {de === ate ? n(de) : `${n(de)} a ${n(ate)}`}
+        </span>
+        <span className="px-[6cqw] text-center text-[11cqw] leading-tight font-semibold">
+          {proxima ? `A próxima sai ${proxima}` : `Mais ${ate - de + 1} ${ate === de ? "semana" : "semanas"}`}
+        </span>
+      </div>
     </div>
   );
 }
