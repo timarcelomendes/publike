@@ -157,9 +157,9 @@ export async function TelaDaSituacao({
             nota é a que a IA daria de verdade, e nada fica guardado.
           </span>
         </p>
-        <SituacaoLida s={s} titulo={titulo} compacta={Boolean(cartas)} />
+        {!cartas && <SituacaoLida s={s} titulo={titulo} />}
         {cartas ? (
-          <JogoDeCartas situacaoId={s.id} cartas={cartas}>
+          <JogoDeCartas situacaoId={s.id} cartas={cartas} situacao={<SituacaoLida s={s} titulo={titulo} compacta />}>
             {responder}
           </JogoDeCartas>
         ) : (
@@ -250,10 +250,14 @@ export async function TelaDaSituacao({
 
   return (
     <div className="flex flex-col gap-4">
-      <SituacaoLida s={s} titulo={titulo} rodape={rodape} compacta={Boolean(cartas && !minha)} />
+      {!(cartas && !minha) && <SituacaoLida s={s} titulo={titulo} rodape={rodape} />}
       {/* quem já respondeu com as palavras (em outro aparelho) vê a resposta direto, sem as cartas na frente */}
       {cartas && !minha ? (
-        <JogoDeCartas situacaoId={s.id} cartas={cartas}>
+        <JogoDeCartas
+          situacaoId={s.id}
+          cartas={cartas}
+          situacao={<SituacaoLida s={s} titulo={titulo} rodape={rodape} compacta />}
+        >
           {depois}
         </JogoDeCartas>
       ) : (

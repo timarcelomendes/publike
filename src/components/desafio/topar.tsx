@@ -1,5 +1,6 @@
 "use client";
 
+import { X } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { linhasDoCartaz } from "@/lib/desafio";
 import { chaveDasCartas } from "@/lib/desafio-cartas";
@@ -33,6 +34,7 @@ export function ToparDesafio({
   prazo,
   respostas,
   abrir = false,
+  telaCheia = false,
   children,
 }: {
   situacaoId: string;
@@ -46,6 +48,11 @@ export function ToparDesafio({
   respostas: number;
   /** já entra aberto (veio do Início, com `topar=1`) */
   abrir?: boolean;
+  /**
+   * o jogo de cartas (07/12/2026, Marcelo: "clicar em alguma coisa assim, iniciar [...] e fazer ali o joguinho das
+   * cartas, mas na mesma tela, sem scroll", também no computador): abre por cima da página, em passos
+   */
+  telaCheia?: boolean;
   children: ReactNode;
 }) {
   const rascunho = useSyncExternalStore(nadaMuda, () => temRascunho(situacaoId), () => false);
@@ -58,7 +65,55 @@ export function ToparDesafio({
     if (tocou) conteudo.current?.focus({ preventScroll: true });
   }, [tocou]);
 
-  if (aberto || rascunho) {
+  // a tela cheia trava a rolagem da página embaixo
+  useEffect(() => {
+    if (!(telaCheia && aberto)) return;
+    const antes = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = antes;
+    };
+  }, [telaCheia, aberto]);
+
+  if (telaCheia && aberto) {
+    return (
+      <FecharDesafio.Provider
+        value={() => {
+          setAberto(false);
+          setTocou(false);
+        }}
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Desafio: ${titulo}`}
+          className="fixed inset-0 z-[60] flex flex-col bg-surface-100 animate-[desafio-abre_.3s_ease-out_both] motion-reduce:animate-none"
+        >
+          <div className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-line px-4">
+            <p className="truncate text-label">
+              {area} · {titulo}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setAberto(false);
+                setTocou(false);
+              }}
+              aria-label="Fechar o desafio"
+              className="flex size-11 shrink-0 items-center justify-center rounded-pill text-ink hover:bg-surface-300"
+            >
+              <X aria-hidden className="size-6" />
+            </button>
+          </div>
+          <div ref={conteudo} tabIndex={-1} className="flex-1 overflow-y-auto outline-none">
+            <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 py-4 sm:py-6">{children}</div>
+          </div>
+        </div>
+      </FecharDesafio.Provider>
+    );
+  }
+
+  if (!telaCheia && (aberto || rascunho)) {
     return (
       <FecharDesafio.Provider
         value={() => {
@@ -86,7 +141,7 @@ export function ToparDesafio({
         <p className="text-label">{area} · 1 minuto</p>
         <h2
           id={`convite-${situacaoId}`}
-          className="font-display text-[26px] leading-[0.98] font-extrabold tracking-[-0.02em] uppercase sm:text-[44px]"
+          className="font-display text-[24px] leading-[0.98] font-extrabold tracking-[-0.02em] uppercase sm:text-[44px]"
         >
           <span className="sr-only">{titulo}: </span>
           {linhasDoCartaz(cartaz).map((l, i) => (
@@ -100,7 +155,7 @@ export function ToparDesafio({
 
       <div className="mt-4 flex flex-col gap-3 sm:mt-0">
         {/* é um caminho de verdade, em ordem: os números mostram que é curto */}
-        <ol className="flex flex-wrap justify-between gap-2 text-body-sm sm:flex-col sm:justify-start">
+        <ol className="hidden flex-wrap justify-between gap-2 text-body-sm sm:flex sm:flex-col sm:justify-start">
           {["Ler", "Escolher as cartas", "Ver se acertou"].map((passo, i) => (
             <li key={passo} className="flex items-center gap-1.5">
               <span
@@ -122,7 +177,7 @@ export function ToparDesafio({
           }}
           className="flex min-h-14 w-full items-center justify-center rounded-pill bg-ink px-6 font-display text-h3 text-surface-100 transition-transform hover:scale-[1.01] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.99] motion-reduce:transition-none"
         >
-          Topar o desafio
+          {telaCheia && rascunho ? "Ver meu resultado" : "Topar o desafio"}
         </button>
 
         {(prazo || respostas >= 3) && (

@@ -168,9 +168,10 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
   const vagas = empresa ? null : await vagasPorArea(perfil?.cidade);
   const nVagas = vagas?.porArea[ativa.funcao] ?? 0;
   // o convite ("Topar o desafio") para quem ainda não respondeu esta, com a semana aberta
-  // com cartas, o jogo abre direto (07/12/2026, Marcelo: "abre a tela, explica e o jogo abre diretamente nas cartas"):
-  // sem o convite antes
-  const convidar = aberto && !empresa && (naPrevia || !respondidas.has(ativa.id)) && !cartasDaSituacao(ativa.id);
+  // com cartas, o convite abre o jogo em tela cheia, em passos (07/12/2026, Marcelo: "clicar em alguma coisa assim,
+  // iniciar [...] na mesma tela, sem scroll")
+  const comCartas = Boolean(cartasDaSituacao(ativa.id));
+  const convidar = aberto && !empresa && (naPrevia || comCartas || !respondidas.has(ativa.id));
   const aqui = link(ativa.funcao);
   const tela = naPrevia ? (
     <TelaDaSituacao
@@ -241,7 +242,7 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
 
       {/* no computador, antes do convite; no celular, logo depois dele, para o "Topar o desafio" caber na primeira tela.
           Com cartas, sempre depois: o jogo vem primeiro */}
-      {!cartasDaSituacao(ativa.id) && porque("hidden sm:flex")}
+      {!comCartas && porque("hidden sm:flex")}
 
       {convidar ? (
         <ToparDesafio
@@ -253,13 +254,14 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
           prazo={prazo}
           respostas={"respostas" in ativa ? Number(ativa.respostas ?? 0) : 0}
           abrir={topar}
+          telaCheia={comCartas}
         >
           {tela}
         </ToparDesafio>
       ) : (
         tela
       )}
-      {cartasDaSituacao(ativa.id) ? porque("flex") : porque("flex sm:hidden")}
+      {comCartas ? porque("flex") : porque("flex sm:hidden")}
 
       {!naPrevia && !empresa && referencias.length > 0 && (
         <p className="flex items-start gap-2 rounded-md bg-surface-200 p-4 text-body-sm shadow-card">

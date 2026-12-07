@@ -98,10 +98,13 @@ function Verso() {
 export function JogoDeCartas({
   situacaoId,
   cartas,
+  situacao,
   children,
 }: {
   situacaoId: string;
   cartas: CartaDoDesafio[];
+  /** a situação para ler antes (o 1º passo): com ela, as cartas só aparecem depois do "Ver as cartas" */
+  situacao?: ReactNode;
   /** o que vem depois do resultado (a resposta falada, valendo a dourada) */
   children?: ReactNode;
 }) {
@@ -114,6 +117,8 @@ export function JogoDeCartas({
   const [saindo, setSaindo] = useState<boolean | null>(null);
   /** a pessoa já mexeu: a mão some */
   const [mexeu, setMexeu] = useState(false);
+  /** o 1º passo: lendo a situação */
+  const [lendo, setLendo] = useState(Boolean(situacao));
   const inicio = useRef<number | null>(null);
   const resultado = useRef<HTMLElement>(null);
 
@@ -276,6 +281,25 @@ export function JogoDeCartas({
     );
   }
 
+  if (lendo) {
+    return (
+      <div className="flex flex-1 flex-col gap-4">
+        {situacao}
+        <button
+          type="button"
+          onClick={() => setLendo(false)}
+          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-pill bg-ink px-6 font-display text-h3 text-surface-100 shadow-card transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.99] motion-reduce:transition-none"
+        >
+          Ver as cartas
+          <ArrowRight aria-hidden className="size-5" />
+        </button>
+        <p className="text-center text-body-sm text-ink-muted">
+          {cartas.length} atitudes. Para cada uma: você faria ou não?
+        </p>
+      </div>
+    );
+  }
+
   // a carta de cima: arrastando, voltando ao meio para virar ou saindo da mesa
   const x = saindo === true ? 560 : saindo === false ? -560 : arrasto.x;
   const transicao = arrasto.ativo && saindo === null ? "none" : "transform 260ms ease-out, opacity 260ms ease-out";
@@ -291,7 +315,7 @@ export function JogoDeCartas({
         <Pontos cartas={cartas} escolhas={escolhas} atual={indice} />
       </div>
 
-      <div className="relative mx-auto aspect-[5/7] w-full max-w-[16.5rem]">
+      <div className="relative mx-auto aspect-[5/7] h-[min(calc(100dvh-17rem),23rem)] min-h-64 max-w-full">
         {/* o baralho: as próximas, viradas para baixo */}
         {atras
           .map((c, i) => (
