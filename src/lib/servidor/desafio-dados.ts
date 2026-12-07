@@ -11,7 +11,9 @@ import {
   type SituacaoDaSemana,
 } from "@/lib/desafio";
 import { minhaEquipe, obterMeuCurriculo } from "@/lib/dados";
+import { PRACA_PADRAO, pracaDaCidade } from "@/lib/pracas";
 import { agoraDaRequisicao } from "@/lib/tempo";
+import { anunciosNoAr } from "./paginas-busca";
 import { ehAdminLocal } from "@/lib/supabase/admin";
 import { criarClientePublico, criarClienteServidor } from "@/lib/supabase/servidor";
 
@@ -187,3 +189,18 @@ export const minhaArea = cache(async (): Promise<FuncaoDesafio | null> => {
   const mes = new Date(agora).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }).slice(0, 7);
   return areaDoCurriculo(curriculo, mes);
 });
+
+/**
+ * As vagas no ar da praça de quem olha, por área do desafio (pelo título da vaga, como no convite depois da
+ * candidatura): o "20 vagas de atendimento e caixa abertas" no alto do /desafio. Sem praça, a principal.
+ */
+export async function vagasPorArea(cidade?: string | null): Promise<{ praca: string; cidade: string; porArea: Record<string, number> }> {
+  const praca = pracaDaCidade(cidade) ?? PRACA_PADRAO;
+  const vagas = await anunciosNoAr("vaga", praca.cidade).catch(() => []);
+  const porArea: Record<string, number> = {};
+  for (const v of vagas) {
+    const f = funcaoDaVaga(v.titulo);
+    if (f) porArea[f] = (porArea[f] ?? 0) + 1;
+  }
+  return { praca: praca.nome, cidade: praca.cidade, porArea };
+}

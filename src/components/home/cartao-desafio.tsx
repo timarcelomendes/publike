@@ -47,7 +47,7 @@ export async function CartaoDoDesafio() {
   const feitas = abertas.filter((s) => respondidas.has(s.id));
   return (
     <section className="mb-6 flex items-center gap-4 rounded-lg border border-line bg-surface-200 p-4 shadow-card">
-      <Link href={`/desafio?area=${falta.funcao}`} aria-hidden tabIndex={-1} className="w-28 shrink-0 -rotate-2 sm:w-32">
+      <Link href={`/desafio?area=${falta.funcao}&topar=1`} aria-hidden tabIndex={-1} className="w-28 shrink-0 -rotate-2 sm:w-32">
         <Cartaz cartaz={falta.cartaz} funcao={falta.funcao} tamanho="mini" />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -58,7 +58,7 @@ export async function CartaoDoDesafio() {
             : "Conte em 1 minuto o que você faria. A nota sai na hora, e as melhores ganham a dourada no currículo."}
         </p>
         <Link
-          href={`/desafio?area=${falta.funcao}`}
+          href={`/desafio?area=${falta.funcao}&topar=1`}
           className="inline-flex min-h-10 items-center self-start rounded-pill bg-terra px-4 text-label text-on-terra hover:bg-terra-hover"
         >
           Responder

@@ -196,6 +196,7 @@ export async function TelaDaSituacao({
                   bem: minha.bem,
                   faltou: minha.faltou,
                   texto: minha.texto,
+                  criterios: minha.criterios,
                   empresasPodemVer: minha.empresas_podem_ver,
                   podeNasRedes: Boolean(minha.pode_nas_redes),
                   dicas: dicas.filter((d) => d.resposta_id === minha.resposta_id),

@@ -4,12 +4,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ComoFunciona } from "@/components/desafio/pecas";
 import { SugerirAoDesafio } from "@/components/desafio/sugerir";
+import { ToparDesafio } from "@/components/desafio/topar";
 import { SeletorDeArea, TelaDaSituacao } from "@/components/desafio/situacao";
 import { Container, Esqueleto } from "@/components/ui/basicos";
 import { BotaoLink } from "@/components/ui/botao";
 import { obterMeuPerfil, obterUsuario } from "@/lib/dados";
-import { estadoNaPrevia, nomeDaReferencia, notaComVirgula } from "@/lib/desafio";
+import { estadoNaPrevia, funcaoDoDesafio, funcaoNaFrase, nomeDaReferencia, notaComVirgula } from "@/lib/desafio";
 import { plural, primeiro } from "@/lib/formato";
+import { caminhoDaBusca } from "@/lib/paginas-busca";
 import { IMAGEM_DO_SITE } from "@/lib/seo";
 import {
   ligaDasCidades,
@@ -18,6 +20,7 @@ import {
   minhasReferencias,
   situacoesDaPrevia,
   situacoesDaSemana,
+  vagasPorArea,
 } from "@/lib/servidor/desafio-dados";
 
 const TITULO = "Desafio da semana";
@@ -40,9 +43,10 @@ export const metadata: Metadata = {
 // Desafio Publike (claude/plano-desafio-resolve-ai.md). Uma situação por vez (06/12/2026, Marcelo: "aqui aparece uma
 // por vez para o usuário?" e "a descrição, que de fato precisa ser lida, não está muito visível"): a da área da pessoa
 // (pelo currículo) primeiro, com a situação para ler e o responder ali mesmo; as outras áreas num seletor (`?area=`).
-// Em cima, só o nome e o prazo (Marcelo: "está redundante e preenchendo muito espaço no celular"): a explicação fica no
-// "Como funciona", embaixo. Aberta a quem não entrou (o link do status); para responder, entra. A equipe vê a prévia
-// (`?previa=1`, ou sozinha quando não tem desafio no ar).
+// Em cima, o motivo antes do esforço (06/12/2026, Marcelo escolheu "Motivo antes" na proposta): treinar para a
+// entrevista e aparecer para quem contrata, com as vagas da área abertas agora; e a situação começa num convite
+// ("Topar o desafio", src/components/desafio/topar.tsx). Aberta a quem não entrou (o link do status); para responder,
+// entra. A equipe vê a prévia (`?previa=1`, ou sozinha quando não tem desafio no ar).
 
 type Parametros = Promise<Record<string, string | string[] | undefined>>;
 
@@ -51,10 +55,17 @@ export default function PaginaDesafio({ searchParams }: { searchParams: Parametr
     <Container className="py-6 sm:py-10">
       {/* o Container tem largura máxima própria (max-w-6xl, que ganha de outra no className): a coluna fica aqui */}
       <div className="mx-auto flex max-w-4xl flex-col gap-8">
-        <div className="flex flex-col gap-1">
-          <h1 className="font-display text-h1 sm:text-display">Desafio Publike</h1>
-          {/* o prazo, as áreas e a situação: o prazo fica colado no nome */}
-          <Suspense fallback={<Esqueleto className="mt-3 h-96" />}>
+        <div className="flex flex-col gap-5">
+          <header className="flex flex-col gap-2">
+            <p className="text-label text-terra-text">Desafio Publike</p>
+            <h1 className="max-w-3xl font-display text-[30px] leading-[1.08] font-extrabold tracking-[-0.02em] sm:text-display">
+              Treine para a entrevista e apareça para quem contrata
+            </h1>
+            <p className="max-w-2xl text-body text-ink-muted sm:text-body-lg">
+              Uma situação por semana, do tipo que cai em entrevista. A nota sai na hora.
+            </p>
+          </header>
+          <Suspense fallback={<Esqueleto className="h-96" />}>
             <Semana searchParams={searchParams} />
           </Suspense>
         </div>
@@ -79,6 +90,8 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
   const sp = await searchParams;
   const areaPedida = primeiro(sp.area);
   const pediuPrevia = primeiro(sp.previa) === "1";
+  // veio do "Responder" do Início (ou entrou para responder): a situação já abre, sem o convite
+  const topar = primeiro(sp.topar) === "1";
   const [situacoes, usuario] = await Promise.all([situacoesDaSemana(), obterUsuario()]);
   const [perfil, album, referencias, area, previa] = usuario
     ? await Promise.all([obterMeuPerfil(), meuAlbum(), minhasReferencias(), minhaArea(), situacoesDaPrevia()])
@@ -116,26 +129,73 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
   const empresa = Boolean(perfil && perfil.tipo !== "pessoa");
   const douradas = (album ?? []).filter((a) => a.dourada).length;
   const fim = semana[0] ? new Date(semana[0].fim) : null;
+  const aberto = naPrevia || Boolean(semana[0]?.aberto);
+  const prazo =
+    !naPrevia && semana[0]?.aberto && fim
+      ? `Respostas até domingo, ${fim.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" })}, às 18h`
+      : null;
+  // o motivo antes do esforço: as vagas da área abertas agora na praça de quem olha (quem contrata não vê)
+  const vagas = empresa ? null : await vagasPorArea(perfil?.cidade);
+  const nVagas = vagas?.porArea[ativa.funcao] ?? 0;
+  // o convite ("Topar o desafio") para quem ainda não respondeu esta, com a semana aberta
+  const convidar = aberto && !empresa && (naPrevia || !respondidas.has(ativa.id));
+  const aqui = link(ativa.funcao);
+  const tela = naPrevia ? (
+    <TelaDaSituacao
+      s={ativa}
+      aqui={`${aqui}&topar=1`}
+      sair={null}
+      titulo="h2"
+      previa={estadoNaPrevia(previa.find((p) => p.id === ativa.id) ?? { estado: "sugerida", semana: null })}
+    />
+  ) : (
+    <TelaDaSituacao s={ativa} aqui={`${aqui}&topar=1`} sair={null} titulo="h2" />
+  );
+
+  // o porquê: as vagas da área abertas agora e a dourada que as empresas veem
+  const porque = (onde: string) =>
+    vagas && (
+      <ul className={`${onde} flex-col gap-2.5 rounded-lg bg-surface-200 px-4 py-3 text-body-sm shadow-card sm:text-body`}>
+        {nVagas > 0 && (
+          <li className="flex items-center gap-3">
+            <span className="w-8 shrink-0 text-center font-display text-h3 text-cerrado-text tabular-nums">{nVagas}</span>
+            <span>
+              {nVagas === 1 ? "vaga" : "vagas"} de {funcaoNaFrase(ativa.funcao)} {nVagas === 1 ? "aberta" : "abertas"} em{" "}
+              {vagas.praca}.{" "}
+              <Link href={caminhoDaBusca("vaga", vagas.cidade)} className="text-terra-text underline underline-offset-2">
+                Ver as vagas
+              </Link>
+            </span>
+          </li>
+        )}
+        <li className="flex items-center gap-3">
+          <span className="flex w-8 shrink-0 justify-center">
+            <Star aria-hidden className="size-5 fill-ipe text-ipe" />
+          </span>
+          <span>Os melhores da semana ganham a figurinha dourada, que as empresas veem no seu currículo.</span>
+        </li>
+      </ul>
+    );
 
   return (
     <div className="flex flex-col gap-4">
-      {/* embaixo do nome: o prazo (na prévia, o aviso de que é da equipe fica na própria situação) */}
-      <p className="text-body-sm text-ink-muted">
-        {naPrevia ? (
-          semana.length ? (
-            <Link href="/desafio" className="underline underline-offset-2 hover:text-ink">
-              Voltar ao desafio no ar
-            </Link>
+      {/* na prévia, a volta ao desafio no ar; com a semana fechada, quando fechou (aberta, o prazo fica no convite) */}
+      {(naPrevia || !aberto) && (
+        <p className="text-body-sm text-ink-muted">
+          {naPrevia ? (
+            semana.length ? (
+              <Link href="/desafio" className="underline underline-offset-2 hover:text-ink">
+                Voltar ao desafio no ar
+              </Link>
+            ) : (
+              "Nenhum desafio no ar agora."
+            )
           ) : (
-            "Nenhum desafio no ar agora."
-          )
-        ) : semana[0].aberto && fim ? (
-          `Respostas até domingo, ${fim.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" })}, às 18h`
-        ) : (
-          // só entre domingo, 18h, e segunda, 12h (quando a semana vira): o resultado já saiu ou está saindo
-          "As respostas fecharam no domingo, às 18h."
-        )}
-      </p>
+            // só entre domingo, 18h, e segunda, 12h (quando a semana vira): o resultado já saiu ou está saindo
+            "As respostas fecharam no domingo, às 18h."
+          )}
+        </p>
+      )}
 
       <SeletorDeArea
         areas={lista.map((s) => ({
@@ -146,17 +206,26 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
         }))}
       />
 
-      {naPrevia ? (
-        <TelaDaSituacao
-          s={ativa}
-          aqui={link(ativa.funcao)}
-          sair={null}
-          titulo="h2"
-          previa={estadoNaPrevia(previa.find((p) => p.id === ativa.id) ?? { estado: "sugerida", semana: null })}
-        />
+      {/* no computador, antes do convite; no celular, logo depois dele, para o "Topar o desafio" caber na primeira tela */}
+      {porque("hidden sm:flex")}
+
+      {convidar ? (
+        <ToparDesafio
+          key={ativa.id}
+          situacaoId={ativa.id}
+          cartaz={ativa.cartaz}
+          titulo={ativa.titulo}
+          area={funcaoDoDesafio(ativa.funcao).nome}
+          prazo={prazo}
+          respostas={"respostas" in ativa ? Number(ativa.respostas ?? 0) : 0}
+          abrir={topar}
+        >
+          {tela}
+        </ToparDesafio>
       ) : (
-        <TelaDaSituacao s={ativa} aqui={link(ativa.funcao)} sair={null} titulo="h2" />
+        tela
       )}
+      {porque("flex sm:hidden")}
 
       {!naPrevia && !empresa && referencias.length > 0 && (
         <p className="flex items-start gap-2 rounded-md bg-surface-200 p-4 text-body-sm shadow-card">

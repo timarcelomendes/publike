@@ -387,6 +387,27 @@
   }
 }
 
+/* Desafio Publike: a situação que abre depois do "Topar o desafio" e as barras da nota */
+@keyframes desafio-abre {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes desafio-barra {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @keyframes colar {
   0% {
     opacity: 0;
