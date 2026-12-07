@@ -1,4 +1,5 @@
 import "server-only";
+import { cacheLife } from "next/cache";
 import { cache } from "react";
 import { MODO_DEMO } from "@/lib/config";
 import {
@@ -30,6 +31,36 @@ export const situacoesDaSemana = cache(async (): Promise<SituacaoDaSemana[] | nu
   }
   return (data ?? []) as SituacaoDaSemana[];
 });
+
+/**
+ * A semana do desafio no ar agora, com as respostas abertas (o aviso do Desafio no menu: o ponto quando sai um desafio
+ * depois da última visita). Igual para todo mundo; guardada por um minuto.
+ */
+export async function semanaDoDesafioNoAr(): Promise<string | null> {
+  "use cache";
+  cacheLife("minutes");
+  if (MODO_DEMO) return null;
+  const { data, error } = await criarClientePublico().rpc("desafio_da_semana");
+  if (error || !data) return null;
+  return (data as SituacaoDaSemana[]).find((s) => s.aberto)?.semana ?? null;
+}
+
+/**
+ * Quando sai o próximo desafio (a próxima semana com situação aprovada, migração 20271220120000) e as áreas dele. Null:
+ * nenhuma situação aprovada à frente, ou sem a migração.
+ */
+export async function proximoDesafio(): Promise<{ abreEm: string; areas: FuncaoDesafio[] } | null> {
+  "use cache";
+  cacheLife("minutes");
+  if (MODO_DEMO) return null;
+  const { data, error } = await criarClientePublico().rpc("desafio_proximo");
+  if (error) {
+    if (error.code !== "PGRST202") console.error("Publike: falha ao ler o próximo desafio:", error.message);
+    return null;
+  }
+  const p = data?.[0];
+  return p ? { abreEm: p.abre_em, areas: p.areas as FuncaoDesafio[] } : null;
+}
 
 /** O álbum de quem entrou (as respostas, da mais nova para a mais antiga). Null: sem a migração ou sem conta. */
 export const meuAlbum = cache(async (): Promise<FigurinhaDoAlbum[] | null> => {

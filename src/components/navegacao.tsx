@@ -10,6 +10,7 @@ import { caminhoDaFuncao, comMaiuscula, funcaoDaListaPeloSlug } from "@/lib/func
 import { Container, LARGO_NO_PAINEL, Logo } from "./ui/basicos";
 import { obterIntencao } from "@/lib/servidor/intencao";
 import { navegacaoDaConta } from "@/lib/servidor/navegacao";
+import { semanaDoDesafioNoAr } from "@/lib/servidor/desafio-dados";
 
 export function BarraInferior() {
   return (
@@ -25,7 +26,7 @@ export function BarraInferior() {
  * espera a pessoa: os candidatos ou os pedidos para responder, as mensagens novas e os pedidos de conexão.
  */
 async function BarraDoModo() {
-  const conta = await navegacaoDaConta();
+  const [conta, desafioNoAr] = await Promise.all([navegacaoDaConta(), semanaDoDesafioNoAr().catch(() => null)]);
   // sem conta, o botão do meio segue o que a pessoa disse que quer (o Currículo, para quem procura trabalho)
   const intencao = conta ? null : await obterIntencao().catch(() => null);
   const publica = intencao === "contratar_pessoa" || intencao === "oferecer_servico";
@@ -34,6 +35,7 @@ async function BarraDoModo() {
       modo={conta?.modo ?? null}
       numeros={conta?.numeros}
       centroDoVisitante={publica ? "publicar" : "curriculo"}
+      desafioNoAr={desafioNoAr}
     />
   );
 }

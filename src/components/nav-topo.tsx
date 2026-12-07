@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import type { ModoPainel } from "@/lib/modo-painel";
 import { abaDoCaminho } from "./barra-inferior-ativa";
 import { abasDoTopo, type AbaInferior, type NumerosDaBarra } from "./barra-inferior-base";
+import { useSeloDoDesafio } from "./desafio/no-menu";
 import { useMensagensNovas } from "./numero-do-chat";
 
 /**
@@ -57,18 +58,36 @@ function abaDoTopo(caminho: string, tipo: string | null, modo: ModoPainel): AbaI
  * O menu do topo de quem entrou (computador): as abas da atividade da conta, as mesmas da barra de
  * baixo do celular, com os números do que espera a pessoa.
  */
-export function NavDaConta({ modo, numeros }: { modo: ModoPainel; numeros: NumerosDaBarra }) {
+export function NavDaConta({
+  modo,
+  numeros,
+  desafioNoAr = null,
+}: {
+  modo: ModoPainel;
+  numeros: NumerosDaBarra;
+  /** a semana do desafio no ar (o ponto no Desafio, como na barra de baixo) */
+  desafioNoAr?: string | null;
+}) {
   const caminho = usePathname() ?? "";
   const tipo = useSearchParams().get("tipo");
   // o número das mensagens acompanha o Chat (chega mensagem, a pessoa lê)
   const mensagens = useMensagensNovas(numeros.mensagens ?? 0);
   const ativa = abaDoTopo(caminho, tipo, modo);
+  const selo = useSeloDoDesafio(desafioNoAr);
   return (
     <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">
       {abasDoTopo(modo, { ...numeros, mensagens }).map((a) => (
         <LinkTopo key={a.id} href={a.href} ativo={ativa === a.id} destaque={a.id === "painel"}>
           {a.id === "painel" && <a.icone aria-hidden className="size-4" />}
           {a.nome}
+          {modo === "trabalhar" && a.id === "segunda" && selo === "novo" && (
+            <span className="rounded-pill bg-ipe px-1.5 text-caption leading-5 font-bold text-on-ipe">Novo</span>
+          )}
+          {modo === "trabalhar" && a.id === "segunda" && selo === "ponto" && (
+            <span className="size-2 rounded-pill bg-like">
+              <span className="sr-only">, desafio novo</span>
+            </span>
+          )}
           {a.numero ? (
             <span className="min-w-5 rounded-pill bg-like px-1.5 text-center text-caption leading-5 text-on-like tabular-nums">
               <span aria-hidden>{a.numero > 99 ? "99+" : a.numero}</span>

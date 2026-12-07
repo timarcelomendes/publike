@@ -489,7 +489,8 @@
   "20271216120000_resolve_ai_previa",
   "20271217120000_desafio_publike_nome",
   "20271218120000_desafio_sugestoes",
-  "20271219120000_visitas_de_tela"
+  "20271219120000_visitas_de_tela",
+  "20271220120000_desafio_proximo"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -4231,6 +4232,7 @@
   "f|public.desafio_minhas_referencias()": "c3715a1b5e",
   "f|public.desafio_pode_nas_redes(p_resposta uuid, p_pode boolean)": "18d1b29f5f",
   "f|public.desafio_previa()": "075d043743",
+  "f|public.desafio_proximo()": "e97ec2ca8d",
   "f|public.desafio_referencias(p_perfis uuid[])": "36c94b198a",
   "f|public.desafio_respostas_do_candidato(p_perfil uuid)": "ce77597f9a",
   "f|public.desafio_sugerir(p_area text, p_situacao text)": "cdc9dd7167",

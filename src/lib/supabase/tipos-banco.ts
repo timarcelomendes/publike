@@ -2839,6 +2839,7 @@ export type Database = {
       mudar_entrevista: { Args: { p_id: string; p_situacao: string }; Returns: undefined };
       responder_entrevista: { Args: { p_id: string; p_resposta: string }; Returns: undefined };
       contar_visita: { Args: { p_anuncio: string }; Returns: undefined };
+      desafio_proximo: { Args: Record<string, never>; Returns: { abre_em: string; areas: string[] }[] };
       contar_visita_tela: { Args: { p_tela: string; p_ip: string; p_navegador: string }; Returns: undefined };
       admin_visitas_tela: {
         Args: { p_dias?: number };

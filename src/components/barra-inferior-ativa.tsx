@@ -3,6 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { PAGINAS_DE_MENSAGENS, type ModoPainel } from "@/lib/modo-painel";
 import { abasDaBarra, BarraInferiorBase, type AbaInferior, type NumerosDaBarra } from "./barra-inferior-base";
+import { useSeloDoDesafio } from "./desafio/no-menu";
 import { useMensagensNovas } from "./numero-do-chat";
 
 /** A aba acesa pelo endereço (as mensagens juntam conversas, conexões e matches). */
@@ -27,19 +28,26 @@ export function BarraInferiorAtiva({
   modo,
   numeros = {},
   centroDoVisitante = "curriculo",
+  desafioNoAr = null,
 }: {
   modo: ModoPainel | null;
   numeros?: NumerosDaBarra;
   centroDoVisitante?: "curriculo" | "publicar";
+  /** a semana do desafio no ar (o ponto no Desafio quando saiu um desafio depois da última visita) */
+  desafioNoAr?: string | null;
 }) {
   const caminho = usePathname();
   const tipo = useSearchParams().get("tipo");
   // o número das mensagens acompanha o Chat (chega mensagem, a pessoa lê)
   const mensagens = useMensagensNovas(numeros.mensagens ?? 0);
+  const selo = useSeloDoDesafio(desafioNoAr);
+  const comDesafio = modo === null || modo === "trabalhar";
   return (
     <BarraInferiorBase
       ativo={abaDoCaminho(caminho, tipo, modo)}
-      abas={abasDaBarra(modo, { ...numeros, mensagens }, centroDoVisitante)}
+      abas={abasDaBarra(modo, { ...numeros, mensagens }, centroDoVisitante).map((a) =>
+        comDesafio && a.id === "segunda" ? { ...a, selo } : a,
+      )}
     />
   );
 }

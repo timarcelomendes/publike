@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ComoFunciona } from "@/components/desafio/pecas";
+import { EsperaDoDesafio } from "@/components/desafio/espera";
+import { MarcarDesafioVisto } from "@/components/desafio/no-menu";
 import { SugerirAoDesafio } from "@/components/desafio/sugerir";
 import { ToparDesafio } from "@/components/desafio/topar";
 import { SeletorDeArea, TelaDaSituacao } from "@/components/desafio/situacao";
@@ -10,7 +12,14 @@ import { ContarVisitaDeTela } from "@/components/contar-visita-de-tela";
 import { Container, Esqueleto } from "@/components/ui/basicos";
 import { BotaoLink } from "@/components/ui/botao";
 import { obterMeuPerfil, obterUsuario } from "@/lib/dados";
-import { estadoNaPrevia, funcaoDoDesafio, funcaoNaFrase, nomeDaReferencia, notaComVirgula } from "@/lib/desafio";
+import {
+  diaDaAbertura,
+  estadoNaPrevia,
+  funcaoDoDesafio,
+  funcaoNaFrase,
+  nomeDaReferencia,
+  notaComVirgula,
+} from "@/lib/desafio";
 import { plural, primeiro } from "@/lib/formato";
 import { caminhoDaBusca } from "@/lib/paginas-busca";
 import { IMAGEM_DO_SITE } from "@/lib/seo";
@@ -19,6 +28,7 @@ import {
   meuAlbum,
   minhaArea,
   minhasReferencias,
+  proximoDesafio,
   situacoesDaPrevia,
   situacoesDaSemana,
   vagasPorArea,
@@ -103,19 +113,34 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
   const naPrevia = previa.length > 0 && (pediuPrevia || semana.length === 0);
   const lista = naPrevia ? previa : semana;
 
+  // a semana no ar (o selo do menu some quando a pessoa abre o desafio)
+  const noAr = semana[0]?.aberto ? semana[0].semana : null;
+
   if (!lista.length) {
+    // sem desafio no ar: o convite para esperar, com o dia e a hora do próximo (se já tem situação aprovada)
+    const proximo = await proximoDesafio();
     return (
-      <section className="mt-3 flex flex-col items-center gap-3 rounded-lg bg-surface-200 p-8 text-center shadow-card">
-        <h2 className="text-h2">O próximo desafio sai na segunda, às 12h</h2>
-        <p className="text-body text-ink-muted">
-          {situacoes === null
-            ? "O Desafio Publike está chegando. Enquanto isso, deixe o seu currículo pronto."
-            : "Volte na segunda para ver a situação da semana."}
-        </p>
-        <BotaoLink href="/perfil/curriculo" variante="primario">
-          Ver meu currículo
-        </BotaoLink>
-      </section>
+      <>
+        <MarcarDesafioVisto semana={null} />
+        {proximo ? (
+          <EsperaDoDesafio
+            abreEm={proximo.abreEm}
+            areas={proximo.areas}
+            visitante={!usuario}
+            pessoa={perfil?.tipo === "pessoa"}
+          />
+        ) : (
+          <section className="mt-3 flex flex-col items-center gap-3 rounded-lg bg-surface-200 p-8 text-center shadow-card">
+            <h2 className="text-h2">O próximo desafio está chegando</h2>
+            <p className="text-body text-ink-muted">
+              Toda semana sai uma situação nova, sempre às 12h de segunda. Enquanto isso, deixe o seu currículo pronto.
+            </p>
+            <BotaoLink href="/perfil/curriculo" variante="primario">
+              Ver meu currículo
+            </BotaoLink>
+          </section>
+        )}
+      </>
     );
   }
 
@@ -136,6 +161,8 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
     !naPrevia && semana[0]?.aberto && fim
       ? `Respostas até domingo, ${fim.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" })}, às 18h`
       : null;
+  // com a semana fechada (domingo, 18h, até segunda, 12h): quando sai o próximo
+  const proximoFechada = !naPrevia && !aberto ? await proximoDesafio() : null;
   // o motivo antes do esforço: as vagas da área abertas agora na praça de quem olha (quem contrata não vê)
   const vagas = empresa ? null : await vagasPorArea(perfil?.cidade);
   const nVagas = vagas?.porArea[ativa.funcao] ?? 0;
@@ -181,6 +208,7 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
 
   return (
     <div className="flex flex-col gap-4">
+      <MarcarDesafioVisto semana={noAr} />
       {/* na prévia, a volta ao desafio no ar; com a semana fechada, quando fechou (aberta, o prazo fica no convite) */}
       {(naPrevia || !aberto) && (
         <p className="text-body-sm text-ink-muted">
@@ -194,7 +222,7 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
             )
           ) : (
             // só entre domingo, 18h, e segunda, 12h (quando a semana vira): o resultado já saiu ou está saindo
-            "As respostas fecharam no domingo, às 18h."
+            `As respostas fecharam no domingo, às 18h.${proximoFechada ? ` O próximo sai ${diaDaAbertura(proximoFechada.abreEm)}, às 12h.` : ""}`
           )}
         </p>
       )}

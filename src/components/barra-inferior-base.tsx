@@ -33,6 +33,8 @@ export type Item = {
   numero?: number;
   /** o que o número conta, para o leitor de tela ("2 mensagens novas e 1 pedido de conexão") */
   leitor?: string;
+  /** o Desafio: "novo" (nunca abriu) ou "ponto" (saiu um desafio depois da última visita) */
+  selo?: "novo" | "ponto" | null;
 };
 
 /**
@@ -141,6 +143,20 @@ function Numero({ n, leitor }: { n: number; leitor?: string }) {
   );
 }
 
+/** O selo do Desafio em cima do ícone: "Novo" para quem nunca abriu; o ponto quando saiu um desafio novo. */
+function SeloDoDesafio({ selo }: { selo: "novo" | "ponto" }) {
+  return selo === "novo" ? (
+    <span className="absolute top-1 left-1/2 ml-1.5 rounded-pill bg-ipe px-1.5 text-[10px] leading-4 font-bold text-on-ipe">
+      <span aria-hidden>Novo</span>
+      <span className="sr-only">, novo</span>
+    </span>
+  ) : (
+    <span className="absolute top-2.5 left-1/2 ml-2 size-2.5 rounded-pill bg-like ring-2 ring-surface-200">
+      <span className="sr-only">, desafio novo</span>
+    </span>
+  );
+}
+
 /**
  * Barra de navegação do celular (fica escondida no computador). `abas`: null enquanto a conta carrega
  * (a barra fica vazia, sem mostrar as abas de outra pessoa).
@@ -153,7 +169,7 @@ export function BarraInferiorBase({ ativo, abas }: { ativo: AbaInferior; abas: I
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface-200/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden [html[data-sem-barra]_&]:hidden"
     >
       <ul className="grid min-h-16" style={{ gridTemplateColumns: `repeat(${abas?.length ?? 5}, minmax(0, 1fr))` }}>
-        {(abas ?? []).map(({ id, href, nome, icone: Icone, numero, leitor }) => {
+        {(abas ?? []).map(({ id, href, nome, icone: Icone, numero, leitor, selo }) => {
           const atual = ativo === id;
           const publicar = id === "publicar";
           return (
@@ -174,6 +190,7 @@ export function BarraInferiorBase({ ativo, abas }: { ativo: AbaInferior; abas: I
                 )}
                 {nome}
                 {numero ? <Numero n={numero} leitor={leitor} /> : null}
+                {selo && <SeloDoDesafio selo={selo} />}
               </Link>
             </li>
           );

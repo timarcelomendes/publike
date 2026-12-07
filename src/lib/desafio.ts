@@ -197,3 +197,11 @@ export function estadoNaPrevia(s: { estado: string; semana: string | null }) {
     ? `aprovada para a semana de ${s.semana.split("-").reverse().slice(0, 2).join("/")}`
     : "sugerida, ainda falta aprovar no Admin";
 }
+
+/** O dia em que o próximo desafio abre, por extenso: "segunda-feira, 14/12" (no horário de Brasília). */
+export function diaDaAbertura(abreEm: string) {
+  const d = new Date(abreEm);
+  const dia = d.toLocaleDateString("pt-BR", { weekday: "long", timeZone: "America/Sao_Paulo" });
+  const data = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
+  return `${dia}, ${data}`;
+}

@@ -8,6 +8,7 @@ import { vapidPublica } from "@/lib/servidor/ambiente";
 import { obterIntencao } from "@/lib/servidor/intencao";
 import { modoDaConta } from "@/lib/servidor/modo";
 import { navegacaoDaConta } from "@/lib/servidor/navegacao";
+import { semanaDoDesafioNoAr } from "@/lib/servidor/desafio-dados";
 import { ehAdminLocal } from "@/lib/supabase/admin";
 import {
   BotaoEntrarCabecalho,
@@ -84,7 +85,7 @@ function NavVisitante() {
  * (as Conexões ficam nas Mensagens; as Notícias, no rodapé).
  */
 async function NavPrincipal() {
-  const conta = await navegacaoDaConta();
+  const [conta, desafioNoAr] = await Promise.all([navegacaoDaConta(), semanaDoDesafioNoAr().catch(() => null)]);
   if (!conta) return <NavVisitante />;
   return (
     <>
@@ -98,7 +99,7 @@ async function NavPrincipal() {
           </Suspense>
         </label>
       </form>
-      <NavDaConta modo={conta.modo} numeros={conta.numeros} />
+      <NavDaConta modo={conta.modo} numeros={conta.numeros} desafioNoAr={desafioNoAr} />
     </>
   );
 }
