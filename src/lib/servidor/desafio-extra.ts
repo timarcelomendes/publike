@@ -24,6 +24,18 @@ const REFERENCIAS: Record<string, string> = {
   // tecnologia 1: Sistema fora do ar (todas as lojas pararam)
   "acd69410-2a21-48ea-87e8-ada9df136649":
     "Uma boa resposta: abre um chamado único do problema (incidente), juntando o das lojas, e confirma que a equipe responsável e o seu líder já sabem; manda um aviso único para todas as lojas pelo canal combinado (grupo, e-mail ou mensagem), dizendo o que se sabe, o que fazer enquanto isso e quando vem a próxima notícia; orienta o plano de contingência da empresa, se houver (o modo de contingência do sistema, a maquininha de cartão separada, anotar as vendas para lançar depois), sem inventar procedimento; dá notícia em horários combinados (por exemplo, a cada 15 ou 30 minutos), mesmo sem novidade; não promete prazo que não sabe; e, quando voltar, confere com as lojas se tudo funciona e registra o que aconteceu.",
+  // logística 1: Faltam 2 caixas (o motorista quer sair)
+  "524d4c32-38b6-47c0-b30d-856d21e6079e":
+    "Uma boa resposta: mantém a calma e explica ao motorista, com educação, que a carga não pode sair diferente da nota sem autorização; liga na hora para o líder e para o faturamento; as saídas certas são segurar a carga até decidirem ou sair só com a autorização e o documento acertado (o faturamento corrige a nota ou emite outra para o que vai); registra tudo (contagem, fotos do palete, horário, quem autorizou); avisa o vendedor ou o cliente da falta; não assina a conferência como se estivesse completa; e depois procura onde as caixas foram parar.",
+  // produção 1: Máquina com barulho (o líder quer ligar de novo)
+  "03ddc303-bf44-4577-91fa-a8f76f25ff0e":
+    "Uma boa resposta: explica ao líder, com respeito, o risco de ligar uma máquina com barulho anormal e peça com defeito (quebra, acidente e mais refugo); não liga sem a liberação da manutenção; propõe alternativas (outra máquina ou outra linha, inspecionar as peças já feitas, adiantar preparação e limpeza, avisar o planejamento da meta); se for mandado mesmo assim e houver risco grave para a vida ou a saúde, pode interromper a atividade e avisar o superior, como prevê a NR 1; avisa a segurança do trabalho ou a CIPA, se houver; e registra o que aconteceu.",
+  // finanças 1: Boleto diferente (um colega já pagou)
+  "71e4ebff-bd2b-4fc3-9c2f-10124deae74f":
+    "Uma boa resposta: avisa o responsável na hora; liga logo para o banco para contestar e tentar bloquear o valor (quanto antes, mais chance); junta o comprovante, o boleto e o e-mail; faz o boletim de ocorrência (dá para fazer pela internet); avisa o fornecedor, porque o e-mail dele pode ter sido invadido, e quem cuida do e-mail da empresa; não expõe nem culpa o colega; e propõe a regra para todos: conferir o beneficiário no banco e confirmar por telefone antes de pagar boleto que mudou.",
+  // administrativo 1: O contrato sumiu (estava solto na mesa de um colega)
+  "972f0f37-55e9-4aba-9ea4-f813a8ef8115":
+    "Uma boa resposta: entrega o contrato à gerente no prazo; guarda os outros documentos em lugar seguro, porque têm dados pessoais de clientes e não podem ficar expostos (LGPD); conta à gerente o que encontrou, com tato, sem acusar o colega; não fotografa nem manda os documentos por WhatsApp; sugere uma regra simples (pasta ou arquivo com chave, registro de quem retira, digitalização); e conversa com o colega com respeito quando ele voltar.",
 };
 
 /** A referência da carta extra da situação (null: sem carta extra; a nota segue a referência da situação). */

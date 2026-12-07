@@ -493,7 +493,8 @@
   "20271220120000_desafio_proximo",
   "20271221120000_desafio_saude_tecnologia",
   "20271222120000_desafio_cartas_jogadas",
-  "20271223120000_whatsapp_no_ritmo_da_nota"
+  "20271223120000_whatsapp_no_ritmo_da_nota",
+  "20271224120000_desafio_mais_areas"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -3431,9 +3432,9 @@
   "f|privado.desafio_da_equipe()": "9bd15a8a4c",
   "f|privado.desafio_eh_referencia(p_perfil uuid, p_funcao text)": "0bc916e23a",
   "f|privado.desafio_fechar_semana(p_semana date)": "27113bd6cf",
-  "f|privado.desafio_funcao_do_cargo(p_cargo text)": "0ebc751965",
+  "f|privado.desafio_funcao_do_cargo(p_cargo text)": "385aed77ca",
   "f|privado.desafio_meses_por_funcao(p_perfil uuid)": "3da79fe494",
-  "f|privado.desafio_nome_da_funcao(p_funcao text)": "246ecd9831",
+  "f|privado.desafio_nome_da_funcao(p_funcao text)": "7b4ac9c567",
   "f|privado.desafio_semana_atual()": "92de723790",
   "f|privado.dias_de_credito(p_conta uuid)": "0644226c25",
   "f|privado.dias_do_ciclo(p_ciclo text)": "05cf628a38",
@@ -4229,7 +4230,7 @@
   "f|public.denunciar_recado(p_recado uuid, p_motivo text, p_detalhes text)": "58cbb1701f",
   "f|public.denuncias_antes_de_inserir()": "01394b9bfe",
   "f|public.denuncias_depois_de_inserir()": "0399f619d4",
-  "f|public.desafio_da_semana()": "77cf9d1b53",
+  "f|public.desafio_da_semana()": "47cdb3ed07",
   "f|public.desafio_dar_dica(p_resposta uuid, p_texto text)": "63228e8c26",
   "f|public.desafio_destaques(p_perfis uuid[])": "fa33d6ffc4",
   "f|public.desafio_duelo(p_situacao uuid)": "53a6ff0a1a",

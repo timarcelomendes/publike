@@ -9,6 +9,12 @@ export const FUNCOES_DESAFIO = [
   // 07/12/2026 (migração 20271221120000): Marcelo, "adicione cartas de saúde e tecnologia"
   { id: "saude", nome: "Saúde", curto: "Saúde", destaque: "Destaque em saúde" },
   { id: "tecnologia", nome: "Tecnologia", curto: "Tecnologia", destaque: "Destaque em tecnologia" },
+  // 07/12/2026 (migração 20271224120000): Marcelo, "já adiciona sobre logística, produção, finanças [...] escolha outro
+  // que tenha mais vagas" (o administrativo)
+  { id: "logistica", nome: "Logística", curto: "Logística", destaque: "Destaque em logística" },
+  { id: "producao", nome: "Produção", curto: "Produção", destaque: "Destaque na produção" },
+  { id: "financas", nome: "Finanças", curto: "Finanças", destaque: "Destaque em finanças" },
+  { id: "administrativo", nome: "Administrativo", curto: "Administrativo", destaque: "Destaque no administrativo" },
 ] as const;
 
 export type FuncaoDesafio = (typeof FUNCOES_DESAFIO)[number]["id"];
@@ -60,6 +66,20 @@ export function funcaoDaVaga(titulo: string): FuncaoDesafio | null {
     )
   )
     return "tecnologia";
+  if (/\b(financeir|financas|contas a pagar|contas a receber|cobranca|faturamento|faturista|tesourar)/.test(t)) return "financas";
+  if (
+    /\b(logistic|estoquist|estoque|almoxarif|expedicao|conferente|separador de|movimentador|empilhad|carga e descarga|deposito|motorista|entregador)/.test(
+      t,
+    )
+  )
+    return "logistica";
+  if (
+    /\b(producao|operador de maquina|operadora de maquina|montador|montadora|torneiro|soldador|metalurg|industri|costureir|linha de montagem)/.test(
+      t,
+    )
+  )
+    return "producao";
+  if (/\b(administrativ|auxiliar de escritorio|assistente de escritorio|secretari)/.test(t)) return "administrativo";
   if (/\b(vendedor|vendedora|vendas|consultor de vendas|consultora de vendas|representante comercial|promotor)/.test(t))
     return "vendas";
   if (/\b(atendente|caixa|operador de caixa|operadora de caixa|recepcion|balconist|garcom|garconete|frentista|repositor)/.test(t))

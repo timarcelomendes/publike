@@ -183,6 +183,118 @@ const CARTAS: Record<string, CartaDoDesafio[]> = {
       porque: "Quem espera precisa saber o que está acontecendo e quando volta.",
     },
   ],
+  // logística 1: Faltam 2 caixas (07/12/2026, migração 20271224120000)
+  "524d4c32-38b6-47c0-b30d-856d21e6079e": [
+    {
+      texto: "Libero o caminhão: depois a gente manda as 2 caixas que faltam",
+      faria: false,
+      porque: "Carga diferente da nota dá problema com o cliente e na fiscalização. Só sai o que bate.",
+    },
+    {
+      texto: "Conto de novo e confiro o pedido, código por código",
+      faria: true,
+      porque: "Muita diferença é erro de contagem ou de código. Conferir de novo resolve rápido.",
+    },
+    {
+      texto: "Procuro as 2 caixas na separação e no estoque",
+      faria: true,
+      porque: "Caixa esquecida na separação é o mais comum. Vale olhar antes de dar como perdida.",
+    },
+    {
+      texto: "Risco o 20 da nota e escrevo 18 à caneta",
+      faria: false,
+      porque: "Nota fiscal não se corrige à mão. Quem ajusta é o faturamento.",
+    },
+    {
+      texto: "Aviso o líder e registro a diferença antes de liberar",
+      faria: true,
+      porque: "Com o registro, a empresa sabe o que saiu e pode corrigir a nota ou mandar o resto.",
+    },
+  ],
+  // produção 1: Máquina com barulho
+  "03ddc303-bf44-4577-91fa-a8f76f25ff0e": [
+    {
+      texto: "Continuo produzindo e separo as peças ruins no fim, para não perder a meta",
+      faria: false,
+      porque: "Peça com defeito misturada vira retrabalho ou reclamação. Parar cedo custa menos.",
+    },
+    {
+      texto: "Paro a máquina pelo botão de parada",
+      faria: true,
+      porque: "Parar com segurança evita acidente e mais peças ruins.",
+    },
+    {
+      texto: "Tiro a proteção e ponho a mão para ver o que está pegando",
+      faria: false,
+      porque: "Mexer em máquina sem desligar e bloquear causa acidentes graves. A NR 12 proíbe.",
+    },
+    {
+      texto: "Separo e identifico as peças com rebarba",
+      faria: true,
+      porque: "Assim nenhuma peça ruim segue na linha ou chega ao cliente.",
+    },
+    {
+      texto: "Chamo o líder e a manutenção e conto o que vi",
+      faria: true,
+      porque: "O barulho e quando começou ajudam a manutenção a achar a causa mais rápido.",
+    },
+  ],
+  // finanças 1: Boleto diferente
+  "71e4ebff-bd2b-4fc3-9c2f-10124deae74f": [
+    {
+      texto: "Pago logo, porque está escrito urgente e o fornecedor é conhecido",
+      faria: false,
+      porque: "A pressa é a arma do golpe do boleto falso. Primeiro confere.",
+    },
+    {
+      texto: "Ligo para o fornecedor no telefone do cadastro, não no do e-mail",
+      faria: true,
+      porque: "O telefone do e-mail pode ser do golpista. O do cadastro é de quem você conhece.",
+    },
+    {
+      texto: "Confiro no banco o nome e o CNPJ de quem recebe antes de pagar",
+      faria: true,
+      porque: "O banco mostra o beneficiário antes de pagar. Se não for o fornecedor, é golpe.",
+    },
+    {
+      texto: "Respondo o e-mail perguntando se o boleto é verdadeiro",
+      faria: false,
+      porque: "Se o e-mail é do golpista, quem responde é o golpista.",
+    },
+    {
+      texto: "Comparo o valor com o pedido e a nota fiscal",
+      faria: true,
+      porque: "Valor que não bate com o pedido é sinal de alerta.",
+    },
+  ],
+  // administrativo 1: O contrato sumiu
+  "972f0f37-55e9-4aba-9ea4-f813a8ef8115": [
+    {
+      texto: "Aviso a gerente logo que não achei e digo onde já procurei",
+      faria: true,
+      porque: "Avisar cedo dá tempo de achar outra saída. Esperar o prazo acabar só piora.",
+    },
+    {
+      texto: "Imprimo um contrato novo e peço para alguém assinar no lugar do cliente",
+      faria: false,
+      porque: "Assinar por outra pessoa é falsificação.",
+    },
+    {
+      texto: "Pergunto ao colega que atendeu e procuro no e-mail e no digitalizado",
+      faria: true,
+      porque: "O documento costuma estar com quem atendeu ou numa cópia digital.",
+    },
+    {
+      texto: "Digo que está no sistema, mesmo sem ter certeza, para ganhar tempo",
+      faria: false,
+      porque: "Informação errada leva a gerente a decidir errado.",
+    },
+    {
+      texto: "Depois, organizo o arquivo para isso não se repetir",
+      faria: true,
+      porque: "Um lugar certo para cada documento evita o mesmo susto amanhã.",
+    },
+  ],
 };
 
 /**
@@ -210,6 +322,18 @@ const EXTRAS: Record<string, string> = {
   // tecnologia 1: Sistema fora do ar
   "acd69410-2a21-48ea-87e8-ada9df136649":
     "Você descobre que todas as lojas pararam. A equipe de sistemas já está resolvendo, mas as gerentes não param de ligar perguntando o que fazer com as filas. O que você faz agora?",
+  // logística 1: Faltam 2 caixas
+  "524d4c32-38b6-47c0-b30d-856d21e6079e":
+    "As 2 caixas não aparecem. O motorista diz que vai embora em 10 minutos, com ou sem a conferência, porque tem outra entrega. O que você faz agora?",
+  // produção 1: Máquina com barulho
+  "03ddc303-bf44-4577-91fa-a8f76f25ff0e":
+    "A manutenção só consegue vir daqui a 2 horas. O líder pede para você ligar a máquina de novo e ir tocando até lá. O que você faz agora?",
+  // finanças 1: Boleto diferente
+  "71e4ebff-bd2b-4fc3-9c2f-10124deae74f":
+    "O fornecedor confirma: o boleto é falso. Aí você descobre que um colega pagou um boleto igual ontem. O que você faz agora?",
+  // administrativo 1: O contrato sumiu
+  "972f0f37-55e9-4aba-9ea4-f813a8ef8115":
+    "Você acha o contrato na mesa de um colega que saiu de férias, solto, junto com documentos de outros clientes. O que você faz agora?",
 };
 
 /** A carta extra da situação: a complicação que vale a nota e a dourada (null: sem carta extra). */

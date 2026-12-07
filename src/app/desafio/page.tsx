@@ -38,7 +38,7 @@ import {
 
 const TITULO = "Desafio da semana";
 const DESCRICAO =
-  "Toda segunda, uma situação de trabalho em atendimento, cozinha, DP e fiscal, vendas, saúde e tecnologia. Escolha as cartas, veja na hora se acertou e responda a carta extra para disputar a figurinha dourada no currículo.";
+  "Toda segunda, uma situação de trabalho em atendimento, cozinha, DP e fiscal, vendas, saúde, tecnologia, logística, produção, finanças e administrativo. Escolha as cartas, veja na hora se acertou e responda a carta extra para disputar a figurinha dourada no currículo.";
 
 export const metadata: Metadata = {
   title: TITULO,
