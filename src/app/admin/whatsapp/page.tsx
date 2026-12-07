@@ -421,7 +421,7 @@ function errosDoWhatsapp(
   if (!res) return erros;
 
   // parado agora na fila (fora o que espera um modelo, que já entrou acima, e as perguntas que esperam a vez, que não
-  // são problema: uma de cada por pessoa por dia, migração 20270804120000)
+  // são problema: uma a cada 3 dias por pessoa, migração 20271223120000)
   for (const x of res.parados) {
     if (usados.has(x.motivo) || x.motivo.startsWith("espera a vez")) continue;
     const parado = x.motivo.startsWith("a Meta recusou o envio:");

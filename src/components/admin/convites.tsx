@@ -1542,6 +1542,9 @@ export type SituacaoConvitesWhatsapp = {
   /** migração 20271016120000: o modelo na Meta, o horário, as mudanças e os últimos envios */
   modelo?: string | null;
   no_horario?: boolean;
+  /** migração 20271223120000: a nota do número na Meta (GREEN, YELLOW, RED) e desde quando o envio está pausado por ela */
+  nota?: string | null;
+  pausado_em?: string | null;
   mudancas?: {
     em: string;
     acao: string | null;
@@ -1599,7 +1602,13 @@ function quandoCurto(iso: string) {
 
 /** Por que os prontos não estão saindo agora (null: estão, ou não há prontos). */
 function porQueNaoSai(s: SituacaoConvitesWhatsapp) {
-  if (!s.ligado || s.prontos === 0) return null;
+  if (!s.ligado) return null;
+  // a nota do número fora do verde pausa o envio sozinha (migração 20271223120000), com ou sem prontos
+  if (s.nota && s.nota !== "GREEN")
+    return `Pausado sozinho: a nota do número do Publike na Meta está ${s.nota === "RED" ? "vermelha" : "amarela"}${
+      s.pausado_em ? ` (desde ${quandoCurto(s.pausado_em)})` : ""
+    }. Os convites voltam sozinhos quando ela ficar verde.`;
+  if (s.prontos === 0) return null;
   if (s.modelo !== undefined && s.modelo !== "APPROVED")
     return s.modelo === "PENDING" || s.modelo === null
       ? "O modelo da mensagem (publike_convite_vaga_pronta) ainda está em análise na Meta: os prontos esperam e saem sozinhos quando ela aprovar."

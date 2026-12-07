@@ -454,8 +454,9 @@ export function ConfigWhatsapp({
             {juntar > 0
               ? `Os aceites que chegam com até ${plural(juntar, "minuto", "minutos")} de diferença vão numa mensagem só (“Você teve 3 candidaturas aceitas”).`
               : "Com 0 minuto para juntar, cada aceite sai na hora, numa mensagem."}{" "}
-            “A empresa te respondeu?” e “Deu certo?” saem no máximo uma de cada por pessoa por dia, a mais antiga
-            primeiro. As outras esperam a vez, com os mesmos botões, por até 7 dias; depois disso, ficam só no site.
+            “A empresa te respondeu?” e “Deu certo?” saem no máximo uma a cada 3 dias por pessoa, somando as duas, a
+            mais antiga primeiro. As outras esperam a vez, com os mesmos botões, por até 7 dias; depois disso, ficam só
+            no site. Quem deixou as 2 últimas sem resposta fica 14 dias sem pergunta pelo WhatsApp.
           </p>
         </div>
         <div className="flex flex-col gap-2">
