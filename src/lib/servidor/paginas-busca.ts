@@ -18,8 +18,9 @@ export type AnuncioNoAr = AnuncioResumo & { autor_foto: string | null };
  * alguns minutos.
  */
 export function anunciosNoAr(tipo: TipoAnuncio, cidade?: string | null): Promise<AnuncioNoAr[]> {
-  // uma entrada no cache por praça: qualquer cidade dela vira a cidade que dá nome à praça
-  return anunciosDaPraca(tipo, (pracaDaCidade(cidade) ?? PRACA_PADRAO).cidade);
+  // uma entrada no cache por praça: qualquer cidade dela vira a cidade que dá nome à praça. A falha não fica guardada
+  // (ver anunciosDaPraca): sem lista nenhuma guardada, a página sai sem os anúncios e a próxima tenta de novo
+  return anunciosDaPraca(tipo, (pracaDaCidade(cidade) ?? PRACA_PADRAO).cidade).catch(() => []);
 }
 
 async function anunciosDaPraca(tipo: TipoAnuncio, cidadeDaPraca: string): Promise<AnuncioNoAr[]> {
@@ -41,7 +42,10 @@ async function anunciosDaPraca(tipo: TipoAnuncio, cidadeDaPraca: string): Promis
   });
   if (error) {
     console.error(`Publike: falha ao ler os anúncios da página de busca: ${error.message}`);
-    return [];
+    // a falha não entra no cache (07/12/2026: no pico do lançamento do Desafio, às 12h, a busca passou dos 3 s do anon
+    // várias vezes). Devolvendo [], a lista vazia ficava guardada por 15 minutos; com o erro, a última lista boa continua
+    // valendo e a próxima requisição tenta de novo
+    throw new Error(`anúncios da praça: ${error.message}`);
   }
   const lista = data ?? [];
   const logos = await fotosDosAutores(lista.map((a) => a.autor_id));
