@@ -9,13 +9,13 @@ import {
   MessagesSquare,
   Plus,
   Store,
-  Trophy,
   UserSearch,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { plural } from "@/lib/formato";
 import type { ModoPainel } from "@/lib/modo-painel";
+import { TrofeuDoDesafio } from "./desafio/trofeu";
 
 export type AbaInferior = "inicio" | "segunda" | "terceira" | "publicar" | "mensagens" | "painel" | "entrar" | null;
 
@@ -43,7 +43,7 @@ export type Item = {
  * quem presta serviço, os pedidos.
  */
 export const SEGUNDA: Record<ModoPainel, { href: string; nome: string; icone: LucideIcon }> = {
-  trabalhar: { href: "/desafio", nome: "Desafio", icone: Trophy },
+  trabalhar: { href: "/desafio", nome: "Desafio", icone: TrofeuDoDesafio },
   contratar: { href: "/painel/caixa", nome: "Candidatos", icone: Inbox },
   servicos: { href: "/painel/anuncios?tipo=servico", nome: "Pedidos", icone: ClipboardList },
 };
@@ -143,10 +143,13 @@ function Numero({ n, leitor }: { n: number; leitor?: string }) {
   );
 }
 
-/** O selo do Desafio em cima do ícone: "Novo" para quem nunca abriu; o ponto quando saiu um desafio novo. */
+/**
+ * O selo do Desafio em cima do ícone: "Novo" para quem nunca abriu (ao lado do troféu, sem cobrir a copa); o ponto
+ * quando saiu um desafio novo.
+ */
 function SeloDoDesafio({ selo }: { selo: "novo" | "ponto" }) {
   return selo === "novo" ? (
-    <span className="absolute top-1 left-1/2 ml-1.5 rounded-pill bg-ipe px-1.5 text-[10px] leading-4 font-bold text-on-ipe">
+    <span className="absolute top-0.5 left-1/2 ml-2.5 rounded-pill bg-ipe px-1.5 text-[10px] leading-4 font-bold text-on-ipe">
       <span aria-hidden>Novo</span>
       <span className="sr-only">, novo</span>
     </span>

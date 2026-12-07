@@ -1,8 +1,8 @@
-import { Trophy } from "lucide-react";
 import { notaComVirgula } from "@/lib/desafio";
 import { formatarDataCurta } from "@/lib/formato";
 import { destaquesDoDesafio, referenciasDoDesafio, respostasDoCandidato } from "@/lib/servidor/desafio-dados";
 import { SeloDourado, SeloReferencia } from "./pecas";
+import { TrofeuDoDesafio } from "./trofeu";
 
 /**
  * O Desafio Publike na ficha da pessoa (Talentos e Candidatos): as douradas dos últimos 6 meses e, para quem contrata, as
@@ -18,7 +18,7 @@ export async function DesafioNoCurriculo({ perfilId, empresa }: { perfilId: stri
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface-200 p-4">
       <h2 className="flex items-center gap-2 text-label">
-        <Trophy aria-hidden className="size-4 text-terra-text" />
+        <TrofeuDoDesafio aria-hidden className="size-4 text-terra-text" />
         Desafio Publike: a situação de trabalho da semana
       </h2>
       {destaques.length > 0 && (
