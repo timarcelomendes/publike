@@ -252,9 +252,12 @@ export const minhaArea = cache(async (): Promise<FuncaoDesafio | null> => {
 
 /**
  * As vagas no ar da praça de quem olha, por área do desafio (pelo título da vaga, como no convite depois da
- * candidatura): o "20 vagas de atendimento e caixa abertas" no alto do /desafio. Sem praça, a principal.
+ * candidatura): o "20 vagas de atendimento e caixa abertas" no alto do /desafio. Sem praça, a principal. `total`: todas
+ * as vagas no ar da praça (a lista vem com até 200; `total` 200 quer dizer "200 ou mais").
  */
-export async function vagasPorArea(cidade?: string | null): Promise<{ praca: string; cidade: string; porArea: Record<string, number> }> {
+export async function vagasPorArea(
+  cidade?: string | null,
+): Promise<{ praca: string; cidade: string; porArea: Record<string, number>; total: number }> {
   const praca = pracaDaCidade(cidade) ?? PRACA_PADRAO;
   const vagas = await anunciosNoAr("vaga", praca.cidade).catch(() => []);
   const porArea: Record<string, number> = {};
@@ -262,5 +265,5 @@ export async function vagasPorArea(cidade?: string | null): Promise<{ praca: str
     const f = funcaoDaVaga(v.titulo);
     if (f) porArea[f] = (porArea[f] ?? 0) + 1;
   }
-  return { praca: praca.nome, cidade: praca.cidade, porArea };
+  return { praca: praca.nome, cidade: praca.cidade, porArea, total: vagas.length };
 }

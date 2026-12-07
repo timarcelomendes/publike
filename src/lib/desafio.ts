@@ -56,6 +56,18 @@ export function funcaoNaFrase(id: string) {
   return f.id === "dp" ? f.nome : f.nome.toLowerCase();
 }
 
+/**
+ * As vagas abertas para a frase do "Muita gente quer a vaga": "20 vagas de atendimento e caixa" (com 3 ou mais na área
+ * da pessoa) ou as da praça toda ("154 vagas", "mais de 200 vagas"). Null: sem número que valha dizer.
+ */
+export function vagasNaFrase(v: { porArea: Record<string, number>; total: number } | null, funcao?: string | null) {
+  if (!v) return null;
+  const naArea = funcao ? (v.porArea[funcao] ?? 0) : 0;
+  if (funcao && naArea >= 3) return `${naArea} vagas de ${funcaoNaFrase(funcao)}`;
+  if (v.total >= 200) return "mais de 200 vagas";
+  return v.total >= 2 ? `${v.total} vagas` : null;
+}
+
 export function ehFuncaoDoDesafio(id: unknown): id is FuncaoDesafio {
   return FUNCOES_DESAFIO.some((f) => f.id === id);
 }

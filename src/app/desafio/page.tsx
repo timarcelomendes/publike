@@ -20,6 +20,7 @@ import {
   funcaoNaFrase,
   nomeDaReferencia,
   notaComVirgula,
+  vagasNaFrase,
 } from "@/lib/desafio";
 import { plural, primeiro } from "@/lib/formato";
 import { caminhoDaBusca } from "@/lib/paginas-busca";
@@ -56,8 +57,8 @@ export const metadata: Metadata = {
 // Desafio Publike (claude/plano-desafio-resolve-ai.md). Uma situação por vez (06/12/2026, Marcelo: "aqui aparece uma
 // por vez para o usuário?" e "a descrição, que de fato precisa ser lida, não está muito visível"): a da área da pessoa
 // (pelo currículo) primeiro, com a situação para ler e o responder ali mesmo; as outras áreas num seletor (`?area=`).
-// Em cima, o motivo antes do esforço (06/12/2026, Marcelo escolheu "Motivo antes" na proposta): treinar para a
-// entrevista e aparecer para quem contrata, com as vagas da área abertas agora; e a situação começa num convite
+// Em cima, o motivo antes do esforço (06/12/2026, Marcelo escolheu "Motivo antes" na proposta; a frase de 07/12/2026):
+// muita gente quer a vaga e a empresa quer a pessoa certa, com as vagas abertas agora; e a situação começa num convite
 // ("Topar o desafio", src/components/desafio/topar.tsx). Aberta a quem não entrou (o link do status); para responder,
 // entra. A equipe vê a prévia (`?previa=1`, ou sozinha quando não tem desafio no ar).
 
@@ -70,14 +71,19 @@ export default function PaginaDesafio({ searchParams }: { searchParams: Parametr
       {/* o Container tem largura máxima própria (max-w-6xl, que ganha de outra no className): a coluna fica aqui */}
       <div className="mx-auto flex max-w-4xl flex-col gap-8">
         <div className="flex flex-col gap-5">
-          <header className="flex flex-col gap-2">
+          {/* 07/12/2026, Marcelo: "empresas contratam gente com habilidades, prove as suas [...] pretendentes tem muitos, e
+              tem muitas vagas, as empresas querem as pessoas certas" (no cartão do Início e aqui). A mesma frase do cartão
+              do Início; embaixo, as vagas abertas agora na praça de quem olha */}
+          <header className="flex flex-col gap-3">
             <p className="text-label text-terra-text">Desafio Publike</p>
-            <h1 className="max-w-3xl font-display text-[30px] leading-[1.08] font-extrabold tracking-[-0.02em] sm:text-display">
-              Treine para a entrevista e apareça para quem contrata
+            <h1 className="max-w-4xl font-display text-[30px] leading-[1.08] font-extrabold tracking-[-0.02em] text-balance sm:text-[52px] sm:leading-[1.04]">
+              {/* no computador, uma frase por linha */}
+              <span className="sm:block">Muita gente quer a vaga.</span>{" "}
+              <span className="sm:block">Mostre que a pessoa certa é você.</span>
             </h1>
-            <p className="max-w-2xl text-body text-ink-muted sm:text-body-lg">
-              Uma situação por semana, do tipo que cai em entrevista. Escolha as cartas, veja na hora se acertou e responda a carta extra.
-            </p>
+            <Suspense fallback={<PorQue />}>
+              <PorQueAgora />
+            </Suspense>
           </header>
           <Suspense fallback={<Esqueleto className="h-96" />}>
             <Semana searchParams={searchParams} />
@@ -322,6 +328,37 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
       ) : null}
     </div>
   );
+}
+
+/** O porquê, embaixo do título: as vagas abertas agora (sem o número, enquanto carrega ou para quem contrata). */
+function PorQue({ quantas, praca }: { quantas?: string | null; praca?: string }) {
+  return (
+    <p className="max-w-2xl text-body text-ink-muted sm:text-body-lg">
+      {quantas ? (
+        <>
+          <strong className="font-semibold text-ink">
+            {quantas.charAt(0).toUpperCase() + quantas.slice(1)} abertas em {praca}
+          </strong>{" "}
+          agora, e muita gente querendo cada uma.
+        </>
+      ) : (
+        "Toda vaga tem muita gente querendo."
+      )}{" "}
+      As empresas escolhem quem sabe resolver.{" "}
+      <span className="hidden sm:inline">
+        Toda semana, uma situação real da sua área: escolha as cartas, veja na hora se acertou e leve a nota para o
+        currículo.
+      </span>
+    </p>
+  );
+}
+
+async function PorQueAgora() {
+  const perfil = (await obterUsuario()) ? await obterMeuPerfil() : null;
+  // quem contrata não vê as vagas (como no porquê da situação, mais abaixo)
+  if (perfil && perfil.tipo !== "pessoa") return <PorQue />;
+  const vagas = await vagasPorArea(perfil?.cidade).catch(() => null);
+  return <PorQue quantas={vagasNaFrase(vagas)} praca={vagas?.praca} />;
 }
 
 /** Sugerir áreas e situações (quem não entrou vê o convite para entrar). */
