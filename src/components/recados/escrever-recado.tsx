@@ -492,10 +492,26 @@ export function EscreverRecado({
       )}
 
       {compartilhando && !temCitacao && (
-        <div className="mt-2.5 rounded-md border border-line bg-surface-100 p-2">
-          <p className="mb-2 text-body-sm font-semibold">
-            {modelo === "procuro" ? "Escolha o seu currículo" : "Compartilhe o currículo de alguém"}
-          </p>
+        <div
+          className="mt-2.5 rounded-md border border-line bg-surface-100 p-2"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setCompartilhando(false);
+          }}
+        >
+          {/* 07/12/2026 (Marcelo: "ele abre e não tem botão de fechar"): o X fecha, e o Esc também */}
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="text-body-sm font-semibold">
+              {modelo === "procuro" ? "Escolha o seu currículo" : "Compartilhe o currículo de alguém"}
+            </p>
+            <button
+              type="button"
+              onClick={() => setCompartilhando(false)}
+              className="-my-1 grid size-9 shrink-0 place-items-center rounded-pill text-ink-muted hover:bg-surface-300 hover:text-ink"
+            >
+              <X aria-hidden className="size-5" />
+              <span className="sr-only">Fechar a lista de currículos</span>
+            </button>
+          </div>
           <label className="block">
             <span className="sr-only">Procurar pelo nome, cargo ou habilidade</span>
             <input
@@ -542,9 +558,24 @@ export function EscreverRecado({
       )}
 
       {citando && !temCitacao && (
-        <div className="mt-2.5 rounded-md border border-line bg-surface-100 p-2">
+        <div
+          className="mt-2.5 rounded-md border border-line bg-surface-100 p-2"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setCitando(false);
+          }}
+        >
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-body-sm font-semibold">Cite uma vaga ou serviço</p>
+            <p className="flex items-center gap-1 text-body-sm font-semibold">
+              Cite uma vaga ou serviço
+              <button
+                type="button"
+                onClick={() => setCitando(false)}
+                className="-my-1 grid size-9 shrink-0 place-items-center rounded-pill text-ink-muted hover:bg-surface-300 hover:text-ink"
+              >
+                <X aria-hidden className="size-5" />
+                <span className="sr-only">Fechar a busca de vagas</span>
+              </button>
+            </p>
             <div role="group" aria-label="Onde procurar" className="flex gap-1">
               {[
                 { valor: false, nome: "Todas", dica: "Procurar em todas as vagas e serviços no ar" },

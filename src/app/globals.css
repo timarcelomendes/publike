@@ -516,7 +516,8 @@
  * do Curtir poderem sair do cartão. No celular, o canhoto desce: o picote fica deitado.
  */
 .tiquete {
-  --canhoto: 144px;
+  /* 07/12/2026: 144px cortava o "Quero esta vaga" (Marcelo, com o print) */
+  --canhoto: 176px;
   --furo: 11px;
   position: relative;
   isolation: isolate;

@@ -308,7 +308,7 @@ export function TicketDaVaga({
         </div>
       </div>
       {/* o canhoto: o valor e o Curtir */}
-      <div className="flex items-center justify-between gap-3 px-3.5 sm:flex-col sm:items-stretch sm:justify-center sm:gap-2.5 sm:p-3.5 sm:pl-5">
+      <div className="flex items-center justify-between gap-3 px-3.5 sm:flex-col sm:items-stretch sm:justify-center sm:gap-2.5 sm:p-3 sm:pl-4">
         <Valor a={a} />
         {proprio ? (
           <Link
@@ -329,7 +329,7 @@ export function TicketDaVaga({
         ) : (
           <span className="relative z-10 flex items-center gap-2 sm:flex-col sm:items-stretch">
             <BotaoCurtir
-              className="[&>button]:whitespace-nowrap sm:[&>button]:w-full sm:[&>button]:justify-center"
+              className="[&>button]:whitespace-nowrap sm:[&>button]:w-full sm:[&>button]:justify-center sm:[&>button]:px-2.5"
               anuncioId={a.id}
               status={a.minha_curtida}
               logado={usuarioId !== null}
@@ -577,7 +577,7 @@ export function CartaoDoServico({
         )}
       </div>
       {/* o canhoto: o valor e o Contratar */}
-      <div className="flex items-center justify-between gap-3 px-3.5 sm:flex-col sm:items-stretch sm:justify-center sm:gap-2.5 sm:p-3.5 sm:pl-5">
+      <div className="flex items-center justify-between gap-3 px-3.5 sm:flex-col sm:items-stretch sm:justify-center sm:gap-2.5 sm:p-3 sm:pl-4">
         <Valor a={a} />
         {proprio ? (
           <Link
@@ -589,7 +589,7 @@ export function CartaoDoServico({
         ) : (
           <span className="relative z-10 flex items-center gap-2 sm:flex-col sm:items-stretch">
             <BotaoCurtir
-              className="[&>button]:whitespace-nowrap sm:[&>button]:w-full sm:[&>button]:justify-center"
+              className="[&>button]:whitespace-nowrap sm:[&>button]:w-full sm:[&>button]:justify-center sm:[&>button]:px-2.5"
               anuncioId={a.id}
               status={a.minha_curtida}
               logado={usuarioId !== null}
