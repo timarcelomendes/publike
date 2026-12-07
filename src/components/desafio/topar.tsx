@@ -1,9 +1,9 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { linhasDoCartaz } from "@/lib/desafio";
-import { chaveDasCartas } from "@/lib/desafio-cartas";
+import { linhasDoCartaz, notaComVirgula } from "@/lib/desafio";
+import { acertosGuardados, chaveDasCartas } from "@/lib/desafio-cartas";
 
 // O convite antes da situação (06/12/2026, Marcelo: "deixe a tela do desafio mais atrativa e interativa, precisa ser
 // algo que o usuário sinta facilidade e conforto"). Primeiro o cartaz da semana, grande, com os três passos e o
@@ -26,6 +26,14 @@ function temRascunho(situacaoId: string) {
   }
 }
 
+function cartasGuardadas(situacaoId: string) {
+  try {
+    return window.localStorage.getItem(chaveDasCartas(situacaoId));
+  } catch {
+    return null;
+  }
+}
+
 export function ToparDesafio({
   situacaoId,
   cartaz,
@@ -35,6 +43,8 @@ export function ToparDesafio({
   respostas,
   abrir = false,
   telaCheia = false,
+  gabarito = null,
+  nota = null,
   children,
 }: {
   situacaoId: string;
@@ -53,9 +63,17 @@ export function ToparDesafio({
    * cartas, mas na mesma tela, sem scroll", também no computador): abre por cima da página, em passos
    */
   telaCheia?: boolean;
+  /** o gabarito das cartas (para dizer quantas a pessoa acertou, se já jogou) */
+  gabarito?: boolean[] | null;
+  /** a nota da resposta com as palavras, se a pessoa já respondeu */
+  nota?: number | null;
   children: ReactNode;
 }) {
   const rascunho = useSyncExternalStore(nadaMuda, () => temRascunho(situacaoId), () => false);
+  const jogadas = useSyncExternalStore(nadaMuda, () => cartasGuardadas(situacaoId), () => null);
+  const acertos = gabarito ? acertosGuardados(gabarito, jogadas) : null;
+  // já jogou ou já respondeu nesta semana: o convite diz, e o botão leva ao resultado
+  const jaFez = acertos !== null || nota !== null;
   const [aberto, setAberto] = useState(abrir);
   const [tocou, setTocou] = useState(false);
   const conteudo = useRef<HTMLDivElement>(null);
@@ -99,10 +117,10 @@ export function ToparDesafio({
                 setAberto(false);
                 setTocou(false);
               }}
-              aria-label="Fechar o desafio"
-              className="flex size-11 shrink-0 items-center justify-center rounded-pill text-ink hover:bg-surface-300"
+              className="flex min-h-11 shrink-0 items-center gap-1 rounded-pill px-3 text-label text-ink hover:bg-surface-300"
             >
-              <X aria-hidden className="size-6" />
+              Fechar
+              <X aria-hidden className="size-5" />
             </button>
           </div>
           <div ref={conteudo} tabIndex={-1} className="flex-1 overflow-y-auto outline-none">
@@ -169,6 +187,17 @@ export function ToparDesafio({
           ))}
         </ol>
 
+        {jaFez && (
+          <p className="flex items-center gap-2 rounded-md bg-surface-200 px-3 py-2 text-label text-ink">
+            <Check aria-hidden className="size-5 shrink-0 text-cerrado-text" strokeWidth={3} />
+            <span>
+              Você já jogou esta semana
+              {acertos !== null && gabarito ? `: ${acertos} de ${gabarito.length} nas cartas` : ""}
+              {nota !== null ? `${acertos !== null ? " ·" : ":"} nota ${notaComVirgula(nota)} na resposta` : ""}
+            </span>
+          </p>
+        )}
+
         <button
           type="button"
           onClick={() => {
@@ -177,7 +206,7 @@ export function ToparDesafio({
           }}
           className="flex min-h-14 w-full items-center justify-center rounded-pill bg-ink px-6 font-display text-h3 text-surface-100 transition-transform hover:scale-[1.01] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.99] motion-reduce:transition-none"
         >
-          {telaCheia && rascunho ? "Ver meu resultado" : "Topar o desafio"}
+          {telaCheia && (rascunho || jaFez) ? "Ver meu resultado" : "Topar o desafio"}
         </button>
 
         {(prazo || respostas >= 3) && (

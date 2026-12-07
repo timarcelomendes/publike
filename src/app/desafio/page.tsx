@@ -7,7 +7,7 @@ import { EsperaDoDesafio } from "@/components/desafio/espera";
 import { MarcarDesafioVisto } from "@/components/desafio/no-menu";
 import { SugerirAoDesafio } from "@/components/desafio/sugerir";
 import { ToparDesafio } from "@/components/desafio/topar";
-import { cartasDaSituacao } from "@/lib/desafio-cartas";
+import { cartasDaSituacao, gabaritoDaSituacao } from "@/lib/desafio-cartas";
 import { SeletorDeArea, TelaDaSituacao } from "@/components/desafio/situacao";
 import { ContarVisitaDeTela } from "@/components/contar-visita-de-tela";
 import { Container, Esqueleto } from "@/components/ui/basicos";
@@ -243,6 +243,8 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
           href: link(s.funcao),
           ativa: s.id === ativa.id,
           nota: naPrevia ? null : (respondidas.get(s.id)?.nota ?? null),
+          id: s.id,
+          gabarito: naPrevia ? null : gabaritoDaSituacao(s.id),
         }))}
       />
 
@@ -261,6 +263,8 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
           respostas={"respostas" in ativa ? Number(ativa.respostas ?? 0) : 0}
           abrir={topar}
           telaCheia={comCartas}
+          gabarito={naPrevia ? null : gabaritoDaSituacao(ativa.id)}
+          nota={naPrevia ? null : (respondidas.get(ativa.id)?.nota ?? null)}
         >
           {tela}
         </ToparDesafio>

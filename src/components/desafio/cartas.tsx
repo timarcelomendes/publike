@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, ChevronDown, Pointer, Star, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, ChevronLeft, Pointer, Star, X } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -10,7 +10,8 @@ import {
   type PointerEvent as EventoPonteiro,
   type ReactNode,
 } from "react";
-import { chaveDasCartas, type CartaDoDesafio } from "@/lib/desafio-cartas";
+import { acertosGuardados, chaveDasCartas, type CartaDoDesafio } from "@/lib/desafio-cartas";
+import { useFecharDesafio } from "./topar";
 
 // O jogo de cartas do Desafio (07/12/2026, Marcelo: "jogo de cartas para o desafio, usando a lógica do descobrir"; e
 // depois: "não está com estilo de cartas" e "criar um movimento com aqueles movimentos de mãos que indicam que podem
@@ -20,7 +21,12 @@ import { chaveDasCartas, type CartaDoDesafio } from "@/lib/desafio-cartas";
 // mesa. No fim, quantas acertou. As escolhas ficam neste aparelho: quem volta vê o resultado.
 
 const LIMIAR = 90;
-const nadaMuda = () => () => {};
+/** avisa as outras partes da página (o visto nas áreas) quando a pessoa termina as cartas */
+const EVENTO = "publike-cartas";
+function ouvirCartas(avisar: () => void) {
+  window.addEventListener(EVENTO, avisar);
+  return () => window.removeEventListener(EVENTO, avisar);
+}
 
 function lerGuardadas(situacaoId: string): string | null {
   try {
@@ -108,7 +114,8 @@ export function JogoDeCartas({
   /** o que vem depois do resultado (a resposta falada, valendo a dourada) */
   children?: ReactNode;
 }) {
-  const guardado = useSyncExternalStore(nadaMuda, () => lerGuardadas(situacaoId), () => null);
+  const guardado = useSyncExternalStore(ouvirCartas, () => lerGuardadas(situacaoId), () => null);
+  const fechar = useFecharDesafio();
   const [escolhas, setEscolhas] = useState<boolean[]>([]);
   /** a escolha da carta de cima: com ela, a carta está virada, mostrando se acertou */
   const [escolha, setEscolha] = useState<boolean | null>(null);
@@ -120,6 +127,9 @@ export function JogoDeCartas({
   /** o 1º passo: lendo a situação */
   const [lendo, setLendo] = useState(Boolean(situacao));
   const inicio = useRef<number | null>(null);
+  /** o arrasto vai para a tela uma vez por quadro (no celular, o dedo manda muitos eventos por quadro) */
+  const ultimoX = useRef(0);
+  const quadro = useRef<number | null>(null);
   const resultado = useRef<HTMLElement>(null);
 
   // jogou agora: as escolhas desta vez; senão, as que o aparelho guardou
@@ -150,6 +160,7 @@ export function JogoDeCartas({
         if (novas.length === cartas.length) {
           try {
             window.localStorage.setItem(chaveDasCartas(situacaoId), JSON.stringify(novas));
+            window.dispatchEvent(new Event(EVENTO));
           } catch {
             // sem o aparelho guardar, o resultado vale só nesta visita
           }
@@ -186,18 +197,28 @@ export function JogoDeCartas({
   function apertar(e: EventoPonteiro<HTMLDivElement>) {
     if (saindo !== null) return;
     inicio.current = e.clientX;
+    ultimoX.current = 0;
     e.currentTarget.setPointerCapture(e.pointerId);
     setMexeu(true);
     setArrasto({ x: 0, ativo: true });
   }
   function mover(e: EventoPonteiro<HTMLDivElement>) {
     if (inicio.current === null) return;
-    setArrasto({ x: e.clientX - inicio.current, ativo: true });
+    ultimoX.current = e.clientX - inicio.current;
+    if (quadro.current !== null) return;
+    quadro.current = window.requestAnimationFrame(() => {
+      quadro.current = null;
+      if (inicio.current !== null) setArrasto({ x: ultimoX.current, ativo: true });
+    });
   }
   function soltar() {
     if (inicio.current === null) return;
     inicio.current = null;
-    const x = arrasto.x;
+    if (quadro.current !== null) {
+      window.cancelAnimationFrame(quadro.current);
+      quadro.current = null;
+    }
+    const x = ultimoX.current;
     if (virada) {
       // virada: arrastar para qualquer lado ou só tocar tira a carta
       if (Math.abs(x) > LIMIAR) proxima(x > 0);
@@ -290,12 +311,21 @@ export function JogoDeCartas({
           onClick={() => setLendo(false)}
           className="flex min-h-14 w-full items-center justify-center gap-2 rounded-pill bg-ink px-6 font-display text-h3 text-surface-100 shadow-card transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.99] motion-reduce:transition-none"
         >
-          Ver as cartas
+          {escolhas.length ? "Voltar às cartas" : "Ver as cartas"}
           <ArrowRight aria-hidden className="size-5" />
         </button>
         <p className="text-center text-body-sm text-ink-muted">
           {cartas.length} atitudes. Para cada uma: você faria ou não?
         </p>
+        {fechar && (
+          <button
+            type="button"
+            onClick={fechar}
+            className="min-h-11 self-center text-label text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+          >
+            Desistir
+          </button>
+        )}
       </div>
     );
   }
@@ -308,8 +338,18 @@ export function JogoDeCartas({
 
   return (
     <section aria-labelledby={`cartas-${situacaoId}`} className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <h3 id={`cartas-${situacaoId}`} className="font-display text-h3">
+      <div className="flex items-center justify-between gap-2">
+        {situacao && (
+          <button
+            type="button"
+            onClick={() => setLendo(true)}
+            aria-label="Voltar para a situação"
+            className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-pill text-ink hover:bg-surface-300"
+          >
+            <ChevronLeft aria-hidden className="size-6" />
+          </button>
+        )}
+        <h3 id={`cartas-${situacaoId}`} className="mr-auto font-display text-h3">
           Você faria isso?
         </h3>
         <Pontos cartas={cartas} escolhas={escolhas} atual={indice} />
@@ -348,6 +388,7 @@ export function JogoDeCartas({
           style={{
             transform: `translateX(${x}px) rotate(${x / 18}deg)`,
             transition: transicao,
+            willChange: arrasto.ativo ? "transform" : undefined,
             opacity: saindo !== null ? 0 : 1,
           }}
         >
@@ -463,6 +504,18 @@ export function JogoDeCartas({
       </div>
       <p className="text-center text-body-sm text-ink-muted">
         {virada ? "Toque na carta ou arraste para tirar da mesa." : "Arraste a carta para o lado ou toque num botão."}
+        {fechar && (
+          <>
+            {" "}
+            <button
+              type="button"
+              onClick={fechar}
+              className="inline-flex min-h-9 items-center text-label text-ink-muted underline underline-offset-2 hover:text-ink"
+            >
+              Desistir
+            </button>
+          </>
+        )}
       </p>
     </section>
   );
@@ -496,5 +549,22 @@ function Pontos({ cartas, escolhas, atual }: { cartas: CartaDoDesafio[]; escolha
         );
       })}
     </ol>
+  );
+}
+
+/** O visto e os acertos na área (no seletor das áreas), para quem já jogou as cartas neste aparelho. */
+export function AcertosNaArea({ situacaoId, gabarito, ativa }: { situacaoId: string; gabarito: boolean[]; ativa: boolean }) {
+  const guardado = useSyncExternalStore(ouvirCartas, () => lerGuardadas(situacaoId), () => null);
+  const acertos = acertosGuardados(gabarito, guardado);
+  if (acertos === null) return null;
+  return (
+    <span className={`inline-flex items-center gap-0.5 tabular-nums ${ativa ? "" : "text-cerrado-text"}`}>
+      <Check aria-hidden className="size-4" />
+      {acertos}/{gabarito.length}
+      <span className="sr-only">
+        {" "}
+        (já jogou: {acertos} de {gabarito.length})
+      </span>
+    </span>
   );
 }

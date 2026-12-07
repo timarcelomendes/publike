@@ -136,3 +136,20 @@ export function cartasDaSituacao(id: string): CartaDoDesafio[] | null {
 
 /** Onde o aparelho guarda as escolhas da pessoa (a ordem das cartas; true: faria). */
 export const chaveDasCartas = (situacaoId: string) => `publike_desafio_cartas:${situacaoId}`;
+
+/** O gabarito das cartas (true: um recrutador faria), sem os textos: o que o convite e as áreas precisam para a conta. */
+export function gabaritoDaSituacao(id: string): boolean[] | null {
+  return CARTAS[id]?.map((c) => c.faria) ?? null;
+}
+
+/** Quantas a pessoa acertou, pelas escolhas guardadas no aparelho (null: ainda não jogou todas). */
+export function acertosGuardados(gabarito: boolean[], guardado: string | null): number | null {
+  if (!guardado) return null;
+  try {
+    const v: unknown = JSON.parse(guardado);
+    if (!Array.isArray(v) || v.length !== gabarito.length) return null;
+    return v.filter((f, i) => f === gabarito[i]).length;
+  } catch {
+    return null;
+  }
+}

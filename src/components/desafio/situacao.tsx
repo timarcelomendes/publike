@@ -8,7 +8,7 @@ import { plural } from "@/lib/formato";
 import { falaDisponivel } from "@/lib/ia/transcrever";
 import { meuAlbum, minhasDicas, minhasReferencias } from "@/lib/servidor/desafio-dados";
 import { BotaoLink } from "../ui/botao";
-import { JogoDeCartas } from "./cartas";
+import { AcertosNaArea, JogoDeCartas } from "./cartas";
 import { Cartaz } from "./pecas";
 import { ResponderDesafio } from "./responder";
 
@@ -78,7 +78,15 @@ export function SituacaoLida({
   );
 }
 
-export type AreaNoSeletor = { funcao: string; href: string; ativa: boolean; nota?: number | null };
+export type AreaNoSeletor = {
+  funcao: string;
+  href: string;
+  ativa: boolean;
+  nota?: number | null;
+  /** a situação e o gabarito das cartas: quem já jogou vê o visto e os acertos (guardados no aparelho) */
+  id?: string;
+  gabarito?: boolean[] | null;
+};
 
 /** As áreas da semana, uma por vez: tocar troca a situação (a respondida tem o visto e a nota). */
 export function SeletorDeArea({ areas }: { areas: AreaNoSeletor[] }) {
@@ -106,6 +114,9 @@ export function SeletorDeArea({ areas }: { areas: AreaNoSeletor[] }) {
                 {notaComVirgula(a.nota)}
                 <span className="sr-only"> (respondida)</span>
               </span>
+            )}
+            {a.nota == null && a.id && a.gabarito && (
+              <AcertosNaArea situacaoId={a.id} gabarito={a.gabarito} ativa={a.ativa} />
             )}
           </Link>
         );
