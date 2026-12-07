@@ -44,6 +44,7 @@ export function ToparDesafio({
   abrir = false,
   telaCheia = false,
   gabarito = null,
+  acertosNoAlbum = null,
   nota = null,
   children,
 }: {
@@ -65,13 +66,15 @@ export function ToparDesafio({
   telaCheia?: boolean;
   /** o gabarito das cartas (para dizer quantas a pessoa acertou, se já jogou) */
   gabarito?: boolean[] | null;
+  /** os acertos que estão no álbum (jogou em outro aparelho também): valem mais que os do aparelho */
+  acertosNoAlbum?: number | null;
   /** a nota da resposta com as palavras, se a pessoa já respondeu */
   nota?: number | null;
   children: ReactNode;
 }) {
   const rascunho = useSyncExternalStore(nadaMuda, () => temRascunho(situacaoId), () => false);
   const jogadas = useSyncExternalStore(nadaMuda, () => cartasGuardadas(situacaoId), () => null);
-  const acertos = gabarito ? acertosGuardados(gabarito, jogadas) : null;
+  const acertos = acertosNoAlbum ?? (gabarito ? acertosGuardados(gabarito, jogadas) : null);
   // já jogou ou já respondeu nesta semana: o convite diz, e o botão leva ao resultado
   const jaFez = acertos !== null || nota !== null;
   const [aberto, setAberto] = useState(abrir);
@@ -173,7 +176,7 @@ export function ToparDesafio({
               <Star aria-hidden className="size-3.5 fill-current" />
               {area}
             </span>
-            <span>1 minuto</span>
+            <span>3 minutos</span>
           </p>
           <h2
             id={`convite-${situacaoId}`}
@@ -200,7 +203,7 @@ export function ToparDesafio({
       <div className="flex flex-col gap-3">
         {/* é um caminho de verdade, em ordem: os números mostram que é curto */}
         <ol className="hidden flex-wrap justify-between gap-2 text-body-sm sm:flex sm:flex-col sm:justify-start">
-          {["Ler", "Escolher as cartas", "Ver se acertou"].map((passo, i) => (
+          {["Ler", "Escolher as cartas", "Ver se acertou", "Carta extra, valendo a dourada"].map((passo, i) => (
             <li key={passo} className="flex items-center gap-1.5">
               <span
                 aria-hidden
@@ -219,7 +222,7 @@ export function ToparDesafio({
             <span>
               Você já jogou esta semana
               {acertos !== null && gabarito ? `: ${acertos} de ${gabarito.length} nas cartas` : ""}
-              {nota !== null ? `${acertos !== null ? " ·" : ":"} nota ${notaComVirgula(nota)} na resposta` : ""}
+              {nota !== null ? `${acertos !== null ? " ·" : ":"} nota ${notaComVirgula(nota)} na carta extra` : ""}
             </span>
           </p>
         )}

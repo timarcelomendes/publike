@@ -3,12 +3,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { obterMeuPerfil, obterUsuario } from "@/lib/dados";
 import { FUNCOES_DESAFIO, funcaoNaFrase, nomeDaReferencia, notaComVirgula } from "@/lib/desafio";
-import { cartasDaSituacao } from "@/lib/desafio-cartas";
+import { cartaExtraDaSituacao, cartasDaSituacao } from "@/lib/desafio-cartas";
 import { plural } from "@/lib/formato";
 import { falaDisponivel } from "@/lib/ia/transcrever";
-import { meuAlbum, minhasDicas, minhasReferencias } from "@/lib/servidor/desafio-dados";
+import { meuAlbum, minhasCartas, minhasDicas, minhasReferencias } from "@/lib/servidor/desafio-dados";
 import { BotaoLink } from "../ui/botao";
-import { AcertosNaArea, JogoDeCartas } from "./cartas";
+import { AcertosNaArea, CartaExtra, JogoDeCartas } from "./cartas";
 import { Cartaz } from "./pecas";
 import { ResponderDesafio } from "./responder";
 
@@ -83,9 +83,10 @@ export type AreaNoSeletor = {
   href: string;
   ativa: boolean;
   nota?: number | null;
-  /** a situação e o gabarito das cartas: quem já jogou vê o visto e os acertos (guardados no aparelho) */
+  /** a situação e o gabarito das cartas: quem já jogou vê o visto e os acertos (do álbum ou do aparelho) */
   id?: string;
   gabarito?: boolean[] | null;
+  acertos?: number | null;
 };
 
 /** As áreas da semana, uma por vez: tocar troca a situação (a respondida tem o visto e a nota). */
@@ -116,7 +117,7 @@ export function SeletorDeArea({ areas }: { areas: AreaNoSeletor[] }) {
               </span>
             )}
             {a.nota == null && a.id && a.gabarito && (
-              <AcertosNaArea situacaoId={a.id} gabarito={a.gabarito} ativa={a.ativa} />
+              <AcertosNaArea situacaoId={a.id} gabarito={a.gabarito} ativa={a.ativa} doAlbum={a.acertos} />
             )}
           </Link>
         );
@@ -145,8 +146,10 @@ export async function TelaDaSituacao({
   previa?: string | null;
 }) {
   const usuario = await obterUsuario();
-  // o jogo de cartas (07/12/2026): primeiro as cartas; a resposta falada vem depois, valendo a dourada
+  // o jogo de cartas (07/12/2026): primeiro as cartas (a figurinha, com os acertos); depois, a carta extra (a situação
+  // complica), respondida com as palavras, valendo a nota e a dourada
   const cartas = cartasDaSituacao(s.id);
+  const extra = cartas ? cartaExtraDaSituacao(s.id) : null;
   if (previa !== null) {
     const responder = (
       <ResponderDesafio
@@ -157,6 +160,7 @@ export async function TelaDaSituacao({
         guardada={null}
         previa
         sair={sair}
+        compacto={Boolean(extra)}
       />
     );
     return (
@@ -170,7 +174,12 @@ export async function TelaDaSituacao({
         </p>
         {!cartas && <SituacaoLida s={s} titulo={titulo} />}
         {cartas ? (
-          <JogoDeCartas situacaoId={s.id} cartas={cartas} situacao={<SituacaoLida s={s} titulo={titulo} compacta />}>
+          <JogoDeCartas
+            situacaoId={s.id}
+            cartas={cartas}
+            extra={extra}
+            situacao={<SituacaoLida s={s} titulo={titulo} compacta />}
+          >
             {responder}
           </JogoDeCartas>
         ) : (
@@ -180,12 +189,13 @@ export async function TelaDaSituacao({
     );
   }
 
-  const [perfil, album, dicas, referencias] = usuario
-    ? await Promise.all([obterMeuPerfil(), meuAlbum(), minhasDicas(), minhasReferencias()])
-    : [null, null, [], []];
+  const [perfil, album, dicas, referencias, jogadas] = usuario
+    ? await Promise.all([obterMeuPerfil(), meuAlbum(), minhasDicas(), minhasReferencias(), minhasCartas()])
+    : [null, null, [], [], null];
   const referencia = referencias.some((r) => r.funcao === s.funcao) ? nomeDaReferencia(s.funcao) : null;
   const minha = album?.find((a) => a.situacao_id === s.id) ?? null;
   const pessoa = perfil?.tipo === "pessoa";
+  const minhasJogadas = jogadas?.find((j) => j.situacao_id === s.id)?.escolhas ?? null;
   // com cartas, a figurinha vem na resposta falada (embaixo, "Valendo a dourada"): aqui, só quantos responderam
   const rodape = cartas ? (
     s.respostas ? (
@@ -201,7 +211,9 @@ export async function TelaDaSituacao({
   const depois = !usuario ? (
     <div className="flex flex-col gap-2 rounded-lg bg-surface-200 p-5 shadow-card">
       <p className="text-body">
-        {cartas ? (
+        {extra ? (
+          "Entre para responder a carta extra e ver a sua nota na hora. É grátis."
+        ) : cartas ? (
           <>
             <span className="font-semibold">Valendo a dourada:</span> conte com as suas palavras o que você faria. Entre
             para responder e ver a sua nota na hora. É grátis.
@@ -224,7 +236,7 @@ export async function TelaDaSituacao({
     </p>
   ) : (
     <>
-      {cartas && !minha && (
+      {cartas && !extra && !minha && (
         <div className="flex flex-col gap-1">
           <h3 className="font-display text-h3">Valendo a dourada</h3>
           <p className="text-body-sm text-ink-muted">
@@ -240,6 +252,7 @@ export async function TelaDaSituacao({
         resultadoEm="domingo, às 18h"
         referencia={referencia}
         sair={sair}
+        compacto={Boolean(extra)}
         guardada={
           minha
             ? {
@@ -262,11 +275,17 @@ export async function TelaDaSituacao({
   return (
     <div className="flex flex-col gap-4">
       {!(cartas && !minha) && <SituacaoLida s={s} titulo={titulo} rodape={rodape} />}
+      {/* quem já respondeu a carta extra vê a pergunta e a resposta */}
+      {extra && minha && <CartaExtra texto={extra} />}
       {/* quem já respondeu com as palavras (em outro aparelho) vê a resposta direto, sem as cartas na frente */}
       {cartas && !minha ? (
         <JogoDeCartas
           situacaoId={s.id}
           cartas={cartas}
+          extra={extra}
+          jogadas={minhasJogadas}
+          logado={Boolean(usuario) && pessoa && Boolean(s.aberto)}
+          entrar={!usuario && s.aberto ? `/entrar?next=${encodeURIComponent(aqui)}` : null}
           situacao={<SituacaoLida s={s} titulo={titulo} rodape={rodape} compacta />}
         >
           {depois}

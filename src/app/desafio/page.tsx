@@ -27,6 +27,7 @@ import { IMAGEM_DO_SITE } from "@/lib/seo";
 import {
   ligaDasCidades,
   meuAlbum,
+  minhasCartas,
   minhaArea,
   minhasReferencias,
   proximoDesafio,
@@ -37,7 +38,7 @@ import {
 
 const TITULO = "Desafio da semana";
 const DESCRICAO =
-  "Toda segunda, uma situação de trabalho em atendimento, cozinha, DP e fiscal e vendas. Escolha as cartas, veja na hora se acertou e dispute a figurinha dourada no currículo.";
+  "Toda segunda, uma situação de trabalho em atendimento, cozinha, DP e fiscal, vendas, saúde e tecnologia. Escolha as cartas, veja na hora se acertou e responda a carta extra para disputar a figurinha dourada no currículo.";
 
 export const metadata: Metadata = {
   title: TITULO,
@@ -75,7 +76,7 @@ export default function PaginaDesafio({ searchParams }: { searchParams: Parametr
               Treine para a entrevista e apareça para quem contrata
             </h1>
             <p className="max-w-2xl text-body text-ink-muted sm:text-body-lg">
-              Uma situação por semana, do tipo que cai em entrevista. Escolha as cartas e veja na hora se acertou.
+              Uma situação por semana, do tipo que cai em entrevista. Escolha as cartas, veja na hora se acertou e responda a carta extra.
             </p>
           </header>
           <Suspense fallback={<Esqueleto className="h-96" />}>
@@ -112,9 +113,16 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
   // veio do "Responder" do Início (ou entrou para responder): a situação já abre, sem o convite
   const topar = primeiro(sp.topar) === "1";
   const [situacoes, usuario] = await Promise.all([situacoesDaSemana(), obterUsuario()]);
-  const [perfil, album, referencias, area, previa] = usuario
-    ? await Promise.all([obterMeuPerfil(), meuAlbum(), minhasReferencias(), minhaArea(), situacoesDaPrevia()])
-    : [null, null, [], null, []];
+  const [perfil, album, referencias, area, previa, jogadas] = usuario
+    ? await Promise.all([
+        obterMeuPerfil(),
+        meuAlbum(),
+        minhasReferencias(),
+        minhaArea(),
+        situacoesDaPrevia(),
+        minhasCartas(),
+      ])
+    : [null, null, [], null, [], null];
   const semana = situacoes ?? [];
   // a equipe: a prévia quando pede ou quando não tem desafio no ar
   const naPrevia = previa.length > 0 && (pediuPrevia || semana.length === 0);
@@ -152,6 +160,8 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
   }
 
   const respondidas = new Map((album ?? []).map((a) => [a.situacao_id, a]));
+  // as cartas que já estão no álbum (jogadas em outro aparelho também contam)
+  const acertosNoAlbum = new Map((jogadas ?? []).map((j) => [j.situacao_id, j.acertos]));
   // a da área pedida; senão a da área da pessoa; senão a primeira que falta responder; senão a primeira
   const ativa =
     lista.find((s) => s.funcao === areaPedida) ??
@@ -245,6 +255,7 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
           nota: naPrevia ? null : (respondidas.get(s.id)?.nota ?? null),
           id: s.id,
           gabarito: naPrevia ? null : gabaritoDaSituacao(s.id),
+          acertos: naPrevia ? null : (acertosNoAlbum.get(s.id) ?? null),
         }))}
       />
 
@@ -264,6 +275,7 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
           abrir={topar}
           telaCheia={comCartas}
           gabarito={naPrevia ? null : gabaritoDaSituacao(ativa.id)}
+          acertosNoAlbum={naPrevia ? null : (acertosNoAlbum.get(ativa.id) ?? null)}
           nota={naPrevia ? null : (respondidas.get(ativa.id)?.nota ?? null)}
         >
           {tela}

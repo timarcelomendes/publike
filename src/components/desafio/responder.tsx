@@ -123,6 +123,7 @@ export function ResponderDesafio({
   referencia = null,
   previa = false,
   sair = "/desafio",
+  compacto = false,
 }: {
   situacao: { id: string; titulo: string; numero: number };
   podeFalar: boolean;
@@ -138,6 +139,8 @@ export function ResponderDesafio({
    * resposta começa de novo ali mesmo)
    */
   sair?: string | null;
+  /** embaixo da carta extra: o falar e o escrever primeiro, e o que conta na nota numa frase (cabe na tela) */
+  compacto?: boolean;
 }) {
   const gravaAqui = useSyncExternalStore(nadaMuda, podeGravarFala, () => false);
   const [etapa, setEtapa] = useState<Etapa>("escolher");
@@ -348,24 +351,26 @@ export function ResponderDesafio({
 
       {etapa === "escolher" && (
         <>
-          <div className="flex flex-col gap-3 rounded-lg bg-surface-200 p-4 shadow-card sm:p-5">
-            <p className="text-label">O que conta na nota</p>
-            <ul className="flex flex-wrap gap-2">
-              {CRITERIOS_DESAFIO.map((c) => {
-                const Icone = ICONE_DO_CRITERIO[c.id];
-                return (
-                  <li key={c.id} className="flex items-center gap-1.5 rounded-pill bg-surface-300 px-3 py-1.5 text-body-sm">
-                    <Icone aria-hidden className="size-4 shrink-0 text-terra-text" />
-                    {CRITERIO_CURTO[c.id] ?? c.nome}
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="text-body-sm text-ink-muted">
-              Gíria e sotaque não tiram ponto. Nota baixa não aparece para as empresas: elas só veem a dourada e, se você
-              deixar, a sua resposta.
-            </p>
-          </div>
+          {!compacto && (
+            <div className="flex flex-col gap-3 rounded-lg bg-surface-200 p-4 shadow-card sm:p-5">
+              <p className="text-label">O que conta na nota</p>
+              <ul className="flex flex-wrap gap-2">
+                {CRITERIOS_DESAFIO.map((c) => {
+                  const Icone = ICONE_DO_CRITERIO[c.id];
+                  return (
+                    <li key={c.id} className="flex items-center gap-1.5 rounded-pill bg-surface-300 px-3 py-1.5 text-body-sm">
+                      <Icone aria-hidden className="size-4 shrink-0 text-terra-text" />
+                      {CRITERIO_CURTO[c.id] ?? c.nome}
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="text-body-sm text-ink-muted">
+                Gíria e sotaque não tiram ponto. Nota baixa não aparece para as empresas: elas só veem a dourada e, se você
+                deixar, a sua resposta.
+              </p>
+            </div>
+          )}
 
           <div role="group" aria-label="Como você quer responder?" className="grid gap-3 sm:grid-cols-2">
             {falaAqui && (
@@ -385,6 +390,11 @@ export function ResponderDesafio({
               onClick={escrever}
             />
           </div>
+          {compacto && (
+            <p className="text-body-sm text-ink-muted">
+              Conta na nota: resolver, cuidar das pessoas, seguir as regras e explicar bem. Gíria e sotaque não tiram ponto.
+            </p>
+          )}
           {salvo && (
             <Aviso tipo="sucesso">Rascunho salvo neste aparelho. Volte quando quiser e toque em “Continuar o que escrevi”.</Aviso>
           )}

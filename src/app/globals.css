@@ -429,6 +429,18 @@
   }
 }
 
+/* A carta extra do Desafio entra virando, como uma carta tirada do baralho */
+@keyframes carta-extra {
+  from {
+    opacity: 0;
+    transform: perspective(900px) rotateY(75deg) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(900px) rotateY(0) translateY(0);
+  }
+}
+
 @keyframes colar {
   0% {
     opacity: 0;

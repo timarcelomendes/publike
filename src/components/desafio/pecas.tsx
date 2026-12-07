@@ -136,13 +136,14 @@ export function ComoFunciona() {
     {
       icone: Sparkles,
       titulo: "Veja se acertou",
-      texto: "Na hora, com o porquê de cada carta: o que um recrutador faria no seu lugar.",
+      texto:
+        "Na hora, com o porquê de cada carta: o que um recrutador faria no seu lugar. A figurinha vai para o seu álbum, com os acertos.",
     },
     {
       icone: Star,
-      titulo: "Valendo a dourada",
+      titulo: "Carta extra, valendo a dourada",
       texto:
-        "Depois, conte com as suas palavras em 1 minuto. No domingo, as melhores respostas ganham a figurinha dourada no currículo, que as empresas veem.",
+        "No fim, a situação complica. Conte, falando ou escrevendo, o que você faz e veja a sua nota na hora. No domingo, as melhores respostas ganham a figurinha dourada no currículo, que as empresas veem.",
     },
   ];
   return (
@@ -191,7 +192,7 @@ export function OQueApareceNoCurriculo() {
       itens: [
         "A dourada aparece no seu currículo como um selo (★ Destaque em …), para as empresas e agências que buscam talentos ou recebem a sua candidatura.",
         "A sua nota e a sua resposta só aparecem se você marcar “Deixar as empresas lerem”. Sem marcar, elas veem só a dourada.",
-        "As cartas são treino: o resultado fica só no seu celular. As figurinhas comuns ficam no seu álbum, só para você.",
+        "As cartas viram figurinha no seu álbum, com os acertos. O álbum é só seu: as empresas não veem.",
       ],
     },
     {
@@ -199,7 +200,7 @@ export function OQueApareceNoCurriculo() {
       titulo: "Para empresas e agências",
       itens: [
         "O selo ★ Destaque em … quer dizer que a pessoa ficou entre as melhores respostas da semana (os 10% melhores, com nota 7 ou mais) numa situação real da função.",
-        "A nota vem da IA, que avalia a resposta com as palavras da própria pessoa. Com 10 votos ou mais, metade da nota vem dos votos de quem trabalha na área.",
+        "A nota vem da IA, que avalia a resposta da pessoa, com as palavras dela, à carta extra: a situação complica e ela conta o que faz. Com 10 votos ou mais, metade da nota vem dos votos de quem trabalha na área.",
         "Aparecem as douradas dos últimos 6 meses. Quando a pessoa deixa, você lê a resposta dela na ficha.",
       ],
     },

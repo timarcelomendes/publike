@@ -185,6 +185,38 @@ const CARTAS: Record<string, CartaDoDesafio[]> = {
   ],
 };
 
+/**
+ * A carta extra (07/12/2026, Marcelo: "falar seria praticamente repetir o que foi respondido [...] nas cartas"; "preciso de
+ * algo assertivo e definitivo"): depois das cartas, a situação complica, e a pessoa conta, falando ou escrevendo, o que
+ * faz agora. É o que vale a nota e a dourada, porque as cartas não respondem. A referência da IA para ela fica no
+ * servidor (src/lib/servidor/desafio-extra.ts), fora do que vai para o navegador.
+ */
+const EXTRAS: Record<string, string> = {
+  // atendimento 1: Troco errado
+  "d915a2cc-5847-4c2e-9966-32b307f6326c":
+    "O fiscal confere o caixa e não falta nada: o troco estava certo. O cliente não aceita, fala ainda mais alto e diz que vai postar tudo nas redes. O que você faz agora?",
+  // cozinha 1: Frango estranho
+  "07468d34-dc4a-4daa-a364-9fb270930f1c":
+    "O dono não atende. O fornecedor liga e garante que o frango está bom: “é só o cheiro da embalagem, pode usar”. O que você faz agora?",
+  // dp 1: Pediu demissão
+  "5be0423c-164e-4640-a2a2-65fa899b7ded":
+    "No dia seguinte, ela volta: arrumou outro emprego, que começa na segunda, e não vai conseguir cumprir o aviso. Quer saber se vai ter desconto e se tem como resolver. O que você explica e faz?",
+  // vendas 1: Só olhando
+  "cbbd5a33-6b44-440e-a2e6-0371d8bf721c":
+    "Ele volta com um tênis na mão: gostou, mas diz que no site está R$ 60 mais barato e que vai comprar por lá. O que você faz agora?",
+  // saúde 1: Agulha no chão
+  "9a0b00bb-74a4-407d-9c5d-3b45ec30b07b":
+    "Você recolhe a agulha com a pinça, mas o coletor amarelo da sala está cheio, já passando da linha, e não tem outro ali. O que você faz agora?",
+  // tecnologia 1: Sistema fora do ar
+  "acd69410-2a21-48ea-87e8-ada9df136649":
+    "Você descobre que todas as lojas pararam. A equipe de sistemas já está resolvendo, mas as gerentes não param de ligar perguntando o que fazer com as filas. O que você faz agora?",
+};
+
+/** A carta extra da situação: a complicação que vale a nota e a dourada (null: sem carta extra). */
+export function cartaExtraDaSituacao(id: string): string | null {
+  return EXTRAS[id] ?? null;
+}
+
 /** As cartas da situação (null: a situação não tem cartas, e segue só com a resposta falada). */
 export function cartasDaSituacao(id: string): CartaDoDesafio[] | null {
   return CARTAS[id] ?? null;

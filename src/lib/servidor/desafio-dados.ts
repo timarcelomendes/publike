@@ -79,6 +79,31 @@ export const meuAlbum = cache(async (): Promise<FigurinhaDoAlbum[] | null> => {
 
 export type DestaqueDoDesafio = { funcao: string; semana: string; resolvidas: number };
 
+export type CartasJogadas = {
+  situacao_id: string;
+  funcao: string;
+  numero: number;
+  titulo: string;
+  semana: string;
+  acertos: number;
+  total: number;
+  escolhas: boolean[];
+};
+
+/** As cartas que a pessoa jogou (migração 20271222120000): viram figurinha no álbum, com os acertos. Null: sem a migração. */
+export const minhasCartas = cache(async (): Promise<CartasJogadas[] | null> => {
+  if (MODO_DEMO) return null;
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("desafio_minhas_cartas");
+  if (error) {
+    if (error.code !== "PGRST202" && error.code !== "42501") {
+      console.error("Publike: falha ao ler as cartas do desafio:", error.message);
+    }
+    return null;
+  }
+  return (data ?? []) as CartasJogadas[];
+});
+
 /** As douradas dos últimos 6 meses de cada pessoa (o selo nas listas e no currículo). Sem a migração, vazio. */
 export async function destaquesDoDesafio(perfis: string[]): Promise<Map<string, DestaqueDoDesafio[]>> {
   const mapa = new Map<string, DestaqueDoDesafio[]>();
@@ -104,6 +129,8 @@ export type RespostaParaEmpresa = {
   nota: number;
   dourada: boolean;
   texto: string;
+  /** a situação (para mostrar a carta extra respondida); sem a migração 20271222120000, não vem */
+  situacao_id?: string;
 };
 
 /** As respostas que a pessoa deixou as empresas lerem (só para conta de empresa). Sem a migração, vazio. */
@@ -119,12 +146,13 @@ export type ResumoDoDesafio = { faltam: number; figurinhas: number; douradas: nu
 
 /** O bloco do Painel: quantas da semana faltam, as figurinhas, as douradas e a última nota. Null: sem a migração. */
 export async function resumoDoDesafio(): Promise<ResumoDoDesafio | null> {
-  const [situacoes, album] = await Promise.all([situacoesDaSemana(), meuAlbum()]);
+  const [situacoes, album, cartas] = await Promise.all([situacoesDaSemana(), meuAlbum(), minhasCartas()]);
   if (situacoes === null || album === null) return null;
-  const feitas = new Set(album.map((a) => a.situacao_id));
+  // as cartas jogadas também contam (a figurinha com os acertos)
+  const feitas = new Set([...album.map((a) => a.situacao_id), ...(cartas ?? []).map((c) => c.situacao_id)]);
   return {
     faltam: situacoes.filter((s) => s.aberto && !feitas.has(s.id)).length,
-    figurinhas: album.length,
+    figurinhas: feitas.size,
     douradas: album.filter((a) => a.dourada).length,
     ultimaNota: album[0] ? Number(album[0].nota) : null,
   };

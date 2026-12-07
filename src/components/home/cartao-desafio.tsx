@@ -55,7 +55,7 @@ export async function CartaoDoDesafio() {
         <p className="text-body-sm text-ink-muted">
           {feitas.length
             ? `Sua nota em ${feitas[0].titulo.toLowerCase()}: ${notaComVirgula(respondidas.get(feitas[0].id)?.nota)}. Falta ${falta.titulo.toLowerCase()}.`
-            : "Escolha as cartas e veja na hora se acertou. Depois, conte com as suas palavras e dispute a dourada."}
+            : "Escolha as cartas e veja na hora se acertou. Depois, responda a carta extra e dispute a dourada."}
         </p>
         <Link
           href={`/desafio?area=${falta.funcao}&topar=1`}

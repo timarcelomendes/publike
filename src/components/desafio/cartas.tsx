@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, Check, ChevronDown, ChevronLeft, Pointer, Star, X } from "lucide-react";
+import Link from "next/link";
 import {
   useCallback,
   useEffect,
@@ -10,6 +11,7 @@ import {
   type PointerEvent as EventoPonteiro,
   type ReactNode,
 } from "react";
+import { guardarCartas } from "@/lib/acoes/desafio-cartas";
 import { acertosGuardados, chaveDasCartas, type CartaDoDesafio } from "@/lib/desafio-cartas";
 import { useFecharDesafio } from "./topar";
 
@@ -18,7 +20,9 @@ import { useFecharDesafio } from "./topar";
 // mover/virar a carta e já ver o resultado"). Um baralho: as cartas de trás mostram o verso amarelo; a de cima, a
 // atitude. A mão balança a carta até a pessoa mexer. Arrastar para a direita (faria) ou para a esquerda (não faria), ou
 // os botões e as setas: a carta vira e mostra na hora se acertou e por quê; tocar nela (ou em "Próxima carta") a tira da
-// mesa. No fim, quantas acertou. As escolhas ficam neste aparelho: quem volta vê o resultado.
+// mesa. No fim, quantas acertou. As escolhas ficam neste aparelho: quem volta vê o resultado. Quem entrou leva a
+// figurinha para o álbum, com os acertos. Depois, a carta extra: a situação complica, e a resposta com as palavras vale a
+// nota e a dourada (07/12/2026, Marcelo: "preciso de algo assertivo e definitivo").
 
 const LIMIAR = 90;
 /** avisa as outras partes da página (o visto nas áreas) quando a pessoa termina as cartas */
@@ -33,6 +37,16 @@ function lerGuardadas(situacaoId: string): string | null {
     return window.localStorage.getItem(chaveDasCartas(situacaoId));
   } catch {
     return null;
+  }
+}
+
+/** O aparelho anota que as cartas desta situação já foram para o álbum (para não mandar de novo). */
+const chaveEnviada = (situacaoId: string) => `publike_desafio_cartas_enviadas:${situacaoId}`;
+function lerEnviada(situacaoId: string): boolean {
+  try {
+    return window.localStorage.getItem(chaveEnviada(situacaoId)) === "1";
+  } catch {
+    return false;
   }
 }
 
@@ -105,16 +119,34 @@ export function JogoDeCartas({
   situacaoId,
   cartas,
   situacao,
+  extra = null,
+  jogadas = null,
+  logado = false,
+  entrar = null,
   children,
 }: {
   situacaoId: string;
   cartas: CartaDoDesafio[];
   /** a situação para ler antes (o 1º passo): com ela, as cartas só aparecem depois do "Ver as cartas" */
   situacao?: ReactNode;
-  /** o que vem depois do resultado (a resposta falada, valendo a dourada) */
+  /** a carta extra (a complicação que vale a dourada): o último passo, com o responder embaixo */
+  extra?: string | null;
+  /** as escolhas que já estão no álbum (jogadas em outro aparelho ou antes): valem mais que as do aparelho */
+  jogadas?: boolean[] | null;
+  /** quem procura trabalho e entrou, com a semana aberta: as cartas jogadas vão para o álbum */
+  logado?: boolean;
+  /** sem entrar: o link para entrar e guardar no álbum */
+  entrar?: string | null;
+  /** o que vem depois do resultado: com a carta extra, embaixo dela (o responder, valendo a dourada) */
   children?: ReactNode;
 }) {
   const guardado = useSyncExternalStore(ouvirCartas, () => lerGuardadas(situacaoId), () => null);
+  const enviada = useSyncExternalStore(ouvirCartas, () => lerEnviada(situacaoId), () => false);
+  /** acabou de ir para o álbum (vale mesmo quando o aparelho não guarda a anotação) */
+  const [foi, setFoi] = useState(false);
+  /** o último passo: a carta extra */
+  const [naExtra, setNaExtra] = useState(false);
+  const topoDaExtra = useRef<HTMLElement>(null);
   const fechar = useFecharDesafio();
   const [escolhas, setEscolhas] = useState<boolean[]>([]);
   /** a escolha da carta de cima: com ela, a carta está virada, mostrando se acertou */
@@ -132,9 +164,15 @@ export function JogoDeCartas({
   const quadro = useRef<number | null>(null);
   const resultado = useRef<HTMLElement>(null);
 
-  // jogou agora: as escolhas desta vez; senão, as que o aparelho guardou
+  // jogou agora: as escolhas desta vez; senão, as do álbum (a primeira vez vale) ou as que o aparelho guardou
+  const doAlbum = jogadas && jogadas.length === cartas.length ? jogadas : null;
   const final =
-    escolhas.length === cartas.length ? escolhas : escolhas.length === 0 ? escolhasValidas(guardado, cartas.length) : null;
+    escolhas.length === cartas.length
+      ? escolhas
+      : escolhas.length === 0
+        ? (doAlbum ?? escolhasValidas(guardado, cartas.length))
+        : null;
+  const noAlbum = logado && (Boolean(doAlbum) || enviada || foi);
   const indice = escolhas.length;
   const atual = cartas[indice];
   const virada = escolha !== null;
@@ -173,6 +211,37 @@ export function JogoDeCartas({
     },
     [escolha, saindo, escolhas, cartas.length, situacaoId],
   );
+
+  // as cartas jogadas vão para o álbum (07/12/2026, "respondi mas não foi para o álbum?"): ao terminar e, para quem
+  // jogou antes de entrar, na volta. O aparelho anota o que já foi, para não mandar de novo (a segunda vez não muda nada).
+  const paraEnviar = logado && !doAlbum && !enviada && final ? final.join(",") : null;
+  useEffect(() => {
+    if (!paraEnviar) return;
+    let vivo = true;
+    guardarCartas(
+      situacaoId,
+      paraEnviar.split(",").map((e) => e === "true"),
+    )
+      .then((ok) => {
+        if (!ok || !vivo) return;
+        setFoi(true);
+        try {
+          window.localStorage.setItem(chaveEnviada(situacaoId), "1");
+          window.dispatchEvent(new Event(EVENTO));
+        } catch {
+          // sem o aparelho guardar a anotação, o álbum já tem as cartas
+        }
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [paraEnviar, situacaoId]);
+
+  // a carta extra entra no alto da tela
+  useEffect(() => {
+    if (naExtra) topoDaExtra.current?.scrollIntoView({ block: "start" });
+  }, [naExtra]);
 
   // as setas do teclado, enquanto tem carta na mesa
   useEffect(() => {
@@ -234,6 +303,23 @@ export function JogoDeCartas({
   if (final) {
     const acertos = final.filter((f, i) => f === cartas[i].faria).length;
     const { titulo, frase } = comoFoi(acertos, cartas.length);
+    if (extra && naExtra) {
+      return (
+        <section ref={topoDaExtra} aria-labelledby={`extra-${situacaoId}`} className="flex scroll-mt-4 flex-col gap-4">
+          <button
+            type="button"
+            onClick={() => setNaExtra(false)}
+            aria-label={`Voltar ao resultado das cartas (${acertos} de ${cartas.length})`}
+            className="-ml-2 flex min-h-11 items-center gap-1 self-start rounded-pill pr-3 pl-1 text-label text-ink hover:bg-surface-300"
+          >
+            <ChevronLeft aria-hidden className="size-6" />
+            Cartas: {acertos} de {cartas.length}
+          </button>
+          <CartaExtra id={`extra-${situacaoId}`} texto={extra} animar />
+          {children}
+        </section>
+      );
+    }
     return (
       <>
         <section
@@ -259,6 +345,24 @@ export function JogoDeCartas({
             </div>
           </div>
           <Pontos cartas={cartas} escolhas={final} />
+          {noAlbum ? (
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-cerrado-text">
+                <Check aria-hidden className="size-4" strokeWidth={3} />
+                Foi para o seu álbum
+              </span>
+              <Link href="/desafio/album" className="text-terra-text underline underline-offset-2 hover:text-ink">
+                Ver o álbum
+              </Link>
+            </p>
+          ) : entrar ? (
+            <p className="text-body-sm">
+              <Link href={entrar} className="font-semibold text-terra-text underline underline-offset-2 hover:text-ink">
+                Entre para guardar no seu álbum
+              </Link>
+              . É grátis.
+            </p>
+          ) : null}
           <details className="group">
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-label text-terra-text [&::-webkit-details-marker]:hidden">
               Rever as cartas e o porquê
@@ -297,7 +401,24 @@ export function JogoDeCartas({
             </ul>
           </details>
         </section>
-        {children}
+        {extra ? (
+          <div className="flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => setNaExtra(true)}
+              className="flex min-h-14 w-full items-center justify-center gap-2 rounded-pill bg-ink px-6 font-display text-h3 text-surface-100 shadow-card transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.99] motion-reduce:transition-none"
+            >
+              <Star aria-hidden className="size-5 fill-ipe text-ipe" />
+              Carta extra
+              <ArrowRight aria-hidden className="size-5" />
+            </button>
+            <p className="text-center text-body-sm text-ink-muted">
+              Valendo a dourada: a situação complica, e você conta o que faz.
+            </p>
+          </div>
+        ) : (
+          children
+        )}
       </>
     );
   }
@@ -553,9 +674,20 @@ function Pontos({ cartas, escolhas, atual }: { cartas: CartaDoDesafio[]; escolha
 }
 
 /** O visto e os acertos na área (no seletor das áreas), para quem já jogou as cartas neste aparelho. */
-export function AcertosNaArea({ situacaoId, gabarito, ativa }: { situacaoId: string; gabarito: boolean[]; ativa: boolean }) {
+export function AcertosNaArea({
+  situacaoId,
+  gabarito,
+  ativa,
+  doAlbum = null,
+}: {
+  situacaoId: string;
+  gabarito: boolean[];
+  ativa: boolean;
+  /** os acertos que estão no álbum (valem mais que os do aparelho) */
+  doAlbum?: number | null;
+}) {
   const guardado = useSyncExternalStore(ouvirCartas, () => lerGuardadas(situacaoId), () => null);
-  const acertos = acertosGuardados(gabarito, guardado);
+  const acertos = doAlbum ?? acertosGuardados(gabarito, guardado);
   if (acertos === null) return null;
   return (
     <span className={`inline-flex items-center gap-0.5 tabular-nums ${ativa ? "" : "text-cerrado-text"}`}>
@@ -566,5 +698,50 @@ export function AcertosNaArea({ situacaoId, gabarito, ativa }: { situacaoId: str
         (já jogou: {acertos} de {gabarito.length})
       </span>
     </span>
+  );
+}
+
+/**
+ * A carta extra (07/12/2026): a situação complica, e a resposta com as palavras vale a nota e a dourada. A carta amarela
+ * do baralho, com uma branca embaixo; entra virando (uma vez, quando a pessoa chega nela).
+ */
+export function CartaExtra({ texto, id, animar = false }: { texto: string; id?: string; animar?: boolean }) {
+  return (
+    <div className="relative mx-1 mt-1 mb-2">
+      <div
+        aria-hidden
+        className="absolute inset-0 translate-x-2 translate-y-1.5 rotate-[2.5deg] rounded-[22px] border-2 border-ink bg-surface-200 shadow-card sm:rotate-1"
+      />
+      <div
+        className={`relative -rotate-1 rounded-[22px] border-2 border-ink bg-ipe px-5 pt-4 pb-7 text-on-ipe shadow-card sm:-rotate-[0.5deg] sm:px-7 sm:pt-5 sm:pb-8 ${
+          animar ? "animate-[carta-extra_.55s_ease-out_both] motion-reduce:animate-none" : ""
+        }`}
+      >
+        <div aria-hidden className="pointer-events-none absolute inset-2 rounded-[16px] border border-on-ipe/30" />
+        <p className="relative flex items-center justify-between gap-3 text-label">
+          <span className="flex items-center gap-1.5">
+            <Star aria-hidden className="size-3.5 fill-current" />
+            Carta extra
+          </span>
+          <span>Valendo a dourada</span>
+        </p>
+        <h3
+          id={id}
+          className="relative mt-3 font-display text-[30px] leading-none font-extrabold tracking-[-0.02em] uppercase sm:text-[38px]"
+        >
+          E se…?
+        </h3>
+        <p className="relative mt-2.5 text-[18px] leading-[1.45] font-semibold sm:text-[20px]">
+          {/* "R$ 60" sem quebrar a linha no meio */}
+          {texto.replace(/R\$ (?=\d)/g, "R$\u00a0")}
+        </p>
+        <span
+          aria-hidden
+          className="absolute right-4 bottom-2 font-display text-[20px] leading-none font-extrabold sm:right-6 sm:bottom-3"
+        >
+          ?
+        </span>
+      </div>
+    </div>
   );
 }

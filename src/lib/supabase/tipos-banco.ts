@@ -3452,6 +3452,20 @@ export type Database = {
       };
       desafio_meu_album: { Args: Record<string, never>; Returns: Json[] };
       desafio_meus_votos: { Args: Record<string, never>; Returns: number };
+      desafio_jogar_cartas: { Args: { p_situacao: string; p_escolhas: boolean[]; p_acertos: number }; Returns: boolean };
+      desafio_minhas_cartas: {
+        Args: Record<string, never>;
+        Returns: {
+          situacao_id: string;
+          funcao: string;
+          numero: number;
+          titulo: string;
+          semana: string;
+          acertos: number;
+          total: number;
+          escolhas: boolean[];
+        }[];
+      };
       desafio_empresas_podem_ver: { Args: { p_resposta: string; p_pode: boolean }; Returns: undefined };
       servidor_desafio_salvar_resposta: {
         Args: {
@@ -3485,7 +3499,15 @@ export type Database = {
       };
       desafio_respostas_do_candidato: {
         Args: { p_perfil: string };
-        Returns: { titulo: string; nome_da_funcao: string; semana: string; nota: number; dourada: boolean; texto: string }[];
+        Returns: {
+          titulo: string;
+          nome_da_funcao: string;
+          semana: string;
+          nota: number;
+          dourada: boolean;
+          texto: string;
+          situacao_id: string;
+        }[];
       };
       admin_desafio: { Args: Record<string, never>; Returns: Json };
       admin_desafio_salvar: {
