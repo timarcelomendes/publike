@@ -2,11 +2,12 @@
 
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { linhasDoCartaz } from "@/lib/desafio";
+import { chaveDasCartas } from "@/lib/desafio-cartas";
 
 // O convite antes da situação (06/12/2026, Marcelo: "deixe a tela do desafio mais atrativa e interativa, precisa ser
 // algo que o usuário sinta facilidade e conforto"). Primeiro o cartaz da semana, grande, com os três passos e o
 // "Topar o desafio"; a situação e o responder só abrem no toque. Quem já tem rascunho neste aparelho (ou veio do
-// "Responder" do Início, com `topar=1`) entra direto.
+// "Responder" do Início, com `topar=1`) entra direto; quem já jogou as cartas também (vê o resultado).
 
 /** Fecha o desafio de volta para o convite (o "Agora não" de dentro da resposta, na página do desafio). */
 const FecharDesafio = createContext<(() => void) | null>(null);
@@ -15,7 +16,10 @@ export const useFecharDesafio = () => useContext(FecharDesafio);
 const nadaMuda = () => () => {};
 function temRascunho(situacaoId: string) {
   try {
-    return Boolean(window.localStorage.getItem(`publike_desafio_rascunho:${situacaoId}`));
+    return Boolean(
+      window.localStorage.getItem(`publike_desafio_rascunho:${situacaoId}`) ||
+        window.localStorage.getItem(chaveDasCartas(situacaoId)),
+    );
   } catch {
     return false;
   }
@@ -96,8 +100,8 @@ export function ToparDesafio({
 
       <div className="mt-4 flex flex-col gap-3 sm:mt-0">
         {/* é um caminho de verdade, em ordem: os números mostram que é curto */}
-        <ol className="flex justify-between gap-2 text-body-sm sm:flex-col sm:justify-start">
-          {["Ler", "Responder", "Ver a nota"].map((passo, i) => (
+        <ol className="flex flex-wrap justify-between gap-2 text-body-sm sm:flex-col sm:justify-start">
+          {["Ler", "Escolher as cartas", "Ver se acertou"].map((passo, i) => (
             <li key={passo} className="flex items-center gap-1.5">
               <span
                 aria-hidden

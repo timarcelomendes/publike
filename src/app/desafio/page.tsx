@@ -36,7 +36,7 @@ import {
 
 const TITULO = "Desafio da semana";
 const DESCRICAO =
-  "Toda segunda, uma situação de trabalho em atendimento, cozinha, DP e fiscal e vendas. Responda falando em 1 minuto, veja sua nota na hora e ganhe a figurinha dourada no currículo.";
+  "Toda segunda, uma situação de trabalho em atendimento, cozinha, DP e fiscal e vendas. Escolha as cartas, veja na hora se acertou e dispute a figurinha dourada no currículo.";
 
 export const metadata: Metadata = {
   title: TITULO,
@@ -74,7 +74,7 @@ export default function PaginaDesafio({ searchParams }: { searchParams: Parametr
               Treine para a entrevista e apareça para quem contrata
             </h1>
             <p className="max-w-2xl text-body text-ink-muted sm:text-body-lg">
-              Uma situação por semana, do tipo que cai em entrevista. A nota sai na hora.
+              Uma situação por semana, do tipo que cai em entrevista. Escolha as cartas e veja na hora se acertou.
             </p>
           </header>
           <Suspense fallback={<Esqueleto className="h-96" />}>

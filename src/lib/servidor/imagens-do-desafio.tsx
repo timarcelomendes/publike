@@ -197,7 +197,7 @@ export async function imagemDoStatus(d: DadosDoStatus) {
         <div style={{ display: "flex", alignItems: "center", gap: 34 }}>
           <Cartaz cartaz={d.cartaz} fonte={46} largura={400} />
           <div style={{ display: "flex", flex: 1, fontSize: 40, color: COR.apagado, lineHeight: 1.25 }}>
-            Uma situação de trabalho por semana. Responda falando em 1 minuto.
+            Uma situação de trabalho por semana. Escolha as cartas e veja se acertou.
           </div>
         </div>
         <Convite link={d.link} texto="Topa resolver também?" />

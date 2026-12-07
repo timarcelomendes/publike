@@ -1,4 +1,4 @@
-import { Award, Mic, Sparkles, Star } from "lucide-react";
+import { Award, Layers, Sparkles, Star } from "lucide-react";
 import { funcaoDoDesafio, linhasDoCartaz, nomeDaReferencia } from "@/lib/desafio";
 
 // As peças do Desafio Publike (versão clara, 06/12/2026): o cartaz amarelo do ipê, a figurinha e o selo dourado. O amarelo
@@ -128,15 +128,21 @@ export function SeloDourado({ funcao, className = "" }: { funcao: string; classN
 export function ComoFunciona() {
   const passos = [
     {
-      icone: Mic,
-      titulo: "Responda falando",
-      texto: "Toda segunda, às 12h, sai uma situação de trabalho de cada área. Conte em 1 minuto o que você faria.",
+      icone: Layers,
+      titulo: "Escolha as cartas",
+      texto:
+        "Toda segunda, às 12h, sai uma situação de trabalho de cada área. Arraste para a direita o que você faria e para a esquerda o que não faria.",
     },
-    { icone: Sparkles, titulo: "Veja sua nota", texto: "A IA dá a nota na hora, com o que você mandou bem e o que faltou." },
+    {
+      icone: Sparkles,
+      titulo: "Veja se acertou",
+      texto: "Na hora, com o porquê de cada carta: o que um recrutador faria no seu lugar.",
+    },
     {
       icone: Star,
-      titulo: "Ganhe a dourada",
-      texto: "No domingo, as melhores respostas ganham a figurinha dourada no currículo, que as empresas veem.",
+      titulo: "Valendo a dourada",
+      texto:
+        "Depois, conte com as suas palavras em 1 minuto. No domingo, as melhores respostas ganham a figurinha dourada no currículo, que as empresas veem.",
     },
   ];
   return (

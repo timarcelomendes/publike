@@ -55,13 +55,13 @@ export async function CartaoDoDesafio() {
         <p className="text-body-sm text-ink-muted">
           {feitas.length
             ? `Sua nota em ${feitas[0].titulo.toLowerCase()}: ${notaComVirgula(respondidas.get(feitas[0].id)?.nota)}. Falta ${falta.titulo.toLowerCase()}.`
-            : "Conte em 1 minuto o que você faria. A nota sai na hora, e as melhores ganham a dourada no currículo."}
+            : "Escolha as cartas e veja na hora se acertou. Depois, conte com as suas palavras e dispute a dourada."}
         </p>
         <Link
           href={`/desafio?area=${falta.funcao}&topar=1`}
           className="inline-flex min-h-10 items-center self-start rounded-pill bg-terra px-4 text-label text-on-terra hover:bg-terra-hover"
         >
-          Responder
+          Jogar
         </Link>
       </div>
     </section>

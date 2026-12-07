@@ -254,7 +254,7 @@ export function PostDaSemana({ situacoes }: { situacoes: { id: string; rotulo: s
   const imagem =
     escolhidas.length === 2 ? `/admin/desafio/post?situacao=${situacao}&a=${escolhidas[0]}&b=${escolhidas[1]}` : null;
   const legenda = s
-    ? `#QuemVocêContrataria ${s.titulo}: duas respostas reais de quem procura trabalho em ${funcaoNaFrase(s.funcao)}. Você contrataria a A ou a B? Comente! E você, o que faria? Responda falando em 1 minuto e veja sua nota na hora: publike.org/desafio`
+    ? `#QuemVocêContrataria ${s.titulo}: duas respostas reais de quem procura trabalho em ${funcaoNaFrase(s.funcao)}. Você contrataria a A ou a B? Comente! E você, o que faria? Escolha as cartas e veja na hora se acertou: publike.org/desafio`
     : "";
 
   return (

@@ -3,10 +3,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { obterMeuPerfil, obterUsuario } from "@/lib/dados";
 import { FUNCOES_DESAFIO, funcaoNaFrase, nomeDaReferencia, notaComVirgula } from "@/lib/desafio";
+import { cartasDaSituacao } from "@/lib/desafio-cartas";
 import { plural } from "@/lib/formato";
 import { falaDisponivel } from "@/lib/ia/transcrever";
 import { meuAlbum, minhasDicas, minhasReferencias } from "@/lib/servidor/desafio-dados";
 import { BotaoLink } from "../ui/botao";
+import { JogoDeCartas } from "./cartas";
 import { Cartaz } from "./pecas";
 import { ResponderDesafio } from "./responder";
 
@@ -125,7 +127,20 @@ export async function TelaDaSituacao({
   previa?: string | null;
 }) {
   const usuario = await obterUsuario();
+  // o jogo de cartas (07/12/2026): primeiro as cartas; a resposta falada vem depois, valendo a dourada
+  const cartas = cartasDaSituacao(s.id);
   if (previa !== null) {
+    const responder = (
+      <ResponderDesafio
+        key={s.id}
+        situacao={{ id: s.id, titulo: s.titulo, numero: s.numero }}
+        podeFalar={falaDisponivel()}
+        resultadoEm="domingo, às 18h"
+        guardada={null}
+        previa
+        sair={sair}
+      />
+    );
     return (
       <div className="flex flex-col gap-4">
         <p className="flex items-start gap-2 rounded-md border-2 border-dashed border-line-strong p-3 text-body-sm">
@@ -136,15 +151,13 @@ export async function TelaDaSituacao({
           </span>
         </p>
         <SituacaoLida s={s} titulo={titulo} />
-        <ResponderDesafio
-          key={s.id}
-          situacao={{ id: s.id, titulo: s.titulo, numero: s.numero }}
-          podeFalar={falaDisponivel()}
-          resultadoEm="domingo, às 18h"
-          guardada={null}
-          previa
-          sair={sair}
-        />
+        {cartas ? (
+          <JogoDeCartas situacaoId={s.id} cartas={cartas}>
+            {responder}
+          </JogoDeCartas>
+        ) : (
+          responder
+        )}
       </div>
     );
   }
@@ -155,55 +168,89 @@ export async function TelaDaSituacao({
   const referencia = referencias.some((r) => r.funcao === s.funcao) ? nomeDaReferencia(s.funcao) : null;
   const minha = album?.find((a) => a.situacao_id === s.id) ?? null;
   const pessoa = perfil?.tipo === "pessoa";
-  const rodape = (
+  // com cartas, a figurinha vem na resposta falada (embaixo, "Valendo a dourada"): aqui, só quantos responderam
+  const rodape = cartas ? (
+    s.respostas ? (
+      <>{plural(s.respostas, "pessoa respondeu", "pessoas responderam")}.</>
+    ) : null
+  ) : (
     <>
       Vale uma figurinha no álbum de {funcaoNaFrase(s.funcao)}
       {s.respostas ? ` · ${plural(s.respostas, "pessoa respondeu", "pessoas responderam")}` : ""}.
     </>
   );
 
+  const depois = !usuario ? (
+    <div className="flex flex-col gap-2 rounded-lg bg-surface-200 p-5 shadow-card">
+      <p className="text-body">
+        {cartas ? (
+          <>
+            <span className="font-semibold">Valendo a dourada:</span> conte com as suas palavras o que você faria. Entre
+            para responder e ver a sua nota na hora. É grátis.
+          </>
+        ) : (
+          "Entre para responder e ver a sua nota na hora. É grátis."
+        )}
+      </p>
+      <BotaoLink href={`/entrar?next=${encodeURIComponent(aqui)}`} variante="primario" className="self-start">
+        Entrar e responder
+      </BotaoLink>
+    </div>
+  ) : !pessoa ? (
+    <p className="rounded-md bg-surface-300 p-4 text-body-sm">
+      O desafio é para quem procura trabalho. Quem ganha a dourada aparece com o selo nos seus candidatos e em Talentos.
+    </p>
+  ) : !s.aberto && !minha ? (
+    <p className="rounded-md bg-surface-300 p-4 text-body-sm">
+      Não dá mais para responder esta. A próxima situação sai na segunda, às 12h.
+    </p>
+  ) : (
+    <>
+      {cartas && !minha && (
+        <div className="flex flex-col gap-1">
+          <h3 className="font-display text-h3">Valendo a dourada</h3>
+          <p className="text-body-sm text-ink-muted">
+            Agora conte com as suas palavras o que você faria. A nota sai na hora, e as melhores respostas da semana
+            ganham a figurinha dourada no currículo.
+          </p>
+        </div>
+      )}
+      <ResponderDesafio
+        key={s.id}
+        situacao={{ id: s.id, titulo: s.titulo, numero: s.numero }}
+        podeFalar={falaDisponivel()}
+        resultadoEm="domingo, às 18h"
+        referencia={referencia}
+        sair={sair}
+        guardada={
+          minha
+            ? {
+                respostaId: minha.resposta_id,
+                nota: Number(minha.nota),
+                bem: minha.bem,
+                faltou: minha.faltou,
+                texto: minha.texto,
+                criterios: minha.criterios,
+                empresasPodemVer: minha.empresas_podem_ver,
+                podeNasRedes: Boolean(minha.pode_nas_redes),
+                dicas: dicas.filter((d) => d.resposta_id === minha.resposta_id),
+              }
+            : null
+        }
+      />
+    </>
+  );
+
   return (
     <div className="flex flex-col gap-4">
       <SituacaoLida s={s} titulo={titulo} rodape={rodape} />
-      {!usuario ? (
-        <div className="flex flex-col gap-2 rounded-lg bg-surface-200 p-5 shadow-card">
-          <p className="text-body">Entre para responder e ver a sua nota na hora. É grátis.</p>
-          <BotaoLink href={`/entrar?next=${encodeURIComponent(aqui)}`} variante="primario" className="self-start">
-            Entrar e responder
-          </BotaoLink>
-        </div>
-      ) : !pessoa ? (
-        <p className="rounded-md bg-surface-300 p-4 text-body-sm">
-          O desafio é para quem procura trabalho. Quem ganha a dourada aparece com o selo nos seus candidatos e em Talentos.
-        </p>
-      ) : !s.aberto && !minha ? (
-        <p className="rounded-md bg-surface-300 p-4 text-body-sm">
-          Não dá mais para responder esta. A próxima situação sai na segunda, às 12h.
-        </p>
+      {/* quem já respondeu com as palavras (em outro aparelho) vê a resposta direto, sem as cartas na frente */}
+      {cartas && !minha ? (
+        <JogoDeCartas situacaoId={s.id} cartas={cartas}>
+          {depois}
+        </JogoDeCartas>
       ) : (
-        <ResponderDesafio
-          key={s.id}
-          situacao={{ id: s.id, titulo: s.titulo, numero: s.numero }}
-          podeFalar={falaDisponivel()}
-          resultadoEm="domingo, às 18h"
-          referencia={referencia}
-          sair={sair}
-          guardada={
-            minha
-              ? {
-                  respostaId: minha.resposta_id,
-                  nota: Number(minha.nota),
-                  bem: minha.bem,
-                  faltou: minha.faltou,
-                  texto: minha.texto,
-                  criterios: minha.criterios,
-                  empresasPodemVer: minha.empresas_podem_ver,
-                  podeNasRedes: Boolean(minha.pode_nas_redes),
-                  dicas: dicas.filter((d) => d.resposta_id === minha.resposta_id),
-                }
-              : null
-          }
-        />
+        depois
       )}
     </div>
   );
