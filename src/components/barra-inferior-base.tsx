@@ -8,8 +8,8 @@ import {
   LogIn,
   MessagesSquare,
   Plus,
-  Sparkles,
   Store,
+  Trophy,
   UserSearch,
   type LucideIcon,
 } from "lucide-react";
@@ -36,11 +36,12 @@ export type Item = {
 };
 
 /**
- * A segunda aba muda com o modo da conta: quem procura trabalho (e o visitante) tem o Descobrir
- * (as vagas uma a uma); quem contrata, os candidatos; quem presta serviço, os pedidos.
+ * A segunda aba muda com o modo da conta: quem procura trabalho (e o visitante) tem o Desafio Publike (07/12/2026, no
+ * lugar do Descobrir, que tinha umas 23 aberturas por dia e foi para o menu da conta); quem contrata, os candidatos;
+ * quem presta serviço, os pedidos.
  */
 export const SEGUNDA: Record<ModoPainel, { href: string; nome: string; icone: LucideIcon }> = {
-  trabalhar: { href: "/descobrir", nome: "Descobrir", icone: Sparkles },
+  trabalhar: { href: "/desafio", nome: "Desafio", icone: Trophy },
   contratar: { href: "/painel/caixa", nome: "Candidatos", icone: Inbox },
   servicos: { href: "/painel/anuncios?tipo=servico", nome: "Pedidos", icone: ClipboardList },
 };

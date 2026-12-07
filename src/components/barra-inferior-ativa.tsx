@@ -13,7 +13,7 @@ export function abaDoCaminho(caminho: string, tipo: string | null, modo: ModoPai
   // o Currículo do visitante fica no lugar do Publicar
   if (modo === null && caminho.startsWith("/perfil/curriculo")) return "publicar";
   if (PAGINAS_DE_MENSAGENS.some((p) => caminho.startsWith(p))) return "mensagens";
-  if ((modo === null || modo === "trabalhar") && caminho.startsWith("/descobrir")) return "segunda";
+  if ((modo === null || modo === "trabalhar") && caminho.startsWith("/desafio")) return "segunda";
   if (modo === "trabalhar" && caminho.startsWith("/painel/curtidas") && tipo !== "servico") return "terceira";
   if (modo === "contratar" && caminho.startsWith("/painel/caixa")) return "segunda";
   if (modo === "servicos" && caminho.startsWith("/painel/anuncios") && tipo === "servico") return "segunda";

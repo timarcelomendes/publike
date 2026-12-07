@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CardAnuncio } from "@/components/card-anuncio";
+import { ContarVisitaDeTela } from "@/components/contar-visita-de-tela";
 import { PilhaDeVagas, type CartaVaga } from "@/components/descobrir/pilha";
 import { EditorProcuro, EscolherBairro, TirarSalva } from "@/components/descobrir/extras";
 import { Aviso, Container, Esqueleto, Vazio } from "@/components/ui/basicos";
@@ -47,6 +48,7 @@ type Aba = (typeof ABAS)[number]["valor"];
 export default function Descobrir({ searchParams }: PageProps<"/descobrir">) {
   return (
     <Container className="max-w-6xl py-4 sm:py-8">
+      <ContarVisitaDeTela tela="descobrir" />
       <h1 className="sr-only sm:not-sr-only sm:text-h1">Descobrir</h1>
       <p className="mt-1 hidden text-body text-ink-muted sm:block">
         Vagas que combinam com você, uma de cada vez. Quer a vaga? Curta para se candidatar. Não é para você? Passe.

@@ -6,6 +6,7 @@ import { ComoFunciona } from "@/components/desafio/pecas";
 import { SugerirAoDesafio } from "@/components/desafio/sugerir";
 import { ToparDesafio } from "@/components/desafio/topar";
 import { SeletorDeArea, TelaDaSituacao } from "@/components/desafio/situacao";
+import { ContarVisitaDeTela } from "@/components/contar-visita-de-tela";
 import { Container, Esqueleto } from "@/components/ui/basicos";
 import { BotaoLink } from "@/components/ui/botao";
 import { obterMeuPerfil, obterUsuario } from "@/lib/dados";
@@ -53,6 +54,7 @@ type Parametros = Promise<Record<string, string | string[] | undefined>>;
 export default function PaginaDesafio({ searchParams }: { searchParams: Parametros }) {
   return (
     <Container className="py-6 sm:py-10">
+      <ContarVisitaDeTela tela="desafio" />
       {/* o Container tem largura máxima própria (max-w-6xl, que ganha de outra no className): a coluna fica aqui */}
       <div className="mx-auto flex max-w-4xl flex-col gap-8">
         <div className="flex flex-col gap-5">

@@ -16,6 +16,7 @@ import {
   Newspaper,
   Settings,
   ShieldCheck,
+  Sparkles,
   Star,
   Sun,
   SunMoon,
@@ -213,6 +214,12 @@ export function MenuUsuario({
               <Item href="/painel/curtidas" icone={Heart}>
                 O que você curtiu
               </Item>
+              {/* o Descobrir saiu da barra de baixo (07/12/2026: o Desafio entrou no lugar) e fica aqui */}
+              {!empresa && (
+                <Item href="/descobrir" icone={Sparkles}>
+                  Descobrir vagas
+                </Item>
+              )}
               {/* as vagas salvas (a estrela), que antes só se achavam dentro do Descobrir */}
               {!empresa && (
                 <Item href="/descobrir?aba=salvas" icone={Star}>

@@ -2839,6 +2839,11 @@ export type Database = {
       mudar_entrevista: { Args: { p_id: string; p_situacao: string }; Returns: undefined };
       responder_entrevista: { Args: { p_id: string; p_resposta: string }; Returns: undefined };
       contar_visita: { Args: { p_anuncio: string }; Returns: undefined };
+      contar_visita_tela: { Args: { p_tela: string; p_ip: string; p_navegador: string }; Returns: undefined };
+      admin_visitas_tela: {
+        Args: { p_dias?: number };
+        Returns: { dia: string; tela: string; pessoas: number; com_conta: number; aberturas: number }[];
+      };
       contar_acesso: { Args: { p_ip: string; p_navegador: string; p_caminho?: string | null }; Returns: undefined };
       contar_abertura: { Args: { p_anuncio: string; p_ip: string; p_navegador: string }; Returns: undefined };
       adicionar_finalistas: { Args: { p_anuncio: string; p_perfis: string[] }; Returns: number };
