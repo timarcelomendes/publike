@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, X } from "lucide-react";
+import { Check, Star, X } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { linhasDoCartaz, notaComVirgula } from "@/lib/desafio";
 import { acertosGuardados, chaveDasCartas } from "@/lib/desafio-cartas";
@@ -153,25 +153,51 @@ export function ToparDesafio({
   return (
     <section
       aria-labelledby={`convite-${situacaoId}`}
-      className="relative overflow-hidden rounded-lg bg-ipe p-4 text-on-ipe shadow-card sm:grid sm:grid-cols-[minmax(0,1fr)_16rem] sm:items-end sm:gap-8 sm:p-7"
+      className="flex flex-col gap-4 sm:grid sm:grid-cols-[minmax(0,1fr)_16rem] sm:items-center sm:gap-10"
     >
-      <div className="flex flex-col gap-2">
-        <p className="text-label">{area} · 1 minuto</p>
-        <h2
-          id={`convite-${situacaoId}`}
-          className="font-display text-[24px] leading-[0.98] font-extrabold tracking-[-0.02em] uppercase sm:text-[44px]"
-        >
-          <span className="sr-only">{titulo}: </span>
-          {linhasDoCartaz(cartaz).map((l, i) => (
-            <span key={i} aria-hidden className="block">
-              {l}
+      {/* a pergunta como uma carta do baralho (07/12/2026, Marcelo: "dá pra deixar mais legal, como um cartão essa
+          pergunta?"): a carta amarela da pergunta em cima das cartas brancas das respostas, como num jogo de cartas */}
+      <div className="relative mx-2 mt-1 mb-2 sm:mx-4 sm:my-3">
+        <div
+          aria-hidden
+          className="absolute inset-0 translate-x-2.5 translate-y-1.5 rotate-[4deg] rounded-[22px] border-2 border-ink bg-surface-200 shadow-card sm:rotate-[1.5deg]"
+        />
+        <div
+          aria-hidden
+          className="absolute inset-0 -translate-x-1.5 translate-y-2.5 -rotate-3 rounded-[22px] border-2 border-ink bg-surface-200 shadow-card sm:-rotate-1"
+        />
+        <div className="relative -rotate-1 rounded-[22px] border-2 border-ink bg-ipe px-5 pt-4 pb-7 sm:-rotate-[0.5deg] text-on-ipe shadow-card sm:px-8 sm:pt-6 sm:pb-10">
+          <div aria-hidden className="pointer-events-none absolute inset-2 rounded-[16px] border border-on-ipe/30" />
+          <p className="relative flex items-center justify-between gap-3 text-label">
+            <span className="flex items-center gap-1.5">
+              <Star aria-hidden className="size-3.5 fill-current" />
+              {area}
             </span>
-          ))}
-          <span className="sr-only">{linhasDoCartaz(cartaz).join(" ")}</span>
-        </h2>
+            <span>1 minuto</span>
+          </p>
+          <h2
+            id={`convite-${situacaoId}`}
+            className="relative mt-3 font-display text-[24px] leading-[0.98] font-extrabold tracking-[-0.02em] uppercase sm:mt-5 sm:text-[44px]"
+          >
+            <span className="sr-only">{titulo}: </span>
+            {linhasDoCartaz(cartaz).map((l, i) => (
+              <span key={i} aria-hidden className="block">
+                {l}
+              </span>
+            ))}
+            <span className="sr-only">{linhasDoCartaz(cartaz).join(" ")}</span>
+          </h2>
+          {/* o canto de baixo: a carta da pergunta */}
+          <span
+            aria-hidden
+            className="absolute right-4 bottom-2 font-display text-[20px] leading-none font-extrabold sm:right-6 sm:bottom-3"
+          >
+            ?
+          </span>
+        </div>
       </div>
 
-      <div className="mt-4 flex flex-col gap-3 sm:mt-0">
+      <div className="flex flex-col gap-3">
         {/* é um caminho de verdade, em ordem: os números mostram que é curto */}
         <ol className="hidden flex-wrap justify-between gap-2 text-body-sm sm:flex sm:flex-col sm:justify-start">
           {["Ler", "Escolher as cartas", "Ver se acertou"].map((passo, i) => (
@@ -188,7 +214,7 @@ export function ToparDesafio({
         </ol>
 
         {jaFez && (
-          <p className="flex items-center gap-2 rounded-md bg-surface-200 px-3 py-2 text-label text-ink">
+          <p className="flex items-center gap-2 rounded-md bg-surface-200 px-3 py-2 text-label text-ink shadow-card">
             <Check aria-hidden className="size-5 shrink-0 text-cerrado-text" strokeWidth={3} />
             <span>
               Você já jogou esta semana
@@ -210,7 +236,7 @@ export function ToparDesafio({
         </button>
 
         {(prazo || respostas >= 3) && (
-          <p className="text-body-sm">
+          <p className="text-body-sm text-ink-muted">
             {[prazo, respostas >= 3 ? `${respostas} pessoas já responderam` : null].filter(Boolean).join(". ")}.
           </p>
         )}
