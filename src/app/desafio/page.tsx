@@ -7,6 +7,7 @@ import { EsperaDoDesafio } from "@/components/desafio/espera";
 import { MarcarDesafioVisto } from "@/components/desafio/no-menu";
 import { SugerirAoDesafio } from "@/components/desafio/sugerir";
 import { ToparDesafio } from "@/components/desafio/topar";
+import { cartasDaSituacao } from "@/lib/desafio-cartas";
 import { SeletorDeArea, TelaDaSituacao } from "@/components/desafio/situacao";
 import { ContarVisitaDeTela } from "@/components/contar-visita-de-tela";
 import { Container, Esqueleto } from "@/components/ui/basicos";
@@ -167,7 +168,9 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
   const vagas = empresa ? null : await vagasPorArea(perfil?.cidade);
   const nVagas = vagas?.porArea[ativa.funcao] ?? 0;
   // o convite ("Topar o desafio") para quem ainda não respondeu esta, com a semana aberta
-  const convidar = aberto && !empresa && (naPrevia || !respondidas.has(ativa.id));
+  // com cartas, o jogo abre direto (07/12/2026, Marcelo: "abre a tela, explica e o jogo abre diretamente nas cartas"):
+  // sem o convite antes
+  const convidar = aberto && !empresa && (naPrevia || !respondidas.has(ativa.id)) && !cartasDaSituacao(ativa.id);
   const aqui = link(ativa.funcao);
   const tela = naPrevia ? (
     <TelaDaSituacao
@@ -236,8 +239,9 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
         }))}
       />
 
-      {/* no computador, antes do convite; no celular, logo depois dele, para o "Topar o desafio" caber na primeira tela */}
-      {porque("hidden sm:flex")}
+      {/* no computador, antes do convite; no celular, logo depois dele, para o "Topar o desafio" caber na primeira tela.
+          Com cartas, sempre depois: o jogo vem primeiro */}
+      {!cartasDaSituacao(ativa.id) && porque("hidden sm:flex")}
 
       {convidar ? (
         <ToparDesafio
@@ -255,7 +259,7 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
       ) : (
         tela
       )}
-      {porque("flex sm:hidden")}
+      {cartasDaSituacao(ativa.id) ? porque("flex") : porque("flex sm:hidden")}
 
       {!naPrevia && !empresa && referencias.length > 0 && (
         <p className="flex items-start gap-2 rounded-md bg-surface-200 p-4 text-body-sm shadow-card">

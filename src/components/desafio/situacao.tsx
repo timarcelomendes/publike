@@ -35,8 +35,11 @@ export function SituacaoLida({
   s,
   titulo = "h2",
   rodape,
+  compacta = false,
 }: {
   s: SituacaoNaTela;
+  /** com as cartas embaixo: o texto um pouco menor no celular, para a mesa aparecer antes */
+  compacta?: boolean;
   /** o nível do título (h1 na página da situação, h2 na do desafio, embaixo do nome) */
   titulo?: "h1" | "h2";
   rodape?: ReactNode;
@@ -61,7 +64,11 @@ export function SituacaoLida({
             {s.titulo}
           </Titulo>
         </div>
-        <p className="max-w-[60ch] text-[19px] leading-[1.6] text-ink sm:text-[21px]">
+        <p
+          className={`max-w-[60ch] text-ink sm:text-[21px] sm:leading-[1.6] ${
+            compacta ? "text-[17px] leading-[1.5]" : "text-[19px] leading-[1.6]"
+          }`}
+        >
           {/* "R$ 12,90" sem quebrar a linha no meio */}
           {s.texto.replace(/R\$ (?=\d)/g, "R$\u00a0")}
         </p>
@@ -150,7 +157,7 @@ export async function TelaDaSituacao({
             nota é a que a IA daria de verdade, e nada fica guardado.
           </span>
         </p>
-        <SituacaoLida s={s} titulo={titulo} />
+        <SituacaoLida s={s} titulo={titulo} compacta={Boolean(cartas)} />
         {cartas ? (
           <JogoDeCartas situacaoId={s.id} cartas={cartas}>
             {responder}
@@ -243,7 +250,7 @@ export async function TelaDaSituacao({
 
   return (
     <div className="flex flex-col gap-4">
-      <SituacaoLida s={s} titulo={titulo} rodape={rodape} />
+      <SituacaoLida s={s} titulo={titulo} rodape={rodape} compacta={Boolean(cartas && !minha)} />
       {/* quem já respondeu com as palavras (em outro aparelho) vê a resposta direto, sem as cartas na frente */}
       {cartas && !minha ? (
         <JogoDeCartas situacaoId={s.id} cartas={cartas}>
