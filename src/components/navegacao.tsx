@@ -185,6 +185,9 @@ export function Rodape() {
           Grátis
         </Link>{" "}
         para quem trabalha, para quem presta serviço e para empresas de qualquer tamanho.
+        {/* quem mantém o Publike, como está na Receita (08/12/2026: a Meta recusou o nome "Publike" no WhatsApp sem o
+            vínculo com a empresa verificada) */}
+        <span className="mt-1 block">Publike · 69.996.313 MARCELO MESSIAS MENDES · CNPJ 69.996.313/0001-48</span>
       </Container>
     </footer>
   );
