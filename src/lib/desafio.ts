@@ -89,7 +89,12 @@ export const ESCRITA_MAXIMA = 1500;
  */
 export function funcaoDaVaga(titulo: string): FuncaoDesafio | null {
   const t = ` ${(titulo ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()} `;
-  if (/\b(departamento pessoal|dp|fiscal|folha de pagamento|auxiliar contabil|assistente contabil|contab)/.test(t))
+  // "Fiscal de caixa" e "Fiscal de loja" são do atendimento, não do DP (08/12/2026)
+  if (
+    /\b(departamento pessoal|dp|fiscal(?! de (caixa|loja|piso|salao|prevencao|perdas))|folha de pagamento|auxiliar contabil|assistente contabil|contab)/.test(
+      t,
+    )
+  )
     return "dp";
   if (/\b(cozinh|chapeir|pizzai|confeit|padeir|salgadeir|churrasqu|sushi|auxiliar de cozinha|copeir|merendeir)/.test(t))
     return "cozinha";
@@ -121,7 +126,11 @@ export function funcaoDaVaga(titulo: string): FuncaoDesafio | null {
   if (/\b(administrativ|auxiliar de escritorio|assistente de escritorio|secretari)/.test(t)) return "administrativo";
   if (/\b(vendedor|vendedora|vendas|consultor de vendas|consultora de vendas|representante comercial|promotor)/.test(t))
     return "vendas";
-  if (/\b(atendente|caixa|operador de caixa|operadora de caixa|recepcion|balconist|garcom|garconete|frentista|repositor)/.test(t))
+  if (
+    /\b(atendente|caixa|operador de caixa|operadora de caixa|recepcion|balconist|garcom|garconete|frentista|repositor|fiscal de loja|fiscal de piso|fiscal de salao)/.test(
+      t,
+    )
+  )
     return "atendimento";
   return null;
 }
