@@ -1,7 +1,6 @@
 import "server-only";
 import { cache } from "react";
 import { MODO_DEMO } from "@/lib/config";
-import { plural } from "@/lib/formato";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
 // A chamada dos "Prontos para assumir" no painel (migração 20270922120000): quantas pessoas prontas cada vaga no ar da
@@ -38,11 +37,3 @@ export const vagasDeEstagioComProntos = cache(
   async (): Promise<Set<string>> => new Set([...(await lerProntos())].filter(([, p]) => p.estagio).map(([id]) => id)),
 );
 
-/** "3 pessoas prontas para assumir" ou, no estágio, "3 estudantes que combinam". */
-export function quemCombina(n: number, estagio: boolean) {
-  // 08/12/2026, Marcelo: quem contrata clicava achando que eram candidatos ("precisa ser claro e inconfundível"): o
-  // nome diz que é para convidar
-  return estagio
-    ? `${plural(n, "estudante", "estudantes")} para convidar`
-    : `${plural(n, "pessoa", "pessoas")} com experiência para convidar`;
-}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Selo } from "@/components/ui/basicos";
 import { dataCurta } from "@/lib/recursos-pagos";
+import { chamadaDosProntos } from "@/lib/talentos";
 import type { AcessoAsVisoes } from "@/lib/servidor/visoes";
 import { GRUPO, GRUPOS, type ResumoDaVaga } from "@/lib/visoes-das-vagas";
 import { AcaoDaVaga, BotaoTestarVisoes, MenuDaVaga } from "./acoes-da-vaga";
@@ -23,7 +24,7 @@ export type VagaNaTela = ResumoDaVaga & {
   prontosDeEstagio?: boolean;
 };
 
-/** "4 prontos para assumir": leva a Talentos › Para a sua vaga, já na lista dos prontos. */
+/** "Prontos para assumir: 4 pessoas para convidar": leva a Talentos › Para a sua vaga, já na lista dos prontos. */
 function ChamadaDosProntos({ v }: { v: VagaNaTela }) {
   if (!v.prontos) return null;
   return (
@@ -32,13 +33,7 @@ function ChamadaDosProntos({ v }: { v: VagaNaTela }) {
       className="inline-flex items-center gap-1.5 self-start text-body-sm font-semibold text-cerrado-text underline-offset-2 hover:underline"
     >
       <BadgeCheck aria-hidden className="size-4 shrink-0" />
-      {v.prontosDeEstagio
-        ? v.prontos === 1
-          ? "1 estudante para convidar"
-          : `${v.prontos} estudantes para convidar`
-        : v.prontos === 1
-          ? "1 pessoa com experiência para convidar"
-          : `${v.prontos} pessoas com experiência para convidar`}
+      {chamadaDosProntos(v.prontos, Boolean(v.prontosDeEstagio))}
     </Link>
   );
 }

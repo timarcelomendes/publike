@@ -19,7 +19,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Suspense } from "react";
-import { linkDosProntos, prontosDasMinhasVagas, quemCombina, vagasDeEstagioComProntos } from "@/lib/servidor/prontos";
+import { linkDosProntos, prontosDasMinhasVagas, vagasDeEstagioComProntos } from "@/lib/servidor/prontos";
+import { chamadaDosProntos, naoSaoCandidatos, porQueSaoProntos } from "@/lib/talentos";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SITE_URL } from "@/lib/config";
@@ -494,12 +495,10 @@ async function ProntosDaVaga({ id }: { id: string }) {
       <BadgeCheck aria-hidden className="size-5 shrink-0 text-cerrado-text" />
       <p className="min-w-0 flex-[1_1_16rem] text-body-sm">
         <strong className="font-semibold">
-          {quemCombina(n, estagio)}. {n === 1 ? "Ainda não se candidatou." : "Ainda não se candidataram."}
+          {chamadaDosProntos(n, estagio, "esta vaga")}. {naoSaoCandidatos(n)}
         </strong>{" "}
         <span className="text-ink-muted">
-          {estagio
-            ? "Não são candidatos: estudam o curso e estão no período que a vaga pede. Convide: o contato aparece quando a pessoa aceitar."
-            : "Não são candidatos: o currículo mostra que já fizeram esse trabalho. Convide: o contato aparece quando a pessoa aceitar."}
+          {porQueSaoProntos(n, estagio)} Convide: o contato aparece quando a pessoa aceitar.
         </span>
       </p>
       <Link

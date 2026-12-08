@@ -103,3 +103,29 @@ export function atendeAVaga(a: Aderencia) {
   );
   return !falta && (a.nota ?? 0) >= 70;
 }
+
+// A chamada dos prontos, igual no Hoje, na vaga, na Mesa, em Vagas e em Talentos: o nome dos planos ("Prontos para
+// assumir"), para que serve ("para convidar") e que não são candidatos (08/12/2026, Marcelo: quem contrata achava que
+// eram candidatos, "precisa ser claro e inconfundível"; e "prontos pra assumir, dá pra aparecer aqui").
+
+/** "Prontos para assumir esta vaga: 1 pessoa para convidar"; no estágio, "Estudantes que combinam com esta vaga: …". */
+export function chamadaDosProntos(n: number, estagio: boolean, alvo?: string) {
+  const nome = estagio
+    ? `Estudantes que combinam${alvo ? ` com ${alvo}` : ""}`
+    : `Prontos para assumir${alvo ? ` ${alvo}` : ""}`;
+  return `${nome}: ${n} ${n === 1 ? "pessoa" : "pessoas"} para convidar`;
+}
+
+/** Logo depois da chamada. */
+export const naoSaoCandidatos = (n: number) =>
+  n === 1 ? "Não é candidato: ainda não se candidatou." : "Não são candidatos: ainda não se candidataram.";
+
+/** Por que a pessoa aparece. */
+export const porQueSaoProntos = (n: number, estagio: boolean) =>
+  estagio
+    ? n === 1
+      ? "Estuda o curso e está no período que a vaga pede."
+      : "Estudam o curso e estão no período que a vaga pede."
+    : n === 1
+      ? "O currículo mostra que já fez esse trabalho."
+      : "O currículo mostra que já fizeram esse trabalho.";

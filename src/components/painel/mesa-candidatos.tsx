@@ -44,7 +44,8 @@ import { propostasDaVaga } from "@/lib/servidor/proposta";
 import { padroesDaConta, processoDaConta } from "@/lib/servidor/processo";
 import { testesDaVaga } from "@/lib/servidor/testes";
 import { UUID } from "@/lib/validacao";
-import { linkDosProntos, prontosDasMinhasVagas, quemCombina, vagasDeEstagioComProntos } from "@/lib/servidor/prontos";
+import { linkDosProntos, prontosDasMinhasVagas, vagasDeEstagioComProntos } from "@/lib/servidor/prontos";
+import { chamadaDosProntos, naoSaoCandidatos } from "@/lib/talentos";
 import { feitasDasRegras } from "@/lib/servidor/regras-tela";
 import { DicaUmaVez } from "../ui/dica-uma-vez";
 
@@ -631,8 +632,8 @@ async function MaisGentePronta({ vaga }: { vaga: string | null }) {
       <span className="flex flex-col gap-0.5">
         <span className="font-semibold text-ink">Quer mais gente?</span>
         <span className="text-ink-muted">
-          {quemCombina(n, estagio)} {vaga ? "para esta vaga" : "para uma das suas vagas"}. Não são candidatos: ainda não{" "}
-          {n === 1 ? "se candidatou" : "se candidataram"}. Ver e convidar
+          {chamadaDosProntos(n, estagio, vaga ? "esta vaga" : "uma das suas vagas")}. {naoSaoCandidatos(n)} Ver e
+          convidar
         </span>
       </span>
       <ChevronRight aria-hidden className="mt-0.5 ml-auto size-4 shrink-0 text-ink-muted" />

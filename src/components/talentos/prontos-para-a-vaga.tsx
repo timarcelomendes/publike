@@ -2,14 +2,13 @@ import { BadgeCheck, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { MODO_DEMO } from "@/lib/config";
 import { recursosPagos, talentosParaVaga } from "@/lib/dados";
-import { plural } from "@/lib/formato";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { calcularAderencia, ordemDaNota, requisitosDaVaga } from "@/lib/aderencia";
 import { obterAnuncio } from "@/lib/dados";
 import { comFuncaoDasVagas, comFuncoes } from "@/lib/servidor/funcoes-pelo-contexto";
 import { diaADiaDasVagas, jeitosDasPessoas } from "@/lib/servidor/jeito-de-trabalhar";
 import { atividadesDaVaga } from "@/lib/servidor/atividades-da-vaga";
-import { atendeAVaga } from "@/lib/talentos";
+import { atendeAVaga, chamadaDosProntos, naoSaoCandidatos, porQueSaoProntos } from "@/lib/talentos";
 import { ListaDosProntos, type ProntoNaLista } from "./lista-dos-prontos";
 
 // Prontos para assumir, no alto do "Para a sua vaga" (migração 20270827120000; 21/11/2026, Marcelo: "a empresa que
@@ -128,12 +127,10 @@ export async function ProntosParaAVaga({ vaga, agora }: { vaga: { id: string; ti
       <div className="flex flex-col gap-1">
         <h2 id="prontos-titulo" className="flex scroll-mt-32 items-center gap-2 font-display text-h3">
           <BadgeCheck aria-hidden className="size-5 text-cerrado-text" />
-          {estagio
-            ? `Para convidar: ${plural(r.total, "estudante", "estudantes")} para “${vaga.titulo}”`
-            : `Para convidar: ${plural(r.total, "pessoa", "pessoas")} com experiência em “${vaga.titulo}”`}
+          {chamadaDosProntos(r.total, estagio, `“${vaga.titulo}”`)}
         </h2>
         <p className="text-body-sm text-ink-muted">
-          <strong className="font-semibold text-ink">Não são candidatos: ainda não se candidataram.</strong>{" "}
+          <strong className="font-semibold text-ink">{naoSaoCandidatos(r.total)}</strong>{" "}
           {estagio
             ? "Quem estuda o que o estágio pede: primeiro quem disse o curso e o período, depois quem ainda não disse o período, e as áreas parecidas por último. Quem já se formou não aparece. Convide quem combinar: o contato aparece quando a pessoa aceitar."
             : "A leitura do currículo indicou quem já fez esse trabalho. Primeiro quem atende tudo o que a vaga pede, depois pela nota com a vaga e pela distância. Convide quem combinar: o contato aparece quando a pessoa aceitar."}
@@ -188,14 +185,10 @@ export async function FaixaDosProntos({ anuncioId }: { anuncioId: string }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-label">
-          {estagio
-            ? `${plural(r.total, "estudante", "estudantes")} para convidar para esta vaga`
-            : `${plural(r.total, "pessoa", "pessoas")} com experiência para convidar para esta vaga`}
+          {chamadaDosProntos(r.total, estagio, "esta vaga")}
         </span>
         <span className="block text-body-sm text-ink-muted">
-          {estagio
-            ? "Não são candidatos: estudam o curso e estão no período que o estágio pede. Ver e convidar em Talentos."
-            : "Não são candidatos: o currículo mostra que já fizeram esse trabalho. Ver e convidar em Talentos."}
+          {naoSaoCandidatos(r.total)} {porQueSaoProntos(r.total, estagio)} Ver e convidar em Talentos.
         </span>
       </span>
       <ChevronRight aria-hidden className="size-4 shrink-0 text-cerrado-text" />

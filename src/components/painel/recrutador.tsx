@@ -47,7 +47,8 @@ import { TabelaDasVagas, type GrupoDeVagas, type LinhaDaVaga } from "./tabela-va
 import { DicaDeNovidade } from "@/components/ui/dica-de-novidade";
 import { AceiteWhatsapp } from "@/components/whatsapp/aceite-whatsapp";
 import { meuWhatsapp } from "@/lib/acoes/whatsapp";
-import { linkDosProntos, prontosDasMinhasVagas, quemCombina, vagasDeEstagioComProntos } from "@/lib/servidor/prontos";
+import { linkDosProntos, prontosDasMinhasVagas, vagasDeEstagioComProntos } from "@/lib/servidor/prontos";
+import { chamadaDosProntos, naoSaoCandidatos, porQueSaoProntos } from "@/lib/talentos";
 /** "29/11", no horário de Brasília (o prazo da resposta). */
 const diaEMes = (iso: string) =>
   new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(iso));
@@ -463,6 +464,10 @@ export async function PainelRecrutador({
   }
   // agência: os finalistas (prontos para mandar, o cliente abriu e não respondeu, o cliente respondeu)
   const finalistasNoPrazo: ItemAgora[] = [];
+  // os que deram match há 3 dias ou mais e não foram para o cliente: os candidatos parados da agência, no alto do "Para
+  // fazer" (08/12/2026; o cartão "candidatos parados" repetia as mesmas pessoas e mandava chamar para a entrevista)
+  const finalistasParados: ItemAgora[] = [];
+  const esperaDesde = (c: { etapa_em: string | null; curtido_em: string }) => Date.parse(c.etapa_em ?? c.curtido_em);
   const textoDoPrazo = (dia: string) => {
     const d = diasAte(dia);
     return d < 0
@@ -479,20 +484,27 @@ export async function PainelRecrutador({
   const paraQuem = (v: Caminho["vagas"][number]) =>
     (v.clienteId ? nomeDoCliente.get(v.clienteId) : null) ?? "o cliente";
   if (agencia) {
-    const comProntos = caminho.vagas.filter(
-      (v) => v.prontos.length > 0 && (v.anuncio.status === "ativo" || v.anuncio.status === "pausado"),
-    );
-    for (const v of comProntos.slice(0, 2)) {
+    // quem espera há mais tempo primeiro
+    const comProntos = caminho.vagas
+      .filter((v) => v.prontos.length > 0 && (v.anuncio.status === "ativo" || v.anuncio.status === "pausado"))
+      .map((v) => ({ v, desde: Math.min(...v.prontos.map(esperaDesde)) }))
+      .sort((a, b) => a.desde - b.desde);
+    for (const { v, desde } of comProntos.slice(0, 2)) {
+      const n = v.prontos.length;
       const nomes = v.prontos.slice(0, 2).map((c) => c.nome.split(" ")[0]);
-      // com o prazo do cliente perto (até 2 dias), vai para o alto do "Para fazer", antes dos pedidos novos
+      const quem = n > 2 ? `${nomes.join(", ")} e mais ${n - 2}` : nomes.join(" e ");
+      const dias = Math.floor((agora - desde) / DIA);
+      // com o prazo do cliente perto (até 2 dias), vai para o alto do "Para fazer", antes dos pedidos novos; parados há 3
+      // dias ou mais, logo depois
       const prazo = prazoDaVaga.get(v.anuncio.id);
       const perto = prazo !== undefined && diasAte(prazo) <= 2;
-      (perto ? finalistasNoPrazo : cartoes).push({
+      const parado = dias >= 3;
+      (perto ? finalistasNoPrazo : parado ? finalistasParados : cartoes).push({
         icone: Send,
-        tom: perto ? "urgente" : undefined,
-        quando: perto ? "Agora" : "Hoje",
-        titulo: `Mandar ${v.prontos.length === 1 ? "o finalista" : `${v.prontos.length} finalistas`} de ${v.anuncio.titulo} para ${paraQuem(v)}`,
-        texto: `${perto ? `${textoDoPrazo(prazo)[0].toUpperCase()}${textoDoPrazo(prazo).slice(1)}. ` : ""}${nomes.join(" e ")}${v.prontos.length > 2 ? " e mais" : ""} ${v.prontos.length === 1 ? "deu" : "deram"} match. O cliente abre sem conta, vê o currículo e o seu parecer, e responde por ali.`,
+        tom: perto || parado ? "urgente" : undefined,
+        quando: perto || parado ? "Agora" : "Hoje",
+        titulo: `Mandar ${n === 1 ? "o finalista" : `${n} finalistas`} de ${v.anuncio.titulo} para ${paraQuem(v)}`,
+        texto: `${perto ? `${textoDoPrazo(prazo)[0].toUpperCase()}${textoDoPrazo(prazo).slice(1)}. ` : ""}${quem} ${n === 1 ? "deu" : "deram"} match${parado ? ` e ${n === 1 ? "espera" : "esperam"} há ${plural(dias, "dia", "dias")}` : ""}. O cliente abre sem conta, vê o currículo e o seu parecer, e responde por ali.`,
         href: `/painel/anuncio/${v.anuncio.id}/finalistas`,
         acao: v.link ? "Pôr na lista" : "Montar o link",
         pessoas: v.prontos.slice(0, 3).map((c) => c.nome.split(" ")[0]),
@@ -660,21 +672,22 @@ export async function PainelRecrutador({
     });
   }
   cartoes.push(...extras);
-  // os finalistas com o prazo do cliente perto vêm primeiro (o cartão escuro)
-  cartoes.unshift(...finalistasNoPrazo);
+  // os finalistas com o prazo do cliente perto vêm primeiro (o cartão escuro), e os parados logo depois
+  cartoes.unshift(...finalistasNoPrazo, ...finalistasParados);
   // os candidatos parados (08/12/2026, Marcelo: "aqui precisa dar evidência para os candidatos parados, ele precisa vir
-  // primeiro"): aceitos em Novo ou Em análise, sem mexer há 3 dias ou mais. Logo depois do prazo da resposta.
+  // primeiro"): aceitos em Novo ou Em análise, sem mexer há 3 dias ou mais. Logo depois do prazo da resposta. Na
+  // agência, quem deu match é finalista para o cliente: os cartões dos finalistas, acima, já são os parados.
   const parados = todos
     .filter((c) => {
-      if (c.status !== "match" || esperaVoce(c)) return false;
+      if (agencia || c.status !== "match" || esperaVoce(c)) return false;
       const aba = abaDaEtapa(c);
-      return (aba === "novos" || aba === "analise") && agora - Date.parse(c.etapa_em ?? c.curtido_em) >= 3 * DIA;
+      return (aba === "novos" || aba === "analise") && agora - esperaDesde(c) >= 3 * DIA;
     })
-    .sort((a, b) => Date.parse(a.etapa_em ?? a.curtido_em) - Date.parse(b.etapa_em ?? b.curtido_em));
+    .sort((a, b) => esperaDesde(a) - esperaDesde(b));
   if (parados.length) {
     const porVaga = new Map<string, number>();
     for (const c of parados) porVaga.set(c.anuncio_id, (porVaga.get(c.anuncio_id) ?? 0) + 1);
-    const dias = Math.floor((agora - Date.parse(parados[0].etapa_em ?? parados[0].curtido_em)) / DIA);
+    const dias = Math.floor((agora - esperaDesde(parados[0])) / DIA);
     const aba = parados.some((c) => abaDaEtapa(c) === "novos") ? "novos" : "analise";
     cartoes.unshift({
       icone: Users,
@@ -740,13 +753,9 @@ export async function PainelRecrutador({
     cartoes.push({
       icone: BadgeCheck,
       quando: "Convidar",
-      titulo: `${quemCombina(n, estagio)} para ${v.titulo}`,
+      titulo: chamadaDosProntos(n, estagio, v.titulo),
       texto:
-        `Não são candidatos: ${n === 1 ? "ainda não se candidatou" : "ainda não se candidataram"}. ` +
-        (estagio
-          ? "Estudam o curso e estão no período que a vaga pede. "
-          : "O currículo mostra que já fizeram esse trabalho. ") +
-        "Convide: o contato aparece quando a pessoa aceitar." +
+        `${naoSaoCandidatos(n)} ${porQueSaoProntos(n, estagio)} Convide: o contato aparece quando a pessoa aceitar.` +
         (comProntos.length > 1 ? ` E mais ${plural(comProntos.length - 1, "vaga", "vagas")} com gente para convidar.` : ""),
       href: linkDosProntos(v.id),
       acao: "Ver quem convidar",
