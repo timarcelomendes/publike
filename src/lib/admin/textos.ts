@@ -125,6 +125,7 @@ export const NOMES_MODELOS_EMAIL: Record<string, string> = {
   desafio_resultado: "Desafio Publike: o resultado (domingo, 18h)",
   vaga_combina: "Uma vaga combina com o seu currículo (para quem está pronto)",
   chamar_empresa: "Chame a empresa no WhatsApp (deu match no contato direto e não chamou)",
+  vaga_parada: "Vaga parada: 48 horas sem candidato no sino, 60 horas por e-mail (o que falta e como divulgar)",
   mes_no_publike: "O mês no Publike (primeira terça do mês, para quem contrata)",
   novidade_contrata: "Novidade para quem contrata (uma vez: o currículo encaminhado pelo WhatsApp)",
   atendem_a_vaga: "Quem atende a vaga e não curtiu (a cada 3 pessoas novas)",

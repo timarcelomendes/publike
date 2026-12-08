@@ -3,11 +3,14 @@ import { saudeDaVaga } from "@/lib/saude-vaga";
 import { acessoFila } from "./filas";
 
 // A vaga parada (08/12/2026, migração 20271227120000): com 48 horas no ar sem nenhuma curtida, a empresa recebe uma
-// vez o diagnóstico no sino, no celular e por e-mail (nunca WhatsApp): quantas vezes a vaga foi vista, o que mais
-// falta nela (pela Saúde da vaga) e, quando a base tem poucos currículos da área na cidade, levar a vaga aos grupos e
-// ao LinkedIn. O aviso abre o painel da vaga, com a Saúde da vaga e os botões de compartilhar.
+// vez o diagnóstico no sino e no celular; com 60 horas, ainda sem curtida, por e-mail (Marcelo: "48h sai via sino, 60h
+// sai via e-mail"). Nunca WhatsApp. Quantas vezes a vaga foi vista, o que mais falta nela (pela Saúde da vaga) e,
+// quando a base tem poucos currículos da área na cidade, levar a vaga aos grupos e ao LinkedIn. O aviso abre o painel
+// da vaga, com a Saúde da vaga e os botões de compartilhar.
 
 type VagaParada = Parameters<typeof saudeDaVaga>[0] & {
+  /** 'sino' (48 horas) ou 'email' (60 horas) */
+  etapa: "sino" | "email";
   autor_id: string;
   titulo: string;
   cidade: string | null;
@@ -65,6 +68,7 @@ export async function avisarVagasParadas(): Promise<{ avisadas: number; motivo?:
       p_chave: chave,
       p_anuncio: v.id,
       p_texto: textoDaVagaParada(v, agora),
+      p_etapa: v.etapa === "email" ? "email" : "sino",
     });
     if (e) console.error("Publike: falha ao avisar a vaga parada:", e.message);
     else if (foi) avisadas++;

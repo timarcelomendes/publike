@@ -157,6 +157,8 @@ const ICONES: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   vaga_combina: BadgeCheck,
   // deu match e não chamou: o link de um toque abre o WhatsApp de quem publicou (migração 20271109120000)
   chamar_empresa: Send,
+  // a vaga parada: 48 horas sem curtida (migração 20271227120000)
+  vaga_parada: Megaphone,
   // o mês no Publike (migração 20271019120000)
   mes_no_publike: CalendarClock,
   // quem atende a vaga e ainda não curtiu (migração 20270908120000)

@@ -145,6 +145,8 @@ export function destinoDoAviso(n: AvisoComDestino, usuarioId: string) {
   // a automação "Lembrar dos parados": o quadro da vaga (migração 20270109120000)
   // o aviso de uma regra das Automações personalizadas leva à ficha da pessoa (migração 20270115120000)
   if (n.tipo === "parados" && n.link?.startsWith("/painel/")) return n.link;
+  // a vaga parada (migração 20271227120000): o painel da vaga, com a Saúde da vaga e os botões de divulgar
+  if (n.tipo === "vaga_parada") return n.anuncio_id ? `/painel/anuncio/${n.anuncio_id}` : "/painel/anuncios";
   if (n.tipo === "parados" && n.anuncio_id) return `/painel/anuncio/${n.anuncio_id}/quadro`;
   // o lembrete da véspera: o candidato vai à vaga; quem marcou, ao quadro
   if (n.tipo === "entrevista_lembrete" && n.anuncio_id)

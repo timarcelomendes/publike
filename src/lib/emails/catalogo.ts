@@ -24,6 +24,7 @@ const QUEM: Record<string, QuemRecebe[]> = {
   matches_sem_contato: ["contrata"],
   lembrete_curtida: ["contrata"],
   parados: ["contrata"],
+  vaga_parada: ["contrata"],
   proposta_resposta: ["contrata"],
   video_enviado: ["contrata"],
   entrevista_resposta: ["contrata"],
