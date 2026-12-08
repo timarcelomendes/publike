@@ -494,7 +494,8 @@
   "20271221120000_desafio_saude_tecnologia",
   "20271222120000_desafio_cartas_jogadas",
   "20271223120000_whatsapp_no_ritmo_da_nota",
-  "20271224120000_desafio_mais_areas"
+  "20271224120000_desafio_mais_areas",
+  "20271225120000_parado_na_fila_so_no_horario"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -3765,6 +3766,7 @@
   "f|privado.whatsapp_pedido_candidatos()": "d56ad35762",
   "f|privado.whatsapp_pedido_texto(p_numero_mascarado text)": "b6ff425697",
   "f|privado.whatsapp_respostas_do_mes()": "3736ed276a",
+  "f|privado.whatsapp_tempo_no_horario(p_de timestamp with time zone, p_ate timestamp with time zone)": "1eb1d6ac18",
   "f|privado.whatsapp_usadas_no_mes(p_conta uuid)": "b3ff1dcf61",
   "f|public.abertos_a_propostas(p_ids uuid[])": "a93e18befb",
   "f|public.abrir_conversa_com(p_outro uuid)": "04c983d36b",
@@ -4617,7 +4619,7 @@
   "f|public.servidor_ajustes_para_fazer(p_chave text)": "662955233c",
   "f|public.servidor_alerta(p_chave text, p_alerta text, p_titulo text, p_detalhe text)": "d6f1e2acf9",
   "f|public.servidor_alerta_resolvido(p_chave text, p_alerta text)": "5d15cf96dc",
-  "f|public.servidor_alertar_avisos_criticos(p_chave text)": "2b92b14bae",
+  "f|public.servidor_alertar_avisos_criticos(p_chave text)": "1be623a02a",
   "f|public.servidor_anotar_cpf(p_chave text, p_resultado text, p_fonte text, p_pedido text, p_cpf_hash text, p_motivo text)": "f918108ebe",
   "f|public.servidor_anuncios_avisados_ao_indexnow(p_chave text, p_itens jsonb)": "6b5f9c625f",
   "f|public.servidor_anuncios_para_indexnow(p_chave text, p_limite integer)": "03b05fc851",
@@ -4863,7 +4865,7 @@
   "f|public.servidor_salarios_situacao(p_chave text)": "cfb52e596d",
   "f|public.servidor_salvar_noticias(p_chave text, p_itens jsonb, p_erro text)": "879a6b999c",
   "f|public.servidor_saude_do_banco(p_chave text)": "855dbc3a31",
-  "f|public.servidor_sms_da_entrevista(p_chave text, p_limite integer)": "61e5a7c015",
+  "f|public.servidor_sms_da_entrevista(p_chave text, p_limite integer)": "64fa85db0c",
   "f|public.servidor_sms_resultado(p_chave text, p_id bigint, p_erro text)": "ab4689c209",
   "f|public.servidor_talentos_lidos_ate(p_chave text, p_ate timestamp with time zone)": "4bdefef573",
   "f|public.servidor_talentos_mudados(p_chave text, p_limite integer)": "8884bb6018",
