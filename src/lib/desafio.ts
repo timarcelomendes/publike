@@ -100,7 +100,7 @@ export function funcaoDaVaga(titulo: string): FuncaoDesafio | null {
   )
     return "saude";
   if (
-    /(tecnologia da informacao| ti |suporte tecnico|help ?desk|desenvolvedor|desenvolvedora|programador|programadora|analista de sistemas|analista de suporte|tecnico de informatica|tecnico em informatica|analista de dados|infraestrutura de ti)/.test(
+    /(tecnologia da informacao| ti |suporte tecnico|help ?desk|desenvolvedor|desenvolvedora|programador|programadora|analista de sistemas|analista de suporte|tecnico de informatica|tecnico em informatica|analista de dados|infraestrutura de ti|product manager|product owner|product designer|scrum master|devops|software|implantacao de sistemas|cientista de dados|engenheiro de dados|engenheira de dados|\bdata\b|\bqa\b|\bux\b|analista de testes|analista de redes)/.test(
       t,
     )
   )
@@ -243,17 +243,23 @@ export type CidadeDaLiga = {
 /** A nota que já dá para postar no status (abaixo disso, só a própria pessoa vê). */
 export const NOTA_PARA_O_STATUS = 7;
 
+type CurriculoDaArea = {
+  titulo?: string | null;
+  experiencias?: { cargo: string; inicio: string; fim: string | null; atual?: boolean }[];
+};
+
 /**
  * A área do desafio de quem procura trabalho, pelo currículo: o que a pessoa diz que faz (o título, "Auxiliar de
- * cozinha") e, sem ele, a função em que trabalhou mais meses. Null: nenhuma das quatro.
+ * cozinha") e, sem ele, a função em que trabalhou mais meses. Null: nenhuma das áreas.
  * `mesAtual`: "AAAA-MM" de hoje (o trabalho atual conta até ele).
  */
-export function areaDoCurriculo(
-  c: { titulo?: string | null; experiencias?: { cargo: string; inicio: string; fim: string | null; atual?: boolean }[] },
-  mesAtual: string,
-): FuncaoDesafio | null {
+export function areaDoCurriculo(c: CurriculoDaArea, mesAtual: string): FuncaoDesafio | null {
+  return areasDoCurriculo(c, mesAtual)[0] ?? null;
+}
+
+/** Todas as áreas do currículo, a do título primeiro e depois as das experiências, das com mais meses para as com menos. */
+export function areasDoCurriculo(c: CurriculoDaArea, mesAtual: string): FuncaoDesafio[] {
   const doTitulo = c.titulo ? funcaoDaVaga(c.titulo) : null;
-  if (doTitulo) return doTitulo;
   const mes = (s: string | null | undefined) => (s && /^\d{4}-\d{2}$/.test(s) ? Number(s.slice(0, 4)) * 12 + Number(s.slice(5)) : null);
   const meses = new Map<FuncaoDesafio, number>();
   for (const e of c.experiencias ?? []) {
@@ -263,7 +269,8 @@ export function areaDoCurriculo(
     if (!f) continue;
     meses.set(f, (meses.get(f) ?? 0) + (inicio && fim ? Math.max(1, fim - inicio + 1) : 1));
   }
-  return [...meses].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  const porMeses = [...meses].sort((a, b) => b[1] - a[1]).map(([f]) => f);
+  return [...new Set([...(doTitulo ? [doTitulo] : []), ...porMeses])];
 }
 
 /** O estado da situação na prévia da equipe: "aprovada para a semana de 14/12" ou "sugerida, ainda falta aprovar". */

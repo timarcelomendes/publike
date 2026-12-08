@@ -3,12 +3,12 @@ import Link from "next/link";
 import { Cartaz } from "@/components/desafio/pecas";
 import { obterMeuPerfil } from "@/lib/dados";
 import { funcaoNaFrase, notaComVirgula, vagasNaFrase } from "@/lib/desafio";
-import { meuAlbum, minhaArea, situacoesDaPrevia, situacoesDaSemana, vagasPorArea } from "@/lib/servidor/desafio-dados";
+import { meuAlbum, minhasAreas, situacoesDaPrevia, situacoesDaSemana, vagasPorArea } from "@/lib/servidor/desafio-dados";
 
 /**
- * O "Desafio da semana" no alto da linha de quem procura trabalho (Desafio Publike, claude/plano-desafio-resolve-ai.md): o
- * cartaz da primeira situação que falta responder. Respondeu todas, some até a próxima segunda. Sem a migração ou fora
- * da semana, nada.
+ * O "Desafio da semana" no alto da linha de quem procura trabalho (Desafio Publike, claude/plano-desafio-resolve-ai.md):
+ * o cartaz da primeira situação das áreas da pessoa que falta responder. Respondeu as dela, some até a próxima segunda.
+ * Sem a migração ou fora da semana, nada.
  */
 export async function CartaoDoDesafio() {
   const perfil = await obterMeuPerfil().catch(() => null);
@@ -43,16 +43,21 @@ export async function CartaoDoDesafio() {
     );
   }
   const respondidas = new Map((album ?? []).map((a) => [a.situacao_id, a]));
-  // primeiro a da área da pessoa (pelo currículo), depois a primeira que falta
-  const [area, vagas] = await Promise.all([minhaArea(), vagasDaPraca]);
-  const falta =
-    abertas.find((s) => s.funcao === area && !respondidas.has(s.id)) ?? abertas.find((s) => !respondidas.has(s.id));
-  if (!falta) return null;
-  const feita = abertas.find((s) => respondidas.has(s.id));
+  // só as áreas da pessoa (08/12/2026, Marcelo, Product Manager, com o cartaz da cozinha: "deveria ser aderente ao
+  // campo de trabalho do usuario logado"): as do currículo e, depois, as que já jogou (a mais recente primeiro). A
+  // situação é a primeira dessas que falta responder; respondeu as dela, o cartão some até a próxima segunda. Sem área
+  // nenhuma (sem currículo e sem jogar), o convite para escolher a área, sem cartaz de área.
+  const [doCurriculo, vagas] = await Promise.all([minhasAreas(), vagasDaPraca]);
+  const jogadas = [...(album ?? [])].sort((a, b) => b.criada_em.localeCompare(a.criada_em)).map((a) => a.funcao);
+  const areas = [...new Set([...doCurriculo, ...jogadas])];
+  const falta = areas.map((f) => abertas.find((s) => s.funcao === f && !respondidas.has(s.id))).find(Boolean) ?? null;
+  if (areas.length && !falta) return null;
+  const feita =
+    abertas.find((s) => areas.includes(s.funcao) && respondidas.has(s.id)) ?? abertas.find((s) => respondidas.has(s.id));
   const nota = feita ? respondidas.get(feita.id)?.nota : null;
   // as vagas abertas da área (ou da praça toda, se a área tem poucas), na praça da pessoa
-  const quantas = vagasNaFrase(vagas, falta.funcao);
-  const href = `/desafio?area=${falta.funcao}&topar=1`;
+  const quantas = vagasNaFrase(vagas, falta?.funcao);
+  const href = falta ? `/desafio?area=${falta.funcao}&topar=1` : "/desafio";
   return (
     // 07/12/2026, Marcelo: "empresas contratam gente com habilidades, prove as suas [...] mostre para os candidatos que
     // pretendentes tem muitos, e tem muitas vagas, as empresas querem as pessoas certas", e depois "os textos podem ser
@@ -72,7 +77,7 @@ export async function CartaoDoDesafio() {
         </span>
       </div>
       <Link href={href} aria-hidden tabIndex={-1} className="col-start-1 row-start-2 -rotate-3 sm:row-span-4 sm:row-start-1">
-        <Cartaz cartaz={falta.cartaz} funcao={falta.funcao} tamanho="mini" />
+        <Cartaz cartaz={falta?.cartaz ?? "Qual é|a sua|área?"} funcao={falta?.funcao ?? abertas[0].funcao} tamanho="mini" />
       </Link>
       <p className="col-start-2 row-start-2 font-display text-[20px] leading-[1.15] font-bold text-balance sm:text-h2">
         {/* no computador, uma frase por linha */}
@@ -93,7 +98,7 @@ export async function CartaoDoDesafio() {
           href={href}
           className="inline-flex min-h-11 items-center justify-center rounded-pill bg-ipe px-6 text-label text-on-ipe transition-opacity hover:opacity-90"
         >
-          Topar o desafio
+          {falta ? "Topar o desafio" : "Escolher a minha área"}
         </Link>
         <span className="text-center text-body-sm text-on-hero-muted sm:text-left">
           {feita ? (

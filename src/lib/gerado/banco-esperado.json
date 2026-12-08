@@ -495,7 +495,8 @@
   "20271222120000_desafio_cartas_jogadas",
   "20271223120000_whatsapp_no_ritmo_da_nota",
   "20271224120000_desafio_mais_areas",
-  "20271225120000_parado_na_fila_so_no_horario"
+  "20271225120000_parado_na_fila_so_no_horario",
+  "20271226120000_desafio_area_de_produto_e_dados"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -3433,7 +3434,7 @@
   "f|privado.desafio_da_equipe()": "9bd15a8a4c",
   "f|privado.desafio_eh_referencia(p_perfil uuid, p_funcao text)": "0bc916e23a",
   "f|privado.desafio_fechar_semana(p_semana date)": "27113bd6cf",
-  "f|privado.desafio_funcao_do_cargo(p_cargo text)": "385aed77ca",
+  "f|privado.desafio_funcao_do_cargo(p_cargo text)": "db67d3953c",
   "f|privado.desafio_meses_por_funcao(p_perfil uuid)": "3da79fe494",
   "f|privado.desafio_nome_da_funcao(p_funcao text)": "7b4ac9c567",
   "f|privado.desafio_semana_atual()": "92de723790",

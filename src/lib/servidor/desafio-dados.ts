@@ -3,7 +3,7 @@ import { cacheLife } from "next/cache";
 import { cache } from "react";
 import { MODO_DEMO } from "@/lib/config";
 import {
-  areaDoCurriculo,
+  areasDoCurriculo,
   FUNCOES_DESAFIO,
   funcaoDaVaga,
   type CidadeDaLiga,
@@ -241,14 +241,17 @@ export async function daEquipe(): Promise<boolean> {
   return Boolean(equipe?.daEquipe);
 }
 
-/** A área do desafio de quem entrou, pelo currículo (o título ou a função com mais meses). Null: sem currículo ou nenhuma. */
-export const minhaArea = cache(async (): Promise<FuncaoDesafio | null> => {
-  if (MODO_DEMO) return null;
+/** As áreas do desafio de quem entrou, pelo currículo (a do título primeiro, depois as das experiências). */
+export const minhasAreas = cache(async (): Promise<FuncaoDesafio[]> => {
+  if (MODO_DEMO) return [];
   const [curriculo, agora] = await Promise.all([obterMeuCurriculo().catch(() => null), agoraDaRequisicao()]);
-  if (!curriculo) return null;
+  if (!curriculo) return [];
   const mes = new Date(agora).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }).slice(0, 7);
-  return areaDoCurriculo(curriculo, mes);
+  return areasDoCurriculo(curriculo, mes);
 });
+
+/** A área do desafio de quem entrou, pelo currículo (o título ou a função com mais meses). Null: sem currículo ou nenhuma. */
+export const minhaArea = cache(async (): Promise<FuncaoDesafio | null> => (await minhasAreas())[0] ?? null);
 
 /**
  * As vagas no ar da praça de quem olha, por área do desafio (pelo título da vaga, como no convite depois da
