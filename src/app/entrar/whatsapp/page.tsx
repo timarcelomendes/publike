@@ -4,7 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Container, Esqueleto } from "@/components/ui/basicos";
-import { obterUsuario } from "@/lib/dados";
+import { obterMeuPerfil, obterUsuario } from "@/lib/dados";
 import { naContaDoNumero, numeroEscondido, verLinkDeEntrar } from "@/lib/servidor/entrar-pelo-whatsapp";
 import { linkDoEntrar } from "@/lib/whatsapp-oficial";
 
@@ -32,8 +32,12 @@ export default function EntrarPeloWhatsapp({ searchParams }: PageProps<"/entrar/
 
 async function Conteudo({ token, erro }: { token: string; erro: boolean }) {
   const visto = await verLinkDeEntrar(token);
-  if (visto && naContaDoNumero((await obterUsuario())?.telefone, visto.link.numero)) redirect(visto.link.destino);
+  const usuario = await obterUsuario();
+  if (visto && naContaDoNumero(usuario?.telefone, visto.link.numero)) redirect(visto.link.destino);
   if (!visto?.vale || erro) return <LinkVencido destino={visto?.link.destino ?? null} />;
+  // já dentro com outra conta (08/12/2026: a consultora de RH publica pela conta da empresa, não pela do número): dá
+  // para seguir nela, sem trocar
+  const outra = usuario ? await obterMeuPerfil().catch(() => null) : null;
   return (
     <form
       method="post"
@@ -66,6 +70,14 @@ async function Conteudo({ token, erro }: { token: string; erro: boolean }) {
         </Link>
         . O link vale uma vez e só para este número.
       </p>
+      {outra && (
+        <Link
+          href={visto.link.destino}
+          className="text-center text-label text-ink-muted underline underline-offset-2 hover:text-ink"
+        >
+          Continuar como {outra.nome}
+        </Link>
+      )}
     </form>
   );
 }

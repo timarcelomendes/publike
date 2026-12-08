@@ -3068,10 +3068,14 @@ export async function atenderConversa(
       !minhaUltima.startsWith(PERGUNTA_DO_NOME_DE_NOVO)
     )
       return saida(PERGUNTA_DO_NOME_DE_NOVO, { perfil: "contratar" });
-    const peloSite = (token: string, texto: string) =>
+    // o botão do site já entra com este WhatsApp, sem código, e cria a conta de quem não tem (08/12/2026: de 12 que
+    // tocaram em "Conferir no site" em 30 dias, os 4 sem conta abriram a vaga e pararam no entrar do site)
+    const comEntrar = async (destino: string) =>
+      (LOGIN_CELULAR ? await caminhoDeEntrar(m.numero, destino).catch(() => null) : null) ?? destino;
+    const peloSite = async (token: string, texto: string) =>
       saida(texto, {
         perfil: "contratar",
-        botao: { titulo: "Conferir e publicar", caminho: caminhoDaVagaDoWhatsapp(token) },
+        botao: { titulo: "Conferir e publicar", caminho: await comEntrar(caminhoDaVagaDoWhatsapp(token)) },
       });
     // a localização na pergunta do lugar, ou logo depois da oferta de publicar (01/12/2026; antes: "Por aqui eu não
     // consigo publicar", com o publicar em branco): o bairro do ponto completa a vaga
@@ -3155,7 +3159,7 @@ export async function atenderConversa(
     if (conferirLote)
       return saida(`${COMECO_DO_LINK_DO_SITE} as vagas, muda o que precisar e publica. É grátis e leva um minuto.`, {
         perfil: "contratar",
-        botao: { titulo: "Conferir as vagas", caminho: caminhoDaVagaDoWhatsapp(conferirLote, true) },
+        botao: { titulo: "Conferir as vagas", caminho: await comEntrar(caminhoDaVagaDoWhatsapp(conferirLote, true)) },
       });
     if (publicar || nomeRespondido) {
       const r = await publicarPeloWhatsapp({
