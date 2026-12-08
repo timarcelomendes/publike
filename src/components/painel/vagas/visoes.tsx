@@ -34,11 +34,11 @@ function ChamadaDosProntos({ v }: { v: VagaNaTela }) {
       <BadgeCheck aria-hidden className="size-4 shrink-0" />
       {v.prontosDeEstagio
         ? v.prontos === 1
-          ? "1 estudante que combina"
-          : `${v.prontos} estudantes que combinam`
+          ? "1 estudante para convidar"
+          : `${v.prontos} estudantes para convidar`
         : v.prontos === 1
-          ? "1 pessoa pronta para assumir"
-          : `${v.prontos} pessoas prontas para assumir`}
+          ? "1 pessoa com experiência para convidar"
+          : `${v.prontos} pessoas com experiência para convidar`}
     </Link>
   );
 }

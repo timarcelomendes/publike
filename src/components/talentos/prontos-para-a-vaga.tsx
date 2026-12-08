@@ -129,10 +129,11 @@ export async function ProntosParaAVaga({ vaga, agora }: { vaga: { id: string; ti
         <h2 id="prontos-titulo" className="flex scroll-mt-32 items-center gap-2 font-display text-h3">
           <BadgeCheck aria-hidden className="size-5 text-cerrado-text" />
           {estagio
-            ? `${plural(r.total, "estudante que combina", "estudantes que combinam")} com “${vaga.titulo}”`
-            : `${plural(r.total, "pessoa pronta", "pessoas prontas")} para assumir “${vaga.titulo}”`}
+            ? `Para convidar: ${plural(r.total, "estudante", "estudantes")} para “${vaga.titulo}”`
+            : `Para convidar: ${plural(r.total, "pessoa", "pessoas")} com experiência em “${vaga.titulo}”`}
         </h2>
         <p className="text-body-sm text-ink-muted">
+          <strong className="font-semibold text-ink">Não são candidatos: ainda não se candidataram.</strong>{" "}
           {estagio
             ? "Quem estuda o que o estágio pede: primeiro quem disse o curso e o período, depois quem ainda não disse o período, e as áreas parecidas por último. Quem já se formou não aparece. Convide quem combinar: o contato aparece quando a pessoa aceitar."
             : "A leitura do currículo indicou quem já fez esse trabalho. Primeiro quem atende tudo o que a vaga pede, depois pela nota com a vaga e pela distância. Convide quem combinar: o contato aparece quando a pessoa aceitar."}
@@ -188,13 +189,13 @@ export async function FaixaDosProntos({ anuncioId }: { anuncioId: string }) {
       <span className="min-w-0 flex-1">
         <span className="block text-label">
           {estagio
-            ? `${plural(r.total, "estudante que combina", "estudantes que combinam")} com esta vaga`
-            : `${plural(r.total, "pessoa pronta", "pessoas prontas")} para assumir esta vaga`}
+            ? `${plural(r.total, "estudante", "estudantes")} para convidar para esta vaga`
+            : `${plural(r.total, "pessoa", "pessoas")} com experiência para convidar para esta vaga`}
         </span>
         <span className="block text-body-sm text-ink-muted">
           {estagio
-            ? "Estudam o curso e estão no período que o estágio pede. Ver e convidar em Talentos."
-            : "A leitura do currículo indicou quem já fez esse trabalho. Ver e convidar em Talentos."}
+            ? "Não são candidatos: estudam o curso e estão no período que o estágio pede. Ver e convidar em Talentos."
+            : "Não são candidatos: o currículo mostra que já fizeram esse trabalho. Ver e convidar em Talentos."}
         </span>
       </span>
       <ChevronRight aria-hidden className="size-4 shrink-0 text-cerrado-text" />

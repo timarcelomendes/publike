@@ -494,19 +494,19 @@ async function ProntosDaVaga({ id }: { id: string }) {
       <BadgeCheck aria-hidden className="size-5 shrink-0 text-cerrado-text" />
       <p className="min-w-0 flex-[1_1_16rem] text-body-sm">
         <strong className="font-semibold">
-          {quemCombina(n, estagio)} {estagio ? "com esta vaga" : "esta vaga"}.
+          {quemCombina(n, estagio)}. {n === 1 ? "Ainda não se candidatou." : "Ainda não se candidataram."}
         </strong>{" "}
         <span className="text-ink-muted">
           {estagio
-            ? "Estudam o curso e estão no período que a vaga pede, e ainda não curtiram. Convide: o contato aparece quando a pessoa aceitar."
-            : "A leitura do currículo indicou quem já fez esse trabalho e ainda não curtiu. Convide: o contato aparece quando a pessoa aceitar."}
+            ? "Não são candidatos: estudam o curso e estão no período que a vaga pede. Convide: o contato aparece quando a pessoa aceitar."
+            : "Não são candidatos: o currículo mostra que já fizeram esse trabalho. Convide: o contato aparece quando a pessoa aceitar."}
         </span>
       </p>
       <Link
         href={linkDosProntos(id)}
         className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-pill bg-cerrado px-4 text-label text-white hover:bg-cerrado/90"
       >
-        {estagio ? "Ver os estudantes" : "Ver os prontos"}
+        Ver quem convidar
         <ChevronRight aria-hidden className="size-4" />
       </Link>
     </div>

@@ -40,7 +40,9 @@ export const vagasDeEstagioComProntos = cache(
 
 /** "3 pessoas prontas para assumir" ou, no estágio, "3 estudantes que combinam". */
 export function quemCombina(n: number, estagio: boolean) {
+  // 08/12/2026, Marcelo: quem contrata clicava achando que eram candidatos ("precisa ser claro e inconfundível"): o
+  // nome diz que é para convidar
   return estagio
-    ? plural(n, "estudante que combina", "estudantes que combinam")
-    : `${plural(n, "pessoa pronta", "pessoas prontas")} para assumir`;
+    ? `${plural(n, "estudante", "estudantes")} para convidar`
+    : `${plural(n, "pessoa", "pessoas")} com experiência para convidar`;
 }

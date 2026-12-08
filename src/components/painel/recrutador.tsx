@@ -17,6 +17,7 @@ import {
   UserRoundX,
   Wallet,
   PartyPopper,
+  Users,
 } from "lucide-react";
 import { conquistasParaConfirmar, minhasPerguntasQuemContratou, minhasVagasNoPrazo } from "@/lib/servidor/conquistas";
 import { hojeEmBrasilia, situacaoDaColocacao } from "@/lib/colocacoes";
@@ -398,29 +399,6 @@ export async function PainelRecrutador({
       acao: "Renovar",
     });
   }
-  // os prontos para assumir (24/11/2026, Marcelo: "ter uma chamada para o Pronto para assumir"): a vaga no ar com
-  // menos candidatos e alguém pronto primeiro (é a que mais precisa de gente)
-  const comProntos = noAr
-    .filter((a) => (prontos.get(a.id) ?? 0) > 0)
-    .sort((a, b) => a.curtidas_total - b.curtidas_total || (prontos.get(b.id) ?? 0) - (prontos.get(a.id) ?? 0));
-  if (comProntos.length) {
-    const v = comProntos[0];
-    const n = prontos.get(v.id) ?? 0;
-    // a vaga de estágio: os estudantes que combinam (migração 20271120120000)
-    const estagio = estagios.has(v.id);
-    cartoes.push({
-      icone: BadgeCheck,
-      quando: "Hoje",
-      titulo: estagio ? `${quemCombina(n, true)} com ${v.titulo}` : `${quemCombina(n, false)} ${v.titulo}`,
-      texto:
-        (comProntos.length > 1 ? `E mais ${plural(comProntos.length - 1, "vaga", "vagas")} com gente pronta. ` : "") +
-        (estagio
-          ? "Estudam o curso e estão no período que a vaga pede, e ainda não curtiram. Convide: o contato aparece quando a pessoa aceitar."
-          : "A leitura do currículo indicou quem já fez esse trabalho e ainda não curtiu a vaga. Convide: o contato aparece quando a pessoa aceitar."),
-      href: linkDosProntos(v.id),
-      acao: estagio ? "Ver os estudantes" : "Ver os prontos",
-    });
-  }
   if (paradas.length) {
     cartoes.push({
       icone: Megaphone,
@@ -684,6 +662,34 @@ export async function PainelRecrutador({
   cartoes.push(...extras);
   // os finalistas com o prazo do cliente perto vêm primeiro (o cartão escuro)
   cartoes.unshift(...finalistasNoPrazo);
+  // os candidatos parados (08/12/2026, Marcelo: "aqui precisa dar evidência para os candidatos parados, ele precisa vir
+  // primeiro"): aceitos em Novo ou Em análise, sem mexer há 3 dias ou mais. Logo depois do prazo da resposta.
+  const parados = todos
+    .filter((c) => {
+      if (c.status !== "match" || esperaVoce(c)) return false;
+      const aba = abaDaEtapa(c);
+      return (aba === "novos" || aba === "analise") && agora - Date.parse(c.etapa_em ?? c.curtido_em) >= 3 * DIA;
+    })
+    .sort((a, b) => Date.parse(a.etapa_em ?? a.curtido_em) - Date.parse(b.etapa_em ?? b.curtido_em));
+  if (parados.length) {
+    const porVaga = new Map<string, number>();
+    for (const c of parados) porVaga.set(c.anuncio_id, (porVaga.get(c.anuncio_id) ?? 0) + 1);
+    const dias = Math.floor((agora - Date.parse(parados[0].etapa_em ?? parados[0].curtido_em)) / DIA);
+    const aba = parados.some((c) => abaDaEtapa(c) === "novos") ? "novos" : "analise";
+    cartoes.unshift({
+      icone: Users,
+      tom: "urgente",
+      quando: "Agora",
+      titulo: `${plural(parados.length, "candidato parado espera", "candidatos parados esperam")} você`,
+      texto: `${[...porVaga]
+        .slice(0, 3)
+        .map(([id, n]) => `${tituloDe.get(id) ?? "Vaga"}: ${n}`)
+        .join(". ")}. Você aceitou e ${parados.length === 1 ? "não andou" : "não andaram"}: chame para a entrevista ou dispense, a pessoa fica sabendo. ${parados.length === 1 ? "Está parado" : "O mais antigo está parado"} há ${plural(dias, "dia", "dias")}.`,
+      href: `/painel/caixa?aba=${aba}${porVaga.size === 1 ? `&vaga=${parados[0].anuncio_id}` : ""}`,
+      acao: parados.length === 1 ? "Ver o candidato" : "Ver os candidatos",
+      pessoas: parados.slice(0, 3).map((c) => primeiroNome(c.perfil_id)),
+    });
+  }
   // a resposta no prazo (migrações 20271008120000 e 20271205120000): o prazo, a vaga que responde devagar (e a suspensa
   // de antes), antes de tudo
   cartoes.unshift(
@@ -718,6 +724,34 @@ export async function PainelRecrutador({
       }),
     ),
   );
+  // quem convidar (24/11/2026, Marcelo: "ter uma chamada para o Pronto para assumir"): a vaga no ar com menos
+  // candidatos e alguém com experiência primeiro. Sempre por último (08/12/2026, Marcelo: "aqui precisa dar evidência
+  // para os candidatos parados [...] praticamente todos clicam em prontos para assumir, achando que são as pessoas que
+  // candidataram", "precisa ser claro e inconfundível"): o cartão escuro é de quem já se candidatou, e este diz que
+  // não são candidatos
+  const comProntos = noAr
+    .filter((a) => (prontos.get(a.id) ?? 0) > 0)
+    .sort((a, b) => a.curtidas_total - b.curtidas_total || (prontos.get(b.id) ?? 0) - (prontos.get(a.id) ?? 0));
+  if (comProntos.length) {
+    const v = comProntos[0];
+    const n = prontos.get(v.id) ?? 0;
+    // a vaga de estágio: os estudantes que combinam (migração 20271120120000)
+    const estagio = estagios.has(v.id);
+    cartoes.push({
+      icone: BadgeCheck,
+      quando: "Convidar",
+      titulo: `${quemCombina(n, estagio)} para ${v.titulo}`,
+      texto:
+        `Não são candidatos: ${n === 1 ? "ainda não se candidatou" : "ainda não se candidataram"}. ` +
+        (estagio
+          ? "Estudam o curso e estão no período que a vaga pede. "
+          : "O currículo mostra que já fizeram esse trabalho. ") +
+        "Convide: o contato aparece quando a pessoa aceitar." +
+        (comProntos.length > 1 ? ` E mais ${plural(comProntos.length - 1, "vaga", "vagas")} com gente para convidar.` : ""),
+      href: linkDosProntos(v.id),
+      acao: "Ver quem convidar",
+    });
+  }
 
   // a vaga sem cliente (agência) ou todas (empresa); e quantos chegaram por indicação (parte 3)
   const listaDeVagas = agencia
