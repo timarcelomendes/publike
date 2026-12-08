@@ -580,9 +580,21 @@ async function MesaDaVaga({
           idas={(await idasAoSiteDasVagas([anuncio.id])).get(anuncio.id) ?? null}
         />
       ) : itens.length === 0 ? (
-        <Vazio icone={Heart} titulo="Ninguém se candidatou ainda">
-          Quem se candidatar aparece aqui, pelo que fazer agora. Divulgue a vaga com o “Copiar o link da vaga”, no alto.
-        </Vazio>
+        <>
+          <Vazio icone={Heart} titulo="Ninguém se candidatou ainda">
+            Quem se candidatar aparece aqui, pelo que fazer agora. Leve a vaga para os seus grupos e para o LinkedIn.
+          </Vazio>
+          {/* a vaga parada (08/12/2026): o aviso abre aqui, então os botões de levar a vaga para fora ficam à mão */}
+          {anuncio.status === "ativo" && anuncio.tipo === "vaga" && (
+            <QuadroIndicar
+              url={`${SITE_URL}/anuncio/${anuncio.id}`}
+              titulo={anuncio.titulo}
+              lugar={formatarLugar(anuncio.bairro, anuncio.cidade)}
+              vaga
+              proprio
+            />
+          )}
+        </>
       ) : (
         <MesaDeCandidatos
           itens={itens}

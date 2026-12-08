@@ -2901,6 +2901,9 @@ export type Database = {
       // migração 20270926120000 (o lembrete da vaga preparada que não foi ao ar)
       servidor_vagas_sem_publicar: { Args: { p_chave: string; p_limite?: number }; Returns: Json };
       servidor_vaga_lembrada: { Args: { p_chave: string; p_conversa: string }; Returns: undefined };
+      // migração 20271227120000 (a vaga parada)
+      servidor_vagas_paradas: { Args: { p_chave: string; p_limite?: number }; Returns: Json };
+      servidor_vaga_parada_avisar: { Args: { p_chave: string; p_anuncio: string; p_texto: string }; Returns: boolean };
       // migração 20270920120000 (entrar com um toque pelo WhatsApp)
       servidor_criar_entrada_whatsapp: { Args: { p_chave: string; p_numero: string; p_destino: string }; Returns: string };
       servidor_ver_entrada_whatsapp: { Args: { p_chave: string; p_token: string }; Returns: Json };

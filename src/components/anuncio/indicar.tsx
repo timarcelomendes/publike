@@ -1,4 +1,4 @@
-import { Send, UsersRound } from "lucide-react";
+import { Briefcase, Send, UsersRound } from "lucide-react";
 import { linkComIndicacao } from "@/lib/indicacao";
 import { classesBotao } from "../ui/botao";
 import { IndicarPorEmail } from "./indicar-por-email";
@@ -56,6 +56,15 @@ export function linkDoGrupo({
   return `https://wa.me/?text=${encodeURIComponent(texto)}`;
 }
 
+/**
+ * "Postar no LinkedIn": a vaga de quem publicou (08/12/2026, a vaga parada: a de escritório, fora da base do Publike,
+ * acha gente lá). O LinkedIn só recebe o endereço; o cartão sai da imagem da vaga.
+ */
+export function linkDoLinkedin(url: string) {
+  const link = `${url}?utm_source=linkedin&utm_campaign=compartilhar`;
+  return `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(link)}`;
+}
+
 /** O quadro "Conhece quem faria essa vaga?" da página do anúncio. */
 export function QuadroIndicar(
   props: Parameters<typeof linkDeIndicacao>[0] & {
@@ -77,7 +86,9 @@ export function QuadroIndicar(
       </p>
       <p className="text-body-sm text-ink-muted">
         {proprio
-          ? "Mande para amigos e grupos do bairro. Indicação de conhecido costuma trazer gente boa."
+          ? vaga
+            ? "Mande para amigos e grupos do bairro, ou poste no LinkedIn. Indicação de conhecido costuma trazer gente boa."
+            : "Mande para amigos e grupos do bairro. Indicação de conhecido costuma trazer gente boa."
           : resto.codigo && vaga
             ? "Mande pelo WhatsApp. Se a pessoa se candidatar pelo seu link, a empresa vê que foi indicação sua."
             : "Mande pelo WhatsApp. Uma indicação sua pode ser o próximo emprego de alguém."}
@@ -92,7 +103,7 @@ export function QuadroIndicar(
           <Send aria-hidden />
           {proprio ? "Pedir indicação no WhatsApp" : "Indicar alguém"}
         </a>
-        {vaga && !proprio && (
+        {vaga && (
           <a
             href={linkDoGrupo({ url: resto.url, titulo: resto.titulo, lugar: resto.lugar, valor })}
             target="_blank"
@@ -101,6 +112,17 @@ export function QuadroIndicar(
           >
             <UsersRound aria-hidden />
             Mandar no grupo
+          </a>
+        )}
+        {vaga && proprio && (
+          <a
+            href={linkDoLinkedin(resto.url)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={classesBotao("secundario", "sm")}
+          >
+            <Briefcase aria-hidden />
+            Postar no LinkedIn
           </a>
         )}
       </div>

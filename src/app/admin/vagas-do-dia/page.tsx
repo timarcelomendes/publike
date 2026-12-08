@@ -14,6 +14,7 @@ import { CATEGORIAS } from "@/lib/constantes";
 import { primeiro } from "@/lib/formato";
 import { urlDosEmails } from "@/lib/servidor/ambiente";
 import { notFound } from "next/navigation";
+import { vagasParadas } from "@/lib/admin/vagas-paradas";
 import { acessoVagasDoDia, vagasEscolhidas, vagasNovasNoAr } from "@/lib/servidor/vagas-do-dia";
 import { agoraDaRequisicao } from "@/lib/tempo";
 import {
@@ -118,10 +119,26 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/vaga
   // as escolhidas no endereço (?v=) que são de antes do período continuam na lista
   const pedidas = lerIdsDoDia(primeiro(sp.v));
   const deAntes = pedidas.filter((id) => !novas.some((v) => v.id === id));
-  const candidatas = [...novas, ...(deAntes.length ? await vagasEscolhidas(c, deAntes, agoraIso) : [])];
+  // a vaga parada (08/12/2026, migração 20271227120000): 48 horas ou mais no ar sem curtida (e até 30 dias) entra na
+  // lista e vem marcada primeiro, com os mesmos filtros (o post leva a vaga para fora do Publike)
+  const idsParados = (await vagasParadas(c, agora).catch(() => []))
+    .filter((v) => {
+      const horas = (agora - new Date(v.criadoEm).getTime()) / 3600e3;
+      return horas >= 48 && horas <= 30 * 24;
+    })
+    .map((v) => v.id);
+  const paradas = filtrarVagasDoDia(await vagasEscolhidas(c, idsParados, agoraIso), filtros);
+  const idsDasParadas = new Set(paradas.map((v) => v.id));
+  const semParadas = novas.filter((v) => !idsDasParadas.has(v.id));
+  const deAntesSemParadas = deAntes.filter((id) => !idsDasParadas.has(id));
+  const candidatas = [
+    ...paradas,
+    ...semParadas,
+    ...(deAntesSemParadas.length ? await vagasEscolhidas(c, deAntesSemParadas, agoraIso) : []),
+  ];
   const iniciais = pedidas.length
     ? pedidas.filter((id) => candidatas.some((v) => v.id === id))
-    : novas.slice(0, VAGAS_MARCADAS).map((v) => v.id);
+    : [...paradas, ...semParadas].slice(0, VAGAS_MARCADAS).map((v) => v.id);
   const horas = periodo.horas;
   const outrosPeriodos = horas === null ? [] : PERIODOS_DO_DIA.filter((p) => p.horas > horas);
   const quandoNoVazio = periodo.datas
@@ -264,16 +281,25 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/vaga
           Só entram vagas no ar: ativas, sem “vaga preenchida” e dentro do prazo.
         </Vazio>
       ) : (
-        <CarrosselDoInstagram
-          candidatas={candidatas}
-          iniciais={iniciais}
-          dia={diaPorExtenso(agora)}
-          agora={agora}
-          rotas={{ imagens: `${BASE}/imagem`, baixar: `${BASE}/baixar` }}
-          doPost={{ consulta: extra, titulo: tituloDaLegenda(capa), hashtags: hashtagsDoDia(filtros) }}
-          links={{ bio: linkDaBio(site), story: [antes!, depois!], fimDosStories: linkDoFimDosStories(site) }}
-          ajudaDaBio="Basta pôr uma vez. Quem criar a conta por ele aparece em Admin › Campanhas como instagram:bio; pelos stories, como instagram:stories."
-        />
+        <>
+          {paradas.length > 0 && (
+            <p className="text-body-sm text-ink-muted">
+              {paradas.length === 1
+                ? "1 vaga parada (48 horas ou mais sem candidato) veio primeiro e já marcada."
+                : `${paradas.length} vagas paradas (48 horas ou mais sem candidato) vieram primeiro e já marcadas.`}
+            </p>
+          )}
+          <CarrosselDoInstagram
+            candidatas={candidatas}
+            iniciais={iniciais}
+            dia={diaPorExtenso(agora)}
+            agora={agora}
+            rotas={{ imagens: `${BASE}/imagem`, baixar: `${BASE}/baixar` }}
+            doPost={{ consulta: extra, titulo: tituloDaLegenda(capa), hashtags: hashtagsDoDia(filtros) }}
+            links={{ bio: linkDaBio(site), story: [antes!, depois!], fimDosStories: linkDoFimDosStories(site) }}
+            ajudaDaBio="Basta pôr uma vez. Quem criar a conta por ele aparece em Admin › Campanhas como instagram:bio; pelos stories, como instagram:stories."
+          />
+        </>
       )}
     </Secao>
   );

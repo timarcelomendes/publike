@@ -41,6 +41,7 @@ import {
   revisarRecadosPendentes,
 } from "@/lib/servidor/filas";
 import { avisarQuemAtende } from "@/lib/servidor/atendem-a-vaga";
+import { avisarVagasParadas } from "@/lib/servidor/vagas-paradas";
 import { mandarCombinamDaSemana } from "@/lib/servidor/combinam";
 import { leiturasDosCurriculos } from "@/lib/servidor/leitura-curriculo";
 import { atividadesDasVagas } from "@/lib/servidor/atividades-da-vaga";
@@ -138,6 +139,8 @@ export async function GET(request: Request) {
   // quem atende a vaga e ainda não curtiu: a cada 3 pessoas novas no "Atende a vaga", um por dia por vaga (migração
   // 20270908120000; começa desligado)
   const atendem = await comTempo(() => avisarQuemAtende());
+  // a vaga parada: 48 horas sem curtida, o diagnóstico para a empresa (uma vez por vaga; migração 20271227120000)
+  const paradas = await comTempo(() => avisarVagasParadas());
   // o currículo na semana: empresas que abriram, convites e uma dica (migração 20270904120000; começa desligado)
   const curriculoSemana = await comTempo(() => avisarCurriculosDaSemana());
   // o mês no Publike: na primeira terça, o ganho do mês, o "Contratou?" e o radar (migração 20271019120000; desligado)
@@ -330,6 +333,7 @@ export async function GET(request: Request) {
     selos.motivo,
     procuradas.motivo,
     atendem.motivo,
+    paradas.motivo,
     curriculoSemana.motivo,
     mesNoPublike.motivo,
     desafio.motivo,
@@ -399,6 +403,7 @@ export async function GET(request: Request) {
       selos: selos.contas,
       procuradas: procuradas.avisos,
       atendem: atendem.avisos,
+      vagas_paradas: paradas.avisadas,
       curriculo_semana: curriculoSemana.avisos,
       mes_no_publike: mesNoPublike.avisos,
       desafio: { semana: desafio.avisos, resultado: desafio.resultados },
