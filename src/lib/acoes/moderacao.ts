@@ -16,6 +16,7 @@ import { errosPorCampo, lerAnuncio, lerDenuncia, registroDoAnuncio, UUID } from 
 import { salvarTriagem } from "@/lib/servidor/triagem";
 import { gravarVaga } from "@/lib/servidor/comeca-ja";
 import { conferirExigencias, declaracaoGravada } from "@/lib/servidor/exigencias";
+import { ajustarErros, completarAnuncio } from "@/lib/servidor/completar-anuncio";
 import { LIMITE_CONVERSA_MODERACAO } from "@/lib/conversa-moderacao";
 
 export async function denunciarAnuncio(_anterior: EstadoForm, formData: FormData): Promise<EstadoForm> {
@@ -153,9 +154,14 @@ export async function salvarAnuncioDaEquipe(_anterior: EstadoForm, formData: For
   const acesso = await acessoDaEquipe(["/admin/denuncias", "/admin/anuncios"]);
   if (!acesso) return { ok: false, erro: "Só a moderação pode fazer isso." };
 
+  // como na publicação: a confidencial (sem CEP, endereço nem pino na tela) fica no meio do bairro ou no centro da
+  // cidade, e sem ponto no mapa vale o meio do bairro (09/12/2026: marcar "Empresa confidencial" aqui travava em
+  // "Marque no mapa a região do trabalho", porque o mapa sai da tela e o ponto não vinha)
+  const trocas = await completarAnuncio(formData);
   // a moderação corrige o anúncio de outra pessoa: o link de qualquer site vale (o banco só confere o link que muda)
   const leitura = lerAnuncio(formData, { equipe: true });
-  if (!leitura.ok) return { ok: false, erro: "Confira os campos marcados.", erros: leitura.erros };
+  if (!leitura.ok)
+    return { ok: false, erro: "Confira os campos marcados.", erros: ajustarErros(leitura.erros, trocas) };
   const d = leitura.dados;
   // o trecho que a lei não deixa: vale a vaga afirmativa (ou a natureza) que a empresa declarou; a equipe só tira
   const travada = await conferirExigencias(formData, d, {
