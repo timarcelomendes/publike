@@ -328,6 +328,8 @@ const NOMES_DAS_ORIGENS: Record<string, string> = {
   "meta-ads:ig-whatsapp": "Anúncio do Instagram (pelo WhatsApp)",
   "meta-ads:fb-whatsapp": "Anúncio do Facebook (pelo WhatsApp)",
   "meta-ads:meta-whatsapp": "Anúncio da Meta (pelo WhatsApp)",
+  // o botão do patrocinado de Admin › Vagas do dia (linkDoPatrocinado, 09/12/2026)
+  "meta-ads:patrocinado": "Patrocinado do Instagram (Vagas do dia)",
   ig: "Instagram (link sem campanha)",
   fb: "Facebook (link sem campanha)",
   "whatsapp:indicacao": "Indicação pelo WhatsApp",

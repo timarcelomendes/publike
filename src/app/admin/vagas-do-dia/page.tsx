@@ -28,6 +28,8 @@ import {
   lerIdsDoDia,
   linkDaBio,
   linkDoFimDosStories,
+  linkDoPatrocinadoDaVaga,
+  linkDoPatrocinadoDoDia,
   linkDoStory,
   MAX_BUSCA_DO_DIA,
   ordenarVagasDoDia,
@@ -148,15 +150,16 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/vaga
       : `em ${periodo.nome.toLowerCase()}`;
   const site = urlDosEmails() ?? "https://publike.org";
   const [antes, depois] = linkDoStory(site, "@").split("@");
+  const [antesDoAnuncio, depoisDoAnuncio] = linkDoPatrocinadoDaVaga(site, "@").split("@");
 
   return (
     <Secao
       titulo="Vagas do dia"
       descricao={
         <>
-          O post do Instagram de cada dia, feito pelo site com as vagas novas no ar: o carrossel do feed, um story por
-          vaga e a legenda. Escolha e ponha na ordem; as imagens mudam junto. Vaga de pessoa física sai sem o nome de
-          quem publicou.
+          O post do Instagram de cada dia, feito pelo site com as vagas novas no ar: o carrossel do feed, os stories, a
+          legenda e o patrocinado (o anúncio, nos tamanhos que a Meta aceita). Escolha e ponha na ordem; as imagens
+          mudam junto. Vaga de pessoa física sai sem o nome de quem publicou.
         </>
       }
     >
@@ -294,10 +297,21 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/vaga
             iniciais={iniciais}
             dia={diaPorExtenso(agora)}
             agora={agora}
-            rotas={{ imagens: `${BASE}/imagem`, baixar: `${BASE}/baixar` }}
-            doPost={{ consulta: extra, titulo: tituloDaLegenda(capa), hashtags: hashtagsDoDia(filtros) }}
-            links={{ bio: linkDaBio(site), story: [antes!, depois!], fimDosStories: linkDoFimDosStories(site) }}
+            rotas={{ imagens: `${BASE}/imagem`, baixar: `${BASE}/baixar`, anuncio: `${BASE}/anuncio` }}
+            doPost={{
+              consulta: extra,
+              titulo: tituloDaLegenda(capa),
+              hashtags: hashtagsDoDia(filtros),
+              capa: { titulo: capa.titulo, lugar: capa.lugar },
+            }}
+            links={{
+              bio: linkDaBio(site),
+              story: [antes!, depois!],
+              fimDosStories: linkDoFimDosStories(site),
+              patrocinado: { todas: linkDoPatrocinadoDoDia(site), vaga: [antesDoAnuncio!, depoisDoAnuncio!] },
+            }}
             ajudaDaBio="Basta pôr uma vez. Quem criar a conta por ele aparece em Admin › Campanhas como instagram:bio; pelos stories, como instagram:stories."
+            abaInicial={primeiro(sp.ver)}
           />
         </>
       )}

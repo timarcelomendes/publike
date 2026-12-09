@@ -3,13 +3,23 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { BENEFICIOS, REGIMES } from "@/lib/constantes";
-import { nomeDoBairro, plural, urlDaFoto, valorCurto } from "@/lib/formato";
+import { nomeDoBairro, plural, urlDaFoto } from "@/lib/formato";
 import { corLegivel, corValida, textoSobre } from "@/lib/marca";
+import { comExtensao, pngParaJpg } from "@/lib/servidor/jpg";
 import { lerFontes, nomeDeArquivo } from "@/lib/servidor/kit-imagens";
 import { montarZip, type ArquivoDoZip } from "@/lib/servidor/zip";
 import type { Regime } from "@/lib/tipos";
 import { valorEmDuas } from "@/lib/valor-do-tiquete";
-import { emTrios, textoDosLinks, textoDosLinksDosTrios, type TextoDaCapa, type VagaDoDia } from "@/lib/vagas-do-dia";
+import {
+  emTrios,
+  FORMATOS_DO_ANUNCIO,
+  textoDosLinks,
+  textoDosLinksDosTrios,
+  valorCurtoDaVaga,
+  type FormatoDoAnuncio,
+  type TextoDaCapa,
+  type VagaDoDia,
+} from "@/lib/vagas-do-dia";
 
 /* eslint-disable @next/next/no-img-element -- o ImageResponse (Satori) só desenha <img> */
 
@@ -18,6 +28,8 @@ import { emTrios, textoDosLinks, textoDosLinksDosTrios, type TextoDaCapa, type V
 // link embaixo e o conteúdo longe das bordas que o Instagram cobre. Duas assinaturas: a do Publike (Admin › Vagas
 // do dia, "Vagas do dia") e a da empresa (o kit de divulgação, "Estamos contratando", com a logo, o nome e a cor da
 // marca quando a página de carreiras está liberada). As letras são as do site, as mesmas do kit.
+// E o patrocinado (09/12/2026): o anúncio com as vagas, ou com uma vaga, em 4:5, 1:1 e 9:16 (anuncioDoDia e
+// anuncioDaVaga). Tudo do Instagram sai em JPG (src/lib/servidor/jpg.ts).
 
 const COR = {
   fundo: "#fbf7ef",
@@ -84,12 +96,23 @@ const CONFERIDA = icone('<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"
 const paraOLado = (cor: string) => icone('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>', cor);
 const paraBaixo = (cor: string) => icone('<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>', cor);
 
-/** Corta no fim de uma palavra ("…Internet, Aparecida de…"), sem deixar vírgula ou traço pendurado. */
+/** As palavras que não terminam um texto cortado ("Vendedora de loja de calçados no…" vira "…de calçados…"). */
+const LIGACAO_NO_FIM = /\s+(de|da|do|das|dos|e|em|no|na|nos|nas|com|para|por|a|o|as|os|ao|à|um|uma)$/i;
+
+/**
+ * Corta no fim de uma palavra ("…Internet, Aparecida…"), sem deixar vírgula, traço ou palavra de ligação pendurada
+ * antes das reticências.
+ */
 function curto(t: string, max: number) {
   if (t.length <= max) return t;
   const corte = t.slice(0, max - 1);
-  const espaco = corte.lastIndexOf(" ");
-  return `${(espaco > max * 0.6 ? corte.slice(0, espaco) : corte).replace(/[\s,.;:–-]+$/, "")}…`;
+  // o corte caiu bem no fim de uma palavra ("…de calçados| no shopping"): ela fica inteira
+  const espaco = /\s/.test(t.charAt(max - 1)) ? corte.length : corte.lastIndexOf(" ");
+  let texto = (espaco > max * 0.6 ? corte.slice(0, espaco) : corte).replace(/[\s,.;:–-]+$/, "");
+  while (LIGACAO_NO_FIM.test(texto) && texto.replace(LIGACAO_NO_FIM, "").length >= max * 0.5) {
+    texto = texto.replace(LIGACAO_NO_FIM, "").replace(/[\s,.;:–-]+$/, "");
+  }
+  return `${texto}…`;
 }
 const maiuscula = (t: string) => t.charAt(0).toLocaleUpperCase("pt-BR") + t.slice(1);
 const iniciais = (nome: string) =>
@@ -324,17 +347,31 @@ function Pilula({ texto, fonte, cor = "branca" }: { texto: string; fonte: number
   );
 }
 
-async function imagem(jsx: React.ReactElement, tamanho: { width: number; height: number }, arquivo: string | null) {
-  return new ImageResponse(jsx, {
-    ...tamanho,
-    fonts: await lerFontes(),
+/**
+ * A imagem desenhada, pronta para mandar. As do Instagram (`jpg`) saem em JPG, o formato que todo lugar da Meta aceita
+ * (sem o sharp no servidor, ficam em PNG); o banner e a matéria do mês, em PNG. O nome do arquivo baixado ganha a
+ * extensão do que saiu.
+ */
+async function imagem(
+  jsx: React.ReactElement,
+  tamanho: { width: number; height: number },
+  arquivo: string | null,
+  formato: "jpg" | "png" = "png",
+) {
+  const png = new Uint8Array(await new ImageResponse(jsx, { ...tamanho, fonts: await lerFontes() }).arrayBuffer());
+  const jpg = formato === "jpg" ? await pngParaJpg(png, COR.fundo) : null;
+  return new Response(jpg ? new Uint8Array(jpg) : png, {
     headers: {
+      "content-type": jpg ? "image/jpeg" : "image/png",
       // desenhada na hora, com as vagas de agora
       "cache-control": "private, no-store",
-      ...(arquivo ? { "content-disposition": `attachment; filename="${arquivo}"` } : {}),
+      ...(arquivo ? { "content-disposition": `attachment; filename="${comExtensao(arquivo, jpg ? "jpg" : "png")}"` } : {}),
     },
   });
 }
+
+/** A extensão do arquivo pelo que a imagem é ("jpg" ou "png"), para os nomes do .zip. */
+const extensaoDe = (r: Response) => (r.headers.get("content-type") === "image/jpeg" ? "jpg" : "png");
 
 /** A capa do carrossel: "Vagas do dia" (Publike) ou "Estamos contratando" (empresa), quantas e as 4 primeiras. */
 export async function capaDoDia(
@@ -394,7 +431,7 @@ export async function capaDoDia(
           >
             <div style={{ display: "flex", fontSize: 40, fontWeight: 700, lineHeight: 1.15 }}>{curto(v.titulo, 38)}</div>
             <div style={{ display: "flex", fontSize: 31, color: COR.apagado }}>
-              {curto(`${valorCurto(v.pagamento_valor, v.pagamento_unidade)} · ${lugar(v)}`, 56)}
+              {curto(`${valorCurtoDaVaga(v)} · ${lugar(v)}`, 56)}
             </div>
           </div>
         ))}
@@ -418,6 +455,7 @@ export async function capaDoDia(
     </div>,
     FEED,
     arquivo,
+    "jpg",
   );
 }
 
@@ -458,6 +496,7 @@ export async function vagaDoDia(
     </div>,
     FEED,
     arquivo,
+    "jpg",
   );
 }
 
@@ -529,6 +568,7 @@ export async function fimDoDia(a: Assinatura = DO_PUBLIKE, arquivo: string | nul
     </div>,
     FEED,
     arquivo,
+    "jpg",
   );
 }
 
@@ -566,6 +606,7 @@ export async function storyDoDia(v: VagaDoDia, a: Assinatura = DO_PUBLIKE, arqui
     </div>,
     STORY,
     arquivo,
+    "jpg",
   );
 }
 
@@ -669,7 +710,6 @@ export async function storyTrioDoDia(
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 34, padding: "0 6px" }}>
         {vagas.slice(0, 3).map((v, i) => {
-          const { grande } = valor(v);
           const quem = publike ? v.quem : null;
           return (
             <div
@@ -707,7 +747,7 @@ export async function storyTrioDoDia(
                     fontWeight: 700,
                   }}
                 >
-                  {curto(grande, 30)}
+                  {curto(valorCurtoDaVaga(v), 30)}
                 </div>
               </div>
             </div>
@@ -723,6 +763,7 @@ export async function storyTrioDoDia(
     </div>,
     STORY,
     arquivo,
+    "jpg",
   );
 }
 
@@ -787,7 +828,7 @@ export async function storyCapaDoDia(
           >
             <div style={{ display: "flex", fontSize: 44, fontWeight: 700, lineHeight: 1.15 }}>{curto(v.titulo, 34)}</div>
             <div style={{ display: "flex", fontSize: 33, color: COR.apagado }}>
-              {curto(`${valorCurto(v.pagamento_valor, v.pagamento_unidade)} · ${lugar(v)}`, 50)}
+              {curto(`${valorCurtoDaVaga(v)} · ${lugar(v)}`, 50)}
             </div>
           </div>
         ))}
@@ -804,6 +845,7 @@ export async function storyCapaDoDia(
     </div>,
     STORY,
     arquivo,
+    "jpg",
   );
 }
 
@@ -863,14 +905,287 @@ export async function storyFimDoDia(a: Assinatura = DO_PUBLIKE, arquivo: string 
     </div>,
     STORY,
     arquivo,
+    "jpg",
   );
 }
 
-const doisDigitos = (n: number) => String(n).padStart(2, "0");
+/**
+ * As medidas do patrocinado em cada formato (FORMATOS_DO_ANUNCIO em src/lib/vagas-do-dia.ts). No 9:16, a margem é a
+ * área segura dos Stories e Reels: 14% em cima (270 px), 35% embaixo (672 px) e 6% nos lados, onde a Meta põe o
+ * nome do perfil, a legenda e o botão do anúncio.
+ */
+const MEDIDAS_DO_ANUNCIO = {
+  feed: {
+    tamanho: FEED,
+    margem: "72px",
+    logo: 56,
+    pilula: 26,
+    titulo: 132,
+    sub: 54,
+    entreCartoes: 24,
+    resto: 34,
+    rodape: 40,
+    escalaVaga: 1,
+    cartao: { logo: 104, titulo: 46, maxTitulo: 30, linha: 30, maxLinha: 44, valor: 30, padding: "28px 32px", raio: 36 },
+  },
+  quadrado: {
+    tamanho: { width: 1080, height: 1080 },
+    margem: "60px 64px",
+    logo: 50,
+    pilula: 24,
+    titulo: 108,
+    sub: 46,
+    entreCartoes: 16,
+    resto: 30,
+    rodape: 36,
+    escalaVaga: 0.8,
+    cartao: { logo: 84, titulo: 40, maxTitulo: 38, linha: 27, maxLinha: 50, valor: 27, padding: "20px 28px", raio: 30 },
+  },
+  vertical: {
+    tamanho: STORY,
+    margem: "270px 72px 672px",
+    logo: 62,
+    pilula: 28,
+    titulo: 120,
+    sub: 52,
+    entreCartoes: 20,
+    resto: 32,
+    rodape: 40,
+    escalaVaga: 0.92,
+    cartao: { logo: 92, titulo: 42, maxTitulo: 34, linha: 28, maxLinha: 44, valor: 28, padding: "24px 30px", raio: 34 },
+  },
+} as const;
+
+/** Giros bem leves, como a pilha de vagas da inicial do site. */
+const GIROS_DO_ANUNCIO = [-1.4, 1.1, -0.7];
+
+type MedidasDoCartao = (typeof MEDIDAS_DO_ANUNCIO)[FormatoDoAnuncio]["cartao"];
+
+/** Uma vaga no anúncio com várias: a logo de quem publicou, a função, quem e onde, e o valor com a faixa. */
+function CartaoDoAnuncio({ v, m, giro, publike }: { v: VagaDoDia; m: MedidasDoCartao; giro: number; publike: boolean }) {
+  const quem = publike ? v.quem : null;
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: Math.round(m.logo * 0.28),
+        background: COR.cartao,
+        border: `3px solid ${COR.borda}`,
+        borderRadius: m.raio,
+        padding: m.padding,
+        boxShadow: "0 14px 32px rgba(31, 26, 20, 0.10)",
+        transform: `rotate(${giro}deg)`,
+      }}
+    >
+      <LogoDaVaga v={v} tamanho={m.logo} />
+      <div style={{ display: "flex", flexDirection: "column", gap: 6, flex: 1, minWidth: 0 }}>
+        <div style={{ display: "flex", fontFamily: "Bricolage", fontSize: m.titulo, lineHeight: 1.05 }}>
+          {curto(v.titulo, m.maxTitulo)}
+        </div>
+        <div style={{ display: "flex", fontSize: m.linha, color: COR.apagado }}>
+          {curto(quem ? `${quem} · ${lugar(v)}` : lugar(v), m.maxLinha)}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            alignSelf: "flex-start",
+            marginTop: 4,
+            background: COR.selo,
+            color: COR.cerrado,
+            borderRadius: 999,
+            padding: `4px ${Math.round(m.valor * 0.6)}px`,
+            fontSize: m.valor,
+            fontWeight: 700,
+          }}
+        >
+          {curto(valorCurtoDaVaga(v), 30)}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /**
- * O "Baixar tudo": o carrossel numerado na ordem de postar (carrossel/01-capa.png … o "como se candidatar" por
- * último), os stories (stories/: a capa, um por vaga e o "mais vagas"), a legenda e os links dos adesivos, num .zip.
+ * O pé do anúncio: o convite e o endereço, sem "link da bio" nem seta (quem vê o anúncio toca no botão dele) e sem
+ * nada com cara de botão (a Meta recusa botão que não funciona na imagem).
+ */
+function RodapeDoAnuncio({ a, fonte }: { a: Assinatura; fonte: number }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 24 }}>
+      <div style={{ display: "flex", fontSize: fonte, fontWeight: 700, color: destaque(a) }}>Candidate-se de graça</div>
+      <div
+        style={{
+          display: "flex",
+          fontFamily: "Bricolage",
+          fontSize: a.tipo === "publike" ? Math.round(fonte * 0.92) : Math.round(fonte * 0.7),
+        }}
+      >
+        {endereco(a)}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * No 9:16, embaixo da área segura (onde os Reels põem a legenda e os Stories, o botão), só o que pode ficar coberto:
+ * o aviso contra golpe, que nos Stories aparece em cima do botão.
+ */
+function PeDoVertical() {
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: 72,
+        right: 72,
+        top: 1310,
+        display: "flex",
+        justifyContent: "center",
+        fontSize: 32,
+        fontWeight: 700,
+        color: COR.like,
+      }}
+    >
+      Nunca pague para conseguir trabalho.
+    </div>
+  );
+}
+
+/**
+ * O patrocinado com as vagas escolhidas (as 3 primeiras em cartões e "e mais N"), em 4:5, 1:1 ou 9:16: o título, quantas
+ * e onde, e o convite. Sem a data: o anúncio fica no ar mais de um dia.
+ */
+export async function anuncioDoDia(
+  vagas: VagaDoDia[],
+  formato: FormatoDoAnuncio,
+  a: Assinatura = DO_PUBLIKE,
+  arquivo: string | null = null,
+  /** o título e onde (Admin › Vagas do dia; sem ele, "Vagas do dia" em Goiânia e região) */
+  texto?: TextoDaCapa,
+) {
+  const m = MEDIDAS_DO_ANUNCIO[formato];
+  const publike = a.tipo === "publike";
+  const titulo = publike ? (texto?.titulo ?? "Vagas do dia") : "Estamos contratando";
+  const onde = texto?.lugar ?? "Goiânia e região";
+  const mostradas = vagas.slice(0, 3);
+  const resto = vagas.length - mostradas.length;
+  const quantas = vagas.length ? plural(vagas.length, publike ? "vaga" : "vaga aberta", publike ? "vagas" : "vagas abertas") : "";
+  return imagem(
+    <div style={{ ...fundo(m.margem, a), position: "relative" }}>
+      <Topo
+        logo={await logoDa(a)}
+        a={a}
+        altura={m.logo}
+        direita={<Pilula texto={publike ? "GRÁTIS PARA SE CANDIDATAR" : "CANDIDATE-SE DE GRAÇA"} fonte={m.pilula} cor="ipe" />}
+      />
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div
+          style={{
+            display: "flex",
+            fontFamily: "Bricolage",
+            fontSize: tamanhoDoTitulo(titulo, m.titulo),
+            lineHeight: 0.95,
+            letterSpacing: -3,
+          }}
+        >
+          {titulo}
+        </div>
+        <div style={{ display: "flex", fontFamily: "Bricolage", fontSize: m.sub, color: destaque(a), lineHeight: 1.1 }}>
+          {publike ? (quantas ? `${quantas} em ${onde}` : `em ${onde}`) : quantas}
+        </div>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: m.entreCartoes, padding: "0 4px" }}>
+        {mostradas.map((v, i) => (
+          <CartaoDoAnuncio key={v.id} v={v} m={m.cartao} giro={GIROS_DO_ANUNCIO[i] ?? 0} publike={publike} />
+        ))}
+        {/* no 9:16 não cabe sem apertar, e o "6 vagas" de cima já diz que há mais */}
+        {resto > 0 && formato !== "vertical" && (
+          <div style={{ display: "flex", fontSize: m.resto, fontWeight: 700, color: destaque(a), paddingLeft: 8, marginTop: 4 }}>
+            {publike ? `e mais ${plural(resto, "vaga", "vagas")} no Publike` : `e mais ${plural(resto, "vaga", "vagas")}`}
+          </div>
+        )}
+      </div>
+      <RodapeDoAnuncio a={a} fonte={m.rodape} />
+      {formato === "vertical" && <PeDoVertical />}
+    </div>,
+    m.tamanho,
+    arquivo,
+    "jpg",
+  );
+}
+
+/**
+ * O patrocinado de uma vaga, em 4:5, 1:1 ou 9:16: a vaga inteira (os selos, a função, quem, o valor, onde e os
+ * benefícios) e o convite. No 9:16, num cartão dentro da área segura.
+ */
+export async function anuncioDaVaga(
+  v: VagaDoDia,
+  formato: FormatoDoAnuncio,
+  a: Assinatura = DO_PUBLIKE,
+  arquivo: string | null = null,
+) {
+  const m = MEDIDAS_DO_ANUNCIO[formato];
+  const miolo = <Vaga v={v} escala={m.escalaVaga} a={a} />;
+  return imagem(
+    <div style={{ ...fundo(m.margem, a), position: "relative" }}>
+      <Topo
+        logo={await logoDa(a)}
+        a={a}
+        altura={m.logo}
+        direita={<Pilula texto={a.tipo === "publike" ? "VAGA ABERTA" : "ESTAMOS CONTRATANDO"} fonte={m.pilula} cor="ipe" />}
+      />
+      {formato === "vertical" ? (
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            background: COR.cartao,
+            border: `4px solid ${COR.borda}`,
+            borderRadius: 48,
+            padding: "44px 46px",
+          }}
+        >
+          {miolo}
+        </div>
+      ) : (
+        miolo
+      )}
+      <RodapeDoAnuncio a={a} fonte={m.rodape} />
+      {formato === "vertical" && <PeDoVertical />}
+    </div>,
+    m.tamanho,
+    arquivo,
+    "jpg",
+  );
+}
+
+/** O nome do arquivo de cada formato do patrocinado ("patrocinado-01-feed-4x5"), sem a extensão. */
+export function arquivoDoAnuncio(formato: FormatoDoAnuncio, prefixo = "patrocinado") {
+  const i = FORMATOS_DO_ANUNCIO.findIndex((f) => f.valor === formato);
+  return `${prefixo}-${doisDigitos(i + 1)}-${FORMATOS_DO_ANUNCIO[i]!.arquivo}`;
+}
+
+/** As três peças do patrocinado (a com as vagas ou a de uma vaga), uma por vez, com o nome de cada uma. */
+export async function pecasDoAnuncio(desenhar: (formato: FormatoDoAnuncio) => Promise<Response>, pasta = "") {
+  const arquivos: ArquivoDoZip[] = [];
+  const nomes = {} as Record<FormatoDoAnuncio, string>;
+  for (const f of FORMATOS_DO_ANUNCIO) {
+    const r = await desenhar(f.valor);
+    const nome = `${doisDigitos(arquivos.length + 1)}-${f.arquivo}.${extensaoDe(r)}`;
+    nomes[f.valor] = nome;
+    arquivos.push({ nome: `${pasta}${nome}`, dados: new Uint8Array(await r.arrayBuffer()) });
+  }
+  return { arquivos, nomes };
+}
+
+function doisDigitos(n: number) {
+  return String(n).padStart(2, "0");
+}
+
+/**
+ * O "Baixar tudo": o carrossel numerado na ordem de postar (carrossel/01-capa.jpg … o "como se candidatar" por
+ * último), os stories (stories/: a capa, um por vaga e o "mais vagas"), no Admin o patrocinado (patrocinado/: os três
+ * tamanhos e os textos do anúncio), a legenda e os links dos adesivos, num .zip.
  */
 export async function pacoteDoDia(
   vagas: VagaDoDia[],
@@ -886,36 +1201,45 @@ export async function pacoteDoDia(
   numero = true,
   /** o "Arraste para o lado" na capa do carrossel (opcional) */
   arraste = true,
+  /**
+   * Admin › Vagas do dia: o patrocinado com as vagas (a pasta patrocinado/, nos três tamanhos) e o texto dos
+   * anúncios (`textoDoArquivo`, com os nomes de cada imagem)
+   */
+  patrocinado?: (nomes: Record<FormatoDoAnuncio, string>) => string,
 ) {
   const total = vagas.length;
-  // uma imagem por vez: o desenho usa o processador, e em paralelo não fica mais rápido
-  const png = async (pedido: Promise<Response>) => new Uint8Array(await (await pedido).arrayBuffer());
-  const arquivos: ArquivoDoZip[] = [{ nome: "carrossel/01-capa.png", dados: await png(capaDoDia(vagas, dia, a, null, capa, arraste)) }];
+  const arquivos: ArquivoDoZip[] = [];
+  // uma imagem por vez: o desenho usa o processador, e em paralelo não fica mais rápido. O nome ganha a extensão do
+  // que saiu (JPG; PNG só sem o sharp no servidor)
+  const por = async (nome: string, pedido: Promise<Response>) => {
+    const r = await pedido;
+    arquivos.push({ nome: `${nome}.${extensaoDe(r)}`, dados: new Uint8Array(await r.arrayBuffer()) });
+  };
+  await por("carrossel/01-capa", capaDoDia(vagas, dia, a, null, capa, arraste));
   for (const [i, v] of vagas.entries()) {
-    arquivos.push({
-      nome: `carrossel/${doisDigitos(i + 2)}-${nomeDeArquivo(v.titulo)}.png`,
-      dados: await png(vagaDoDia(v, i + 1, total, a)),
-    });
+    await por(`carrossel/${doisDigitos(i + 2)}-${nomeDeArquivo(v.titulo)}`, vagaDoDia(v, i + 1, total, a));
   }
-  arquivos.push({ nome: `carrossel/${doisDigitos(total + 2)}-como-se-candidatar.png`, dados: await png(fimDoDia(a)) });
+  await por(`carrossel/${doisDigitos(total + 2)}-como-se-candidatar`, fimDoDia(a));
   // os stories: a capa (00), um por vaga e o fim, com o link da bio
-  arquivos.push({ nome: "stories/00-capa.png", dados: await png(storyCapaDoDia(vagas, dia, a, null, capa)) });
+  await por("stories/00-capa", storyCapaDoDia(vagas, dia, a, null, capa));
   const trios = porStory === 3 ? emTrios(vagas) : [];
   if (trios.length) {
     for (const [i, trio] of trios.entries()) {
-      arquivos.push({
-        nome: `stories/${doisDigitos(i + 1)}-tres-vagas.png`,
-        dados: await png(storyTrioDoDia(trio, i + 1, trios.length, a, null, capa, numero)),
-      });
+      await por(`stories/${doisDigitos(i + 1)}-tres-vagas`, storyTrioDoDia(trio, i + 1, trios.length, a, null, capa, numero));
     }
   } else {
     for (const [i, v] of vagas.entries()) {
-      arquivos.push({ nome: `stories/${doisDigitos(i + 1)}-${nomeDeArquivo(v.titulo)}.png`, dados: await png(storyDoDia(v, a)) });
+      await por(`stories/${doisDigitos(i + 1)}-${nomeDeArquivo(v.titulo)}`, storyDoDia(v, a));
     }
   }
   const ultimo = trios.length ? trios.length + 1 : total + 1;
-  arquivos.push({ nome: `stories/${doisDigitos(ultimo)}-mais-vagas.png`, dados: await png(storyFimDoDia(a)) });
+  await por(`stories/${doisDigitos(ultimo)}-mais-vagas`, storyFimDoDia(a));
   const texto = new TextEncoder();
+  if (patrocinado) {
+    const pecas = await pecasDoAnuncio((f) => anuncioDoDia(vagas, f, a, null, capa), "patrocinado/");
+    arquivos.push(...pecas.arquivos);
+    arquivos.push({ nome: "patrocinado/textos-do-anuncio.txt", dados: texto.encode(patrocinado(pecas.nomes)) });
+  }
   arquivos.push({ nome: "legenda.txt", dados: texto.encode(`${textos.legenda}\n`) });
   arquivos.push({
     nome: "links-dos-stories.txt",
@@ -927,7 +1251,6 @@ export async function pacoteDoDia(
   });
   return montarZip(arquivos, quando);
 }
-
 
 const BANNER = { width: 1600, height: 900 };
 

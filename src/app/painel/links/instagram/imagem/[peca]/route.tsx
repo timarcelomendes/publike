@@ -8,7 +8,7 @@ import { agoraDaRequisicao } from "@/lib/tempo";
 import { diaPorExtenso, lerIdsDoDia } from "@/lib/vagas-do-dia";
 
 // As imagens do Instagram do kit de divulgação (Links para divulgar), com a marca da empresa e só as vagas no ar
-// da própria conta: capa?ids=a,b,c · vaga?id=a&n=1&total=12 · fim?total=12 · story?id=a · story-capa?ids=a,b,c · story-fim (&baixar=1 baixa).
+// da própria conta, em JPG: capa?ids=a,b,c · vaga?id=a&n=1&total=12 · fim?total=12 · story?id=a · story-capa?ids=a,b,c · story-fim (&baixar=1 baixa).
 
 const naoEncontrado = () => new Response("Não encontrado", { status: 404 });
 const doisDigitos = (n: number) => String(n).padStart(2, "0");
@@ -31,12 +31,12 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/painel/links
 
   if (peca === "fim") {
     const total = numero(sp.get("total"), 1);
-    return fimDoDia(conta.assinatura, baixar ? `${marca}-${doisDigitos(total + 2)}-como-se-candidatar.png` : null);
+    return fimDoDia(conta.assinatura, baixar ? `${marca}-${doisDigitos(total + 2)}-como-se-candidatar.jpg` : null);
   }
-  if (peca === "story-fim") return storyFimDoDia(conta.assinatura, baixar ? `${marca}-story-mais-vagas.png` : null);
+  if (peca === "story-fim") return storyFimDoDia(conta.assinatura, baixar ? `${marca}-story-mais-vagas.jpg` : null);
   if (peca === "story-capa") {
     const vagas = await ler(lerIdsDoDia(sp.get("ids")));
-    return storyCapaDoDia(vagas, diaPorExtenso(agora), conta.assinatura, baixar ? `${marca}-story-capa.png` : null);
+    return storyCapaDoDia(vagas, diaPorExtenso(agora), conta.assinatura, baixar ? `${marca}-story-capa.jpg` : null);
   }
   if (peca === "capa") {
     const vagas = await ler(lerIdsDoDia(sp.get("ids")));
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/painel/links
       vagas,
       diaPorExtenso(agora),
       conta.assinatura,
-      baixar ? `${marca}-01-capa.png` : null,
+      baixar ? `${marca}-01-capa.jpg` : null,
       undefined,
       sp.get("arraste") !== "0",
     );
@@ -52,10 +52,10 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/painel/links
   if (peca === "vaga" || peca === "story") {
     const [v] = await ler(lerIdsDoDia(sp.get("id")));
     if (!v) return naoEncontrado();
-    if (peca === "story") return storyDoDia(v, conta.assinatura, baixar ? `${marca}-story-${nomeDeArquivo(v.titulo)}.png` : null);
+    if (peca === "story") return storyDoDia(v, conta.assinatura, baixar ? `${marca}-story-${nomeDeArquivo(v.titulo)}.jpg` : null);
     const n = numero(sp.get("n"), 1);
     const total = Math.max(numero(sp.get("total"), n), n);
-    return vagaDoDia(v, n, total, conta.assinatura, baixar ? `${marca}-${doisDigitos(n + 1)}-${nomeDeArquivo(v.titulo)}.png` : null);
+    return vagaDoDia(v, n, total, conta.assinatura, baixar ? `${marca}-${doisDigitos(n + 1)}-${nomeDeArquivo(v.titulo)}.jpg` : null);
   }
   return naoEncontrado();
 }

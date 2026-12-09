@@ -13,14 +13,18 @@ import {
   lerIdsDoDia,
   linkDaBio,
   linkDoFimDosStories,
+  linkDoPatrocinadoDoDia,
   linkDoStory,
   textoDaCapa,
+  textoDoArquivoDoAnuncio,
+  textosDoAnuncioDoDia,
   tituloDaLegenda,
 } from "@/lib/vagas-do-dia";
 
 // "Baixar tudo" de Admin › Vagas do dia (?ids=a,b,c, na ordem do carrossel): o .zip de pacoteDoDia, com o
-// carrossel, os stories, a legenda e os links. Só para quem abre a página (admin ou moderador). Com o título, a
-// praça, o período e as áreas da página (&titulo=, &cidade=, &periodo=, &area=): nas capas, na legenda e no nome.
+// carrossel, os stories, o patrocinado (os três tamanhos e os textos do anúncio), a legenda e os links, em JPG. Só
+// para quem abre a página (admin ou moderador). Com o título, a praça, o período e as áreas da página (&titulo=,
+// &cidade=, &periodo=, &area=): nas capas, na legenda e no nome.
 
 export async function GET(request: NextRequest) {
   // ler o pedido antes de tudo deixa a rota dinâmica (o build não guarda uma resposta pronta)
@@ -58,6 +62,8 @@ export async function GET(request: NextRequest) {
     sp.get("numero") !== "0",
     // o "Arraste para o lado" na capa (opcional)
     sp.get("arraste") !== "0",
+    // o patrocinado com estas vagas, e os textos do anúncio
+    (nomes) => textoDoArquivoDoAnuncio(textosDoAnuncioDoDia(vagas, capa, linkDoPatrocinadoDoDia(site)), capa.titulo, nomes),
   );
   // "vagas-da-semana-2026-11-05.zip"
   const nome = nomeDeArquivo(capa.titulo) || "vagas-do-dia";

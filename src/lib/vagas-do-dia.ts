@@ -1,12 +1,13 @@
 import { CATEGORIAS } from "./constantes";
-import { formatarLugar, formatarMoeda } from "./formato";
+import { formatarLugar, formatarMoeda, valorCurto } from "./formato";
 import { ONDE_FUNCIONA, PRACAS, pracaDaCidade } from "./pracas";
 import { POR_UNIDADE } from "./valor-do-tiquete";
 
 // Admin › Vagas do dia: as vagas novas no ar viram o post do Instagram de cada dia, sem fazer nada à mão.
 // O carrossel do feed (1080 × 1350: a capa, uma vaga por imagem e o "como se candidatar"), um story por vaga
-// (1080 × 1920, com espaço para o adesivo de link) e a legenda pronta. Aqui fica o que o navegador e o servidor
-// usam juntos; as imagens saem de src/lib/servidor/imagens-do-dia.tsx.
+// (1080 × 1920, com espaço para o adesivo de link), a legenda pronta e o patrocinado (o anúncio da Meta em 4:5, 1:1 e
+// 9:16, com os textos do Gerenciador de Anúncios). Aqui fica o que o navegador e o servidor usam juntos; as imagens
+// saem de src/lib/servidor/imagens-do-dia.tsx, em JPG.
 
 /** Uma vaga como entra nas imagens e na legenda. */
 export type VagaDoDia = {
@@ -363,6 +364,19 @@ export function valorDaVagaDoDia(v: Pick<VagaDoDia, "pagamento_valor" | "pagamen
   return unidade ? `${valor} ${unidade}` : valor;
 }
 
+/**
+ * O valor curto das listas das imagens: "R$ 1.850/mês", com a faixa "R$ 1.600 a 2.400/mês" (antes, só o começo da
+ * faixa, que parecia o salário todo) ou "A combinar".
+ */
+export function valorCurtoDaVaga(v: Pick<VagaDoDia, "pagamento_valor" | "pagamento_ate" | "pagamento_unidade">) {
+  const curto = valorCurto(v.pagamento_valor, v.pagamento_unidade);
+  if (v.pagamento_valor == null || !v.pagamento_unidade) return curto;
+  if (v.pagamento_ate == null || v.pagamento_ate <= v.pagamento_valor) return curto;
+  const inicio = formatarMoeda(v.pagamento_valor);
+  const sufixo = curto.slice(inicio.length);
+  return `${inicio} a ${formatarMoeda(v.pagamento_ate).replace(/^R\$\s?/u, "")}${sufixo}`;
+}
+
 /** "Repositor de bebidas: R$ 1.784,19 por mês, Setor Central" */
 export function linhaDaVaga(v: VagaDoDia) {
   return `${v.titulo}: ${valorDaVagaDoDia(v)}, ${formatarLugar(v.bairro, v.cidade)}`;
@@ -424,6 +438,187 @@ export const linkDaBio = (site: string) => linkDoInstagram(site, "/?tipo=vaga", 
 export const linkDoStory = (site: string, id: string) => linkDoInstagram(site, `/anuncio/${id}`, "stories");
 /** O link do último story ("mais vagas"): todas as vagas, contado como dos stories (e não da bio). */
 export const linkDoFimDosStories = (site: string) => linkDoInstagram(site, "/?tipo=vaga", "stories");
+
+// O patrocinado (09/12/2026, Marcelo: "que tenha como pegar a imagem e postar no insta na opção de patrocinado, hoje
+// ele dá mensagem de que a imagem não é compatível"). A Meta aceita cada lugar do anúncio numa proporção: o feed do
+// Instagram, só de 1,91:1 até 4:5 (a imagem 9:16 do story é recusada ali); Stories e Reels, 9:16, com o alto e o pé
+// cobertos pelo nome, a legenda e o botão. E story com adesivo de link não pode ser turbinado. Por isso o anúncio tem
+// peças próprias: a mesma peça nos três tamanhos, em JPG, sem "link da bio" (o anúncio tem o botão) e, no 9:16, com o
+// texto dentro da área segura (14% em cima, 35% embaixo e 6% nos lados).
+
+export const FORMATOS_DO_ANUNCIO = [
+  {
+    valor: "feed",
+    nome: "Feed",
+    proporcao: "4:5",
+    largura: 1080,
+    altura: 1350,
+    arquivo: "feed-4x5",
+    onde: "Feed do Instagram e do Facebook",
+    curto: "Feeds do Instagram e do Facebook",
+  },
+  {
+    valor: "quadrado",
+    nome: "Quadrado",
+    proporcao: "1:1",
+    largura: 1080,
+    altura: 1080,
+    arquivo: "quadrado-1x1",
+    onde: "Carrossel de anúncio, Marketplace, coluna e pesquisa",
+    curto: "Carrossel de anúncio e coluna",
+  },
+  {
+    valor: "vertical",
+    nome: "Stories e Reels",
+    proporcao: "9:16",
+    largura: 1080,
+    altura: 1920,
+    arquivo: "stories-e-reels-9x16",
+    onde: "Stories, Reels e Status, nunca no feed",
+    curto: "Stories, Reels e Status",
+  },
+] as const;
+export type FormatoDoAnuncio = (typeof FORMATOS_DO_ANUNCIO)[number]["valor"];
+
+/** O formato do endereço (?formato=); sem ele, o do feed. */
+export function lerFormatoDoAnuncio(valor: string | null | undefined): FormatoDoAnuncio {
+  return FORMATOS_DO_ANUNCIO.find((f) => f.valor === valor)?.valor ?? "feed";
+}
+
+/**
+ * O link do botão do anúncio (o "Saiba mais"): quem cria a conta por ele aparece em Admin › Campanhas como
+ * meta-ads:patrocinado, entre os anúncios pagos.
+ */
+export function linkDoPatrocinado(site: string, caminho: string) {
+  const url = new URL(caminho, site);
+  url.searchParams.set("utm_source", "meta-ads");
+  url.searchParams.set("utm_campaign", "patrocinado");
+  return url.toString();
+}
+/** O link do anúncio com várias vagas: todas as vagas. */
+export const linkDoPatrocinadoDoDia = (site: string) => linkDoPatrocinado(site, "/?tipo=vaga");
+/** O link do anúncio de uma vaga: a página dela, onde está o Curtir. */
+export const linkDoPatrocinadoDaVaga = (site: string, id: string) => linkDoPatrocinado(site, `/anuncio/${id}`);
+
+/** Os textos que o Gerenciador de Anúncios pede, prontos para copiar. */
+export type TextosDoAnuncio = { principal: string; titulo: string; descricao: string; link: string };
+
+// Até onde a Meta mostra cada texto inteiro: 125 letras no texto principal, 40 no título e 30 na descrição.
+const MAX_TEXTO_PRINCIPAL = 125;
+const MAX_TITULO_DO_ANUNCIO = 40;
+const MAX_DESCRICAO_DO_ANUNCIO = 30;
+const CONVITE_DO_ANUNCIO = "Candidate-se grátis pelo Publike.";
+
+/** As palavras que não terminam um título cortado ("Vendedora de loja de" vira "Vendedora de loja"). */
+const LIGACOES_NO_FIM = /\s+(de|da|do|das|dos|e|em|no|na|nos|nas|com|para|por|a|o|as|os|ao|à|um|uma)$/i;
+
+/**
+ * Corta na última palavra inteira e sem palavra de ligação no fim (sem reticências: o anúncio não pode parecer
+ * cortado). "Vendedora de loja de calçados no shopping", em 32: "Vendedora de loja de calçados".
+ */
+function cortarNaPalavra(t: string, max: number) {
+  if (t.length <= max) return t;
+  const corte = t.slice(0, max + 1);
+  const espaco = corte.lastIndexOf(" ");
+  let curto = (espaco > max * 0.5 ? corte.slice(0, espaco) : t.slice(0, max)).replace(/[\s,.;:–-]+$/, "");
+  while (LIGACOES_NO_FIM.test(curto)) curto = curto.replace(LIGACOES_NO_FIM, "");
+  return curto;
+}
+
+/** "a, b e c" ou, sobrando, "a, b, c e mais 3". */
+function listaDeTitulos(titulos: string[], resto: number) {
+  if (resto > 0) return `${titulos.join(", ")} e mais ${resto}`;
+  return titulos.length > 1 ? `${titulos.slice(0, -1).join(", ")} e ${titulos.at(-1)}` : (titulos[0] ?? "");
+}
+
+/**
+ * Os textos do anúncio com as vagas escolhidas: "6 vagas novas em Goiânia e região: Auxiliar de cozinha, Diarista e
+ * mais 4. Candidate-se grátis pelo Publike." (com tantas funções quantas couberem), o título da capa com a cidade e o
+ * link de todas as vagas.
+ */
+export function textosDoAnuncioDoDia(
+  vagas: Pick<VagaDoDia, "titulo">[],
+  capa: Pick<TextoDaCapa, "titulo" | "lugar">,
+  link: string,
+): TextosDoAnuncio {
+  const n = vagas.length;
+  const quantas = n === 1 ? "1 vaga nova" : `${n} vagas novas`;
+  let principal = `${quantas} em ${capa.lugar}. ${CONVITE_DO_ANUNCIO}`;
+  for (let k = Math.min(3, n); k >= 1; k--) {
+    // as funções compridas, cortadas ("Vendedora de loja" no lugar da frase inteira da vaga), para caber mais de uma
+    const texto = `${quantas} em ${capa.lugar}: ${listaDeTitulos(
+      vagas.slice(0, k).map((v) => cortarNaPalavra(v.titulo, 24)),
+      n - k,
+    )}. ${CONVITE_DO_ANUNCIO}`;
+    if (texto.length <= MAX_TEXTO_PRINCIPAL) {
+      principal = texto;
+      break;
+    }
+  }
+  // "Goiânia e região" → "Goiânia"; "Goiânia, Anápolis e região" → "Goiânia e Anápolis"
+  const cidade = capa.lugar.replace(/ e região$/, "").replace(/, ([^,]+)$/, " e $1");
+  const comCidade = `${capa.titulo} em ${cidade}`;
+  return {
+    principal,
+    titulo: comCidade.length <= MAX_TITULO_DO_ANUNCIO ? comCidade : cortarNaPalavra(capa.titulo, MAX_TITULO_DO_ANUNCIO),
+    descricao: "Candidate-se grátis",
+    link,
+  };
+}
+
+/**
+ * Os textos do anúncio de uma vaga: "Vaga de Auxiliar de cozinha · Setor Bueno, Goiânia · R$ 1.850 por mês.
+ * Candidate-se grátis pelo Publike.", o título com a função, o valor na descrição e o link da vaga.
+ */
+export function textosDoAnuncioDaVaga(
+  v: Pick<VagaDoDia, "titulo" | "bairro" | "cidade" | "pagamento_valor" | "pagamento_ate" | "pagamento_unidade">,
+  link: string,
+): TextosDoAnuncio {
+  const valor = v.pagamento_valor != null && v.pagamento_unidade ? valorDaVagaDoDia(v) : null;
+  const lugar = formatarLugar(v.bairro, v.cidade);
+  const montar = (titulo: string) =>
+    `Vaga de ${[titulo, lugar, valor].filter(Boolean).join(" · ")}. ${CONVITE_DO_ANUNCIO}`;
+  let principal = montar(v.titulo);
+  if (principal.length > MAX_TEXTO_PRINCIPAL) {
+    const sobra = MAX_TEXTO_PRINCIPAL - (principal.length - v.titulo.length);
+    principal = sobra >= 12 ? montar(cortarNaPalavra(v.titulo, sobra)) : `Vaga de ${cortarNaPalavra(v.titulo, 80)}. ${CONVITE_DO_ANUNCIO}`;
+  }
+  const titulo = `Vaga de ${v.titulo}`;
+  return {
+    principal,
+    titulo: titulo.length <= MAX_TITULO_DO_ANUNCIO ? titulo : cortarNaPalavra(v.titulo, MAX_TITULO_DO_ANUNCIO),
+    descricao: valor && valor.length <= MAX_DESCRICAO_DO_ANUNCIO ? valor : "Candidate-se grátis",
+    link,
+  };
+}
+
+/** Os textos do anúncio num arquivo (vai no .zip, com o que é cada imagem). */
+export function textoDoArquivoDoAnuncio(t: TextosDoAnuncio, nome: string, arquivos: Record<FormatoDoAnuncio, string>) {
+  return [
+    `Patrocinado: ${nome}`,
+    "",
+    "Texto principal (também serve de legenda do post):",
+    t.principal,
+    "",
+    "Título:",
+    t.titulo,
+    "",
+    "Descrição:",
+    t.descricao,
+    "",
+    "Link do botão (destino Site, botão Saiba mais):",
+    t.link,
+    "",
+    "Imagens:",
+    ...FORMATOS_DO_ANUNCIO.map((f) => `${arquivos[f.valor]}: ${f.onde} (${f.proporcao})`),
+    "",
+    "Turbinar no Instagram: poste a de feed (4:5) como imagem única e toque em Turbinar. A de Stories e Reels (9:16),",
+    "poste no story sem adesivo de link e turbine: story com adesivo de link, enquete ou música não pode ser turbinado.",
+    "No Gerenciador de Anúncios: a de feed nos feeds e a 9:16 em Stories, Status e Reels. Nunca a 9:16 no feed: o feed",
+    "do Instagram só aceita de 1,91:1 até 4:5. Se a Meta perguntar, marque a categoria especial Emprego.",
+    "",
+  ].join("\n");
+}
 
 /** O texto com o link de cada story, na ordem dos arquivos, e o da bio (vai no .zip). */
 export function textoDosLinks(
