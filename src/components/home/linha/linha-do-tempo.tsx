@@ -469,7 +469,8 @@ async function vagasDoQuadroDaLinha(
   const perto = daPraca.filter(
     (a) =>
       impulsionadas[a.id] &&
-      a.autor_id !== d.usuarioId &&
+      // sem conta, nenhuma é de quem vê (a confidencial vem sem o autor_id)
+      (d.usuarioId === null || a.autor_id !== d.usuarioId) &&
       (!d.filtros.categoria || a.categoria === d.filtros.categoria) &&
       distanciaKm(d.filtros.lat, d.filtros.lng, a.lat, a.lng) <= d.filtros.raio,
   );

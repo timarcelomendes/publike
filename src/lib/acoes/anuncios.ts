@@ -23,6 +23,7 @@ import { vigiar, type Vigia } from "@/lib/servidor/falhas";
 import { gravarVaga } from "@/lib/servidor/comeca-ja";
 import { conferirExigencias, declaracaoGravada, motivoDasExigencias } from "@/lib/servidor/exigencias";
 import { porTesteSugerido } from "@/lib/servidor/testes";
+import { limparListasDaConfidencial } from "@/lib/servidor/vaga-confidencial";
 
 /**
  * Antes de entrar: confere o anúncio de quem ainda não tem conta (nada é salvo). Com
@@ -212,7 +213,7 @@ async function publicarOuSalvar(formData: FormData, vigia: Vigia): Promise<Estad
   if (typeof id === "string" && id) {
     if (!UUID.test(id)) return { ok: false, erro: "Anúncio não encontrado." };
     const { data, error } = await gravarVaga(registro, (r) =>
-      supabase.from("anuncios").update(r).eq("id", id).select("id"),
+      supabase.from("anuncios").update(r).eq("id", id).select("id, autor_id"),
     );
     if (error) {
       // quem contrata sem CNPJ confirma o CPF também para mudar a vaga (migração 20271031120000): o pedido ali mesmo
@@ -222,6 +223,7 @@ async function publicarOuSalvar(formData: FormData, vigia: Vigia): Promise<Estad
       return erroDoBanco(error);
     }
     if (!data?.length) return { ok: false, erro: "Não encontramos esse anúncio entre os seus." };
+    if (d.tipo === "vaga" && d.contratante_confidencial) limparListasDaConfidencial(data[0].autor_id);
     const erroTriagem = await salvarTriagem(supabase, id, d.triagem);
     if (erroTriagem) vigia.parcial("A vaga salvou, mas as respostas da triagem não.", erroTriagem);
     await guardarCargo(supabase, id, formData);

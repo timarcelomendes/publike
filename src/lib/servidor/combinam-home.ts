@@ -1,5 +1,5 @@
 import "server-only";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { MODO_DEMO } from "@/lib/config";
 import { listarMeusAnuncios, listarMinhasCurtidas, obterMeuCurriculo, requisitosDasVagas } from "@/lib/dados";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
@@ -14,6 +14,7 @@ import {
 } from "./combinam";
 import { comFuncaoDasVagas, comFuncoes, comFuncoesDoCurriculo } from "./funcoes-pelo-contexto";
 import { acessoFila } from "./filas";
+import { TAG_VAGAS_NO_AR } from "./paginas-busca";
 
 // O "Combinam com você" da home de quem entrou: a mesma conta do aviso da semana (src/lib/servidor/combinam.ts),
 // na hora. Quem procura trabalho vê as vagas no ar do último mês que combinam com o currículo; quem contrata,
@@ -27,6 +28,8 @@ async function vagasDoMes(): Promise<VagaParaCombinar[]> {
   "use cache";
   // 15 minutos ("default"): com "minutes", a página era regravada a cada minuto na Vercel
   cacheLife("default");
+  // a vaga que vira confidencial limpa a lista na hora (o nome de quem publica vem daqui)
+  cacheTag(TAG_VAGAS_NO_AR);
   const acesso = acessoFila();
   if (!acesso) return [];
   const { data, error } = await acesso.cliente.rpc("servidor_combinam_vagas", { p_chave: acesso.chave, p_dias: 30 });

@@ -473,7 +473,8 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
   const anuncios = (
     semServicosDosOutros ? naOrdem.filter((a) => a.tipo === "vaga" || a.autor_id === usuarioId) : naOrdem
   ).slice(0, LIMITE);
-  const deOutros = anuncios.filter((a) => a.tipo === "vaga" && a.autor_id !== usuarioId);
+  // sem conta, todas são de outros (a confidencial vem sem o autor_id: null !== null tirava ela daqui)
+  const deOutros = anuncios.filter((a) => a.tipo === "vaga" && (usuarioId === null || a.autor_id !== usuarioId));
   const vagasDaLinha = anuncios.filter((a) => a.tipo === "vaga").map((a) => a.id);
   // o que os cartões mostram, mais as curtidas (em Recentes) e as respostas aos comentários: numa ida só (eram três)
   const [resposta, salvas, logos, textosDosServicos, comentarios, curtidasDosCartoes, respostasNoFeed] =

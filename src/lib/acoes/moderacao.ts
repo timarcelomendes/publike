@@ -17,6 +17,7 @@ import { salvarTriagem } from "@/lib/servidor/triagem";
 import { gravarVaga } from "@/lib/servidor/comeca-ja";
 import { conferirExigencias, declaracaoGravada } from "@/lib/servidor/exigencias";
 import { ajustarErros, completarAnuncio } from "@/lib/servidor/completar-anuncio";
+import { limparListasDaConfidencial } from "@/lib/servidor/vaga-confidencial";
 import { LIMITE_CONVERSA_MODERACAO } from "@/lib/conversa-moderacao";
 
 export async function denunciarAnuncio(_anterior: EstadoForm, formData: FormData): Promise<EstadoForm> {
@@ -171,10 +172,11 @@ export async function salvarAnuncioDaEquipe(_anterior: EstadoForm, formData: For
   if (travada) return travada;
   const diaADia = diaADiaDoFormulario(formData, d.tipo);
   const { data, error } = await gravarVaga({ ...registroDoAnuncio(d), ...(diaADia ? { dia_a_dia: diaADia } : {}) }, (r) =>
-    acesso.cliente.from("anuncios").update(r).eq("id", id).select("id"),
+    acesso.cliente.from("anuncios").update(r).eq("id", id).select("id, autor_id"),
   );
   if (error) return { ok: false, erro: mensagemDeErro(error) };
   if (!data?.length) return { ok: false, erro: "Anúncio não encontrado." };
+  if (d.tipo === "vaga" && d.contratante_confidencial) limparListasDaConfidencial(data[0].autor_id);
   await salvarTriagem(acesso.cliente, id, d.triagem);
 
   revalidatePath("/");

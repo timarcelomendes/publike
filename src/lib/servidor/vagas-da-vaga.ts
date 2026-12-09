@@ -1,4 +1,6 @@
 import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { criarClientePublico } from "@/lib/supabase/servidor";
 import { funcaoParecida, matchComAVaga, type Aderencia, type Candidato } from "@/lib/aderencia";
 import { obterPerfilPublico, requisitosDasVagas, type DetalhesDaVaga } from "@/lib/dados";
 import { comFuncaoDasVagas } from "./funcoes-pelo-contexto";
@@ -70,13 +72,21 @@ async function porcentos(ids: string[], ve: QuemVe, agora: number): Promise<Map<
  */
 export async function vagasParecidas(vaga: VagaDaTela, ve: QuemVe, agora: number): Promise<VagaDaFaixa[]> {
   const praca = new Set(cidadesPerto(vaga.cidade));
-  const todas = await anunciosNoAr("vaga", vaga.cidade).catch(() => []);
+  const [todas, conta] = await Promise.all([
+    anunciosNoAr("vaga", vaga.cidade).catch(() => []),
+    contaDaVaga(vaga).catch(() => null),
+  ]);
+  // a vaga confidencial e as vagas abertas da mesma empresa não ficam lado a lado (uma entregaria a outra): fora daqui
+  // as da empresa, inclusive as confidenciais (que vêm sem o autor_id)
+  const daEmpresa = new Set(conta ? await confidenciaisDaConta(conta).catch(() => []) : []);
   const origem = ve.ponto ?? (vaga.lat != null && vaga.lng != null ? { lat: vaga.lat, lng: vaga.lng } : null);
   const daPraca = todas.filter(
     (a) =>
       a.id !== vaga.id &&
-      (vaga.autor_id === null || a.autor_id !== vaga.autor_id) &&
-      a.autor_id !== ve.usuarioId &&
+      (conta === null || a.autor_id !== conta) &&
+      !daEmpresa.has(a.id) &&
+      // sem conta, nenhuma é de quem vê (a confidencial vem sem o autor_id: null !== null tirava ela da faixa)
+      (ve.usuarioId === null || a.autor_id !== ve.usuarioId) &&
       praca.has(a.cidade),
   );
   // a função (CBO) que a IA leu de cada uma (o contexto): a mesma família vale mais que o título parecido
@@ -122,6 +132,37 @@ export async function vagasParecidas(vaga: VagaDaTela, ve: QuemVe, agora: number
       beneficios: a.beneficios,
       match: pc.get(a.id) ?? null,
     }));
+}
+
+/**
+ * De quem é a vaga, também a confidencial (migração 20271230120000: na tela, ela vem sem o autor_id). Só no servidor,
+ * para separar as faixas: o id nunca vai para a página.
+ */
+async function contaDaVaga(vaga: VagaDaTela): Promise<string | null> {
+  if (vaga.autor_id) return vaga.autor_id;
+  const { data, error } = await criarClientePublico()
+    .from("anuncios")
+    .select("autor_id")
+    .eq("id", vaga.id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.autor_id ?? null;
+}
+
+/** As vagas confidenciais da conta (guardadas como o quadro dela: limpam juntas ao marcar uma vaga confidencial). */
+async function confidenciaisDaConta(conta: string): Promise<string[]> {
+  "use cache";
+  cacheLife("default");
+  cacheTag(`vagas-da-empresa-${conta}`);
+  const { data, error } = await criarClientePublico()
+    .from("anuncios")
+    .select("id")
+    .eq("autor_id", conta)
+    .eq("tipo", "vaga")
+    .eq("contratante_confidencial", true)
+    .limit(200);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((a) => a.id);
 }
 
 /** As outras vagas no ar de quem publicou (todas as praças), das mais novas para as mais antigas. */

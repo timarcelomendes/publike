@@ -1,5 +1,5 @@
 import "server-only";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { MODO_DEMO } from "@/lib/config";
 import * as demo from "@/lib/demo";
 import { FILTROS_PADRAO } from "@/lib/filtros";
@@ -10,6 +10,13 @@ import { fotosDosAutores } from "./fotos-autores";
 
 /** Um anúncio no ar, com o logo de quem publicou (a foto do perfil). */
 export type AnuncioNoAr = AnuncioResumo & { autor_foto: string | null };
+
+/**
+ * As listas de vagas guardadas por 15 minutos (as da praça e as "Vagas que combinam"). A vaga que vira confidencial
+ * limpa estas listas na hora (migração 20271230120000; 09/12/2026: a página de Senador Canedo ainda mostrava o nome
+ * da empresa minutos depois de marcar "Empresa confidencial").
+ */
+export const TAG_VAGAS_NO_AR = "vagas-no-ar";
 
 /**
  * Os anúncios no ar de um tipo na praça toda (até 200, os mais novos primeiro), para as
@@ -27,6 +34,7 @@ async function anunciosDaPraca(tipo: TipoAnuncio, cidadeDaPraca: string): Promis
   "use cache";
   // 15 minutos ("default"): com "minutes", a página era regravada a cada minuto na Vercel
   cacheLife("default");
+  cacheTag(TAG_VAGAS_NO_AR);
   const { centro } = pracaDaCidade(cidadeDaPraca) ?? PRACA_PADRAO;
   if (MODO_DEMO) {
     const lista = demo.buscarDemo({ ...FILTROS_PADRAO, tipo, raio: 100, ordem: "recentes" }, Date.now(), null);
