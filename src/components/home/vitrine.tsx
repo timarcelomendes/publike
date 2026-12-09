@@ -116,8 +116,9 @@ function escolherDestaques(vagas: AnuncioNoAr[]) {
   for (const comValor of [true, false]) {
     for (const v of vagas) {
       if (escolhidas.length === 3) break;
-      if (vistos.has(v.autor_id) || (v.pagamento_valor != null) !== comValor) continue;
-      vistos.add(v.autor_id);
+      // a vaga confidencial vem sem quem publicou: conta sozinha
+      if (vistos.has(v.autor_id ?? v.id) || (v.pagamento_valor != null) !== comValor) continue;
+      vistos.add(v.autor_id ?? v.id);
       escolhidas.push(v);
     }
   }
@@ -243,8 +244,8 @@ function escolherNovas(vagas: AnuncioNoAr[], quantas: number) {
   const escolhidas: AnuncioNoAr[] = [];
   for (const v of vagas) {
     if (escolhidas.length === quantas) break;
-    if (vistos.has(v.autor_id)) continue;
-    vistos.add(v.autor_id);
+    if (vistos.has(v.autor_id ?? v.id)) continue;
+    vistos.add(v.autor_id ?? v.id);
     escolhidas.push(v);
   }
   // poucas empresas: completa com as outras vagas mais novas

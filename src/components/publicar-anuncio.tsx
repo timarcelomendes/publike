@@ -200,7 +200,10 @@ function lugarDoFormulario(form: HTMLFormElement | null, base: ValoresAnuncio): 
           contratante: texto("contratante") ?? base.contratante ?? null,
           contratante_confidencial: texto("contratante_confidencial") === "on",
         }
-      : {}),
+      : // empresa e comércio: a vaga confidencial (migração 20271230120000)
+        texto("contratante_confidencial") === "on"
+        ? { contratante_confidencial: true }
+        : {}),
   };
 }
 
@@ -645,11 +648,12 @@ export function PublicarAnuncio({
         titulo="Publicar grátis"
         avisos={avisos}
         // no celular, a prévia fica no passo 5; no computador, ao lado, desde o passo 1, no meio da tela
-        previa={<PreviaDaVaga p={p} autor={nome} />}
+        // a vaga confidencial da empresa aparece sem o nome (migração 20271230120000)
+        previa={<PreviaDaVaga p={p} autor={!agencia && p.confidencial ? "Empresa confidencial" : nome} />}
         palco={({ maxPasso, irAoCampo }) => (
           <PalcoDaVaga
             p={p}
-            autor={nome}
+            autor={!agencia && p.confidencial ? "Empresa confidencial" : nome}
             foco={foco}
             agencia={agencia}
             semConta={semConta}

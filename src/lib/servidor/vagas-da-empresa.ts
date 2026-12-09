@@ -74,7 +74,7 @@ export async function lerVagasDaEmpresa(id: string): Promise<QuadroDeVagas | nul
     cliente
       .from("anuncios")
       .select(
-        "id, titulo, categoria, regime, pagamento_valor, pagamento_unidade, pagamento_ate, comissao, beneficios, cidade, bairro, vagas, criado_em",
+        "id, titulo, categoria, regime, pagamento_valor, pagamento_unidade, pagamento_ate, comissao, beneficios, cidade, bairro, vagas, criado_em, contratante_confidencial",
       )
       .eq("autor_id", id)
       .eq("tipo", "vaga")
@@ -88,9 +88,13 @@ export async function lerVagasDaEmpresa(id: string): Promise<QuadroDeVagas | nul
   // só empresa, comércio e agência têm quadro de vagas (pessoa física não)
   if (!perfil || perfil.tipo === "pessoa") return null;
   const suspensa = Boolean(perfil.suspenso_ate && perfil.suspenso_ate > agora);
+  // a vaga confidencial de empresa ou comércio (migração 20271230120000) fica fora do quadro dela; na agência, quem
+  // fica escondido é o cliente, e a vaga entra
+  const doQuadro = (vagas ?? [])
+    .filter((v) => perfil.tipo === "agencia" || !v.contratante_confidencial);
   return {
     perfil: { id: perfil.id, nome: perfil.nome, tipo: perfil.tipo, foto: perfil.foto, verificado: perfil.verificado },
-    vagas: suspensa ? [] : ((vagas ?? []) as VagaDoQuadro[]),
+    vagas: suspensa ? [] : (doQuadro as VagaDoQuadro[]),
     marca: suspensa ? null : marca,
   };
 }
@@ -99,13 +103,18 @@ export async function lerVagasDaEmpresa(id: string): Promise<QuadroDeVagas | nul
 export async function totalDeVagasNoAr(id: string, lidas: number) {
   if (lidas < 30) return lidas;
   try {
-    const { count } = await criarClientePublico()
+    const cliente = criarClientePublico();
+    const { data: perfil } = await cliente.from("perfis").select("tipo").eq("id", id).maybeSingle();
+    let consulta = cliente
       .from("anuncios")
       .select("id", { count: "exact", head: true })
       .eq("autor_id", id)
       .eq("tipo", "vaga")
       .eq("status", "ativo")
       .gt("expira_em", new Date().toISOString());
+    // as confidenciais da empresa não contam (ficam fora do quadro: migração 20271230120000)
+    if (perfil?.tipo !== "agencia") consulta = consulta.eq("contratante_confidencial", false);
+    const { count } = await consulta;
     return count ?? lidas;
   } catch {
     return lidas;

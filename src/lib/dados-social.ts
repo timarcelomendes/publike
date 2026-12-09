@@ -62,7 +62,8 @@ export type ContratacaoPublica = {
   titulo: string;
   pessoa_id: string;
   pessoa_nome: string;
-  empresa_id: string;
+  /** nulo na vaga confidencial (migração 20271230120000): "Empresa confidencial", sem levar ao perfil */
+  empresa_id: string | null;
   empresa_nome: string;
   bairro: string | null;
   cidade: string;

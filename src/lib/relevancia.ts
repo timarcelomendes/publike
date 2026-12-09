@@ -56,7 +56,8 @@ export type AnuncioParaRelevancia = {
   titulo: string;
   categoria: string;
   bairro: string | null;
-  autor_id: string;
+  /** nulo na vaga confidencial (migração 20271230120000) */
+  autor_id: string | null;
   criado_em: string;
   /** 0 = no bairro, 1 = na região, 2 = na cidade, 3 = mais longe (a busca já diz) */
   prioridade: number | null;
@@ -98,7 +99,7 @@ function pontosDeNovo(criadoEm: string, agora: number) {
 /** O interesse da pessoa (0 a 25): quem e onde ela segue, as buscas com aviso, as áreas que curte e as salvas. */
 function pontosDeInteresse(a: AnuncioParaRelevancia, s: SinaisDaPessoa) {
   let p = 0;
-  if (s.autores.has(a.autor_id)) p += 12;
+  if (a.autor_id && s.autores.has(a.autor_id)) p += 12;
   if (a.bairro && s.bairros.has(chaveBairro(a.bairro))) p += 6;
   const titulo = semAcento(a.titulo);
   if (s.buscas.some((b) => (b.texto && titulo.includes(b.texto)) || (b.categoria && b.categoria === a.categoria)))

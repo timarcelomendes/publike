@@ -37,7 +37,8 @@ export type VagaDaFaixa = {
 export type VagaDaTela = {
   id: string;
   titulo: string;
-  autor_id: string;
+  /** nulo na vaga confidencial (migração 20271230120000): sem "Mais vagas da empresa" */
+  autor_id: string | null;
   cidade: string;
   lat: number | null;
   lng: number | null;
@@ -72,7 +73,11 @@ export async function vagasParecidas(vaga: VagaDaTela, ve: QuemVe, agora: number
   const todas = await anunciosNoAr("vaga", vaga.cidade).catch(() => []);
   const origem = ve.ponto ?? (vaga.lat != null && vaga.lng != null ? { lat: vaga.lat, lng: vaga.lng } : null);
   const daPraca = todas.filter(
-    (a) => a.id !== vaga.id && a.autor_id !== vaga.autor_id && a.autor_id !== ve.usuarioId && praca.has(a.cidade),
+    (a) =>
+      a.id !== vaga.id &&
+      (vaga.autor_id === null || a.autor_id !== vaga.autor_id) &&
+      a.autor_id !== ve.usuarioId &&
+      praca.has(a.cidade),
   );
   // a função (CBO) que a IA leu de cada uma (o contexto): a mesma família vale mais que o título parecido
   const comCbo = await comFuncaoDasVagas([{ id: vaga.id }, ...daPraca.map((a) => ({ id: a.id }))]);
@@ -125,6 +130,7 @@ export async function maisVagasDaEmpresa(
   ve: QuemVe,
   agora: number,
 ): Promise<{ vagas: VagaDaFaixa[]; total: number; autor: { nome: string; foto: string | null; tipo: string } } | null> {
+  if (!vaga.autor_id) return null;
   const dados = await obterPerfilPublico(vaga.autor_id, 200).catch(() => null);
   if (!dados) return null;
   const outras = dados.anuncios.filter((a) => a.tipo === "vaga" && a.id !== vaga.id);

@@ -965,6 +965,34 @@ export function FormAnuncio({
         <CargoNaCarteira titulo={tituloAtual} descricao={descricao} valor={funcao} aoMudar={setFuncao} />
       )}
 
+      {/* a vaga confidencial da empresa (migração 20271230120000): a da agência fica em EmpresaDaVaga */}
+      {vaga && !agencia && (enderecoPublico === true || inicial.contratante_confidencial) && (
+        <div className="flex flex-col gap-2 rounded-md bg-surface-300 p-4">
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              name="contratante_confidencial"
+              checked={confidencial}
+              onChange={(e) => mudarConfidencial(e.target.checked)}
+              className="mt-0.5 size-5 shrink-0 accent-[var(--pk-ink)]"
+            />
+            <span>
+              <span className="block text-label">Empresa confidencial</span>
+              <span className="block text-body-sm text-ink-muted">
+                Para a vaga de substituição ou sigilosa: quem procura vaga não vê o nome, o logo, o CNPJ nem o endereço
+                da empresa, e a vaga não aparece no seu perfil. O nome aparece só para quem você aceitar ou convidar.
+              </span>
+            </span>
+          </label>
+          {confidencial && (
+            <p role="status" className="text-body-sm text-ink">
+              Confira se o título, o texto e as fotos não dizem o nome da empresa. Na vaga confidencial, a candidatura é
+              pelo Publike e sem contato direto: o candidato só vê o seu contato depois que você aceitar.
+            </p>
+          )}
+        </div>
+      )}
+
       {vaga && agencia && (
         <EmpresaDaVaga
           clientes={clientes}
@@ -1679,8 +1707,9 @@ export function FormAnuncio({
       )}
 
       {vaga && (
+        // na vaga confidencial da empresa, não tem contato direto (o banco desliga: migração 20271230120000)
         <label
-          hidden={noSite}
+          hidden={noSite || (!agencia && confidencial)}
           className="flex cursor-pointer items-start gap-3 rounded-md border border-line bg-surface-200 p-4"
         >
           <input

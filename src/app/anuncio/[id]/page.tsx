@@ -344,6 +344,10 @@ async function DetalheAnuncio({
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const [anuncio, usuario, seguidos] = await Promise.all([obterAnuncio(id), obterUsuario(), meusSeguidos()]);
   if (!anuncio) return paraAsParecidasOu404(id);
+  // a vaga confidencial de empresa (migração 20271230120000): para quem vê de fora, o banco não diz quem publicou
+  // (sem o autor_id, o nome é "Empresa confidencial" e nada leva ao perfil, aos selos ou às avaliações dela)
+  const autorId = anuncio.autor_id;
+  const confidencial = autorId === null;
 
   const agora = await agoraDaRequisicao();
   const dono = usuario?.id === anuncio.autor_id;
@@ -359,7 +363,7 @@ async function DetalheAnuncio({
     anuncio.minha_curtida === "desfeito"
       ? await Promise.all([listarMeusDesfeitos(), listarMeusBloqueios()]).then(([d, b]) => {
           const item = d.get(anuncio.id);
-          return item ? { ...item, bloqueadoPeloOutro: Boolean(b.get(anuncio.autor_id)?.ele) } : null;
+          return item ? { ...item, bloqueadoPeloOutro: autorId ? Boolean(b.get(autorId)?.ele) : false } : null;
         })
       : null;
   const paraQuemProcura = usuario && !proprio && anuncio.tipo === "vaga";
@@ -424,9 +428,11 @@ async function DetalheAnuncio({
     proprio && vaga && status === "ativo" && primeiro(sp.publicado) === "1" ? await meuWhatsapp() : null;
   const fotos = anuncio.fotos.map((f) => urlDaFotoTrabalho(f)).filter((u): u is string => Boolean(u));
   // na vaga, a nota do processo seletivo de quem contrata (anônima; migração 20270928120000)
-  const [nota, avaliacoes] = vaga
-    ? await Promise.all([obterNotaDoProcesso(anuncio.autor_id), listarAvaliacoesDoProcesso(anuncio.autor_id)])
-    : await Promise.all([obterNotaDoProfissional(anuncio.autor_id), listarAvaliacoesPublicas(anuncio.autor_id)]);
+  const [nota, avaliacoes] = !autorId
+    ? [{ media: null, total: 0 }, []]
+    : vaga
+      ? await Promise.all([obterNotaDoProcesso(autorId), listarAvaliacoesDoProcesso(autorId)])
+      : await Promise.all([obterNotaDoProfissional(autorId), listarAvaliacoesPublicas(autorId)]);
   const primeiroNome = anuncio.autor_nome.split(" ")[0];
   // pessoa pelo primeiro nome; comércio, empresa e agência pelo nome inteiro
   const nomeParaSeguir = anuncio.autor_tipo === "pessoa" ? primeiroNome : anuncio.autor_nome;
@@ -439,17 +445,17 @@ async function DetalheAnuncio({
     vaga && !proprio && anuncio.status === "ativo" && !anuncio.preenchida_em
       ? confirmacaoDasVagas([anuncio.id]).then((m) => m.get(anuncio.id) ?? null)
       : Promise.resolve(null),
-    vaga ? selosDasContas([anuncio.autor_id]).then((m) => m.get(anuncio.autor_id) ?? null) : Promise.resolve(null),
-    vaga
-      ? responsaveisDasContas([anuncio.autor_id]).then((m) => m.get(anuncio.autor_id) ?? null)
+    vaga && autorId ? selosDasContas([autorId]).then((m) => m.get(autorId) ?? null) : Promise.resolve(null),
+    vaga && autorId
+      ? responsaveisDasContas([autorId]).then((m) => m.get(autorId) ?? null)
       : Promise.resolve(null),
   ]);
   // depois do match, só pelo chat do Publike (sem o contato de quem publicou; claude/plano-so-chat-ou-whatsapp.md)
   const soChat = vaga && !proprio && (await contatoPorDaVaga(anuncio.id)) === "chat";
   // quanto quem publicou costuma responder as curtidas (só com 5 curtidas ou mais)
   const resposta =
-    vaga && !proprio
-      ? ((await respostaDeQuemPublica([anuncio.autor_id]).catch(() => null))?.get(anuncio.autor_id) ?? null)
+    vaga && !proprio && autorId
+      ? ((await respostaDeQuemPublica([autorId]).catch(() => null))?.get(autorId) ?? null)
       : null;
   // o prazo da resposta passou com gente esperando (migração 20271205120000): "Responde devagar", no lugar do de sempre
   const devagar = vaga && !proprio ? (await vagasQueRespondemDevagar([anuncio.id])).has(anuncio.id) : false;
@@ -726,6 +732,13 @@ async function DetalheAnuncio({
           . Só você consegue ver esta página agora.
         </Aviso>
       )}
+      {/* a vaga confidencial da empresa, para quem publicou: como os outros veem (migração 20271230120000) */}
+      {proprio && vaga && anuncio.contratante_confidencial && !agencia && (
+        <Aviso tipo="info" className="mt-4" titulo="Vaga confidencial">
+          Quem procura vaga vê “Empresa confidencial”, sem o nome, o logo, o CNPJ e o endereço, e a vaga não aparece no
+          seu perfil. O nome aparece só para quem você aceitar ou convidar.
+        </Aviso>
+      )}
       {proprio && comModeracao && (
         <div className="mt-4">
           <ConversaModeracao anuncioId={anuncio.id} mensagens={conversaModeracao} lado="autor" status={status} />
@@ -791,10 +804,14 @@ async function DetalheAnuncio({
           </div>
           <h1 className="mt-3 text-h2 sm:text-h1">{anuncio.titulo}</h1>
           <p className="mt-2 flex flex-wrap items-center gap-1 text-body text-ink-muted">
-            <Link href={`/perfil/${anuncio.autor_id}`} className="font-semibold text-ink underline-offset-2 hover:underline">
-              {anuncio.autor_nome}
-            </Link>
-            · {rotuloConta(anuncio.autor_tipo)}
+            {autorId ? (
+              <Link href={`/perfil/${autorId}`} className="font-semibold text-ink underline-offset-2 hover:underline">
+                {anuncio.autor_nome}
+              </Link>
+            ) : (
+              <span className="font-semibold text-ink">{anuncio.autor_nome}</span>
+            )}
+            {!confidencial && <> · {rotuloConta(anuncio.autor_tipo)}</>}
             {anuncio.autor_verificado && (
               <SeloVerificado agencia={agencia} />
             )}
@@ -869,7 +886,9 @@ async function DetalheAnuncio({
                 <span className="block text-body-sm font-normal text-ink-muted">
                   {anuncio.contratante
                     ? `seleção feita por ${anuncio.autor_nome}; no match, você fala com a agência`
-                    : "a agência conta o nome no processo seletivo"}
+                    : agencia
+                      ? "a agência conta o nome no processo seletivo"
+                      : "a empresa conta o nome quando aceitar você"}
                 </span>
               </Fato>
             )}
@@ -1062,9 +1081,9 @@ async function DetalheAnuncio({
                   nomeInteiro
                 />
               </div>
-              {avaliacoes.length > 3 && (
+              {avaliacoes.length > 3 && autorId && (
                 <Link
-                  href={`/perfil/${anuncio.autor_id}#processo`}
+                  href={`/perfil/${autorId}#processo`}
                   className="mt-4 inline-flex min-h-11 items-center text-label text-terra-text underline-offset-2 hover:underline"
                 >
                   Ver as {avaliacoes.length} avaliações
@@ -1085,9 +1104,9 @@ async function DetalheAnuncio({
                       nomeProfissional={anuncio.autor_nome}
                     />
                   </div>
-                  {avaliacoes.length > 3 && (
+                  {avaliacoes.length > 3 && autorId && (
                     <Link
-                      href={`/perfil/${anuncio.autor_id}#avaliacoes`}
+                      href={`/perfil/${autorId}#avaliacoes`}
                       className="mt-4 inline-flex min-h-11 items-center text-label text-terra-text underline-offset-2 hover:underline"
                     >
                       Ver as {avaliacoes.length} avaliações
@@ -1153,6 +1172,19 @@ async function DetalheAnuncio({
             {avisoTriagem}
           </div>
 
+          {!autorId ? (
+            // a vaga confidencial: quem contrata não aparece, e nada leva até ela
+            <div className="flex flex-col gap-2 rounded-lg border border-line bg-surface-200 p-4">
+              <p className="flex items-center gap-2 text-label">
+                <Building2 aria-hidden className="size-5 shrink-0 text-ink-muted" />
+                Empresa confidencial
+              </p>
+              <p className="text-body-sm text-ink-muted">
+                A empresa preferiu não mostrar o nome nesta vaga. Ela conta quem é quando aceitar você.
+                {anuncio.autor_verificado && " O Publike conferiu a empresa."}
+              </p>
+            </div>
+          ) : (
           <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface-200 p-4">
             <div className="flex items-center gap-3">
               <Avatar nome={anuncio.autor_nome} foto={anuncio.autor_foto} tamanho={48} />
@@ -1163,7 +1195,7 @@ async function DetalheAnuncio({
                 </p>
               </div>
               <Link
-                href={`/perfil/${anuncio.autor_id}`}
+                href={`/perfil/${autorId}`}
                 className="text-label text-terra-text underline-offset-2 hover:underline"
               >
                 Ver perfil
@@ -1183,8 +1215,8 @@ async function DetalheAnuncio({
             {!proprio && (
               <div className="flex flex-col items-start gap-2 border-t border-line pt-3">
                 <BotaoSeguir
-                  alvo={{ perfil: anuncio.autor_id }}
-                  seguidoId={seguidos.find((s) => s.alvo_perfil === anuncio.autor_id)?.id ?? null}
+                  alvo={{ perfil: autorId }}
+                  seguidoId={seguidos.find((s) => s.alvo_perfil === autorId)?.id ?? null}
                   logado={usuario !== null}
                   voltar={`/anuncio/${anuncio.id}`}
                   rotulo={`Seguir ${nomeParaSeguir}`}
@@ -1219,6 +1251,7 @@ async function DetalheAnuncio({
               />
             )}
           </div>
+          )}
 
           {anuncio.status === "ativo" && (
             <QuadroIndicar
@@ -1306,7 +1339,7 @@ async function DetalheAnuncio({
             vaga={{
               id: anuncio.id,
               titulo: anuncio.titulo,
-              autor_id: anuncio.autor_id,
+              autor_id: autorId,
               cidade: anuncio.cidade,
               lat: anuncio.lat,
               lng: anuncio.lng,

@@ -26,6 +26,12 @@ type Linha = Omit<VagaDoDia, "quem" | "agencia" | "verificada" | "comeca_ja" | "
 
 const autorDa = (l: Linha) => (Array.isArray(l.autor) ? l.autor[0] : l.autor) ?? null;
 
+/**
+ * A vaga confidencial de empresa ou comércio (migração 20271230120000): sem o nome e sem a logo. No kit de divulgação
+ * da própria conta ela fica de fora (o kit leva a marca da empresa).
+ */
+const confidencialDaEmpresa = (l: Linha) => l.contratante_confidencial && autorDa(l)?.tipo !== "agencia";
+
 function paraVaga(l: Linha): VagaDoDia {
   const autor = autorDa(l);
   const agencia = autor?.tipo === "agencia";
@@ -122,7 +128,7 @@ export async function vagasNoArDaConta(c: ClienteBanco, conta: string, agora: st
       .order("criado_em", { ascending: false })
       .limit(60),
   );
-  return linhas.filter(noAr(agora)).map(paraVaga);
+  return linhas.filter((l) => noAr(agora)(l) && !confidencialDaEmpresa(l)).map(paraVaga);
 }
 
 /** As vagas escolhidas, na ordem pedida; as que saíram do ar ficam de fora. Com `conta`, só as dela. */
@@ -146,8 +152,14 @@ export async function vagasEscolhidas(
   const fotos = await fotosDosAutores(linhas.map((l) => l.autor_id));
   const porId = new Map(
     linhas
-      .filter(noAr(agora))
-      .map((l) => [l.id, { ...paraVaga(l), foto: autorDa(l)?.tipo === "pessoa" ? null : (fotos[l.autor_id] ?? null) }]),
+      .filter((l) => noAr(agora)(l) && !(conta && confidencialDaEmpresa(l)))
+      .map((l) => [
+        l.id,
+        {
+          ...paraVaga(l),
+          foto: autorDa(l)?.tipo === "pessoa" || confidencialDaEmpresa(l) ? null : (fotos[l.autor_id] ?? null),
+        },
+      ]),
   );
   return ids.flatMap((id) => porId.get(id) ?? []);
 }

@@ -1194,6 +1194,11 @@ export function buscasComARevisao(
   ].slice(0, 260);
 }
 
+/** De quem é a vaga, para contar por cliente: a confidencial vem sem o autor_id e conta sozinha. */
+export function clienteDaVaga(v: { id: string; autor_id: string | null }): string {
+  return v.autor_id ?? `vaga:${v.id}`;
+}
+
 /** No quadro "Vagas impulsionadas na região": até 6 vagas, no máximo 2 de cada cliente. */
 export const VAGAS_NO_QUADRO = 6;
 const DO_MESMO_CLIENTE = 2;
@@ -1204,7 +1209,7 @@ const DO_MESMO_CLIENTE = 2;
  * (a mesma para todo mundo naquela hora) e cada cliente fica com até 2: ao longo do dia, toda vaga impulsionada passa
  * pelo quadro. Sem outros clientes para completar, o lugar que sobra volta para quem tem mais vagas.
  */
-export function vagasDoQuadro<T extends { id: string; autor_id: string }>(
+export function vagasDoQuadro<T extends { id: string; autor_id: string | null }>(
   impulsionadas: T[],
   agora: number,
   /** quantas cabem (na busca e na linha do tempo, uma linha: claude/plano-destaque-das-vagas-impulsionadas.md) */
@@ -1225,9 +1230,9 @@ export function vagasDoQuadro<T extends { id: string; autor_id: string }>(
   const escolhidas = new Set<T>();
   for (const v of ordem) {
     if (escolhidas.size >= limite) break;
-    const ja = porCliente.get(v.autor_id) ?? 0;
+    const ja = porCliente.get(clienteDaVaga(v)) ?? 0;
     if (ja >= DO_MESMO_CLIENTE) continue;
-    porCliente.set(v.autor_id, ja + 1);
+    porCliente.set(clienteDaVaga(v), ja + 1);
     escolhidas.add(v);
   }
   for (const v of ordem) {

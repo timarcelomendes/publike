@@ -538,7 +538,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/cur
                         ? `${c.autor_nome} libera o contato para quem se interessa: vocês estão conectados.`
                         : `${c.autor_nome} aceitou e vocês estão conectados.`}
                     </p>
-                    <BotaoConversar outroId={c.autor_id} />
+                    {c.autor_id && <BotaoConversar outroId={c.autor_id} />}
                     <BotoesContato
                       whatsapp={c.autor_whatsapp}
                       email={c.autor_email}
@@ -583,7 +583,8 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/cur
                     outro={c.autor_nome}
                   />
                 )}
-                {c.status === "desfeito" && (
+                {/* a empresa da vaga confidencial aparece desde o match: no desfeito, ela já é conhecida */}
+                {c.status === "desfeito" && c.autor_id && (
                   <div className="flex flex-col gap-2">
                     <p className="text-body-sm text-ink-muted">
                       {desfeitos.get(c.anuncio_id)?.porMim

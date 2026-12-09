@@ -503,9 +503,9 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
     dados: {
       anuncio: {
         anuncio: a,
-        foto: logos[a.autor_id] ?? null,
+        foto: a.autor_id ? (logos[a.autor_id] ?? null) : null,
         match: matches.get(a.id) ?? null,
-        resposta: a.tipo === "vaga" ? (resposta.get(a.autor_id) ?? null) : null,
+        resposta: a.tipo === "vaga" && a.autor_id ? (resposta.get(a.autor_id) ?? null) : null,
         requisitos: requisitos?.get(a.id) ?? null,
         salva: a.tipo === "vaga" && salvas && a.autor_id !== usuarioId ? salvas.has(a.id) : null,
         resumo: resumoDe(a.tipo === "servico" ? textosDosServicos.get(a.id) : requisitos?.get(a.id)?.descricao),
@@ -611,8 +611,10 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
     const servicos = servicosNaoVistos
       ? await servicosNaoVistos
       : { novos: servicosNovosDe(encontrados), fotos: {} as Record<string, string | null> };
+    // serviço sempre traz quem publicou (só a vaga confidencial vem sem o autor_id)
     const rostosDosServicos = servicos.novos
-      .filter((a, i) => servicos.novos.findIndex((x) => x.autor_id === a.autor_id) === i)
+      .flatMap((a) => (a.autor_id ? [{ ...a, autor_id: a.autor_id }] : []))
+      .filter((a, i, todos) => todos.findIndex((x) => x.autor_id === a.autor_id) === i)
       .slice(0, 3)
       .map((a) => ({
         id: a.autor_id,
@@ -795,7 +797,7 @@ function ordenarDaPessoa(
       ...a,
       descricao: requisitos?.get(a.id)?.descricao ?? null,
       emAlta: c?.total ? { total: c.total, ultima: c.ultima } : null,
-      resposta: resposta?.get(a.autor_id) ?? null,
+      resposta: a.autor_id ? (resposta?.get(a.autor_id) ?? null) : null,
       // perguntamos se continua aberta e ninguém respondeu em 3 dias: desce (migração 20271003120000)
       semResposta: semResposta(requisitos?.get(a.id)?.continua),
       selos: requisitos?.get(a.id)?.selos ?? null,

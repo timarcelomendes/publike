@@ -254,7 +254,8 @@ export const esquemaAnuncio = z
       pede_curriculo: d.tipo === "vaga" && d.pede_curriculo,
       // com cliente, o nome vem dele (o banco põe); confidencial, a vaga fica sem nome
       contratante: daAgencia && !d.contratante_confidencial && !cliente ? escrito : null,
-      contratante_confidencial: daAgencia && d.contratante_confidencial,
+      // empresa e comércio também (migração 20271230120000); o banco confere quem pode e desliga o contato direto
+      contratante_confidencial: d.tipo === "vaga" && d.contratante_confidencial,
       cliente_id: d.cliente_id === undefined ? undefined : cliente,
       /** a empresa escrita à mão que vira cliente ao salvar (também na confidencial) */
       cliente_novo: daAgencia && !cliente && d.guardar_cliente && escrito.length >= 2 ? escrito : null,

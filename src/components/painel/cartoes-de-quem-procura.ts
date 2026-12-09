@@ -153,7 +153,7 @@ export function cartoesDeQuemProcura({
         parados.length === 1
           ? `Em ${parados[0].titulo}. Mande uma mensagem e combinem o dia e o horário.`
           : `Em ${nomes(parados.map((c) => c.titulo))}. Mande uma mensagem e combinem a entrevista.`,
-      href: parados.length === 1 ? caminhoConversa(parados[0].autor_id) : "/painel/conversas",
+      href: parados.length === 1 && parados[0].autor_id ? caminhoConversa(parados[0].autor_id) : "/painel/conversas",
       acao: "Conversar",
     });
   }

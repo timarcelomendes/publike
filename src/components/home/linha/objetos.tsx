@@ -366,9 +366,14 @@ export function CartaoDaConquista({ c, hora }: { c: Conquista; hora: string }) {
               {c.titulo}
             </Link>{" "}
             na{" "}
-            <Link href={`/perfil/${c.empresa_id}`} className="font-semibold underline underline-offset-2">
-              {c.empresa_nome}
-            </Link>
+            {/* a vaga confidencial vem sem a empresa (migração 20271230120000) */}
+            {c.empresa_id ? (
+              <Link href={`/perfil/${c.empresa_id}`} className="font-semibold underline underline-offset-2">
+                {c.empresa_nome}
+              </Link>
+            ) : (
+              <span className="font-semibold">{c.empresa_nome.toLowerCase()}</span>
+            )}
             {lugar && <span className="text-ink-muted"> · {lugar}</span>}
           </p>
           {c.confirmada && (
@@ -417,9 +422,13 @@ export function CartaoDaResposta({ r, hora }: { r: RespostaNoFeed; hora: string 
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-2">
             <h3 className="min-w-0 flex-1 text-body-sm leading-5">
-              <Link href={`/perfil/${r.empresa_id}`} className="font-bold text-ink hover:underline">
-                {r.empresa_nome}
-              </Link>{" "}
+              {r.empresa_id ? (
+                <Link href={`/perfil/${r.empresa_id}`} className="font-bold text-ink hover:underline">
+                  {r.empresa_nome}
+                </Link>
+              ) : (
+                <span className="font-bold text-ink">{r.empresa_nome}</span>
+              )}{" "}
               <span className="text-ink-muted">respondeu sobre a vaga</span>{" "}
               <Link href={`/anuncio/${r.anuncio_id}`} className="font-semibold text-ink underline underline-offset-2">
                 {r.titulo}

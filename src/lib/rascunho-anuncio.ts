@@ -122,6 +122,9 @@ export function valoresDoRascunho(r: Rascunho, base: ValoresAnuncio): ValoresAnu
           contratante: um("contratante") ?? base.contratante ?? null,
           contratante_confidencial: um("contratante_confidencial") === "on",
         }
-      : {}),
+      : // empresa e comércio: a vaga confidencial (migração 20271230120000)
+        um("contratante_confidencial") === "on"
+        ? { contratante_confidencial: true }
+        : {}),
   };
 }

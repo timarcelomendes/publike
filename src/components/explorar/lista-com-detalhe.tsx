@@ -133,9 +133,13 @@ function DetalheDoAnuncio({ id }: { id: string }) {
         </div>
         <h2 className="text-h2">{d.titulo}</h2>
         <p className="flex flex-wrap items-center gap-1 text-body text-ink-muted">
-          <Link href={`/perfil/${d.autor.id}`} className="font-semibold text-ink underline-offset-2 hover:underline">
-            {d.autor.nome}
-          </Link>
+          {d.autor.id ? (
+            <Link href={`/perfil/${d.autor.id}`} className="font-semibold text-ink underline-offset-2 hover:underline">
+              {d.autor.nome}
+            </Link>
+          ) : (
+            <span className="font-semibold text-ink">{d.autor.nome}</span>
+          )}
           · {d.autor.conta}
           {d.autor.verificado && <SeloVerificado agencia={d.autor.agencia} />}
         </p>

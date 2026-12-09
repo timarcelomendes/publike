@@ -209,6 +209,8 @@ export async function procurarParaCitar(texto: string, soMinhas = false): Promis
           .from("anuncios")
           .select("id, tipo, titulo, bairro, autor:perfis!anuncios_autor_id_fkey(nome)")
           .in("autor_id", idsDasEmpresas)
+          // a vaga confidencial não aparece pelo nome de quem publicou (migração 20271230120000)
+          .eq("contratante_confidencial", false)
           .eq("status", "ativo")
           .gt("expira_em", agora)
           .order("criado_em", { ascending: false })

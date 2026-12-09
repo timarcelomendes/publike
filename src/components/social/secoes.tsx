@@ -172,12 +172,14 @@ export async function ContratacoesNaHome({ agora }: { agora: number }) {
               <span className="flex min-w-0 flex-col">
                 <span className="text-label">
                   {c.pessoa_nome} foi contratado(a) por{" "}
-                  <Link
-                    href={`/perfil/${c.empresa_id}`}
-                    className="underline-offset-2 hover:underline"
-                  >
-                    {c.empresa_nome}
-                  </Link>
+                  {/* a vaga confidencial vem sem a empresa (migração 20271230120000) */}
+                  {c.empresa_id ? (
+                    <Link href={`/perfil/${c.empresa_id}`} className="underline-offset-2 hover:underline">
+                      {c.empresa_nome}
+                    </Link>
+                  ) : (
+                    c.empresa_nome.toLowerCase()
+                  )}
                 </span>
                 <span className="truncate text-body-sm text-ink-muted">
                   {c.titulo} · {formatarLugar(c.bairro, c.cidade)} ·{" "}

@@ -578,7 +578,7 @@ export async function Explorar({
         cartoes={anuncios.slice(0, todosOsCartoes ? undefined : CARTOES_NA_PAGINA).map((a) => (
           <Fragment key={a.id}>
             <CardAnuncio
-              anuncio={{ ...a, autor_foto: logos[a.autor_id] ?? null }}
+              anuncio={{ ...a, autor_foto: (a.autor_id ? (logos[a.autor_id] ?? null) : null) }}
               agora={agora}
               // só olhando (empresa vendo como pessoa), nenhum cartão é "meu"
               usuarioId={usuario ? (soOlhar ? "so-olhar" : usuario.id) : null}
@@ -587,7 +587,7 @@ export async function Explorar({
               // sem de onde contar: o convite para ver a distância e o tempo (pede a localização)
               pedirOrigem={false}
               match={matches.get(a.id) ?? null}
-              resposta={a.tipo === "vaga" ? (resposta.get(a.autor_id) ?? null) : null}
+              resposta={a.tipo === "vaga" && a.autor_id ? (resposta.get(a.autor_id) ?? null) : null}
               devagar={devagar.has(a.id)}
               curtidas={a.tipo === "vaga" ? (curtidas.get(a.id)?.total ?? null) : null}
               ultimaCurtida={a.tipo === "vaga" ? (curtidas.get(a.id)?.ultima ?? null) : null}
@@ -838,7 +838,7 @@ export async function Explorar({
   // o quadro no alto da lista (só com vaga impulsionada que passou no filtro)
   const quadro = destaques.quadro.length ? (
     <QuadroDeImpulsionadas
-      vagas={destaques.quadro.map((a) => ({ ...a, autor_foto: logos[a.autor_id] ?? null }))}
+      vagas={destaques.quadro.map((a) => ({ ...a, autor_foto: (a.autor_id ? (logos[a.autor_id] ?? null) : null) }))}
       codigos={impulsionadas}
       agora={agora}
       usuarioId={usuario ? (soOlhar ? "so-olhar" : usuario.id) : null}

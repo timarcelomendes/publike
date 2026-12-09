@@ -8,7 +8,8 @@ export type Comentario = {
   motivo: string | null;
   criado_em: string;
   editado_em: string | null;
-  autor_id: string;
+  /** nulo: a resposta de quem publicou a vaga confidencial (migração 20271230120000), "Empresa confidencial" */
+  autor_id: string | null;
   nome: string;
   tipo: string;
   foto: string | null;
@@ -43,7 +44,8 @@ export function contarComentarios(dados: ComentariosDaVaga) {
 export type RespostaNoFeed = {
   anuncio_id: string;
   titulo: string;
-  empresa_id: string;
+  /** nulo na vaga confidencial (migração 20271230120000) */
+  empresa_id: string | null;
   empresa_nome: string;
   empresa_foto: string | null;
   empresa_tipo: string;

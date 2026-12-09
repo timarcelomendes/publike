@@ -26,11 +26,19 @@ export type TipoConta = "pessoa" | "comercio" | "empresa" | "agencia";
 export type StatusAnuncio = "ativo" | "pausado" | "encerrado" | "expirado" | "em_analise" | "removido";
 export type StatusCurtida = "pendente" | "match" | "dispensada";
 
-export type AnuncioResumo = LinhaDe<"buscar_anuncios">;
+/**
+ * A vaga confidencial de empresa ou comércio (migração 20271230120000): para quem vê de fora, o banco devolve o
+ * autor_id nulo, o nome "Empresa confidencial" e nada do logo ou do CNPJ. Sem o autor_id, nada leva ao perfil.
+ */
+type ComAutorOculto<T> = Omit<T, "autor_id"> & { autor_id: string | null };
+export type AnuncioResumo = ComAutorOculto<LinhaDe<"buscar_anuncios">>;
 /** autor_foto: o logo de quem publicou, lido à parte (perfis.foto) */
 /** contato_direto: quem curte já vê o WhatsApp (lido à parte, como o logo) */
-export type VagaDescobrir = LinhaDe<"vagas_para_descobrir"> & { autor_foto?: string | null; contato_direto?: boolean };
-export type AnuncioCompleto = LinhaDe<"obter_anuncio">;
+export type VagaDescobrir = ComAutorOculto<LinhaDe<"vagas_para_descobrir">> & {
+  autor_foto?: string | null;
+  contato_direto?: boolean;
+};
+export type AnuncioCompleto = ComAutorOculto<LinhaDe<"obter_anuncio">>;
 export type MeuAnuncio = LinhaDe<"meus_anuncios">;
 export type MeuServico = LinhaDe<"meus_servicos">;
 export type AvaliacaoPublica = LinhaDe<"avaliacoes_publicas">;
@@ -43,7 +51,10 @@ export type ItemFilaAvaliacao = LinhaDe<"fila_avaliacoes">;
  * interesse_em: a pessoa demonstrou interesse sem currículo numa vaga que pede currículo; ainda não é candidatura.
  */
 export type Interessado = LinhaDe<"interessados"> & { aceita_em: string | null; interesse_em: string | null };
-export type MinhaCurtida = LinhaDe<"minhas_curtidas"> & { aceita_em: string | null; interesse_em: string | null };
+export type MinhaCurtida = ComAutorOculto<LinhaDe<"minhas_curtidas">> & {
+  aceita_em: string | null;
+  interesse_em: string | null;
+};
 export type Match = LinhaDe<"meus_matches">;
 export type ItemModeracao = LinhaDe<"fila_moderacao">;
 

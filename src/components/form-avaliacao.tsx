@@ -23,7 +23,8 @@ export function FormAvaliacao({
 }: {
   anuncioId: string;
   /** link do perfil, para ver a avaliação publicada */
-  perfilProfissional: string;
+  /** null: a vaga confidencial (migração 20271230120000), sem o link do perfil */
+  perfilProfissional: string | null;
   inicial: { nota: number; comentario: string | null } | null;
   processo?: boolean;
 }) {
@@ -44,11 +45,13 @@ export function FormAvaliacao({
     return (
       <Aviso tipo="sucesso" titulo="Avaliação enviada">
         <p>{estado.mensagem}</p>
-        <p className="mt-2">
-          <Link href={perfilProfissional} className="underline">
-            {processo ? "Ver o perfil de quem contrata" : "Ver o perfil do profissional"}
-          </Link>
-        </p>
+        {perfilProfissional && (
+          <p className="mt-2">
+            <Link href={perfilProfissional} className="underline">
+              {processo ? "Ver o perfil de quem contrata" : "Ver o perfil do profissional"}
+            </Link>
+          </p>
+        )}
       </Aviso>
     );
   }

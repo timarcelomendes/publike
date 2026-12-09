@@ -17,10 +17,13 @@ async function fotosGuardadas(ids: string[]): Promise<Record<string, string | nu
   return Object.fromEntries((data ?? []).map((p) => [p.id, p.foto]));
 }
 
-/** As fotos (logos) de quem publicou, por id. Sem foto, ou sem leitura, fica de fora. */
-export async function fotosDosAutores(ids: Iterable<string>): Promise<Record<string, string | null>> {
+/**
+ * As fotos (logos) de quem publicou, por id. Sem foto, ou sem leitura, fica de fora. A vaga confidencial vem sem o
+ * autor_id (migração 20271230120000): não tem logo.
+ */
+export async function fotosDosAutores(ids: Iterable<string | null>): Promise<Record<string, string | null>> {
   // a mesma lista na mesma ordem: a mesma entrada no cache
-  const unicos = [...new Set(ids)].sort();
+  const unicos = [...new Set(ids)].filter((id): id is string => id !== null).sort();
   if (MODO_DEMO || unicos.length === 0) return {};
   try {
     return await fotosGuardadas(unicos);

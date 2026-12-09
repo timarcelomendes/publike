@@ -30,7 +30,10 @@ export async function empresasContratando(
   quantas: number,
   visita: CidadeDaVisita,
 ): Promise<EmpresaContratando[]> {
-  const vagas = (await anunciosNoAr("vaga", visita.cidade)).filter((v) => v.autor_tipo !== "pessoa");
+  // a vaga confidencial vem sem quem publicou (migração 20271230120000): não entra em nenhuma empresa
+  const vagas = (await anunciosNoAr("vaga", visita.cidade)).flatMap((v) =>
+    v.autor_tipo !== "pessoa" && v.autor_id ? [{ ...v, autor_id: v.autor_id }] : [],
+  );
   // a casa (CEP), o meio do bairro escolhido ou o centro da cidade da pessoa: as mais perto primeiro
   const ponto = local?.ponto ?? local?.centro ?? (visita.fonte === "internet" ? centroDaCidade(visita.cidade) : null);
   const porEmpresa = new Map<string, EmpresaContratando>();

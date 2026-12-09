@@ -1,4 +1,4 @@
-import { vagasDoQuadro } from "./impulso";
+import { clienteDaVaga, vagasDoQuadro } from "./impulso";
 
 // O destaque das vagas impulsionadas fora das páginas de vagas da cidade (claude/plano-destaque-das-vagas-impulsionadas.md;
 // 14/11/2026, Marcelo: "Os dois juntos", "ok"): o quadro no alto e o espaço patrocinado no meio da lista. A lista não
@@ -27,7 +27,7 @@ export type Destaques<T> = {
  * quadro e as dos espaços patrocinados. A vaga do quadro continua no lugar dela na lista, como na página de vagas; a
  * patrocinada sai do lugar dela, mais abaixo, e entra no espaço. Sem vaga que caiba, o espaço não existe.
  */
-export function destaquesDaLista<T extends { id: string; autor_id: string }>(
+export function destaquesDaLista<T extends { id: string; autor_id: string | null }>(
   lista: T[],
   impulsionada: (a: T) => boolean,
   agora: number,
@@ -38,7 +38,7 @@ export function destaquesDaLista<T extends { id: string; autor_id: string }>(
   const quadro = vagasDoQuadro(elegiveis, agora, quadroCabe);
   const noQuadro = new Set(quadro.map((a) => a.id));
   const porCliente = new Map<string, number>();
-  for (const a of quadro) porCliente.set(a.autor_id, (porCliente.get(a.autor_id) ?? 0) + 1);
+  for (const a of quadro) porCliente.set(clienteDaVaga(a), (porCliente.get(clienteDaVaga(a)) ?? 0) + 1);
   // as outras, na ordem da hora (a mesma rotação do quadro)
   const resto = vagasDoQuadro(elegiveis, agora, elegiveis.length).filter((a) => !noQuadro.has(a.id));
   const lugar = new Map(lista.map((a, i) => [a.id, i] as const));
@@ -53,13 +53,13 @@ export function destaquesDaLista<T extends { id: string; autor_id: string }>(
       (a) =>
         !escolhidas.some((e) => e.vaga.id === a.id) &&
         (lugar.get(a.id) ?? 0) > espaco &&
-        a.autor_id !== anterior &&
-        (porCliente.get(a.autor_id) ?? 0) < DO_MESMO_CLIENTE,
+        clienteDaVaga(a) !== anterior &&
+        (porCliente.get(clienteDaVaga(a)) ?? 0) < DO_MESMO_CLIENTE,
     );
     if (!v) continue;
     escolhidas.push({ vaga: v, espaco });
-    porCliente.set(v.autor_id, (porCliente.get(v.autor_id) ?? 0) + 1);
-    anterior = v.autor_id;
+    porCliente.set(clienteDaVaga(v), (porCliente.get(clienteDaVaga(v)) ?? 0) + 1);
+    anterior = clienteDaVaga(v);
   }
   if (!escolhidas.length) return { quadro, lista, patrocinadas: new Set() };
 

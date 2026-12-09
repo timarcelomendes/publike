@@ -736,8 +736,9 @@ export async function minhaReputacao(): Promise<Reputacao | null> {
 }
 
 /** O jeito de responder de cada um (só quem tem 5 curtidas ou mais nos últimos 30 dias). */
-export async function respostaDeQuemPublica(autores: string[]): Promise<Map<string, Resposta>> {
-  const ids = [...new Set(autores)].filter((id) => UUID.test(id)).slice(0, 100);
+export async function respostaDeQuemPublica(autores: (string | null)[]): Promise<Map<string, Resposta>> {
+  // a vaga confidencial vem sem o autor_id (migração 20271230120000): sem o quanto responde
+  const ids = [...new Set(autores)].filter((id): id is string => id !== null && UUID.test(id)).slice(0, 100);
   if (MODO_DEMO || !ids.length) return new Map();
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase.rpc("resposta_de_quem_publica", { p_autores: ids });
@@ -1046,16 +1047,19 @@ export const obterPerfilPublico = cache(async (id: string, limite = 30): Promise
   ]);
   if (error) falha("perfil", error);
   if (!perfil) return null;
+  // a vaga confidencial de empresa ou comércio (migração 20271230120000) não aparece no perfil dela, nem para quem
+  // publicou (o perfil é o que todo mundo vê); na agência, quem fica escondido é o cliente, e a vaga aparece
+  const noAr = (anuncios ?? []).filter((a) => perfil.tipo === "agencia" || !a.contratante_confidencial);
   // a candidatura no site da empresa (migração 20270513120000): o cartão troca o Curtir por "Ver a vaga" (antes da
   // migração, a leitura volta vazia)
-  const vagas = (anuncios ?? []).filter((a) => a.tipo === "vaga").map((a) => a.id);
+  const vagas = noAr.filter((a) => a.tipo === "vaga").map((a) => a.id);
   const { data: doSite } = vagas.length
     ? await supabase.from("anuncios").select("id").in("id", vagas).eq("candidatura", "site")
     : { data: [] };
   const noSite = new Set((doSite ?? []).map((a) => a.id));
   return {
     perfil,
-    anuncios: (anuncios ?? []).map((a) => ({
+    anuncios: noAr.map((a) => ({
       ...a,
       autor_id: perfil.id,
       autor_nome: perfil.nome,

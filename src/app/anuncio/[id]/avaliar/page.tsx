@@ -52,7 +52,7 @@ async function Conteudo({ params }: { params: PageProps<"/anuncio/[id]/avaliar">
         </Aviso>
         <FormAvaliacao
           anuncioId={anuncio.id}
-          perfilProfissional={`/perfil/${anuncio.autor_id}`}
+          perfilProfissional={anuncio.autor_id ? `/perfil/${anuncio.autor_id}` : null}
           inicial={null}
           processo={processo}
         />
@@ -86,7 +86,7 @@ async function Conteudo({ params }: { params: PageProps<"/anuncio/[id]/avaliar">
         )}
         <FormAvaliacao
           anuncioId={anuncio.id}
-          perfilProfissional={`/perfil/${anuncio.autor_id}`}
+          perfilProfissional={anuncio.autor_id ? `/perfil/${anuncio.autor_id}` : null}
           inicial={minha ? { nota: minha.nota, comentario: minha.comentario } : null}
           processo={processo}
         />

@@ -325,6 +325,10 @@ export const TEMAS_AJUDA: TemaAjuda[] = [
         r: "Comércio e empresa podem mostrar o endereço, como uma fachada. Vaga de pessoa física (uma família que procura diarista, por exemplo) e vaga de empresa confidencial mostram só uma área de uns 500 metros, sem endereço.",
       },
       {
+        p: "Posso publicar a vaga sem mostrar o nome da empresa?",
+        r: "Pode. Na vaga, marque “Empresa confidencial”: serve para a vaga de substituição ou sigilosa. Quem procura vaga vê “Empresa confidencial”, sem o nome, o logo, o CNPJ e o endereço, e a vaga não aparece no seu perfil nem para quem segue a sua empresa. O nome aparece só para quem você aceitar ou convidar. Na vaga confidencial, a candidatura é pelo Publike e sem contato direto. Confira se o título, o texto e as fotos não dizem o nome.",
+      },
+      {
         p: "Sou agência de emprego ou RH. Posso usar?",
         r: `Pode, e de graça. Crie a conta como “Agência / RH” e informe o CNPJ. Em cada vaga, diga para qual empresa ela é ou marque “Empresa confidencial”. São até ${LIMITES_CONTA.comum.noAr} vagas no ar de graça; para mais, até ${LIMITES_CONTA.comPlano.agencia}, com o Plano Agência. Com o selo de verificado (a equipe confere o CNPJ e quem cuida da conta: o CPF ou o e-mail da agência), a agência publica até ${LIMITES_CONTA.agenciaVerificada.porDia} por dia. A agência não pode cobrar nada de quem se candidata.`,
       },

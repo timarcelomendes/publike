@@ -5,7 +5,8 @@ export type DetalheDaLista = {
   id: string;
   vaga: boolean;
   titulo: string;
-  autor: { id: string; nome: string; conta: string; verificado: boolean; agencia: boolean };
+  /** id nulo: a vaga confidencial (migração 20271230120000), sem levar ao perfil */
+  autor: { id: string | null; nome: string; conta: string; verificado: boolean; agencia: boolean };
   selos: string[];
   lugar: string;
   lugarAproximado: boolean;
