@@ -1,6 +1,7 @@
 "use client";
 
 import { Pencil, Trash2 } from "lucide-react";
+import { forcaDoQueFazia } from "@/lib/curriculo-destaque";
 import { faltaData, mesesDoPeriodo, textoDoPeriodo } from "@/lib/experiencia";
 import { Botao } from "../ui/botao";
 
@@ -46,7 +47,7 @@ export function LinhaDaExperiencia({
   nome: string;
   /** o id do Editar (o foco volta para ele quando a experiência fecha) */
   idEditar: string;
-  aoEditar: (campo: "cargo" | "inicio-mes") => void;
+  aoEditar: (campo: "cargo" | "inicio-mes" | "descricao") => void;
   aoTirar: () => void;
 }) {
   const periodo = { inicio: x.inicio, fim: x.atual ? null : x.fim || null, atual: x.atual };
@@ -82,6 +83,19 @@ export function LinhaDaExperiencia({
           </p>
         )}
         {x.descricao.trim() && <p className="mt-1 line-clamp-2 text-body-sm text-ink-muted">{x.descricao.trim()}</p>}
+        {/* sem o "o que você fazia", ou curto: o que mais separa um currículo dos outros (o currículo que se destaca) */}
+        {x.cargo.trim() && forcaDoQueFazia(x.descricao) !== "bom" && (
+          <p className="mt-1.5 text-body-sm">
+            <button
+              type="button"
+              onClick={() => aoEditar("descricao")}
+              className="font-semibold text-terra-text underline underline-offset-2"
+            >
+              {x.descricao.trim() ? "Contar mais do que você fazia" : "Contar o que você fazia"}
+            </button>
+            <span className="text-ink-muted">: é o que a empresa compara com a vaga.</span>
+          </p>
+        )}
       </div>
       <div className="flex shrink-0 gap-2">
         <Botao id={idEditar} tamanho="sm" onClick={() => aoEditar("cargo")} aria-label={`Editar ${nome}`}>

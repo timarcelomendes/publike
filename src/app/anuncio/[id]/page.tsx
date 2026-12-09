@@ -77,6 +77,7 @@ import { idasAoSiteDasVagas, minhaIdaAoSite } from "@/lib/servidor/idas-ao-site"
 import { ListaAvaliacoes, NotaDoProfissional } from "@/components/avaliacoes";
 import { MapaArea } from "@/components/mapa/mapa-area";
 import { MatchDaVaga, SeloMatch } from "@/components/match-vaga";
+import { comoAEmpresaVe } from "@/lib/curriculo-destaque";
 import { Aviso, Avatar, Container, Esqueleto, Selo } from "@/components/ui/basicos";
 import { BotaoLink, classesBotao } from "@/components/ui/botao";
 import { matchComAVaga } from "@/lib/aderencia";
@@ -657,6 +658,7 @@ async function DetalheAnuncio({
         reserva={reserva}
         chamadaEm={chamadaEm}
         desafio={desafio}
+        comoTeVe={comoAEmpresaVe(match)}
       />
     );
 

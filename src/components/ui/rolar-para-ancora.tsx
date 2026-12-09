@@ -11,11 +11,12 @@ export function RolarParaAncora() {
   useEffect(() => {
     let id = "";
     try {
-      id = decodeURIComponent(window.location.hash.slice(1));
+      // a âncora ou, nos links que não levam "#" (o entrar pelo WhatsApp), o ?ir=experiencias
+      id = decodeURIComponent(window.location.hash.slice(1)) || (new URLSearchParams(window.location.search).get("ir") ?? "");
     } catch {
       return;
     }
-    if (id) document.getElementById(id)?.scrollIntoView({ block: "start" });
+    if (/^[a-z][a-z0-9-]*$/.test(id)) document.getElementById(id)?.scrollIntoView({ block: "start" });
   }, []);
   return null;
 }

@@ -3422,6 +3422,7 @@ export type Database = {
       minha_leitura_do_curriculo: { Args: Record<string, never>; Returns: Json };
       mudar_meu_resumo: { Args: { p_resumo: string | null }; Returns: undefined };
       servidor_curriculo_whatsapp_ligado: { Args: { p_chave: string; p_numero: string }; Returns: boolean };
+      servidor_curriculo_para_contar: { Args: { p_chave: string; p_numero: string }; Returns: Json };
       servidor_guardar_curriculo_preparado: {
         Args: { p_chave: string; p_conversa: string; p_dados: Json; p_nome?: string; p_telefone?: string };
         Returns: string;

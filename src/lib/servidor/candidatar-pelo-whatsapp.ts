@@ -340,7 +340,9 @@ async function vagaPedeCurriculo(ctx: Contexto, anuncio: string | undefined) {
  * (27/11/2026; Marcelo: "o ideal é ter dois botões"), o texto só explica; sem eles (a mensagem que já leva o botão do
  * site), diz o que escrever. */
 export function pedidoDoCurriculo(pede: boolean, comBotoes: boolean) {
-  const abertura = pede ? "📄 *Esta vaga pede o currículo.*" : "📄 A empresa decide mais rápido quando vê o currículo.";
+  const abertura = pede
+    ? "📄 *Esta vaga pede o currículo.*"
+    : "📄 *A empresa escolhe pelo currículo:* sem ele, ela vê só o seu nome.";
   return comBotoes
     ? `${abertura} Já tem o seu pronto? Toque em *Enviar meu currículo* e mande aqui o PDF ou uma foto, que ele vai junto com a sua candidatura. Ainda não tem? Toque em *Fazer meu currículo* que a gente faz junto, aqui mesmo, por áudio.`
     : `${abertura} Já tem o seu pronto? Mande aqui o PDF ou uma foto de cada página, que ele vai junto com a sua candidatura. Não tem? Escreva *currículo* que a gente faz junto, aqui mesmo, por áudio.`;
@@ -509,11 +511,40 @@ async function candidatar(
       ...(comBotoes ? { botoes: BOTOES_DO_CURRICULO } : {}),
       ...(botaoDoEstudo ? { botao: botaoDoEstudo } : {}),
     };
+  // com currículo e trabalhos sem o "o que você fazia": a empresa compara os candidatos pelo currículo, com o botão que
+  // entra direto nele (o currículo que se destaca, 09/12/2026; migração 20271229120000). O botão do estudo vem antes.
+  const contar = !semCurriculo && !botaoDoEstudo ? await paraContar(ctx) : null;
   return {
-    texto: `Pronto! ✅ Mandei a sua candidatura para ${titulo}. ${avisos}\n\n${seguranca}${semCurriculo ? `\n\n${pedidoDoCurriculo(pede, comBotoes)}` : ""}${estudo ? `\n\n${estudo.texto}` : ""}`,
+    texto: `Pronto! ✅ Mandei a sua candidatura para ${titulo}. ${avisos}\n\n${seguranca}${semCurriculo ? `\n\n${pedidoDoCurriculo(pede, comBotoes)}` : ""}${estudo ? `\n\n${estudo.texto}` : ""}${contar ? `\n\n${contar.texto}` : ""}`,
     ...(comBotoes ? { botoes: BOTOES_DO_CURRICULO } : {}),
-    ...(botaoDoEstudo ? { botao: botaoDoEstudo } : {}),
+    ...(botaoDoEstudo ? { botao: botaoDoEstudo } : contar ? { botao: contar.botao } : {}),
   };
+}
+
+/** O botão do aviso dos trabalhos sem o "o que você fazia" (entra direto no currículo, na parte das experiências). */
+export const BOTAO_CONTAR_NO_CURRICULO = "Contar no currículo";
+
+/**
+ * O aviso dos trabalhos sem o "o que você fazia", para quem se candidatou com currículo: "A empresa escolhe pelo
+ * currículo..." com o cargo (um) ou quantos (mais), e o botão. null: nenhum, sem a migração ou sem o link de entrar.
+ */
+export function textoDoQueFazia(n: number, cargo: string | null) {
+  const qual = n === 1 && cargo ? `como *${cargo}*` : `em ${n} trabalhos`;
+  return `💡 *A empresa escolhe pelo currículo:* quem mostra que já fez o trabalho aparece primeiro. O seu conta pouco do que você fazia ${qual}. Toque em *${BOTAO_CONTAR_NO_CURRICULO}*: as ideias da função estão lá, é só tocar.`;
+}
+
+async function paraContar(ctx: Contexto) {
+  const { data, error } = await ctx.banco.rpc("servidor_curriculo_para_contar", { p_chave: ctx.chave, p_numero: ctx.numero });
+  if (error) {
+    if (error.code !== "PGRST202") console.error("Publike: os trabalhos para contar não vieram:", error.message);
+    return null;
+  }
+  const v = (data ?? null) as { para_contar?: number; cargo?: string | null } | null;
+  const n = Number(v?.para_contar ?? 0);
+  if (!n) return null;
+  const destino = "/perfil/curriculo?ir=experiencias";
+  const caminho = (await caminhoDeEntrar(ctx.numero, destino).catch(() => null)) ?? destino;
+  return { texto: textoDoQueFazia(n, v?.cargo?.trim() || null), botao: { titulo: BOTAO_CONTAR_NO_CURRICULO, caminho } };
 }
 
 /**

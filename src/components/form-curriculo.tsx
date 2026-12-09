@@ -70,6 +70,7 @@ import {
 import { HABILIDADES_SUGERIDAS, MAX_HABILIDADES } from "@/lib/talentos";
 import { estudandoDoBanco, type Estudando } from "@/lib/estagio";
 import type { Curriculo, EstadoForm, Experiencia } from "@/lib/tipos";
+import { IdeiasDoQueFazia } from "./curriculo/ideias-do-que-fazia";
 import { LinhaDaExperiencia } from "./curriculo/linha-da-experiencia";
 import { MesEAno } from "./curriculo/mes-e-ano";
 import { FalarNoCampo } from "./curriculo/falar-no-campo";
@@ -1521,7 +1522,7 @@ export function FormCurriculo({
                             </div>
                           </div>
                           <div className="flex flex-col gap-1.5">
-                            <Rotulo htmlFor={id("descricao")} opcional>
+                            <Rotulo htmlFor={id("descricao")}>
                               O que você fazia
                             </Rotulo>
                             <textarea
@@ -1531,6 +1532,7 @@ export function FormCurriculo({
                               maxLength={300}
                               rows={2}
                               placeholder="Ex.: Caixa, atendimento e reposição de estoque."
+                              aria-describedby={id("descricao-porque")}
                               aria-invalid={erro("descricao") ? true : undefined}
                               className={classesEntrada}
                             />
@@ -1545,6 +1547,13 @@ export function FormCurriculo({
                                 }
                               />
                             )}
+                            {/* o quanto o texto conta o trabalho e as ideias da função (o currículo que se destaca) */}
+                            <IdeiasDoQueFazia
+                              cargo={x.cargo}
+                              texto={x.descricao}
+                              idAviso={id("descricao-porque")}
+                              aoMudar={(t) => mudarExperiencia(x.chave, { descricao: t })}
+                            />
                           </div>
                           {x.cargo.trim().length >= 2 && (
                             <Botao

@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { BotaoConversar } from "@/components/botao-conversar";
 import { CaminhoDaCurtida } from "@/components/caminho-curtida";
 import { AvisoSemCurriculo } from "@/components/curriculo/sem-curriculo";
+import { dicaDoQueFazia } from "@/lib/curriculo-destaque";
 import { BotaoCurtir } from "@/components/botao-curtir";
 import { BotoesContato } from "@/components/contato";
 import { BotaoBloquear, CurtirDeNovo, DesfazerMatch } from "@/components/desfazer-match";
@@ -20,7 +21,7 @@ import { retornosRecebidos } from "@/lib/servidor/retorno";
 import { minhasCandidaturasVistas } from "@/lib/servidor/visitas";
 import { minhasIdasAoSite, type IdaAoSite } from "@/lib/servidor/idas-ao-site";
 import { linkComOrigem } from "@/lib/candidatura";
-import { Avatar, Selo, Vazio } from "@/components/ui/basicos";
+import { Avatar, Aviso, Selo, Vazio } from "@/components/ui/basicos";
 import { BotaoLink } from "@/components/ui/botao";
 import { MODO_DEMO } from "@/lib/config";
 import {
@@ -131,6 +132,17 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/cur
   // sem currículo, o aviso no alto (a empresa vê só o nome e a foto)
   const semCurriculo = curriculo === null && atividades.includes("trabalhar") && tipo !== "servico" && (
     <AvisoSemCurriculo onde="candidaturas" />
+  );
+  // com currículo e trabalhos sem o "o que você fazia", com candidatura esperando: a empresa compara os candidatos pelo
+  // currículo (o currículo que se destaca, 09/12/2026)
+  const dica = curriculo && tipo !== "servico" ? dicaDoQueFazia(curriculo) : null;
+  const paraContar = dica && curtidas.some((c) => c.tipo === "vaga" && esperaResposta(c)) && (
+    <Aviso tipo="info" titulo="A empresa compara os candidatos pelo currículo">
+      {dica}{" "}
+      <Link href="/perfil/curriculo#experiencias" className="text-label underline">
+        Contar agora
+      </Link>
+    </Aviso>
   );
   // sem currículo, as vagas que pedem um ganham o passo "Você manda o currículo" no caminho
   const [pedemCurriculo, diretos, retornos] = await Promise.all([
@@ -251,6 +263,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/cur
     <div className="flex flex-col gap-6">
       {cabecalho}
       {semCurriculo}
+      {paraContar}
       {numeros}
       {fazerAgora && (
         <>

@@ -173,7 +173,7 @@ async function Curriculo() {
         </Link>
       )}
       <Link
-        href="/perfil/curriculo"
+        href={curriculo && forca.ancora ? `/perfil/curriculo#${forca.ancora}` : "/perfil/curriculo"}
         className="self-start text-label underline underline-offset-2 hover:text-terra-text"
       >
         {curriculo ? "Melhorar o currículo" : "Montar o currículo"}

@@ -53,8 +53,12 @@ const ORDEM: ParteDoCurriculo["chave"][] = ["o-que-faz", "experiencia", "estudos
 function OQueFalta({ curriculo, vazio }: { curriculo: Curriculo; vazio: boolean }) {
   const pontos = vazio ? 0 : forcaDoCurriculo(curriculo).pontos;
   const partes = partesDoCurriculo(curriculo).sort((a, b) => ORDEM.indexOf(a.chave) - ORDEM.indexOf(b.chave));
+  const semOQueFazia = semOQueFaziaNoCurriculo(curriculo);
   return (
     <div className="flex flex-col gap-3 rounded-md bg-surface-300 p-4">
+      <p className="text-body-sm">
+        <strong>A empresa escolhe pelo currículo.</strong> Quem mostra que já fez o trabalho aparece primeiro para ela.
+      </p>
       <div className="flex flex-col gap-2">
         <p className="text-body-sm">
           {pontos >= 100 ? (
@@ -107,7 +111,34 @@ function OQueFalta({ curriculo, vazio }: { curriculo: Curriculo; vazio: boolean 
           );
         })}
       </ul>
+      {semOQueFazia > 0 && <SemOQueFazia n={semOQueFazia} />}
     </div>
+  );
+}
+
+/** Quantos trabalhos do currículo estão sem o "o que você fazia" (com o cargo já escrito). */
+function semOQueFaziaNoCurriculo(c: Curriculo) {
+  return c.experiencias.filter((e) => e.cargo.trim() && !e.descricao.trim()).length;
+}
+
+/**
+ * "2 trabalhos sem o que você fazia": é o que a IA compara com a vaga (o % de combina e os "Prontos para assumir"),
+ * e o que mais separa um currículo dos outros (09/12/2026, currículo que se destaca).
+ */
+function SemOQueFazia({ n }: { n: number }) {
+  return (
+    <p className="text-body-sm">
+      <a
+        href="#experiencias"
+        onClick={(e) => irParaOCampo("experiencias") && e.preventDefault()}
+        className="font-semibold underline underline-offset-2 hover:text-terra-text"
+      >
+        {n === 1 ? "1 trabalho sem “o que você fazia”" : `${n} trabalhos sem “o que você fazia”`}
+      </a>
+      <span className="text-ink-muted">
+        : conte o que fazia em cada um. É o que faz você se destacar para a vaga certa.
+      </span>
+    </p>
   );
 }
 
@@ -225,7 +256,12 @@ export function SeuCartao({
           <LinhaQuemVe quemVe={quemVe} />
         </>
       )}
-      {jeito === "topo" && <Faltam curriculo={curriculo} />}
+      {jeito === "topo" && (
+        <>
+          <Faltam curriculo={curriculo} />
+          {semOQueFaziaNoCurriculo(curriculo) > 0 && <SemOQueFazia n={semOQueFaziaNoCurriculo(curriculo)} />}
+        </>
+      )}
     </section>
   );
 }

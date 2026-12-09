@@ -1,3 +1,4 @@
+import { dicaDoQueFazia } from "./curriculo-destaque";
 import type { Curriculo } from "./tipos";
 
 /** As partes que contam no quanto o currículo está completo. */
@@ -41,8 +42,25 @@ export function partesDoCurriculo(c: Curriculo | null): ParteDoCurriculo[] {
 export function forcaDoCurriculo(c: Curriculo | null) {
   const itens = partesDoCurriculo(c);
   const feitos = itens.filter((i) => i.feito).length;
+  // a dica: a primeira parte que falta; logo depois das experiências, os trabalhos sem o "o que você fazia" (o que mais
+  // separa um currículo dos outros, claude/plano-curriculo-que-se-destaca.md; não conta nos pontos)
+  const falta = itens.find((i) => !i.feito);
+  const contar = dicaDoQueFazia(c);
+  const antes = falta && (falta.chave === "o-que-faz" || falta.chave === "experiencia");
   return {
     pontos: c ? Math.round((100 * (feitos + 1)) / (itens.length + 1)) : 0,
-    dica: itens.find((i) => !i.feito)?.dica ?? null,
+    dica: (antes ? falta.dica : (contar ?? falta?.dica)) ?? null,
+    /** onde fica o que a dica pede (no formulário do currículo) */
+    ancora: antes ? ANCORA[falta.chave] : contar ? "experiencias" : falta ? ANCORA[falta.chave] : null,
   };
 }
+
+/** O id de cada parte no formulário do currículo. */
+const ANCORA: Record<ParteDoCurriculo["chave"], string> = {
+  "o-que-faz": "titulo",
+  experiencia: "experiencias",
+  horarios: "horarios",
+  estudos: "escolaridade",
+  cursos: "cursos",
+  pdf: "pdf",
+};

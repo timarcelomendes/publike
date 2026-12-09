@@ -498,7 +498,8 @@
   "20271225120000_parado_na_fila_so_no_horario",
   "20271226120000_desafio_area_de_produto_e_dados",
   "20271227120000_vaga_parada",
-  "20271228120000_fiscal_de_caixa_e_lembrete_da_vaga"
+  "20271228120000_fiscal_de_caixa_e_lembrete_da_vaga",
+  "20271229120000_curriculo_para_contar"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -4693,6 +4694,7 @@
   "f|public.servidor_copiloto_vagas_sem_criterios(p_chave text, p_limite integer)": "f022ec123f",
   "f|public.servidor_creditos_salario(p_chave text)": "e1da464064",
   "f|public.servidor_criar_entrada_whatsapp(p_chave text, p_numero text, p_destino text)": "3c9ad1d798",
+  "f|public.servidor_curriculo_para_contar(p_chave text, p_numero text)": "d066ad8b5e",
   "f|public.servidor_curriculo_relido(p_chave text, p_conversa text, p_resultado text)": "21ac25c751",
   "f|public.servidor_curriculo_whatsapp_ligado(p_chave text, p_numero text)": "8a7b404cf8",
   "f|public.servidor_curriculos_para_leitura(p_chave text, p_limite integer)": "d066b05017",

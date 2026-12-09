@@ -1,4 +1,6 @@
 import { ArrowLeft, ArrowRight, MapPinned, PartyPopper } from "lucide-react";
+import { dicaDoQueFazia } from "@/lib/curriculo-destaque";
+import { RolarParaAncora } from "@/components/ui/rolar-para-ancora";
 import { DesafioNoCurriculo } from "@/components/desafio/no-curriculo";
 import { JeitoDeTrabalhar } from "@/components/jeito-de-trabalhar";
 import { meuJeitoDeTrabalhar } from "@/lib/servidor/jeito-de-trabalhar";
@@ -372,6 +374,15 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/perfil/cur
               </Link>
             </p>
           )}
+          {/* trabalhos sem o "o que você fazia": o que mais separa um currículo dos outros (o currículo que se destaca) */}
+          {curriculo && dicaDoQueFazia(curriculo) && (
+            <p className="mt-2">
+              <strong className="font-semibold">Para se destacar:</strong> {dicaDoQueFazia(curriculo)}{" "}
+              <a href="#experiencias" className="text-label underline">
+                Contar agora
+              </a>
+            </p>
+          )}
           {/* salvou sem dizer até onde estudou (não trava o salvar): o lembrete fica aqui */}
           {curriculo && !curriculo.escolaridade && (
             <p className="mt-2">
@@ -429,46 +440,50 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/perfil/cur
   );
 
   return (
-    <FormCurriculo
-      key={curriculo ? `${curriculo.atualizado_em}${trocarPeloWhatsapp ? "-whatsapp" : ""}` : lido ? (doWhatsapp ? "whatsapp" : "convite") : "novo"}
-      inicial={inicial}
-      lido={lido}
-      usuarioId={usuario.id}
-      linkPdf={linkPdf}
-      proximo={depoisDeSalvar}
-      hoje={hoje}
-      rotuloSalvar={aceitas.length ? "Salvar e mandar o currículo" : undefined}
-      lerArquivo={ia}
-      ouvirFala={ia && falaDisponivel()}
-      pdfGuardado={pdfNaoSalvo?.caminho ?? null}
-      melhorarComIA={ia}
-      // o cartão como as empresas veem: o nome encurtado (como no banco) e o lugar do perfil
-      pessoa={{
-        id: usuario.id,
-        nome: nomeNaLista({ nome: perfil.nome, tipo: "pessoa" }),
-        bairro: perfil.bairro,
-        cidade: perfil.cidade,
-      }}
-      bairroSugerido={bairroSugerido}
-      quemVe={curriculo ? { visivel, vitrine } : null}
-      contatoNoConvite={curriculo && contatoNoConvite.disponivel ? contatoNoConvite : null}
-      salvo={curriculo ? tempoRelativo(curriculo.atualizado_em, agora) : null}
-      avisos={avisos}
-      depoisDoFormulario={curriculo && jeito !== null ? <JeitoDeTrabalhar inicial={jeito} /> : null}
-      mercado={
-        // a nota, a faixa de salário e o que abre mais vagas (só a pessoa vê), já começada lá em cima
-        curriculo &&
-        mercado && (
-          <CurriculoNoMercado
-            pessoa={{ id: usuario.id, cidade: perfil.cidade, bairro: perfil.bairro }}
-            curriculo={curriculo}
-            agora={agora}
-            ia={ia}
-            pronto={mercado}
-          />
-        )
-      }
-    />
+    <>
+      <FormCurriculo
+        key={curriculo ? `${curriculo.atualizado_em}${trocarPeloWhatsapp ? "-whatsapp" : ""}` : lido ? (doWhatsapp ? "whatsapp" : "convite") : "novo"}
+        inicial={inicial}
+        lido={lido}
+        usuarioId={usuario.id}
+        linkPdf={linkPdf}
+        proximo={depoisDeSalvar}
+        hoje={hoje}
+        rotuloSalvar={aceitas.length ? "Salvar e mandar o currículo" : undefined}
+        lerArquivo={ia}
+        ouvirFala={ia && falaDisponivel()}
+        pdfGuardado={pdfNaoSalvo?.caminho ?? null}
+        melhorarComIA={ia}
+        // o cartão como as empresas veem: o nome encurtado (como no banco) e o lugar do perfil
+        pessoa={{
+          id: usuario.id,
+          nome: nomeNaLista({ nome: perfil.nome, tipo: "pessoa" }),
+          bairro: perfil.bairro,
+          cidade: perfil.cidade,
+        }}
+        bairroSugerido={bairroSugerido}
+        quemVe={curriculo ? { visivel, vitrine } : null}
+        contatoNoConvite={curriculo && contatoNoConvite.disponivel ? contatoNoConvite : null}
+        salvo={curriculo ? tempoRelativo(curriculo.atualizado_em, agora) : null}
+        avisos={avisos}
+        depoisDoFormulario={curriculo && jeito !== null ? <JeitoDeTrabalhar inicial={jeito} /> : null}
+        mercado={
+          // a nota, a faixa de salário e o que abre mais vagas (só a pessoa vê), já começada lá em cima
+          curriculo &&
+          mercado && (
+            <CurriculoNoMercado
+              pessoa={{ id: usuario.id, cidade: perfil.cidade, bairro: perfil.bairro }}
+              curriculo={curriculo}
+              agora={agora}
+              ia={ia}
+              pronto={mercado}
+            />
+          )
+        }
+      />
+      {/* o formulário chega dentro do Suspense: o #experiencias (ou o ?ir=, do WhatsApp) leva até a parte */}
+      <RolarParaAncora />
+    </>
   );
 }
 

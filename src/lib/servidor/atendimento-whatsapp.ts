@@ -1784,7 +1784,7 @@ const PARAGRAFO_DO_CURRICULO =
  * o seu currículo" e o botão do site: "não deveria deixar claro que pode ser falando?"), com o botão Montar meu currículo.
  */
 export const CONVITE_CURRICULO_FALANDO =
-  "Ainda não tem currículo? Eu monto com você aqui mesmo, *falando*: é só mandar áudio, sem precisar digitar. É grátis, leva uns 5 minutos, e as empresas da região passam a te achar. Toque em *Montar meu currículo*.";
+  "Ainda não tem currículo? Eu monto com você aqui mesmo, *falando*: é só mandar áudio, sem precisar digitar. É grátis e leva uns 5 minutos. As empresas escolhem pelo currículo: quem conta o que já fez aparece primeiro. Toque em *Montar meu currículo*.";
 
 /**
  * Quem é da área contábil, fiscal, DP ou financeiro (27/11/2026; Marcelo: "queria que os perfis mais qualificados também
@@ -5099,7 +5099,7 @@ export function textoDoLembreteDeCurriculo(nome: string | null, vaga: string | n
   if (pede)
     // o interesse sem currículo (04/12/2026, migração 20271212120000): ainda não é candidatura
     return `${oi} O seu interesse${vaga ? ` na vaga de *${vaga}*` : ""} *ainda não é candidatura*: essa vaga pede currículo. A empresa pode te chamar, mas com o currículo vira candidatura na hora.\n\n📄 ${como}`;
-  return `${oi} A sua candidatura${qual} já está com a empresa.\n\n📄 Quem manda o currículo tem mais chance de ser chamado: a empresa decide mais rápido quando vê a sua experiência. ${como}`;
+  return `${oi} A sua candidatura${qual} já está com a empresa.\n\n📄 *A empresa escolhe pelo currículo:* sem ele, ela vê só o seu nome, e quem mostra que já fez o trabalho é chamado primeiro. ${como}`;
 }
 
 export type LembretesDeCurriculo = { enviados: number; falhas: number; motivo?: string };

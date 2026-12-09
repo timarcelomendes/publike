@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Heart, HeartCrack, Hourglass, MessagesSquare, PartyPopper, Star, Trophy, Zap } from "lucide-react";
+import { Check, FileText, Heart, HeartCrack, Hourglass, MessagesSquare, PartyPopper, Star, Trophy, Zap } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -35,6 +35,8 @@ import { Botao, BotaoLink } from "../ui/botao";
 import { classesEntrada } from "../ui/campo";
 import { AceiteWhatsapp } from "../whatsapp/aceite-whatsapp";
 import { linkDoCurriculoDaVaga, PassoDoCurriculo } from "../curriculo/passo-do-curriculo";
+import { ComoAEmpresaVeNaVaga } from "../curriculo/como-a-empresa-ve";
+import type { ComoAEmpresaVe } from "@/lib/curriculo-destaque";
 
 type Props = {
   idCampo: string;
@@ -87,6 +89,8 @@ type Props = {
   chamadaEm?: string | null;
   /** o Desafio Publike da mesma função, depois da candidatura (src/lib/servidor/desafio-dados.ts) */
   desafio?: { id: string; funcao: string; titulo: string } | null;
+  /** o que o currículo mostra da função da vaga (o currículo que se destaca); null: não dá para dizer */
+  comoTeVe?: ComoAEmpresaVe | null;
 };
 
 /** As curtidas que já saíram sozinhas nesta visita (o quadro aparece duas vezes e o efeito pode rodar de novo). */
@@ -126,6 +130,7 @@ export function PainelCurtir({
   reserva = false,
   chamadaEm = null,
   desafio = null,
+  comoTeVe = null,
 }: Props) {
   const router = useRouter();
   const [texto, setTexto] = useState("");
@@ -406,6 +411,26 @@ export function PainelCurtir({
             ? "O profissional não pode atender agora. Tem outros perto de você."
             : "Quem publicou escolheu outra pessoa. Continue curtindo: tem muita oportunidade perto de você."}
         </p>
+        {/* o que fortalece o currículo para a próxima (o currículo que se destaca) */}
+        {!servico && temCurriculo === false ? (
+          <p className="text-body-sm">
+            <strong className="font-semibold">Para a próxima:</strong> sem currículo, a empresa vê só o seu nome.{" "}
+            <Link href="/perfil/curriculo" className="font-semibold text-terra-text underline underline-offset-2">
+              Fazer meu currículo
+            </Link>
+          </p>
+        ) : !servico && (comoTeVe === "fraco" || comoTeVe === "parte") ? (
+          <p className="text-body-sm">
+            <strong className="font-semibold">Para a próxima:</strong> a empresa escolhe quem o currículo mostra que já
+            fez o trabalho. Conte o que você fazia em cada emprego.{" "}
+            <Link
+              href="/perfil/curriculo#experiencias"
+              className="font-semibold text-terra-text underline underline-offset-2"
+            >
+              Melhorar meu currículo
+            </Link>
+          </p>
+        ) : null}
         {!servico && (
           <Link
             href={`/anuncio/${anuncioId}/avaliar`}
@@ -609,7 +634,7 @@ export function PainelCurtir({
             mini={{ funcao: titulo, pedirBairro: semBairro }}
           />
         )}
-        {!servico && temCurriculo && <p className="text-body-sm">Seu currículo foi junto com a candidatura.</p>}
+        {!servico && temCurriculo && <CurriculoJunto quem={quem} comoTeVe={comoTeVe ?? null} anuncioId={anuncioId} />}
         {!servico && desafio && <ConviteDoDesafio desafio={desafio} />}
         {aviso && <LinhaDoAvisoLigado aviso={aviso} />}
         {!servico && <NuncaPague />}
@@ -699,6 +724,8 @@ export function PainelCurtir({
           </div>
         ) : null}
       </div>
+      {/* antes de se candidatar: o que a empresa vai ver da função no currículo (o currículo que se destaca) */}
+      {!servico && temCurriculo && comoTeVe && <ComoAEmpresaVeNaVaga como={comoTeVe} anuncioId={anuncioId} />}
       {perguntas.length > 0 && (
         <div className="flex flex-col gap-3 rounded-md border border-line bg-surface-100 p-3">
           <p className="text-label">A empresa quer saber</p>
@@ -929,4 +956,49 @@ function ConviteDoDesafio({ desafio }: { desafio: { id: string; funcao: string; 
       </span>
     </Link>
   );
+}
+
+/**
+ * Depois da candidatura, o currículo que foi junto e o que ele mostra da função da vaga (o currículo que se destaca,
+ * 09/12/2026): mostra o trabalho, o reforço; não mostra, ou mostra só em parte, o caminho para contar, que volta para a
+ * vaga depois de salvar.
+ */
+function CurriculoJunto({
+  quem,
+  comoTeVe,
+  anuncioId,
+}: {
+  quem: string;
+  comoTeVe: ComoAEmpresaVe | null;
+  anuncioId: string;
+}) {
+  if (comoTeVe === "forte")
+    return (
+      <p className="flex items-start gap-2 text-body-sm">
+        <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-pill bg-cerrado text-on-cerrado">
+          <Check aria-hidden className="size-3" strokeWidth={3} />
+        </span>
+        <span>
+          Seu currículo foi junto e mostra que você já fez esse trabalho: é o que {quem} procura primeiro.
+        </span>
+      </p>
+    );
+  if (comoTeVe === "fraco" || comoTeVe === "parte")
+    return (
+      <div className="flex flex-col gap-1 rounded-md border-l-4 border-ipe bg-surface-200 px-3.5 py-3 text-body-sm">
+        <p>
+          Seu currículo foi junto. <strong className="font-semibold">{quem} compara os candidatos pelo currículo</strong>
+          {comoTeVe === "parte"
+            ? ", e o seu mostra só uma parte desse trabalho. Conte o que você fazia em cada emprego."
+            : ", e o seu ainda não mostra esse trabalho. Se você já fez, conte onde e o que fazia."}
+        </p>
+        <Link
+          href={`${linkDoCurriculoDaVaga(anuncioId)}#experiencias`}
+          className="inline-flex min-h-10 items-center self-start font-semibold text-terra-text underline underline-offset-2"
+        >
+          Contar no meu currículo
+        </Link>
+      </div>
+    );
+  return <p className="text-body-sm">Seu currículo foi junto com a candidatura.</p>;
 }

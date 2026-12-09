@@ -93,7 +93,8 @@ export const TEXTOS_DO_CURRICULO = {
   parou: "Tudo bem! Quando quiser, é só escrever *currículo* que a gente monta junto. 😊",
   /** a pergunta separada, uns 10 minutos depois das vagas (uma vez por conversa), com Montar meu currículo e Agora não */
   pergunta:
-    "📝 Quer que eu monte o seu currículo agora, aqui no WhatsApp? Leva uns 5 minutos, pode ser por áudio, e as empresas da região passam a te achar.",
+    // o começo é a marca da pergunta (TEXTOS_DO_CURRICULO.pergunta.slice(0, 40)): não mudar
+    "📝 Quer que eu monte o seu currículo agora, aqui no WhatsApp? Leva uns 5 minutos e pode ser por áudio. As empresas escolhem pelo currículo: quem conta o que já fez aparece primeiro para elas.",
   cartao: `${MARCAS_DO_CURRICULO.arquivos} em cartão* 📎 Mande nos grupos de vagas e no seu status. Quem se interessar fala com você.`,
   pdf: `${MARCAS_DO_CURRICULO.arquivos} em PDF* 📎 Para imprimir e entregar. Lembre de salvar também no Publike, pelo botão *${TITULO_CONFERIR_E_SALVAR}*.`,
   semArquivo: "Não achei o seu currículo montado nos últimos 7 dias. 😕 Escreva *currículo* que a gente monta de novo.",
@@ -200,7 +201,7 @@ export const MARCA_DO_LEMBRETE = "seu currículo ficou pela metade";
  */
 export function lembreteDoCurriculo(passo: PassoDoCurriculo, ultima: string) {
   return [
-    `${MARCAS_DO_CURRICULO[passo]} ${MARCA_DO_LEMBRETE}. 😊 Quer terminar? Falta pouco, e com ele pronto as empresas da região passam a te achar. É só responder por aqui, escrevendo ou em áudio 🎤:`,
+    `${MARCAS_DO_CURRICULO[passo]} ${MARCA_DO_LEMBRETE}. 😊 Quer terminar? Falta pouco: a empresa escolhe pelo currículo, e com ele pronto ela vê o que você já fez. É só responder por aqui, escrevendo ou em áudio 🎤:`,
     perguntaDoPasso(passo, ultima),
   ].join("\n\n");
 }

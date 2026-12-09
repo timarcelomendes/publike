@@ -50,6 +50,7 @@ import { notaComVirgula } from "@/lib/desafio";
 import { formatarNumero, plural } from "@/lib/formato";
 import { resumoDoDesafio, type ResumoDoDesafio } from "@/lib/servidor/desafio-dados";
 import { forcaDoCurriculo } from "@/lib/curriculo-forca";
+import { trabalhosParaContar } from "@/lib/curriculo-destaque";
 import { vapidPublica } from "@/lib/servidor/ambiente";
 import { contadoresDoPainel } from "@/lib/servidor/contadores-do-painel";
 import { atividadesDoMenu, modoDaConta } from "@/lib/servidor/modo";
@@ -337,6 +338,8 @@ function HojeTrabalhar({
     );
   const ativas = lista.filter((x) => !x.a.fim).length;
   const forca = curriculo?.c ? forcaDoCurriculo(curriculo.c) : null;
+  // os trabalhos sem o "o que você fazia": o que mais separa um currículo dos outros (o currículo que se destaca)
+  const paraContar = curriculo?.c ? trabalhosParaContar(curriculo.c.experiencias).length : 0;
   // as conversas mais recentes com mensagem (no computador, ao lado das Candidaturas)
   const recentes = (conversas ?? [])
     .filter((c) => c.ultima_texto)
@@ -443,10 +446,10 @@ function HojeTrabalhar({
       texto: "Avisos de vagas e quem você segue",
     },
     {
-      href: "/perfil/curriculo",
+      href: paraContar ? "/perfil/curriculo#experiencias" : "/perfil/curriculo",
       nome: "Currículo",
       icone: FileText,
-      destaque: semCurriculo,
+      destaque: semCurriculo || paraContar > 0,
       texto: semCurriculo
         ? "Monte o seu: leva poucos minutos"
         : forca
@@ -464,6 +467,11 @@ function HojeTrabalhar({
                 ? "Empresas da sua cidade acham você"
                 : "As empresas ainda não acham você"}
           </span>
+          {paraContar > 0 && (
+            <span className="text-body-sm font-semibold text-terra-text">
+              {plural(paraContar, "trabalho sem o que você fazia", "trabalhos sem o que você fazia")}
+            </span>
+          )}
         </span>
       ),
     },
