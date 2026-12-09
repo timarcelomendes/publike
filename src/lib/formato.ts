@@ -187,6 +187,12 @@ export function linkWhatsApp(numero: string, texto: string) {
  * Nas conversas e nos recados, a empresa que mostra o responsável vem como "Ana Souza · Clínica Sorriso"
  * (migração 20261108120000_responsavel_da_conta). As iniciais e a cor do avatar seguem o nome da conta.
  */
+/**
+ * O aviso depois do nome da empresa, para a moderação que vê a vaga confidencial de outra conta (migração
+ * 20271231120000, privado.aviso_da_confidencial). As iniciais e a cor do avatar ficam as da empresa.
+ */
+export const AVISO_DA_CONFIDENCIAL = " (confidencial: só a equipe vê o nome)";
+
 export function nomeDaConta(nome: string) {
   const i = nome.lastIndexOf(" · ");
   return i > 0 ? nome.slice(i + 3) : nome;

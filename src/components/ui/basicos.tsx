@@ -1,7 +1,7 @@
 import { CircleAlert, CircleCheck, Info, TriangleAlert, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import type { ComponentProps, ReactNode } from "react";
-import { iniciais, nomeDaConta, urlDaFoto } from "@/lib/formato";
+import { AVISO_DA_CONFIDENCIAL, iniciais, nomeDaConta, urlDaFoto } from "@/lib/formato";
 import { FotoQuadrada } from "./foto-quadrada";
 import { LOGO, LOGO_LARGURA } from "./logo-caminhos";
 import { ehNovidade } from "@/lib/novidade";
@@ -115,7 +115,7 @@ const CORES_INICIAIS = [
 
 /** A cor de fundo de um nome (a mesma das iniciais): para a capa colorida dos cartões. */
 export function fundoDoNome(nome: string) {
-  return corDoNome(nome).split(" ")[0];
+  return corDoNome(nome.replace(AVISO_DA_CONFIDENCIAL, "")).split(" ")[0];
 }
 
 function corDoNome(nome: string) {
@@ -146,7 +146,8 @@ export function Avatar({
   colorida?: boolean;
 }) {
   // "Ana Souza · Clínica Sorriso" (o responsável nas conversas): as iniciais e a cor são as da conta
-  const nome = nomeDaConta(nomeMostrado);
+  // a vaga confidencial vista pela moderação: o aviso depois do nome não entra nas iniciais nem na cor
+  const nome = nomeDaConta(nomeMostrado.replace(AVISO_DA_CONFIDENCIAL, ""));
   const url = urlDaFoto(foto);
   const quadrada = forma === "quadrada";
   const canto = quadrada ? "" : "rounded-pill";
