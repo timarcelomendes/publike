@@ -501,7 +501,8 @@
   "20271228120000_fiscal_de_caixa_e_lembrete_da_vaga",
   "20271229120000_curriculo_para_contar",
   "20271230120000_empresa_confidencial",
-  "20271231120000_confidencial_para_a_equipe"
+  "20271231120000_confidencial_para_a_equipe",
+  "20280101120000_confidencial_ao_olhar_como"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -3338,7 +3339,7 @@
   "f|privado.avisar_quem_perguntou(p_anuncio uuid, p_resposta text)": "39d49f5e57",
   "f|privado.avisar_quem_segue()": "f21f2069a0",
   "f|privado.avisar_recado(p_recado uuid, p_tipo text, p_texto text)": "28ecf1ad3f",
-  "f|privado.aviso_da_confidencial(p_tipo text, p_confidencial boolean, p_autor uuid, p_autor_tipo text)": "daf3258338",
+  "f|privado.aviso_da_confidencial(p_tipo text, p_confidencial boolean, p_autor uuid, p_autor_tipo text)": "583db01b09",
   "f|privado.aviso_desligado(p_conta uuid, p_tipo text, p_canal text)": "6ee8c32a5e",
   "f|privado.aviso_gratis_caminho(p_conta uuid)": "24b4997a77",
   "f|privado.aviso_gratis_contas()": "d7c09c886f",
@@ -3476,7 +3477,7 @@
   "f|privado.emails_do_selo(p_perfil uuid)": "c0fbc4e130",
   "f|privado.empresa_deu_retorno(p_anuncio uuid, p_autor uuid, p_perfil uuid, p_desde timestamp with time zone)": "a7b15a7adb",
   "f|privado.empresa_do_nome(p_nome text)": "5df4cecccb",
-  "f|privado.empresa_oculta(p_tipo text, p_confidencial boolean, p_autor uuid, p_autor_tipo text)": "69af7e1855",
+  "f|privado.empresa_oculta(p_tipo text, p_confidencial boolean, p_autor uuid, p_autor_tipo text)": "6ce0203f18",
   "f|privado.enfileirar_email(p_usuario uuid, p_modelo text, p_dados jsonb)": "ad0efa359e",
   "f|privado.entrevista_na_mensagem()": "f3d032d705",
   "f|privado.equipe_anota_curtida()": "f226c6e71f",
@@ -3487,6 +3488,7 @@
   "f|privado.equipe_anota_vaga()": "ffe5e6fac5",
   "f|privado.equipe_com_poderes()": "85b290bac9",
   "f|privado.equipe_publike()": "7180134808",
+  "f|privado.equipe_ve_confidencial()": "773712cd03",
   "f|privado.esperando_demais(p_anuncio uuid)": "03a4bfc50b",
   "f|privado.esperando_retorno(p_anuncio uuid)": "29df5f7361",
   "f|privado.estagio_do_curriculo(p_estagio jsonb, p_escolaridade text, p_curso text, p_estudos jsonb, p_estudando jsonb, p_hoje date)": "2de2f2a2fa",
