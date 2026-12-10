@@ -180,6 +180,86 @@ $$;
 revoke execute on function public.chamar_candidato(uuid, uuid) from public, anon;
 grant execute on function public.chamar_candidato(uuid, uuid) to authenticated;
 
+-- 6. Admin › Retorno: as duas visões lado a lado (a medição do plano) ----------------------------------------------
+-- Cada conta conta na visão do dono, e só o que veio depois que ela entrou nessa visão (a regra da primeira vez ou a
+-- troca): as candidaturas do período (sem o contato direto, em que o match sai na hora), quantas contas responderam
+-- alguém, as respondidas pela empresa em até 7 dias, a mediana das horas até a resposta, os contratados, as vagas que
+-- caíram em "Responde devagar" e as trocas de visão.
+
+create or replace function public.equipe_painel_por_visao(p_dias integer default 30)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_desde timestamptz := now() - make_interval(days => least(greatest(coalesce(p_dias, 30), 1), 365));
+  v_visoes jsonb;
+  v_trocas jsonb;
+begin
+  if not (privado.eh_admin() or privado.equipe_publike()) then
+    raise exception 'Só a equipe do Publike vê os números do painel.' using errcode = '42501';
+  end if;
+  with contas as (
+    select v.usuario_id as conta_id, v.visao, greatest(v.definida_em, v_desde) as desde
+      from privado.visao_do_painel v
+      join public.perfis p on p.id = v.usuario_id
+     where p.tipo <> 'pessoa'
+        or exists (select 1 from public.anuncios a where a.autor_id = p.id and a.tipo = 'vaga')
+  ),
+  cands as (
+    select k.visao, k.conta_id, c.criado_em, c.respondida_em, c.respondida_por
+      from contas k
+      join public.anuncios a on a.autor_id = k.conta_id and a.tipo = 'vaga'
+      join public.curtidas c on c.anuncio_id = a.id
+     where c.criado_em >= k.desde
+       and c.perfil_id <> a.autor_id
+       and c.status <> 'reserva'
+       and coalesce(c.respondida_por, '') <> 'direto'
+  ),
+  por_visao as (
+    select k.visao,
+           count(*) as contas,
+           (select count(distinct x.conta_id) from cands x where x.visao = k.visao) as com_candidato,
+           (select count(distinct x.conta_id) from cands x where x.visao = k.visao and x.respondida_por = 'empresa')
+             as responderam,
+           (select count(*) from cands x where x.visao = k.visao) as candidaturas,
+           (select count(*) from cands x
+             where x.visao = k.visao and x.respondida_por = 'empresa'
+               and x.respondida_em <= x.criado_em + interval '7 days') as respondidas_7d,
+           (select round((percentile_cont(0.5) within group (
+                     order by extract(epoch from x.respondida_em - x.criado_em) / 3600))::numeric, 1)
+              from cands x where x.visao = k.visao and x.respondida_por = 'empresa' and x.respondida_em is not null)
+             as horas_mediana,
+           (select count(*) from contas k2
+              join public.anuncios a on a.autor_id = k2.conta_id and a.tipo = 'vaga'
+              join public.etapas_candidatos e on e.anuncio_id = a.id
+             where k2.visao = k.visao and e.etapa = 'contratado' and e.atualizado_em >= k2.desde) as contratados,
+           (select count(*) from contas k2
+              join public.anuncios a on a.autor_id = k2.conta_id and a.tipo = 'vaga'
+              join privado.vagas_demora d on d.anuncio_id = a.id
+             where k2.visao = k.visao and d.devagar_em >= k2.desde) as vagas_devagar
+      from contas k
+     group by k.visao
+  )
+  select coalesce(jsonb_agg(to_jsonb(x) order by x.visao desc), '[]'::jsonb) into v_visoes from por_visao x;
+
+  select coalesce(jsonb_agg(jsonb_build_object('de', t.de, 'para', t.para, 'vezes', t.vezes, 'pessoas', t.pessoas)
+                            order by t.vezes desc), '[]'::jsonb)
+    into v_trocas
+    from (select coalesce(x.de, 'nenhuma') as de, x.para, count(*) as vezes, count(distinct x.usuario_id) as pessoas
+            from privado.trocas_de_visao x
+           where x.em >= v_desde
+           group by 1, 2) t;
+
+  return jsonb_build_object('dias', least(greatest(coalesce(p_dias, 30), 1), 365), 'visoes', v_visoes,
+                            'trocas', v_trocas);
+end
+$$;
+revoke execute on function public.equipe_painel_por_visao(integer) from public, anon;
+grant execute on function public.equipe_painel_por_visao(integer) to authenticated, service_role;
+
 notify pgrst, 'reload schema';
 
 select privado.migracao_aplicada('20280103120000_painel_simples');

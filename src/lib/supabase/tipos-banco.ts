@@ -3339,6 +3339,8 @@ export type Database = {
         Returns: undefined;
       };
       equipe_quem_chamou: { Args: { p_semanas?: number }; Returns: Json };
+      // o painel simples e o completo lado a lado (migração 20280103120000)
+      equipe_painel_por_visao: { Args: { p_dias?: number }; Returns: Json };
       equipe_lembrete_chamar: { Args: { p_ligado: boolean | null; p_por_dia?: number | null }; Returns: undefined };
       admin_avisos_de_vaga_whatsapp: { Args: Record<string, never>; Returns: Json };
       admin_salvar_avisos_de_vaga_whatsapp: { Args: { p_por_dia: number; p_freio_pct?: number }; Returns: undefined };

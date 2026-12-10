@@ -114,8 +114,12 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/reto
     tres: Tres | null;
     lista: RespostaDoCandidato[] | null;
   };
-  // quem chamou depois do match (migração 20271109120000; sem ela, a seção não aparece)
-  const quemChamou = (await c.rpc("equipe_quem_chamou", { p_semanas: 6 })).data as unknown as QuemChamouDados | null;
+  // quem chamou depois do match (migração 20271109120000; sem ela, a seção não aparece) e o painel simples e o completo
+  // lado a lado (migração 20280103120000; sem ela, a seção não aparece)
+  const [quemChamou, porVisao] = await Promise.all([
+    c.rpc("equipe_quem_chamou", { p_semanas: 6 }).then((r) => r.data as unknown as QuemChamouDados | null),
+    c.rpc("equipe_painel_por_visao", { p_dias: dias }).then((r) => r.data as unknown as PorVisao | null),
+  ]);
   const avisoDoLembrete = primeiro(sp.lembrete);
   const { total, empresas } = tudo.empresas;
   const escolhida = conta ? empresas.find((e) => e.conta_id === conta) : null;
@@ -133,6 +137,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/reto
 
   return (
     <div className="flex flex-col gap-6">
+      {porVisao?.visoes && porVisao.visoes.length > 0 && <PainelPorVisao p={porVisao} nomePeriodo={nomePeriodo} />}
       {quemChamou?.semanas && <QuemChamou q={quemChamou} aviso={avisoDoLembrete} />}
       {respostas && (
         <EmpresaRespondeu
@@ -209,6 +214,88 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/reto
         </Secao>
       )}
     </div>
+  );
+}
+
+type NumerosDaVisao = {
+  visao: "simples" | "completo";
+  contas: number;
+  com_candidato: number;
+  responderam: number;
+  candidaturas: number;
+  respondidas_7d: number;
+  horas_mediana: number | null;
+  contratados: number;
+  vagas_devagar: number;
+};
+type PorVisao = {
+  dias: number;
+  visoes: NumerosDaVisao[];
+  trocas: { de: string; para: string; vezes: number; pessoas: number }[];
+};
+
+/**
+ * O painel simples e o completo lado a lado (10/12/2026, claude/plano-painel-simples-e-completo.md): cada conta conta
+ * na visão do dono, e só o que veio depois que ela entrou nessa visão.
+ */
+function PainelPorVisao({ p, nomePeriodo }: { p: PorVisao; nomePeriodo: string }) {
+  const de = (v: "simples" | "completo") => p.visoes.find((x) => x.visao === v) ?? null;
+  const s = de("simples");
+  const c = de("completo");
+  const linhas: { nome: string; valor: (x: NumerosDaVisao) => string }[] = [
+    { nome: "Contas nesta visão", valor: (x) => formatarNumero(num(x.contas)) },
+    { nome: "Receberam candidatos", valor: (x) => formatarNumero(num(x.com_candidato)) },
+    {
+      nome: "Responderam alguém",
+      valor: (x) => `${formatarNumero(num(x.responderam))} (${pct(num(x.responderam), num(x.com_candidato))})`,
+    },
+    { nome: "Candidaturas", valor: (x) => formatarNumero(num(x.candidaturas)) },
+    {
+      nome: "Respondidas em até 7 dias",
+      valor: (x) => `${formatarNumero(num(x.respondidas_7d))} (${pct(num(x.respondidas_7d), num(x.candidaturas))})`,
+    },
+    { nome: "Horas até responder (mediana)", valor: (x) => tempo(x.horas_mediana == null ? null : Number(x.horas_mediana)) },
+    { nome: "Contratados marcados", valor: (x) => formatarNumero(num(x.contratados)) },
+    { nome: "Vagas em “Responde devagar”", valor: (x) => formatarNumero(num(x.vagas_devagar)) },
+  ];
+  const trocas = p.trocas.map((t) => `${t.de === "nenhuma" ? "?" : t.de} → ${t.para}: ${t.vezes}`).join(" · ");
+  return (
+    <Secao
+      titulo="Painel simples × completo"
+      descricao={`Nos últimos ${nomePeriodo}. Cada conta conta na visão do dono, e só o que veio depois que ela entrou nessa visão (a conta nova e a que nunca respondeu começam no simples). Sem o contato direto, em que o match sai na hora.`}
+    >
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[28rem] text-body-sm">
+          <thead>
+            <tr className="text-left text-ink-muted">
+              <th scope="col" className="py-2 pr-4 font-semibold">
+                <span className="sr-only">Número</span>
+              </th>
+              <th scope="col" className="py-2 pr-4 text-right font-semibold">
+                Simples
+              </th>
+              <th scope="col" className="py-2 text-right font-semibold">
+                Completo
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {linhas.map((l) => (
+              <tr key={l.nome} className="border-t border-line">
+                <th scope="row" className="py-2 pr-4 text-left font-normal">
+                  {l.nome}
+                </th>
+                <td className="py-2 pr-4 text-right tabular-nums">{s ? l.valor(s) : "—"}</td>
+                <td className="py-2 text-right tabular-nums">{c ? l.valor(c) : "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-body-sm text-ink-muted">
+        {trocas ? `Trocas de visão: ${trocas}.` : "Ninguém trocou de visão no período."}
+      </p>
+    </Secao>
   );
 }
 
