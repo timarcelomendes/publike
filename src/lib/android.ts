@@ -7,13 +7,44 @@
  */
 export const PACOTE_ANDROID = "org.publike.app";
 
-/** Formato "AA:BB:…" (32 pares). Vazio: a rota responde [] e o app abre com a barra do navegador. */
-export const DIGITAIS_ANDROID: string[] = [
-  // a chave de assinatura do app, que o Google Play guarda (o app instalado pela Play)
-  "4F:79:DD:4D:A3:E5:CC:39:A7:45:5F:A1:18:BA:BA:47:A6:B1:D3:6A:62:C6:6A:F7:EA:9C:78:7B:A3:E8:E0:19",
-  // a chave de envio, a do pacote gerado no PWABuilder em 26/10/2026
-  "EF:13:CC:99:1A:29:FD:A6:64:AF:EE:C4:B3:9E:30:70:9B:0B:FA:82:5C:B2:7B:1A:78:7F:76:BB:43:C6:24:01",
+/**
+ * O app novo, criado na conta da organização em 10/12/2026: o antigo veio transferido da conta pessoal e
+ * ficou preso no pedido de produção. Enquanto os dois existem, o site prova que é dos dois. Quando o novo
+ * estiver na loja, PACOTE_ANDROID passa a ser este e o antigo sai da lista.
+ */
+export const PACOTE_ANDROID_NOVO = "org.publike.android";
+
+type AppAndroid = { pacote: string; digitais: string[] };
+
+/** Formato "AA:BB:…" (32 pares). Sem impressão digital, a rota responde [] e o app abre com a barra do navegador. */
+export const APPS_ANDROID: AppAndroid[] = [
+  {
+    pacote: PACOTE_ANDROID,
+    digitais: [
+      // a chave de assinatura do app, que o Google Play guarda (o app instalado pela Play)
+      "4F:79:DD:4D:A3:E5:CC:39:A7:45:5F:A1:18:BA:BA:47:A6:B1:D3:6A:62:C6:6A:F7:EA:9C:78:7B:A3:E8:E0:19",
+      // a chave de envio, a do pacote gerado no PWABuilder em 26/10/2026
+      "EF:13:CC:99:1A:29:FD:A6:64:AF:EE:C4:B3:9E:30:70:9B:0B:FA:82:5C:B2:7B:1A:78:7F:76:BB:43:C6:24:01",
+    ],
+  },
+  {
+    pacote: PACOTE_ANDROID_NOVO,
+    digitais: [
+      // a chave de assinatura do app novo, que o Google Play guarda
+      "5A:AC:59:22:9A:D2:04:A9:5E:CF:6C:5F:EE:C5:BE:51:1C:FE:39:09:8B:17:1C:58:A2:FD:97:16:58:92:58:06",
+      // a chave de envio, a do pacote gerado no PWABuilder em 10/12/2026
+      "62:77:E4:62:DE:C7:69:F0:46:EE:8B:E3:6D:79:99:9D:46:E5:28:F5:C9:6A:4B:7E:EF:19:42:77:0F:DA:33:50",
+    ],
+  },
 ];
+
+/** O site aberto por um dos apps do Publike (o referer vem como android-app://pacote). */
+export function abertoPeloApp(referer: string | null | undefined) {
+  const texto = referer ?? "";
+  if (!texto.startsWith("android-app://")) return false;
+  const pacote = texto.slice("android-app://".length).split(/[/?#]/)[0];
+  return APPS_ANDROID.some((a) => a.pacote === pacote);
+}
 
 /**
  * O teste fechado da Play (conta pessoal: 12 testadores por 14 dias antes da produção). Quem entra no

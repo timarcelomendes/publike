@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { COOKIE_SAIU } from "@/lib/entrar-sozinho";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
-import { PACOTE_ANDROID } from "@/lib/android";
+import { abertoPeloApp } from "@/lib/android";
 import { COOKIES_DA_SESSAO } from "@/lib/config";
 import {
   chegadaDaPagina,
@@ -305,9 +305,10 @@ export async function proxy(request: NextRequest, evento: NextFetchEvent) {
   }
 
   // quem entrou: o navegador deste acesso, para o admin ver o aparelho (no máximo a cada 6 horas por
-  // aparelho; aberto pelo app Android, sempre). O app abre o site com o referer android-app://org.publike.app;
-  // outros apps também mandam android-app:// (Gmail, app do Google, WhatsApp) e não contam como o app (02/11/2026).
-  const doApp = (request.headers.get("referer") ?? "").startsWith(`android-app://${PACOTE_ANDROID}`);
+  // aparelho; aberto pelo app Android, sempre). O app abre o site com o referer android-app://org.publike.app (ou
+  // org.publike.android, o app novo); outros apps também mandam android-app:// (Gmail, app do Google, WhatsApp) e
+  // não contam como o app (02/11/2026).
+  const doApp = abertoPeloApp(request.headers.get("referer"));
   if (logado && !olhando && abriuPagina(request) && (doApp || !request.cookies.has(COOKIE_APARELHO))) {
     resposta.cookies.set(COOKIE_APARELHO, doApp ? "app" : "1", {
       maxAge: 6 * 3600,
