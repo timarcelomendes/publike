@@ -11,6 +11,7 @@ import { agoraDaRequisicao } from "@/lib/tempo";
 import type { MeuAnuncio, StatusAnuncio } from "@/lib/tipos";
 import { CabecalhoDaPagina } from "../cabecalho-da-pagina";
 import { AcoesAnuncio } from "@/components/painel/acoes";
+import { ContrateiNaVaga } from "./contratei-na-vaga";
 import { MenuDaVaga } from "../vagas/acoes-da-vaga";
 import { CompartilharVaga } from "./compartilhar-vaga";
 
@@ -27,6 +28,8 @@ type Linha = {
   podeRenovar: boolean;
   prazoDias: number | null;
   preenchida: boolean;
+  /** quantas pessoas a vaga quer */
+  quantas: number;
 };
 
 export async function VagasSimples({ contaId }: { contaId: string }) {
@@ -36,7 +39,7 @@ export async function VagasSimples({ contaId }: { contaId: string }) {
     quemEsperaAConta().catch(() => null),
     // o prazo escolhido e a marcação de preenchida (o "⋯" da vaga)
     criarClienteServidor().then((c) =>
-      c.from("anuncios").select("id, prazo_dias, preenchida_em").eq("autor_id", contaId).eq("tipo", "vaga"),
+      c.from("anuncios").select("id, prazo_dias, preenchida_em, vagas").eq("autor_id", contaId).eq("tipo", "vaga"),
     ),
   ]);
   const extraDe = new Map((extras.data ?? []).map((e) => [e.id, e]));
@@ -57,6 +60,7 @@ export async function VagasSimples({ contaId }: { contaId: string }) {
         podeRenovar: status === "expirado" || status === "encerrado" || venceLogo,
         prazoDias: extra ? extra.prazo_dias : 30,
         preenchida: Boolean(extra?.preenchida_em),
+        quantas: Math.max(1, extra?.vagas ?? 1),
       };
     });
   // no ar (quem tem gente esperando primeiro), depois as preenchidas, as pausadas e as em análise; fora do ar, fechadas
@@ -155,7 +159,8 @@ function CartaoDaVaga({ l }: { l: Linha }) {
           </span>
         ))}
       </p>
-      {/* tudo numa linha: Ver candidatos, compartilhar (só o ícone), o que muda a situação à vista (Marcelo, 10/12) e,
+      {/* tudo numa linha: Ver candidatos, compartilhar (só o ícone), o que muda a situação à vista, com o Contratei no
+          lugar do Vaga preenchida (Marcelo, 10/12) e,
           no "⋯", ver como o candidato vê, editar e publicar parecida */}
       <AcoesAnuncio
         id={a.id}
@@ -165,6 +170,7 @@ function CartaoDaVaga({ l }: { l: Linha }) {
         prazoDias={l.prazoDias}
         preenchida={l.preenchida}
         soSituacao
+        contratei={<ContrateiNaVaga id={a.id} titulo={a.titulo} quantas={l.quantas} />}
         inicio={
           <>
             <BotaoLink href={`/painel/caixa?vaga=${a.id}`} tamanho="sm" variante={l.esperam ? "sucesso" : "secundario"}>

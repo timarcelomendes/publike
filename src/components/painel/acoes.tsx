@@ -38,6 +38,7 @@ export function AcoesAnuncio({
   compacto = false,
   inicio = null,
   fim = null,
+  contratei = null,
   soSituacao = false,
   menu = false,
 }: {
@@ -58,6 +59,8 @@ export function AcoesAnuncio({
   inicio?: ReactNode;
   /** no fim da linha (o "⋯" do painel simples) */
   fim?: ReactNode;
+  /** no lugar do "Vaga preenchida" (o "Contratei" do painel simples); a vaga já preenchida mostra o "Reabrir" */
+  contratei?: ReactNode;
   /** só o que muda a situação, sem Editar e Publicar parecida (o painel simples os deixa no "⋯") */
   soSituacao?: boolean;
   /**
@@ -106,9 +109,9 @@ export function AcoesAnuncio({
             Renovar por {tipo === "servico" ? 90 : (prazoDias ?? 30)} dias
           </Botao>
         )}
-        {tipo === "vaga" && (status === "ativo" || status === "pausado") && (
-          <BotaoVagaPreenchida id={id} preenchida={preenchida} menu={menu} />
-        )}
+        {tipo === "vaga" &&
+          (status === "ativo" || status === "pausado") &&
+          (contratei && !preenchida ? contratei : <BotaoVagaPreenchida id={id} preenchida={preenchida} menu={menu} />)}
         {(status === "ativo" || status === "pausado") &&
           (confirmarEncerrar ? (
             <div className="flex w-full flex-col gap-2 rounded-md bg-surface-300 px-3 py-2 text-body-sm">
