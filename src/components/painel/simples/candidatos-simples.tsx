@@ -171,7 +171,7 @@ export async function CandidatosSimples({
     return (
       <JanelaDoCurriculo
         nome={primeiroNome(c.nome)}
-        rotulo={c.curriculo ? "Ver currículo" : "Ver respostas"}
+        rotulo={leve ? (c.curriculo ? "Currículo" : "Respostas") : c.curriculo ? "Ver currículo" : "Ver respostas"}
         tamanho={tamanho}
         leve={leve}
       >

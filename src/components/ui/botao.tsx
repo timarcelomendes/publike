@@ -21,7 +21,7 @@ const TAMANHOS: Record<TamanhoBotao, string> = {
 
 /** Um atalho leve, em pílula (falar, ver o currículo, marcar entrevista), ao lado das decisões que são botões. */
 export const classesChip =
-  "inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-line bg-surface-100 px-3.5 text-body-sm font-semibold whitespace-nowrap text-ink transition-colors hover:bg-surface-300 disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0";
+  "inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-line bg-surface-100 px-3 text-body-sm font-semibold whitespace-nowrap text-ink transition-colors hover:bg-surface-300 disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0";
 
 export function classesBotao(variante: VarianteBotao = "secundario", tamanho: TamanhoBotao = "md", extra = "") {
   return [

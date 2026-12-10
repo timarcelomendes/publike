@@ -556,9 +556,9 @@ export function AcoesDoChamado({
 
   return (
     <div className="flex flex-col gap-2">
-      {/* sempre duas linhas, iguais em todas as pessoas: "Como foi?" com Contratei e Não deu certo; embaixo, leves,
-          em pílulas, falar, currículo e entrevista */}
-      <div className="flex flex-col gap-1.5">
+      {/* numa linha só quando cabe: "Como foi?" com Contratei e Não deu certo; depois, leves, em pílulas, falar,
+          currículo e entrevista. Sem espaço (o celular), as pílulas descem para a linha de baixo */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
         <div className="flex flex-wrap items-center gap-2">
           <span className="w-full text-body-sm text-ink-muted sm:w-auto">Como foi com {primeiro}?</span>
           {podeContratar && (
@@ -595,10 +595,11 @@ export function AcoesDoChamado({
                 setEntrevista((v) => !v);
               }}
               disabled={pendente}
+              aria-label="Marcar entrevista"
               className={classesChip}
             >
               <CalendarPlus aria-hidden />
-              Marcar entrevista
+              Entrevista
             </button>
           )}
         </div>
