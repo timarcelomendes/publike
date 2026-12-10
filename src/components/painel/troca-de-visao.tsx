@@ -13,8 +13,6 @@ const AJUDA: Record<VisaoDoPainel, string> = {
   completo: "Etapas, quadro, entrevistas, resultados e ferramentas.",
 };
 
-const NOME: Record<VisaoDoPainel, string> = { simples: "Painel simples", completo: "Painel completo" };
-
 /**
  * "Painel: Simples | Completo" (claude/plano-painel-simples-e-completo.md): no alto de cada tela do painel de quem
  * contrata, à vista no computador e no celular (no fim do menu, ela se perdia; pedido do Marcelo, 10/12). A escolha
@@ -58,11 +56,12 @@ export function TrocaDeVisao({ visao }: { visao: VisaoDoPainel }) {
       aria-pressed={atual === v}
       disabled={pendente}
       onClick={() => escolher(v)}
-      className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-pill px-4 text-label font-semibold transition-colors disabled:cursor-wait sm:flex-none ${
-        atual === v ? "bg-ink text-surface-100 shadow-sm" : "text-ink-muted hover:bg-surface-300 hover:text-ink"
+      title={AJUDA[v]}
+      className={`flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-pill px-3.5 text-body-sm font-semibold transition-colors disabled:cursor-wait sm:flex-none ${
+        atual === v ? "bg-ink text-surface-100" : "text-ink-muted hover:bg-surface-300 hover:text-ink"
       }`}
     >
-      <Icone aria-hidden className="size-4 shrink-0" />
+      <Icone aria-hidden className="size-3.5 shrink-0" />
       {nome}
       {v === "simples" && atual !== "simples" && ehNovidade(NOVO_PAINEL_SIMPLES) && (
         <span className="rounded-pill bg-ipe px-1.5 text-[11px] leading-[18px] font-semibold text-ink">Novo</span>
@@ -71,26 +70,26 @@ export function TrocaDeVisao({ visao }: { visao: VisaoDoPainel }) {
   );
 
   return (
-    <div
-      data-troca-de-visao
-      className="flex flex-col gap-3 rounded-lg border border-line bg-surface-200 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pl-4"
-    >
-      <div className="min-w-0">
-        <p id={id} className="text-label font-semibold text-ink">
-          {NOME[atual]}
-        </p>
-        <p className="text-body-sm text-ink-muted" aria-live="polite">
-          {erro ? <span className="text-danger">{erro}</span> : AJUDA[atual]}
-        </p>
-      </div>
+    <div data-troca-de-visao className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5">
+      <p className="text-body-sm text-ink-muted max-sm:hidden" aria-live="polite">
+        {erro ? <span className="text-danger">{erro}</span> : AJUDA[atual]}
+      </p>
+      <span id={id} className="sr-only">
+        Painel
+      </span>
       <div
         role="group"
         aria-labelledby={id}
-        className="flex shrink-0 gap-1 rounded-pill border border-line-strong bg-surface-100 p-1"
+        className="flex shrink-0 gap-0.5 rounded-pill border border-line-strong bg-surface-100 p-0.5 max-sm:w-full"
       >
         {opcao("simples", "Simples", Zap)}
         {opcao("completo", "Completo", LayoutGrid)}
       </div>
+      {erro && (
+        <p className="w-full text-right text-body-sm text-danger sm:hidden" role="alert">
+          {erro}
+        </p>
+      )}
     </div>
   );
 }

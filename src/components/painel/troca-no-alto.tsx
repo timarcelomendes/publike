@@ -9,7 +9,7 @@ export async function TrocaNoAltoDoPainel() {
   const visao = await visaoDoPainel();
   if (!visao) return null;
   return (
-    <div className="mb-6 [html[data-sem-linha-painel]_&]:max-lg:hidden print:hidden">
+    <div className="mb-4 [html[data-sem-linha-painel]_&]:max-lg:hidden print:hidden">
       <TrocaDeVisao visao={visao} />
     </div>
   );
