@@ -1112,7 +1112,14 @@ const ESQUEMA_DA_ESCOLHA = {
   },
 };
 
+/** Quem lidera, pelo que contou, e os cargos de liderança que entram na lista da escolha. */
+const LIDERANCA = /(?<!\p{L})(gerente|subgerente|supervisor|supervisora|encarregad[oa]|coordenador|coordenadora|l[ií]der|chefe)(?!\p{L})/iu;
+const TERMOS_DE_LIDERANCA = ["supervisor", "encarregado", "gerente", "líder", "coordenador"];
+
 /**
+ * O nível (10/12/2026; o Junior, gerente de restaurante, loja ou produção, recebeu primeiro "Auxiliar de produção de
+ * padaria" porque era a mais perto; Marcelo: "foi ruim"): a quem lidera, só vagas de liderança.
+ *
  * A IA escolhe as vagas (24/11/2026; Marcelo, com a estudante de recursos humanos que foi supervisora de call center e
  * só recebeu "supervisor comercial", com "Assistente de recursos humanos" no ar perto dela: "quero o máximo de
  * inteligência e resolução"). A busca pelas palavras junta as vagas no ar perto dela e das funções que ela disse (até
@@ -1130,7 +1137,7 @@ async function escolherVagasComIA<A extends { id: string; titulo: string; bairro
   if (!lista.length || !relato.trim()) return null;
   const modelo = await modeloDoAtendimento();
   if (!modelo) return null;
-  const sistema = `Você escolhe vagas para uma pessoa que procura trabalho e conversa com o Publike pelo WhatsApp (vagas em ${ONDE_FUNCIONA}). Leia tudo o que ela contou: o que faz, o que já fez, o que estuda, onde mora e o jeito de trabalho que pediu. Escolha da lista de vagas no ar até ${max} que mais combinam com ela, da melhor para a pior, pelo número. Valem: a função que ela pediu ou faz; o que a experiência dela permite fazer de verdade (o mesmo cargo em outro nível, a mesma área); o que ela estuda (o estágio da área e o cargo de entrada da área, como assistente). Não escolha vaga só porque divide uma palavra com o que ela disse, nem vaga que pede formação que ela não tem. Entre duas tão boas, a mais perto. Se nenhuma combinar de verdade, devolva "vagas" vazio. "exata": true quando a vaga é do que ela pediu ou faz; false quando é uma oportunidade parecida. "abertura": uma frase curta, simpática e honesta, em português do Brasil, sem emoji, que apresenta as vagas escolhidas; quando nenhuma é do que ela pediu, diga isso antes (por exemplo: "Agora não achei vaga de supervisor de call center, mas separei estas que combinam com a sua experiência e com o seu curso de RH:"). Não diga o nome dela, não prometa nada e não cite vaga fora da lista.`;
+  const sistema = `Você escolhe vagas para uma pessoa que procura trabalho e conversa com o Publike pelo WhatsApp (vagas em ${ONDE_FUNCIONA}). Leia tudo o que ela contou: o que faz, o que já fez, o que estuda, onde mora e o jeito de trabalho que pediu. Escolha da lista de vagas no ar até ${max} que mais combinam com ela, da melhor para a pior, pelo número. Valem: a função que ela pediu ou faz; o que a experiência dela permite fazer de verdade (o mesmo cargo em outro nível, a mesma área); o que ela estuda (o estágio da área e o cargo de entrada da área, como assistente). Respeite o nível: a quem já é gerente, supervisor, encarregado, coordenador, líder ou chefe, não ofereça vaga de entrada (auxiliar, ajudante, operador, atendente, vendedor), nem perto de casa; para essa pessoa valem cargos de liderança da mesma área ou de áreas próximas (encarregado, supervisor, líder, subgerente, gerente, coordenador), mesmo mais longe. Não escolha vaga só porque divide uma palavra com o que ela disse, nem vaga que pede formação que ela não tem. Entre duas tão boas, a mais perto. Se nenhuma combinar de verdade, devolva "vagas" vazio. "exata": true quando a vaga é do que ela pediu ou faz; false quando é uma oportunidade parecida. "abertura": uma frase curta, simpática e honesta, em português do Brasil, sem emoji, que apresenta as vagas escolhidas; quando nenhuma é do que ela pediu, diga isso antes (por exemplo: "Agora não achei vaga de supervisor de call center, mas separei estas que combinam com a sua experiência e com o seu curso de RH:"). Não diga o nome dela, não prometa nada e não cite vaga fora da lista.`;
   const mensagem = `O que ela contou:\n${relato.slice(0, 1500)}\n\nO que ela procura, nas palavras da busca: ${funcoes.join(", ") || "não disse"}\n\nAs vagas no ar:\n${lista.map((a, i) => `${i + 1}. ${linha(a)}`).join("\n")}`;
   const pedir = async (uso: "whatsapp_escolher_vagas" | "whatsapp_escolher_vagas_comparar", m: string, fixo: boolean) => {
     const inicio = Date.now();
@@ -1467,9 +1474,14 @@ async function procurarVagas(
     const termos = unicos([...funcoes, ...(busca.parecidas ?? []), ...funcoes.flatMap(termosDaArea)], 8);
     // as das funções e da área primeiro; as mais perto de qualquer função completam (a lista vai até 50: 04/12/2026, com
     // "TI" a busca de texto traz até "cortinas", e as de perto vinham antes e empurravam as de analista de sistemas)
+    // quem lidera (gerente, supervisor, encarregado...): as vagas de liderança da região entram na lista, mesmo com outro
+    // nome de cargo (10/12/2026; o Junior, gerente, recebeu auxiliar de produção, com "Supervisor comercial" e "Cozinheiro
+    // líder" no ar, que a busca pelas palavras dele não trazia)
+    const lidera = LIDERANCA.test(`${busca.relato} ${funcoes.join(" ")}`);
     const listas = await Promise.all([
       ...termos.map((t) => tentar(t, perto)),
       ...funcoes.map((t) => tentar(t, longe)),
+      ...(lidera ? TERMOS_DE_LIDERANCA.map((t) => tentar(t, longe)) : []),
       tentar(null, perto),
     ]);
     const vistas = new Set<string>();
