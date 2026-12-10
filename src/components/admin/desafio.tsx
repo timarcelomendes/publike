@@ -216,10 +216,103 @@ export function NovaSituacao({ titulos, proximos }: { titulos: string[]; proximo
           {ocupado ? "Pensando…" : "Sugerir 3 com IA"}
         </Botao>
       </div>
+      <UmaParaCada
+        titulos={titulos}
+        proximos={proximos}
+        jaNaLista={novas}
+        onNovas={(l) => setNovas((n) => [...l, ...n])}
+      />
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
       {novas.map((n) => (
         <EditorDeSituacao key={`${n.funcao}-${n.numero}-${n.titulo}`} inicial={n} aberto />
       ))}
+    </div>
+  );
+}
+
+/** A segunda-feira da semana da data escolhida ("2026-12-16" vira "2026-12-14"). */
+function segundaDaSemana(data: string) {
+  const d = new Date(`${data}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return null;
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * "Uma para cada função, com a semana" (Marcelo, 10/12/2026): a IA sugere uma situação para cada uma das funções, já
+ * com a semana escolhida. Nada vai ao ar sozinho: cada uma abre no editor, para conferir e aprovar.
+ */
+function UmaParaCada({
+  titulos,
+  proximos,
+  jaNaLista,
+  onNovas,
+}: {
+  titulos: string[];
+  proximos: Record<string, number>;
+  jaNaLista: Linha[];
+  onNovas: (l: Linha[]) => void;
+}) {
+  const [data, setData] = useState("");
+  const [feitas, setFeitas] = useState<number | null>(null);
+  const [falhas, setFalhas] = useState<string[]>([]);
+  const [ocupado, iniciar] = useTransition();
+  const semana = data ? segundaDaSemana(data) : null;
+
+  function gerar() {
+    if (!semana) return;
+    setFalhas([]);
+    setFeitas(0);
+    iniciar(async () => {
+      const novas: Linha[] = [];
+      const erros: string[] = [];
+      // de 3 em 3, para não esperar uma por uma nem cair no limite da IA
+      for (let i = 0; i < FUNCOES_DESAFIO.length; i += 3) {
+        const grupo = FUNCOES_DESAFIO.slice(i, i + 3);
+        const respostas = await Promise.all(grupo.map((f) => sugerirSituacoesComIA(f.id, titulos, 1)));
+        respostas.forEach((r, j) => {
+          const f = grupo[j];
+          if (!r.ok || !r.situacoes[0]) return erros.push(f.nome);
+          const numero = (proximos[f.id] ?? 1) + jaNaLista.filter((n) => n.funcao === f.id).length;
+          novas.push({
+            id: null,
+            funcao: f.id,
+            numero,
+            estado: "sugerida",
+            ...r.situacoes[0],
+            semana,
+          });
+        });
+        setFeitas(Math.min(i + 3, FUNCOES_DESAFIO.length));
+      }
+      setFalhas(erros);
+      onNovas(novas);
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-2 rounded-md border border-line p-3">
+      <p className="text-label">Uma para cada função</p>
+      <p className="text-body-sm text-ink-muted">
+        A IA sugere uma situação para cada uma das {FUNCOES_DESAFIO.length} funções, já com a semana. Confira e aprove
+        cada uma embaixo.
+      </p>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="flex flex-col gap-1 text-label">
+          Semana
+          <input type="date" className={classesEntrada} value={data} onChange={(e) => setData(e.target.value)} />
+        </label>
+        <Botao tamanho="sm" disabled={ocupado || !semana} onClick={gerar}>
+          <Sparkles aria-hidden className="size-4" />
+          {ocupado ? `Pensando… ${feitas ?? 0} de ${FUNCOES_DESAFIO.length}` : "Sugerir uma para cada"}
+        </Botao>
+      </div>
+      {semana && semana !== data && (
+        <p className="text-body-sm text-ink-muted">A semana começa na segunda: {semana.split("-").reverse().join("/")}.</p>
+      )}
+      {falhas.length > 0 && (
+        <Aviso tipo="erro">A IA não sugeriu para: {falhas.join(", ")}. Use o Sugerir 3 com IA nessas.</Aviso>
+      )}
     </div>
   );
 }

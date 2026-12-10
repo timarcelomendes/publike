@@ -197,11 +197,16 @@ export async function ligarAvisosDoDesafio(ligados: boolean): Promise<Resultado>
 export async function sugerirSituacoesComIA(
   funcao: string,
   evitar: string[],
+  quantas = 3,
 ): Promise<{ ok: true; situacoes: SituacaoSugerida[] } | { ok: false; erro: string }> {
   if (!(await bancoDoAdmin())) return { ok: false, erro: "Só a equipe do Publike." };
   if (!ehFuncaoDoDesafio(funcao)) return { ok: false, erro: "Escolha a função." };
   try {
-    const situacoes = await sugerirSituacoes(funcao, evitar.slice(0, 60).map((t) => String(t).slice(0, 40)));
+    const situacoes = await sugerirSituacoes(
+      funcao,
+      evitar.slice(0, 60).map((t) => String(t).slice(0, 40)),
+      Math.min(3, Math.max(1, Math.trunc(Number(quantas)) || 3)),
+    );
     if (!situacoes.length) return { ok: false, erro: "A IA não sugeriu nada agora. Tente de novo." };
     return { ok: true, situacoes };
   } catch (e) {
