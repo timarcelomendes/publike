@@ -15,9 +15,12 @@ export function JanelaDoCurriculo({
   titulo,
   destaque = false,
   tamanho = "sm",
+  leve = false,
   children,
 }: {
   nome: string;
+  /** sem borda, como um link (na linha das ações de quem você já chamou, no painel simples) */
+  leve?: boolean;
   /** o tamanho do botão (o painel simples usa o normal, ao lado do "Chamar no WhatsApp") */
   tamanho?: "sm" | "md";
   /** escuro e maior, no alto da ficha (24/11/2026; Marcelo: "E destaque") */
@@ -45,7 +48,7 @@ export function JanelaDoCurriculo({
           destaque
             ? // sem misturar com as cores do classesBotao (as classes brigariam): escuro, com o tamanho normal
               "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 self-start rounded-md border border-ink bg-ink px-3 text-label sm:px-4 whitespace-nowrap text-surface-100 transition-colors hover:opacity-90 [&_svg]:size-[18px] [&_svg]:shrink-0"
-            : classesBotao("secundario", tamanho, "self-start")
+            : classesBotao(leve ? "fantasma" : "secundario", tamanho, "self-start")
         }
       >
         <FileText aria-hidden />

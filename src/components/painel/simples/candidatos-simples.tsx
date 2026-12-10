@@ -165,7 +165,7 @@ export async function CandidatosSimples({
   };
 
   /** O "Ver currículo": a janela com o currículo e as respostas da vaga (sem currículo, só as respostas). */
-  const verCurriculo = (c: ItemCaixa, tamanho: "sm" | "md" = "md") => {
+  const verCurriculo = (c: ItemCaixa, tamanho: "sm" | "md" = "md", leve = false) => {
     const respostas = c.respostas.filter((r) => r.resposta);
     if (!c.curriculo && !respostas.length) return undefined;
     return (
@@ -173,6 +173,7 @@ export async function CandidatosSimples({
         nome={primeiroNome(c.nome)}
         rotulo={c.curriculo ? "Ver currículo" : "Ver respostas"}
         tamanho={tamanho}
+        leve={leve}
       >
         <div className="flex flex-col gap-5">
           {c.curriculo && (
@@ -302,10 +303,9 @@ export async function CandidatosSimples({
                     destaque={destaque === c.chave}
                     className="flex flex-col gap-3 border-b border-line px-4 py-4 last:border-b-0 sm:px-5"
                   >
-                    {/* no celular, o WhatsApp e o currículo descem para baixo do nome (o nome não fica espremido) */}
-                    <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+                    <div className="flex items-start gap-3">
                       <Avatar nome={c.nome} foto={c.foto} tamanho={40} />
-                      <div className="min-w-0 flex-1 basis-48">
+                      <div className="min-w-0 flex-1">
                         <p className="flex items-center gap-1.5 text-label">
                           <span className="truncate">{c.nome}</span>
                           {c.verificado && <SeloVerificado />}
@@ -314,18 +314,8 @@ export async function CandidatosSimples({
                           {daVaga ? estadoDoChamado(c, agora) : `${c.anuncio_titulo} · ${estadoDoChamado(c, agora)}`}
                         </p>
                       </div>
-                      <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:shrink-0 sm:justify-end">
-                        {zap ? (
-                          <LinkDoWhatsapp href={zap} anuncioId={c.anuncio_id} perfilId={c.perfil_id} />
-                        ) : c.status === "match" ? (
-                          <BotaoLink href={caminhoConversa(c.perfil_id)} tamanho="sm">
-                            <MessagesSquare aria-hidden />
-                            Mensagem
-                          </BotaoLink>
-                        ) : null}
-                        {verCurriculo(c, "sm")}
-                      </div>
                     </div>
+                    {/* as ações alinhadas com o nome (o avatar tem 40 px e o espaço, 12) */}
                     <div className="sm:pl-[52px]">
                       <AcoesDoChamado
                         chave={`chamados:${c.chave}`}
@@ -338,6 +328,19 @@ export async function CandidatosSimples({
                         podeContratar={c.status === "match"}
                         completaAoContratar={c.vagaNoAr && !c.vagaPreenchida && contratados + 1 >= c.vagaQuantas}
                         vaga={c.anuncio_titulo}
+                        contato={
+                          <>
+                            {zap ? (
+                              <LinkDoWhatsapp href={zap} anuncioId={c.anuncio_id} perfilId={c.perfil_id} />
+                            ) : c.status === "match" ? (
+                              <BotaoLink href={caminhoConversa(c.perfil_id)} tamanho="sm" variante="fantasma">
+                                <MessagesSquare aria-hidden />
+                                Mensagem
+                              </BotaoLink>
+                            ) : null}
+                            {verCurriculo(c, "sm", true)}
+                          </>
+                        }
                       />
                     </div>
                   </PessoaNaLista>

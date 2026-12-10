@@ -436,6 +436,7 @@ export function AcoesDoChamado({
   podeContratar,
   completaAoContratar,
   vaga,
+  contato,
 }: {
   chave: string;
   anuncioId: string;
@@ -450,6 +451,8 @@ export function AcoesDoChamado({
   /** contratar esta pessoa completa as vagas (e a vaga está no ar): pergunta se fecha */
   completaAoContratar: boolean;
   vaga: string;
+  /** o WhatsApp (ou a mensagem) e o currículo, na mesma linha das ações, à direita */
+  contato?: ReactNode;
 }) {
   const simples = useSimples();
   const router = useRouter();
@@ -553,38 +556,46 @@ export function AcoesDoChamado({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        {podeContratar && (
-          <button type="button" onClick={contratei} disabled={pendente} className={classesBotao("secundario", "sm")}>
-            <Check aria-hidden />
-            Contratei
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => naoDeuCerto()}
-          disabled={pendente}
-          className={classesBotao("secundario", "sm")}
-        >
-          Não deu certo
-        </button>
-        {podeContratar && !comEntrevista && (
+      {/* sempre duas linhas, iguais em todas as pessoas: "Como foi?" com Contratei e Não deu certo; embaixo, leves,
+          falar, currículo e entrevista (o -ml-3.5 alinha o ícone com o texto de cima) */}
+      <div className="flex flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="w-full text-body-sm text-ink-muted sm:w-auto">Como foi com {primeiro}?</span>
+          {podeContratar && (
+            <button type="button" onClick={contratei} disabled={pendente} className={classesBotao("secundario", "sm")}>
+              <Check aria-hidden />
+              Contratei
+            </button>
+          )}
           <button
             type="button"
-            aria-expanded={entrevista}
-            aria-controls={idForm}
-            onClick={() => {
-              // o dia começa amanhã às 9h (lido só no toque: o relógio não entra na página do servidor)
-              if (!quando) setQuando(amanhaAsNove());
-              setEntrevista((v) => !v);
-            }}
+            onClick={() => naoDeuCerto()}
             disabled={pendente}
-            className={classesBotao("fantasma", "sm")}
+            className={classesBotao("secundario", "sm")}
           >
-            <CalendarPlus aria-hidden />
-            Marcar entrevista
+            Não deu certo
           </button>
-        )}
+        </div>
+        <div className="-ml-3.5 flex flex-wrap items-center">
+          {contato}
+          {podeContratar && !comEntrevista && (
+            <button
+              type="button"
+              aria-expanded={entrevista}
+              aria-controls={idForm}
+              onClick={() => {
+                // o dia começa amanhã às 9h (lido só no toque: o relógio não entra na página do servidor)
+                if (!quando) setQuando(amanhaAsNove());
+                setEntrevista((v) => !v);
+              }}
+              disabled={pendente}
+              className={classesBotao("fantasma", "sm")}
+            >
+              <CalendarPlus aria-hidden />
+              Marcar entrevista
+            </button>
+          )}
+        </div>
       </div>
       {entrevista && (
         <form id={idForm} onSubmit={marcar} className="flex flex-col gap-3 rounded-md bg-surface-300 p-3">
@@ -690,7 +701,7 @@ export function LinkDoWhatsapp({ href, anuncioId, perfilId }: { href: string; an
       target="_blank"
       rel="noopener noreferrer"
       {...marcaDeContato(anuncioId, perfilId, "whatsapp")}
-      className={classesBotao("secundario", "sm", "text-cerrado-text")}
+      className={classesBotao("fantasma", "sm", "text-cerrado-text")}
     >
       <MessageCircle aria-hidden />
       WhatsApp
