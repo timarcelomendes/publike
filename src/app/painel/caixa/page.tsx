@@ -20,6 +20,7 @@ import { EsqueletoLista } from "@/components/painel/esqueleto";
 import { SeletorDeLinks } from "@/components/painel/seletor-de-links";
 import { PreviaPaga } from "@/components/painel/vagas/visoes";
 import { MesaDeCandidatos } from "@/components/painel/mesa-candidatos";
+import { CandidatosSimples } from "@/components/painel/simples/candidatos-simples";
 import { SoComSupabase } from "@/components/so-com-supabase";
 import { Aviso, Vazio } from "@/components/ui/basicos";
 import { BotaoLink, classesBotao } from "@/components/ui/botao";
@@ -30,6 +31,7 @@ import { CLASSE_DA_LISTA_DOS_FILTROS } from "@/lib/filtros-da-mesa";
 import { primeiro } from "@/lib/formato";
 import { montarCaixa } from "@/lib/servidor/caixa";
 import { acessoAsVisoes } from "@/lib/servidor/visoes";
+import { noPainelSimples } from "@/lib/servidor/visao-do-painel";
 import { exigirUsuario } from "@/lib/sessao";
 import { agoraDaRequisicao } from "@/lib/tempo";
 import { UUID } from "@/lib/validacao";
@@ -62,6 +64,18 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/cai
   const sp = await searchParams;
   // a antiga aba "Mensagens novas": as conversas ficam nas Mensagens
   if (primeiro(sp.aba) === "mensagens") redirect("/painel/conversas");
+  // o painel simples (claude/plano-painel-simples-e-completo.md): quem espera você, por vaga, com os três botões
+  if (await noPainelSimples()) {
+    const c = primeiro(sp.c) ?? null;
+    // o aviso da curtida de um serviço (os candidatos são só das vagas) abre o próprio anúncio
+    const doAviso = c?.split(":")[0];
+    if (doAviso && UUID.test(doAviso)) {
+      const anuncio = await obterAnuncio(doAviso);
+      if (anuncio && anuncio.tipo === "servico" && anuncio.autor_id === usuario.id) redirect(`/painel/anuncio/${doAviso}`);
+    }
+    const vaga = primeiro(sp.vaga);
+    return <CandidatosSimples destaque={c} vaga={vaga && UUID.test(vaga) ? vaga : null} />;
+  }
   const agora = await agoraDaRequisicao();
   const [itens, comIA, acesso] = await Promise.all([montarCaixa(agora), ajudaDaIADisponivel(), acessoAsVisoes()]);
 

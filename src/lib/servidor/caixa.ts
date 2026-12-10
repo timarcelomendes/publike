@@ -156,8 +156,11 @@ export function ordenar(aba: Aba | "espera", lista: ItemCaixa[], ordem: Ordem = 
   return l;
 }
 
-/** Todos os candidatos com o que a ficha precisa. null: não deu para ler. */
-export async function montarCaixa(agora: number): Promise<ItemCaixa[] | null> {
+/**
+ * Todos os candidatos com o que a ficha precisa. null: não deu para ler. `semAderencia`: sem o % de cada um (o painel
+ * simples não mostra; poupa as leituras da função de cada vaga e de cada experiência).
+ */
+export async function montarCaixa(agora: number, opcoes: { semAderencia?: boolean } = {}): Promise<ItemCaixa[] | null> {
   const [todos, conversas, espera] = await Promise.all([
     listarMeusCandidatos(),
     conversasPorPessoa(),
@@ -181,16 +184,19 @@ export async function montarCaixa(agora: number): Promise<ItemCaixa[] | null> {
   // o % pelo contexto: a função que a IA leu de cada vaga e de cada experiência (cópias só para a conta; a tela
   // recebe o currículo como está)
   const todosOsCvs = [...curriculos.values()].flatMap((m) => (m ? [...m.values()] : []));
-  const [vagasComCbo, cvsComCbo, diaADia, jeitos, atividades] = await Promise.all([
-    comFuncaoDasVagas([...anuncios.values()].filter((a): a is NonNullable<typeof a> => Boolean(a))),
-    comFuncoes(todosOsCvs),
-    diaADiaDasVagas([...anuncios.keys()]),
-    jeitosDasPessoas(todosOsCvs.map((cv) => cv.perfil_id)),
-    // se cada um fazia as mesmas atividades da vaga (a IA leu; migração 20270831120000)
-    Promise.all([...anuncios.keys()].map(async (id) => [id, await atividadesDaVaga(id)] as const)).then(
-      (l) => new Map(l),
-    ),
-  ]);
+  const leituras = () =>
+    Promise.all([
+      comFuncaoDasVagas([...anuncios.values()].filter((a): a is NonNullable<typeof a> => Boolean(a))),
+      comFuncoes(todosOsCvs),
+      diaADiaDasVagas([...anuncios.keys()]),
+      jeitosDasPessoas(todosOsCvs.map((cv) => cv.perfil_id)),
+      // se cada um fazia as mesmas atividades da vaga (a IA leu; migração 20270831120000)
+      Promise.all([...anuncios.keys()].map(async (id) => [id, await atividadesDaVaga(id)] as const)).then(
+        (l) => new Map(l),
+      ),
+    ]);
+  const nenhuma: Awaited<ReturnType<typeof leituras>> = [[], [], new Map(), new Map(), new Map()];
+  const [vagasComCbo, cvsComCbo, diaADia, jeitos, atividades] = opcoes.semAderencia ? nenhuma : await leituras();
   // o jeito de trabalhar (migração 20270309120000): no currículo da ficha e no match, como sinal
   for (const cv of todosOsCvs) {
     const jeito = jeitos.get(cv.perfil_id);
@@ -220,19 +226,20 @@ export async function montarCaixa(agora: number): Promise<ItemCaixa[] | null> {
       curriculo: cv,
       curriculoFalhou: c.tem_curriculo && doAnuncio === null,
       respostas: perguntas.map((q) => ({ pergunta: q.nome, resposta: textoDaResposta(q, r[q.id]) })),
-      aderencia: a
-        ? calcularAderencia(
-            { ...requisitosDaVaga(vagaComCbo.get(a.id) ?? a), perguntas, dia_a_dia: diaADia.get(a.id) ?? null },
-            {
-              curriculo: cv ? { ...(cvComCbo.get(cv) ?? cv), jeito: cv.jeito } : null,
-              respostas: r,
-              cidade: c.cidade,
-              bairro: c.bairro,
-              atividades: atividades.get(a.id)?.get(c.perfil_id) ?? null,
-            },
-            agora,
-          )
-        : null,
+      aderencia:
+        a && !opcoes.semAderencia
+          ? calcularAderencia(
+              { ...requisitosDaVaga(vagaComCbo.get(a.id) ?? a), perguntas, dia_a_dia: diaADia.get(a.id) ?? null },
+              {
+                curriculo: cv ? { ...(cvComCbo.get(cv) ?? cv), jeito: cv.jeito } : null,
+                respostas: r,
+                cidade: c.cidade,
+                bairro: c.bairro,
+                atividades: atividades.get(a.id)?.get(c.perfil_id) ?? null,
+              },
+              agora,
+            )
+          : null,
       entrevista: e && c.status === "match" && ABERTA.includes(e.situacao) ? e : null,
       naoLidas: naoLidas.get(c.perfil_id) ?? 0,
       endereco: a ? [a.endereco, a.bairro, a.cidade].filter(Boolean).join(", ") : "",

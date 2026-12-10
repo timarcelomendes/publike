@@ -14,6 +14,7 @@ import { vapidPublica } from "@/lib/servidor/ambiente";
 import { contadoresDoPainel } from "@/lib/servidor/contadores-do-painel";
 import { equipeDaConta, minhasContas } from "@/lib/servidor/equipe";
 import { atividadesDoMenu } from "@/lib/servidor/modo";
+import { visaoDoPainel } from "@/lib/servidor/visao-do-painel";
 import { agoraDaRequisicao } from "@/lib/tempo";
 import { MenuPainel } from "./menu-painel";
 
@@ -32,20 +33,23 @@ export async function MenuDaConta({ semAConta = false }: { semAConta?: boolean }
       />
     );
   }
-  const [perfil, atividades, usuario, contas, contadores, copiloto, recursos, agora, curriculo] = await Promise.all([
-    obterMeuPerfil().catch(() => null),
-    atividadesDoMenu(),
-    obterUsuario(),
-    // a conta da pessoa e as das equipes de que faz parte (com mais de uma, dá para trocar)
-    minhasContas().catch(() => []),
-    // os mesmos números da grade do painel
-    contadoresDoPainel(),
-    copilotoLiberado(),
-    recursosPagos(),
-    agoraDaRequisicao(),
-    // undefined: não deu para ler (sem o "Falta")
-    obterMeuCurriculo().catch(() => undefined),
-  ]);
+  const [perfil, atividades, usuario, contas, contadores, copiloto, recursos, agora, curriculo, visao] =
+    await Promise.all([
+      obterMeuPerfil().catch(() => null),
+      atividadesDoMenu(),
+      obterUsuario(),
+      // a conta da pessoa e as das equipes de que faz parte (com mais de uma, dá para trocar)
+      minhasContas().catch(() => []),
+      // os mesmos números da grade do painel
+      contadoresDoPainel(),
+      copilotoLiberado(),
+      recursosPagos(),
+      agoraDaRequisicao(),
+      // undefined: não deu para ler (sem o "Falta")
+      obterMeuCurriculo().catch(() => undefined),
+      // o painel simples ou o completo de quem contrata (null: a conta não contrata)
+      visaoDoPainel(),
+    ]);
   // quem contrata: a conta e o "Publicar vaga" no alto do menu (o painel novo, 08/11/2026)
   const contrata = atividades.includes("contratar") && perfil !== null;
   const agencia = perfil?.tipo === "agencia";
@@ -96,6 +100,7 @@ export async function MenuDaConta({ semAConta = false }: { semAConta?: boolean }
       }
       publicar={contrata ? { foto, agencia } : null}
       vapid={contrata ? vapidPublica() : undefined}
+      visao={visao}
     />
   );
 }

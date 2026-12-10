@@ -195,8 +195,44 @@ export function secoesDoModo(modo: ModoPainel, tipoConta: string | null | undefi
  * Os grupos do menu. Em Contratar, o caminho da vaga, sempre na mesma ordem: a agência tem
  * Clientes e Para o cliente; comércio e empresa, Entrevistas. Os outros modos, um grupo só.
  */
+/**
+ * O painel de quem contrata (10/12/2026, claude/plano-painel-simples-e-completo.md; migração 20280103120000): o
+ * simples (Candidatos, Vagas e Mensagens, a tela de entrada é Candidatos) ou o completo (etapas, quadro, entrevistas,
+ * resultados e as ferramentas). Cada pessoa escolhe a sua; os dois mexem nos mesmos candidatos.
+ */
+export type VisaoDoPainel = "simples" | "completo";
+
+/** O dia em que o painel simples chegou: o "Novo" ao lado da troca fica 21 dias (src/lib/novidade.ts). */
+export const NOVO_PAINEL_SIMPLES = "2026-12-10";
+
+/** As páginas que o painel simples tem (as outras, abertas por um link, continuam as do completo). */
+export const PAGINAS_DO_SIMPLES = ["/painel/caixa", "/painel/anuncios", ...PAGINAS_DE_MENSAGENS];
+
+/** O menu do painel simples: Candidatos, Vagas e Mensagens (o "Publicar vaga" fica no alto, como no completo). */
+export function gruposDoSimples(): GrupoMenu[] {
+  return [
+    {
+      nome: null,
+      secoes: [
+        { href: "/painel/caixa", nome: "Candidatos", icone: "caixa", contador: "responder", jeito: "pilula" },
+        {
+          href: "/painel/anuncios?tipo=vaga",
+          nome: "Vagas",
+          icone: "vagas",
+          contador: "vagasNoAr",
+          jeito: "texto",
+          sufixo: "no ar",
+        },
+        { ...MENSAGENS, jeito: "pilula" },
+      ],
+    },
+  ];
+}
+
 /** O que muda o menu de uma conta além do tipo: se a conta já tem o Copiloto (recurso pago). */
 export type ExtrasDoMenu = {
+  /** o painel simples (só em Contratar): Candidatos, Vagas e Mensagens */
+  simples?: boolean;
   copiloto?: boolean;
   /** as pílulas dos recursos pagos pelo estado da conta (`marcaDoRecurso`); sem elas, a de sempre */
   /** `video` undefined: o banco ainda sem a Entrevista em vídeo (fica fora do menu) */
@@ -210,6 +246,7 @@ export function gruposDoModo(
   extras: ExtrasDoMenu = {},
 ): GrupoMenu[] {
   if (modo !== "contratar") return [{ nome: null, secoes: SECOES[modo] }];
+  if (extras.simples) return gruposDoSimples();
   const agencia = tipoConta === "agencia";
   const caminho: Secao[] = agencia
     ? [

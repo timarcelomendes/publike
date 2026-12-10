@@ -41,8 +41,9 @@ function gravar(trilha: Tela[]) {
 /** O nome da página pelo título da aba ("Candidatos · Publike" → "Candidatos"). */
 function nomeDoTitulo(titulo: string, caminho: string) {
   if (caminho === "/") return "Início";
-  // a primeira página do painel tem o título "Meu painel", mas no menu ela é o "Hoje"
-  if (caminho === "/painel") return "Hoje";
+  // a primeira página do painel tem o título "Meu painel", mas no menu ela é o "Hoje"; no painel simples de quem
+  // contrata, a entrada é Candidatos (claude/plano-painel-simples-e-completo.md)
+  if (caminho === "/painel") return document.querySelector("[data-painel-simples]") ? "Candidatos" : "Hoje";
   // "Pagamentos · Admin · Publike" → "Pagamentos": só o nome da página, sem o site nem o "Admin"
   const nome = titulo.replace(/\s*·\s*Publike\s*$/, "").replace(/\s*·\s*Admin\s*$/, "").trim();
   return !nome || nome.startsWith("Publike") ? "" : nome;

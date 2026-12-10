@@ -4,6 +4,7 @@ import { ContarContato } from "@/components/contar-contato";
 import { MenuDaConta } from "@/components/painel/menu-da-conta";
 import { MenuPainelEsqueleto } from "@/components/painel/menu-painel";
 import { PedidoDoCpf } from "@/components/painel/pedido-do-cpf";
+import { TrocaNoFimDoPainel } from "@/components/painel/troca-no-fim";
 import { Container } from "@/components/ui/basicos";
 
 export const metadata: Metadata = { title: "Meu painel", robots: { index: false } };
@@ -33,6 +34,10 @@ export default function LayoutPainel({ children }: LayoutProps<"/painel">) {
             <PedidoDoCpf />
           </Suspense>
           {children}
+          {/* no celular, a troca do painel de quem contrata (simples ou completo), no fim da tela */}
+          <Suspense fallback={null}>
+            <TrocaNoFimDoPainel />
+          </Suspense>
         </div>
         {/* o toque no WhatsApp, telefone ou e-mail de um candidato (Admin › Retorno) */}
         <ContarContato />

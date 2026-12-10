@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { avisarContato } from "@/lib/contato-candidato";
 
 // Quando a empresa toca no WhatsApp, no telefone ou no e-mail de um candidato, ou a pessoa no de quem publicou (os
 // links marcados com data-contato="<anúncio>:<quem curtiu>" e data-canal), o site avisa o servidor
@@ -15,12 +16,7 @@ export function ContarContato() {
       const [anuncio, perfil] = (alvo.getAttribute("data-contato") ?? "").split(":");
       const canal = alvo.getAttribute("data-canal") ?? "whatsapp";
       if (!anuncio || !perfil) return;
-      const corpo = new Blob([JSON.stringify({ anuncio, perfil, canal })], { type: "application/json" });
-      try {
-        if (!navigator.sendBeacon?.("/api/contato-candidato", corpo)) throw new Error("sem beacon");
-      } catch {
-        fetch("/api/contato-candidato", { method: "POST", body: corpo, keepalive: true }).catch(() => {});
-      }
+      avisarContato(anuncio, perfil, canal);
     }
     document.addEventListener("click", aoClicar, true);
     return () => document.removeEventListener("click", aoClicar, true);

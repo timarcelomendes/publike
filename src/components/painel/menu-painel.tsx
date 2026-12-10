@@ -15,6 +15,7 @@ import {
   type ExtrasDoMenu,
   type ModoPainel,
   type Secao,
+  type VisaoDoPainel,
 } from "@/lib/modo-painel";
 import { SELO_CORTESIA_CURTO } from "@/lib/cortesia";
 import { PilulaFaltaCurriculo } from "../curriculo/sem-curriculo";
@@ -25,6 +26,7 @@ import { ICONES_DO_PAINEL as ICONES } from "./icones-do-painel";
 import { AjudaDoPainel } from "./ajuda-do-painel";
 import { RecolherMenu } from "./recolher-menu";
 import { SemLinhaDoPainel } from "./sem-linha-do-painel";
+import { TrocaDeVisao } from "./troca-de-visao";
 import { ehNovidade } from "@/lib/novidade";
 
 /**
@@ -48,6 +50,7 @@ export function MenuPainel({
   conta = null,
   publicar = null,
   vapid,
+  visao = null,
 }: {
   /** o que a conta faz (a principal primeiro): o menu mostra todas juntas, sem troca de modo */
   atividades: ModoPainel[];
@@ -73,6 +76,8 @@ export function MenuPainel({
   publicar?: { foto: boolean; agencia: boolean } | null;
   /** quem contrata: a chave das notificações, para a linha "Candidatos no celular, na hora" no fim do menu */
   vapid?: string | null;
+  /** quem contrata: o painel simples ou o completo, com a troca no fim do menu (null: a conta não contrata) */
+  visao?: VisaoDoPainel | null;
 }) {
   const caminho = usePathname() ?? "/painel";
   const busca = useSearchParams();
@@ -82,9 +87,14 @@ export function MenuPainel({
   // (o erro "atividades.length" no navegador): sem ela, vale o menu de quem procura trabalho
   const atividades: ModoPainel[] = Array.isArray(recebidas) ? recebidas : ["trabalhar"];
   // todas as atividades da conta juntas, sem troca de modo na tela
-  const grupos = gruposDaConta(atividades, tipoConta, { copiloto, pilulas });
+  const simples = visao === "simples";
+  const grupos = gruposDaConta(atividades, tipoConta, { copiloto, pilulas, simples });
   const outras = outrasDaConta(atividades, grupos);
-  const ativa = secaoAtiva(grupos, outras, caminho, tipo);
+  // no simples, a entrada do painel de quem contrata é Candidatos
+  const ativa =
+    simples && atividades[0] === "contratar" && (caminho === "/painel" || caminho === "/painel/")
+      ? "/painel/caixa"
+      : secaoAtiva(grupos, outras, caminho, tipo);
   const [aberto, setAberto] = useState(false);
   // no celular, os grupos com nome (Atrair, Selecionar, Números, Conta) ficam atrás do "Mais", num quadro embaixo da
   // linha; a linha mostra os principais e, quando a página aberta é de um grupo, ela também (11/11/2026)
@@ -532,6 +542,13 @@ export function MenuPainel({
           </div>
         )}
       </div>
+
+      {/* a troca do painel (simples ou completo); no celular, ela fica no fim das telas do painel */}
+      {visao && (
+        <div className="hidden border-t border-line pt-3 lg:block">
+          <TrocaDeVisao visao={visao} />
+        </div>
+      )}
 
       {publicar && vapid !== undefined && (
         <div className="hidden lg:block" data-menu-some>

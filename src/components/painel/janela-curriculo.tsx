@@ -14,9 +14,12 @@ export function JanelaDoCurriculo({
   rotulo = "Ver currículo completo",
   titulo,
   destaque = false,
+  tamanho = "sm",
   children,
 }: {
   nome: string;
+  /** o tamanho do botão (o painel simples usa o normal, ao lado do "Chamar no WhatsApp") */
+  tamanho?: "sm" | "md";
   /** escuro e maior, no alto da ficha (24/11/2026; Marcelo: "E destaque") */
   destaque?: boolean;
   rotulo?: string;
@@ -42,7 +45,7 @@ export function JanelaDoCurriculo({
           destaque
             ? // sem misturar com as cores do classesBotao (as classes brigariam): escuro, com o tamanho normal
               "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 self-start rounded-md border border-ink bg-ink px-3 text-label sm:px-4 whitespace-nowrap text-surface-100 transition-colors hover:opacity-90 [&_svg]:size-[18px] [&_svg]:shrink-0"
-            : classesBotao("secundario", "sm", "self-start")
+            : classesBotao("secundario", tamanho, "self-start")
         }
       >
         <FileText aria-hidden />

@@ -2654,6 +2654,10 @@ export type Database = {
           etapa_em: string | null;
         }[];
       };
+      // o painel simples e o completo (migração 20280103120000)
+      minha_visao_do_painel: { Args: Record<PropertyKey, never>; Returns: string | null };
+      escolher_visao_do_painel: { Args: { p_visao: string }; Returns: string };
+      chamar_candidato: { Args: { p_anuncio: string; p_perfil: string }; Returns: Json };
       chamar_da_reserva: { Args: { p_anuncio: string; p_perfis: string[] }; Returns: number };
       responder_reserva: { Args: { p_anuncio: string; p_tenho: boolean }; Returns: string };
       salvar_etapa_candidato: {

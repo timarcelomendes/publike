@@ -37,6 +37,8 @@ import type { StatusAnuncio, TipoAnuncio } from "@/lib/tipos";
 import { lerVisao, ordemPedeVoce, resumirVaga, VISOES_PAGAS, type VisaoDasVagas } from "@/lib/visoes-das-vagas";
 import { prontosDasMinhasVagas, vagasDeEstagioComProntos } from "@/lib/servidor/prontos";
 import { minhasVagasNoPrazo } from "@/lib/servidor/conquistas";
+import { noPainelSimples } from "@/lib/servidor/visao-do-painel";
+import { VagasSimples } from "@/components/painel/simples/vagas-simples";
 
 export const metadata: Metadata = { title: "Meus anúncios" };
 
@@ -77,6 +79,8 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/anu
   if (MODO_DEMO) return <SoComSupabase />;
   const sp = await searchParams;
   const usuario = await exigirUsuario("/painel/anuncios");
+  // o painel simples (claude/plano-painel-simples-e-completo.md): as vagas com Ver candidatos, Compartilhar e o "⋯"
+  if (primeiro(sp.tipo) === "vaga" && (await noPainelSimples())) return <VagasSimples contaId={usuario.id} />;
   const [anuncios, perfil, candidatos, extras, daAgencia, soPeloChat, espera] = await Promise.all([
     listarMeusAnuncios(),
     obterMeuPerfil(),

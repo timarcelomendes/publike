@@ -25,6 +25,7 @@ import {
 } from "@/components/painel/cartoes-de-quem-procura";
 import { GradeDoPainel, type BlocoDoPainel } from "@/components/painel/grade-do-painel";
 import { HojeContratar } from "@/components/painel/hoje-contratar";
+import { CandidatosSimples } from "@/components/painel/simples/candidatos-simples";
 import { ICONES_DO_PAINEL } from "@/components/painel/icones-do-painel";
 import { ConviteNotificacoes } from "@/components/convite-notificacoes";
 import { ConviteTesteAndroid } from "@/components/convite-teste-android";
@@ -54,6 +55,7 @@ import { trabalhosParaContar } from "@/lib/curriculo-destaque";
 import { vapidPublica } from "@/lib/servidor/ambiente";
 import { contadoresDoPainel } from "@/lib/servidor/contadores-do-painel";
 import { atividadesDoMenu, modoDaConta } from "@/lib/servidor/modo";
+import { visaoDoPainel } from "@/lib/servidor/visao-do-painel";
 import { listarMeusCandidatos } from "@/lib/dados";
 import { gruposDaConta, gruposDoModo, MODOS, outrasDaConta, type Contadores, type ModoPainel } from "@/lib/modo-painel";
 import { minhasConexoes } from "@/lib/servidor/conexoes";
@@ -98,18 +100,22 @@ const CONVITE_NOTIFICACOES: Record<string, { titulo: string; texto: string }> = 
 async function Conteudo() {
   if (MODO_DEMO) return <SoComSupabase />;
   const usuario = await exigirUsuario("/painel");
-  const [perfil, modo, conversas, conexoes, atividades] = await Promise.all([
+  const [perfil, modo, conversas, conexoes, atividades, visao] = await Promise.all([
     obterMeuPerfil(),
     modoDaConta(),
     conversasPorPessoa(),
     minhasConexoes().catch(() => null),
     atividadesDoMenu(),
+    // o painel simples de quem contrata (claude/plano-painel-simples-e-completo.md): a entrada é Candidatos
+    visaoDoPainel(),
   ]);
   const agora = await agoraDaRequisicao();
   const suspensa = Boolean(perfil?.suspenso_ate && new Date(perfil.suspenso_ate).getTime() > agora);
 
   let pagina;
-  if (modo === "contratar" && perfil) {
+  if (modo === "contratar" && perfil && visao === "simples") {
+    pagina = <CandidatosSimples naEntrada />;
+  } else if (modo === "contratar" && perfil) {
     pagina = <HojeContratar usuario={usuario} perfil={perfil} conversas={conversas} conexoes={conexoes} agora={agora} />;
   } else if (modo === "servicos") {
     const anuncios = await talvez(listarMeusAnuncios(), "os anúncios");
