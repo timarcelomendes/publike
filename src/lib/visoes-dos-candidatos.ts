@@ -70,7 +70,7 @@ export function haQuanto(iso: string | null | undefined, agora: number) {
 export type GrupoDoPedido = "responder" | "logo" | "decidir" | "parado" | "sozinho";
 
 export const GRUPOS_DO_PEDIDO: { valor: GrupoDoPedido; nome: string; vazio?: string }[] = [
-  { valor: "responder", nome: "Esperam a sua resposta" },
+  { valor: "responder", nome: "Esperando você" },
   { valor: "logo", nome: "Entrevistas hoje e amanhã" },
   { valor: "decidir", nome: "Fizeram a entrevista: falta decidir" },
   { valor: "parado", nome: "Falta marcar a entrevista" },

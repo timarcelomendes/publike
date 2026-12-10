@@ -1,4 +1,4 @@
-import { CircleCheck, Handshake, MessageCircleReply, Star, type LucideIcon } from "lucide-react";
+import { ChevronDown, CircleCheck, Handshake, MessageCircleReply, Star, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { oQueFalta, type ChaveDoSelo, type SituacaoDosSelos } from "@/lib/selos";
 
@@ -27,37 +27,45 @@ export function SeusSelos({ situacao }: { situacao: SituacaoDosSelos }) {
             : "Com selo, a vaga aparece com ele para quem procura trabalho e sobe na lista."}
         </p>
       </div>
+      {/* um selo por linha (10/12/2026, claude/plano-painel-simples-e-completo.md: eram três textos longos); o que falta
+          abre no toque */}
       <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface-200 shadow-card">
         {itens.map((i) => {
           const Icone = ICONES[i.chave];
           return (
-            <li key={i.chave} className="flex gap-3 px-4 py-3.5 sm:px-5">
-              <span
-                className={`mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-pill ${
-                  i.ganho ? "bg-cerrado/10 text-cerrado-text" : "bg-surface-300 text-ink-muted"
-                }`}
-              >
-                <Icone aria-hidden className="size-4" />
-              </span>
-              <div className="flex min-w-0 flex-col gap-1">
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-label">
-                  {i.titulo}
+            <li key={i.chave}>
+              <details className="group">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2 sm:px-5 [&::-webkit-details-marker]:hidden">
+                  <span
+                    className={`inline-flex size-8 shrink-0 items-center justify-center rounded-pill ${
+                      i.ganho ? "bg-cerrado/10 text-cerrado-text" : "bg-surface-300 text-ink-muted"
+                    }`}
+                  >
+                    <Icone aria-hidden className="size-4" />
+                  </span>
+                  <span className="min-w-0 flex-1 text-label">{i.titulo}</span>
                   {i.ganho ? (
-                    <span className="inline-flex items-center gap-1 text-body-sm font-semibold text-cerrado-text">
+                    <span className="inline-flex shrink-0 items-center gap-1 text-body-sm font-semibold text-cerrado-text">
                       <CircleCheck aria-hidden className="size-4" />
                       Você tem
                     </span>
                   ) : (
-                    <span className="text-body-sm text-ink-muted">Ainda não</span>
+                    <span className="shrink-0 text-body-sm text-ink-muted">Ainda não</span>
                   )}
-                </p>
-                <p className="text-body-sm text-ink-muted">{i.texto}</p>
-                {i.link && (
-                  <Link href={i.link.href} className="text-body-sm font-semibold text-ink underline underline-offset-2">
-                    {i.link.texto}
-                  </Link>
-                )}
-              </div>
+                  <ChevronDown
+                    aria-hidden
+                    className="size-4 shrink-0 text-ink-muted transition-transform group-open:rotate-180"
+                  />
+                </summary>
+                <div className="flex flex-col gap-1 px-4 pb-3.5 sm:px-5 sm:pl-16">
+                  <p className="text-body-sm text-ink-muted">{i.texto}</p>
+                  {i.link && (
+                    <Link href={i.link.href} className="text-body-sm font-semibold text-ink underline underline-offset-2">
+                      {i.link.texto}
+                    </Link>
+                  )}
+                </div>
+              </details>
             </li>
           );
         })}

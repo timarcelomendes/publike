@@ -16,6 +16,19 @@ type Regra = { caminho: RegExp; ajuda: AjudaDaPagina };
 
 const REGRAS: Regra[] = [
   {
+    caminho: /^\/painel\/ferramentas/,
+    ajuda: {
+      titulo: "Ferramentas",
+      texto:
+        "As ferramentas do painel completo, pelo que você quer fazer: atrair mais gente, escolher melhor e ver os seus números.",
+      dicas: [
+        "As que têm dias grátis dizem quanto falta. Depois do teste, cada uma tem um pouco grátis todo mês.",
+        "Equipe, Configurações, Planos e Assinatura também ficam no menu da sua foto, no alto.",
+        "Quer só o essencial? Troque para o painel simples em “Painel”, no fim do menu.",
+      ],
+    },
+  },
+  {
     caminho: /^\/painel\/?$/,
     ajuda: {
       titulo: "Hoje",

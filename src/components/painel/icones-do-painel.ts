@@ -12,6 +12,7 @@ import {
   CreditCard,
   Eye,
   Gem,
+  LayoutGrid,
   FileText,
   Handshake,
   Heart,
@@ -37,6 +38,7 @@ import type { Secao } from "@/lib/modo-painel";
 
 /** O ícone de cada seção do painel: o mesmo no menu e na grade do painel. */
 export const ICONES_DO_PAINEL: Record<Secao["icone"], LucideIcon> = {
+  ferramentas: LayoutGrid,
   mutirao: CalendarRange,
   convites: Send,
   mapa: MapPinned,

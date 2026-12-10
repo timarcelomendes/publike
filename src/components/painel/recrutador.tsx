@@ -281,14 +281,17 @@ export async function PainelRecrutador({
     const maisAntigo = Math.min(...esperam.map((c) => Date.parse(c.desde)));
     const dias = Math.floor((agora - maisAntigo) / DIA);
     const aceitas = esperam.filter((c) => c.motivo === "retorno").length;
-    const doRetorno = aceitas ? ` ${plural(aceitas, "já aceita espera", "já aceitas esperam")} uma palavra sua.` : "";
+    // as mesmas palavras do painel simples (claude/plano-painel-simples-e-completo.md): "esperam você", "chamou"
+    const doRetorno = aceitas
+      ? ` ${aceitas === 1 ? "1 você chamou e ainda não falou com ela" : `${aceitas} você chamou e ainda não falou com elas`}.`
+      : "";
     cartoes.push({
       grupo: "retorno",
       icone: Clock,
       tom: "urgente",
       principal: true,
       quando: "Agora",
-      titulo: `${plural(esperam.length, "pessoa espera", "pessoas esperam")} o seu retorno`,
+      titulo: `${plural(esperam.length, "pessoa espera", "pessoas esperam")} você`,
       texto: `${[...porVaga]
         .slice(0, 3)
         .map(([id, n]) => `${tituloDe.get(id) ?? "Vaga"}: ${n}`)
@@ -664,7 +667,7 @@ export async function PainelRecrutador({
         (quemContratou.length === 1
           ? q.contato_direto
             ? `${q.aceitos === 1 ? "1 pessoa recebeu" : `${q.aceitos} pessoas receberam`} o seu contato pelo Publike. `
-            : `Você aceitou ${plural(q.aceitos, "pessoa", "pessoas")}. `
+            : `Você chamou ${plural(q.aceitos, "pessoa", "pessoas")}. `
           : `Comece por ${q.titulo}. `) +
         "Toque em quem foi contratado: a pessoa recebe os parabéns, e quem ficou, o retorno.",
       href: `/quem-contratou/${q.token}`,
@@ -697,7 +700,7 @@ export async function PainelRecrutador({
       texto: `${[...porVaga]
         .slice(0, 3)
         .map(([id, n]) => `${tituloDe.get(id) ?? "Vaga"}: ${n}`)
-        .join(". ")}. Você aceitou e ${parados.length === 1 ? "não andou" : "não andaram"}: chame para a entrevista ou dispense, a pessoa fica sabendo. ${parados.length === 1 ? "Está parado" : "O mais antigo está parado"} há ${plural(dias, "dia", "dias")}.`,
+        .join(". ")}. Você chamou e ${parados.length === 1 ? "não andou" : "não andaram"}: marque a entrevista, contrate ou toque em Não seguiu, a pessoa fica sabendo. ${parados.length === 1 ? "Está parado" : "O mais antigo está parado"} há ${plural(dias, "dia", "dias")}.`,
       href: `/painel/caixa?aba=${aba}${porVaga.size === 1 ? `&vaga=${parados[0].anuncio_id}` : ""}`,
       acao: parados.length === 1 ? "Ver o candidato" : "Ver os candidatos",
       pessoas: parados.slice(0, 3).map((c) => primeiroNome(c.perfil_id)),
@@ -927,10 +930,11 @@ export async function PainelRecrutador({
     const parada = ativa && daVaga.length === 0 && diasNoArAgora > 7;
     const ate = ateQuando(v.expira_em);
     const meta = [
-      noCaminho?.prontos.length
+      // "para o cliente" e "com o cliente" são da agência (10/12/2026: apareciam na padaria)
+      agencia && noCaminho?.prontos.length
         ? `${noCaminho.prontos.length} ${noCaminho.prontos.length === 1 ? "pronto" : "prontos"} para o cliente`
         : null,
-      noCaminho?.finalistas.length ? `${noCaminho.finalistas.length} com o cliente` : null,
+      agencia && noCaminho?.finalistas.length ? `${noCaminho.finalistas.length} com o cliente` : null,
       prazoDaVaga.has(v.id) ? textoDoPrazo(prazoDaVaga.get(v.id) as string).replace("o prazo do cliente ", "prazo ") : null,
       parada
         ? `Parada há ${diasNoArAgora} dias`

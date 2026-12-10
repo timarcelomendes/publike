@@ -89,7 +89,9 @@ export function TabelaDasVagas({
 }) {
   const comCliente = grupos.some((g) => g.cliente);
   return (
-    <section aria-labelledby="tabela-vagas" className="flex flex-col gap-3">
+    // pela largura que sobra (a coluna da esquerda do Hoje no computador é estreita): a tabela só quando cabe inteira
+    // (10/12/2026: cortava a coluna Contratados); senão, os cartões
+    <section aria-labelledby="tabela-vagas" className="@container/tabela flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="tabela-vagas" className="text-h2">
           {titulo}
@@ -99,8 +101,8 @@ export function TabelaDasVagas({
         </Link>
       </div>
 
-      {/* no computador: a tabela */}
-      <div className="relative hidden overflow-x-auto rounded-lg border border-line bg-surface-200 shadow-card sm:block">
+      {/* com espaço: a tabela */}
+      <div className="relative hidden overflow-x-auto rounded-lg border border-line bg-surface-200 shadow-card @[44rem]/tabela:block">
         <table className="w-full min-w-[680px] border-collapse text-body">
           <thead>
             <tr className="text-left text-[13px] leading-[18px] text-ink-muted">
@@ -174,8 +176,8 @@ export function TabelaDasVagas({
         </table>
       </div>
 
-      {/* no celular: um cartão por vaga */}
-      <ul className="overflow-hidden rounded-lg border border-line bg-surface-200 shadow-card sm:hidden">
+      {/* no celular (e na coluna estreita): um cartão por vaga */}
+      <ul className="overflow-hidden rounded-lg border border-line bg-surface-200 shadow-card @[44rem]/tabela:hidden">
         {grupos.map((g, gi) => (
           <li key={g.cliente?.nome ?? `grupo-${gi}`} className={gi > 0 ? "border-t border-line" : ""}>
             {comCliente && (

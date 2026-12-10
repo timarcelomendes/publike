@@ -118,7 +118,8 @@ export type Secao = {
     | "planos"
     | "mutirao"
     | "convites"
-    | "mapa";
+    | "mapa"
+    | "ferramentas";
   contador?: keyof Contadores;
   /** como o número aparece: "pilula" (pede ação, em ink), "pronto" (para o cliente, em terra) ou texto discreto */
   jeito?: "pilula" | "pronto" | "texto";
@@ -288,11 +289,10 @@ export function gruposDoModo(
         // Entrevista e Contratados são etapas de Candidatos (parte 2 do claude/plano-painel-simples.md)
         { href: "/painel/caixa", nome: "Candidatos", icone: "caixa", contador: "responder", jeito: "pilula" },
       ];
-  // o menu só navega (29/10/2026, claude/plano-painel-simples.md): sem os números de passo. Desde 11/11/2026 (pedido
-  // do Marcelo, "melhore esse menu"): no lugar de "Ferramentas" e do "Mais ferramentas" com 11 itens, as ferramentas
-  // ficam pelo que a empresa quer fazer, todas à vista: Atrair, Selecionar, Números e, por último, Conta. A "Lista de
-  // candidatos e planilha" sai do menu: fica no botão Lista, em Candidatos
-  const talentos: Secao = { href: "/talentos", nome: "Talentos", icone: "talentos" };
+  // o menu só navega (29/10/2026, claude/plano-painel-simples.md): sem os números de passo. Desde 10/12/2026
+  // (claude/plano-painel-simples-e-completo.md; Marcelo: "não tem boa aderência e não é intuitivo"): os principais e
+  // "Ferramentas", a página com as ferramentas pelo objetivo (Atrair, Selecionar, Números e Conta), que até ali ficavam
+  // todas no menu (até 20 itens). Equipe, Configurações, Planos e Assinatura também ficam no menu da conta (o avatar)
   return [
     {
       nome: null,
@@ -300,10 +300,47 @@ export function gruposDoModo(
         { href: "/painel", nome: "Hoje", icone: "hoje" },
         ...caminho,
         { ...MENSAGENS, jeito: "pilula" },
-        // na empresa, Talentos fica nos principais; na agência, o caminho já é longo e ele abre o Atrair
-        ...(agencia ? [] : [talentos]),
+        // na empresa, Talentos fica nos principais; na agência, o caminho já é longo e ele fica em Ferramentas
+        ...(agencia ? [] : [TALENTOS]),
+        FERRAMENTAS,
       ],
     },
+  ];
+}
+
+const TALENTOS: Secao = { href: "/talentos", nome: "Talentos", icone: "talentos" };
+
+/** A página das ferramentas de quem contrata, no fim dos principais do menu do completo. */
+const FERRAMENTAS: Secao = { href: "/painel/ferramentas", nome: "Ferramentas", icone: "ferramentas" };
+
+/** O que cada ferramenta faz, numa linha (a página Ferramentas). */
+export const DESCRICAO_DAS_FERRAMENTAS: Record<string, string> = {
+  "/talentos": "Quem procura trabalho perto, para convidar",
+  "/painel/links": "A página com todas as suas vagas, para divulgar",
+  "/painel/convites": "Convida sozinho quem combina com a vaga",
+  "/painel/mapa-de-talentos": "Quantas pessoas moram perto de cada vaga",
+  "/painel/visitas": "Quem viu o perfil da sua empresa",
+  "/painel/copiloto": "A IA lê os currículos e diz quem combina com a vaga",
+  "/painel/testes": "Um teste rápido antes da entrevista",
+  "/painel/video": "O candidato grava as respostas; você assiste quando puder",
+  "/painel/mutiroes": "Um dia de entrevistas, com várias pessoas",
+  "/painel/automacoes": "Mensagens e etapas que andam sozinhas",
+  "/painel/numeros": "Quantos se candidataram, foram chamados e contratados",
+  "/painel/salarios": "Quanto se paga em cada função na sua cidade",
+  "/painel/equipe": "Quem da sua equipe usa a conta",
+  "/painel/configuracoes": "O seu processo e o padrão das vagas novas",
+  "/painel/planos": "O que cada plano inclui",
+  "/painel/assinatura": "A sua assinatura e as faturas",
+};
+
+/**
+ * As ferramentas de quem contrata, pelo que a empresa quer fazer (11/11/2026; desde 10/12/2026, na página Ferramentas
+ * e não mais no menu): Atrair, Selecionar, Números e, por último, Conta.
+ */
+export function ferramentasDeContratar(tipoConta: string | null | undefined, extras: ExtrasDoMenu = {}): GrupoMenu[] {
+  const agencia = tipoConta === "agencia";
+  const talentos = TALENTOS;
+  return [
     {
       // chamar gente: a vaga divulgada, o convite a quem combina, quantos moram perto e quem viu a empresa
       nome: "Atrair",
@@ -466,8 +503,46 @@ export function outrasDaConta(atividades: ModoPainel[], grupos: GrupoMenu[]): { 
     .filter((o) => !nosGrupos.has(o.href) && !vistas.has(o.href) && vistas.add(o.href));
 }
 
+/** As páginas das ferramentas de quem contrata: abertas, acendem "Ferramentas" no menu do completo. */
+const PAGINAS_DAS_FERRAMENTAS = [
+  "/talentos",
+  "/painel/links",
+  "/painel/convites",
+  "/painel/mapa-de-talentos",
+  "/painel/visitas",
+  "/painel/copiloto",
+  "/painel/testes",
+  "/painel/video",
+  "/painel/mutiroes",
+  "/painel/automacoes",
+  "/painel/numeros",
+  "/painel/salarios",
+  "/painel/equipe",
+  "/painel/configuracoes",
+  "/painel/planos",
+  "/painel/assinatura",
+  "/painel/assinar",
+  "/painel/faturas",
+  "/painel/etapas",
+];
+
 /** A seção aberta no menu (a mais específica que bate com o endereço). */
 export function secaoAtiva(
+  grupos: GrupoMenu[],
+  outras: { href: string; nome: string }[],
+  caminho: string,
+  tipo: string | null,
+): string | null {
+  const achada = secaoQueBate(grupos, outras, caminho, tipo);
+  if (achada) return achada;
+  // uma ferramenta fora do menu (desde 10/12/2026, na página Ferramentas): acende "Ferramentas"
+  const ferramentas = grupos.some((g) => g.secoes.some((s) => s.href === FERRAMENTAS.href));
+  return ferramentas && PAGINAS_DAS_FERRAMENTAS.some((p) => caminho === p || caminho.startsWith(`${p}/`))
+    ? FERRAMENTAS.href
+    : null;
+}
+
+function secaoQueBate(
   grupos: GrupoMenu[],
   outras: { href: string; nome: string }[],
   caminho: string,

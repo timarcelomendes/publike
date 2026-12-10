@@ -274,6 +274,7 @@ const AJUDA_DAS_SECOES: Record<string, string> = {
   "/painel/contratados": "Quem você contratou",
   "/talentos": "Quem procura trabalho perto",
   "/painel/links": "Para levar gente às suas vagas",
+  "/painel/ferramentas": "Atrair, selecionar e os seus números",
 };
 
 /**

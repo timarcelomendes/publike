@@ -6,6 +6,7 @@ import {
   CircleHelp,
   Eye,
   FileText,
+  Gem,
   GraduationCap,
   Heart,
   Images as Instagram,
@@ -16,6 +17,7 @@ import {
   Newspaper,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Star,
   Sun,
@@ -197,6 +199,23 @@ export function MenuUsuario({
               {!empresa && (
                 <Item href="/cursos" icone={GraduationCap}>
                   Cursos grátis
+                </Item>
+              )}
+              {/* quem contrata: o que era o grupo Conta do menu do painel (10/12/2026, claude/plano-painel-simples-e-
+                  completo.md) */}
+              {empresa && (
+                <Item href="/painel/configuracoes" icone={SlidersHorizontal}>
+                  Configurações do painel
+                </Item>
+              )}
+              {empresa && (
+                <Item href="/painel/equipe" icone={UsersRound}>
+                  Equipe
+                </Item>
+              )}
+              {empresa && (
+                <Item href="/painel/planos" icone={Gem}>
+                  Planos
                 </Item>
               )}
               {empresa && (

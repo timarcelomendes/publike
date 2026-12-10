@@ -166,7 +166,7 @@ export function CandidatosPeloPedido({
         <p className="flex max-w-3xl items-start gap-2 rounded-md bg-surface-300 px-4 py-3 text-body-sm">
           <Lightbulb aria-hidden className="mt-0.5 size-4 shrink-0 text-terra-text" />
           <span>
-            {responder} esperam a sua resposta. Em{" "}
+            {responder} esperam você. Em{" "}
             <Link href={`/painel/caixa/triagem${vaga ? `?vaga=${vaga}` : ""}`} className="font-semibold underline underline-offset-2">
               Decidir um por um
             </Link>{" "}

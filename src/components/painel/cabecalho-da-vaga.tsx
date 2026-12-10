@@ -129,24 +129,14 @@ export async function CabecalhoDaVaga({
       ativa: aba === "candidatos",
       numero: contagem?.total,
     },
+    // as abas da vaga: Candidatos, Editar e Resultados (10/12/2026, claude/plano-painel-simples-e-completo.md); Avaliar
+    // e Automações ficam no "Mais" (aberta uma delas, ela entra aqui, acesa, para a pessoa saber onde está)
     {
-      chave: "avaliar",
-      nome: "Avaliar",
-      href: `/painel/anuncio/${id}/avaliar`,
-      icone: ScanSearch,
-      ativa: noAvaliar,
-      marca: marcaDoAvaliar(
-        ferramentas.map((r) => recursos?.[r]),
-        agora,
-      ),
-    },
-    // as automações da vaga (migrações 20270109120000 e 20270111120000)
-    {
-      chave: "automacoes",
-      nome: "Automações",
-      href: `/painel/anuncio/${id}/automacoes`,
-      icone: Workflow,
-      ativa: aba === "automacoes",
+      chave: "editar",
+      nome: "Editar",
+      href: `/painel/anuncio/${id}/editar`,
+      icone: Pencil,
+      ativa: aba === "editar",
     },
     {
       chave: "numeros",
@@ -154,8 +144,34 @@ export async function CabecalhoDaVaga({
       href: `/painel/anuncio/${id}/numeros`,
       icone: BarChart3,
       ativa: aba === "numeros",
-      novo: true,
     },
+    ...(noAvaliar
+      ? [
+          {
+            chave: "avaliar",
+            nome: "Avaliar",
+            href: `/painel/anuncio/${id}/avaliar`,
+            icone: ScanSearch,
+            ativa: true,
+            marca: marcaDoAvaliar(
+              ferramentas.map((r) => recursos?.[r]),
+              agora,
+            ),
+          },
+        ]
+      : []),
+    // as automações da vaga (migrações 20270109120000 e 20270111120000)
+    ...(aba === "automacoes"
+      ? [
+          {
+            chave: "automacoes",
+            nome: "Automações",
+            href: `/painel/anuncio/${id}/automacoes`,
+            icone: Workflow,
+            ativa: true,
+          },
+        ]
+      : []),
   ];
   return (
     <div className="flex flex-col gap-3">
@@ -186,21 +202,6 @@ export async function CabecalhoDaVaga({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {acoes}
-          <Link
-            href={`/painel/anuncio/${id}/editar`}
-            scroll={false}
-            title="Editar a vaga"
-            aria-current={aba === "editar" ? "page" : undefined}
-            className={`inline-flex min-h-10 items-center gap-2 rounded-md border px-3.5 text-label ${
-              aba === "editar"
-                ? "border-ink bg-ink text-surface-100"
-                : "border-line-strong bg-surface-200 hover:bg-surface-300"
-            }`}
-          >
-            <Pencil aria-hidden className="size-[18px]" />
-            {/* no celular, só o lápis: os três botões cabem numa linha */}
-            <span className="max-sm:sr-only">Editar a vaga</span>
-          </Link>
           {noAr && (
             // o impulso da vaga: desde 14/11/2026, o pacote de candidatos (claude/plano-nova-venda-do-impulso.md)
             <Link
@@ -213,7 +214,14 @@ export async function CabecalhoDaVaga({
             </Link>
           )}
           {noAr && <CopiarLinkDaVaga url={`${SITE_URL}/anuncio/${id}`} />}
-          <MaisDaVaga id={id} noAr={noAr} />
+          <MaisDaVaga
+            id={id}
+            noAr={noAr}
+            avaliar={marcaDoAvaliar(
+              ferramentas.map((r) => recursos?.[r]),
+              agora,
+            )}
+          />
         </div>
       </div>
       {contagem && <LinhaDosNumeros id={id} n={contagem} vagas={anuncio.vagas ?? 1} extra={extra} />}
@@ -222,9 +230,13 @@ export async function CabecalhoDaVaga({
           <ProntosDaVaga id={id} />
         </Suspense>
       )}
-      {/* as 4 abas sempre à vista: lado a lado, com as pílulas, quando cabem; no celular, o ícone em cima do nome */}
+      {/* as abas sempre à vista: lado a lado, com as pílulas, quando cabem; no celular, o ícone em cima do nome */}
       <nav aria-label="Partes da vaga" className="@container/abas">
-        <ul className="grid grid-cols-4 border-b border-line @[42rem]/abas:flex @[42rem]/abas:gap-2">
+        <ul
+          className={`grid border-b border-line @[42rem]/abas:flex @[42rem]/abas:gap-2 ${
+            abas.length > 3 ? "grid-cols-4" : "grid-cols-3"
+          }`}
+        >
           {abas.map((a) => {
             const Icone = a.icone;
             const numero = a.numero != null && a.numero > 0 ? (a.numero > 99 ? "99+" : String(a.numero)) : null;
@@ -364,7 +376,8 @@ function LinhaDosNumeros({
         // a lista de quem espera nesta vaga (a mesma de "Suas vagas" e dos avisos)
         <Link href={listaDeQuemEspera(id)} className={`${item} font-semibold text-terra-text`}>
           <strong className="tabular-nums">{formatarNumero(n.esperam)}</strong>
-          {n.esperam === 1 ? "espera" : "esperam"} {n.retorno ? "o seu retorno" : "a sua resposta"}
+          {/* as mesmas palavras do painel simples (claude/plano-painel-simples-e-completo.md) */}
+          {n.esperam === 1 ? "espera você" : "esperam você"}
         </Link>
       ) : (
         <span className="inline-flex min-h-8 items-center gap-1.5 text-ink-muted">

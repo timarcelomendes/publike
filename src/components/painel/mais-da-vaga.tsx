@@ -1,11 +1,20 @@
 "use client";
 
-import { ChevronDown, Download, Eye, UserPlus } from "lucide-react";
+import { ChevronDown, Download, Eye, ScanSearch, UserPlus, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
 /** O "Mais" do cabeçalho da vaga: o que se usa de vez em quando, fora do caminho. */
-export function MaisDaVaga({ id, noAr }: { id: string; noAr: boolean }) {
+export function MaisDaVaga({
+  id,
+  noAr,
+  avaliar = null,
+}: {
+  id: string;
+  noAr: boolean;
+  /** a pílula das ferramentas de avaliar ("15 dias grátis", "faltam N dias"): Avaliar saiu das abas (10/12/2026) */
+  avaliar?: string | null;
+}) {
   const [aberto, setAberto] = useState(false);
   // de que lado o quadro abre: para a direita do botão, se couber na tela; senão, para a esquerda (19/11/2026, no
   // celular o "Mais" desce para a linha de baixo, à esquerda, e o quadro abria cortado)
@@ -56,6 +65,18 @@ export function MaisDaVaga({ id, noAr }: { id: string; noAr: boolean }) {
               Chamar candidato de fora
             </Link>
           )}
+          {/* Avaliar e Automações saíram das abas da vaga (claude/plano-painel-simples-e-completo.md) */}
+          <Link href={`/painel/anuncio/${id}/avaliar`} className={item} onClick={() => setAberto(false)}>
+            <ScanSearch aria-hidden />
+            <span className="flex min-w-0 flex-1 flex-col">
+              Avaliar os candidatos
+              {avaliar && <span className="text-[12px] leading-4 font-normal text-cerrado-text">{avaliar}</span>}
+            </span>
+          </Link>
+          <Link href={`/painel/anuncio/${id}/automacoes`} className={item} onClick={() => setAberto(false)}>
+            <Workflow aria-hidden />
+            Automações da vaga
+          </Link>
           <Link href={`/anuncio/${id}`} className={item} onClick={() => setAberto(false)}>
             <Eye aria-hidden />
             Ver como o candidato vê
