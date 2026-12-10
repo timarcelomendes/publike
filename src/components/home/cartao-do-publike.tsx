@@ -102,7 +102,7 @@ export function CartaoDoPublike({
     clicou();
     if (navigator.share) {
       try {
-        await navigator.share({ title: "Publike", text: banner.texto ?? banner.titulo, url: url() });
+        await navigator.share({ title: "Publike", url: url() });
       } catch {
         // desistiu do compartilhar
       }

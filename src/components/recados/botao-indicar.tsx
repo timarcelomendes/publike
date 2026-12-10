@@ -36,7 +36,7 @@ export function BotaoIndicar({ recadoId, autor }: { recadoId: string; autor: str
     const toque = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
     if (toque && typeof navigator.share === "function") {
       try {
-        await navigator.share({ title: "Post no Publike", text: texto, url });
+        await navigator.share({ title: "Post no Publike", url });
         return;
       } catch (e) {
         // cancelou: não faz nada; outro erro: abre o quadro

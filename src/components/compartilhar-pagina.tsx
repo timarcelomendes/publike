@@ -44,7 +44,7 @@ export function CompartilharPagina({
     const toque = window.matchMedia("(pointer: coarse)").matches;
     if (toque && typeof navigator.share === "function") {
       try {
-        await navigator.share({ title: "Publike", text: texto, url });
+        await navigator.share({ title: "Publike", url });
         return;
       } catch (e) {
         // cancelou: não faz nada; outro erro: abre o quadro

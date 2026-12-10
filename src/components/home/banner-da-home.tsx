@@ -135,7 +135,7 @@ export function BannerDaHome({ banner }: { banner: BannerNoAr }) {
     marcarVisto(banner.id, true);
     if (navigator.share) {
       try {
-        await navigator.share({ title: "Publike", text: banner.texto ?? banner.titulo, url: url() });
+        await navigator.share({ title: "Publike", url: url() });
         dialogo.current?.close();
         setFechado(true);
       } catch {

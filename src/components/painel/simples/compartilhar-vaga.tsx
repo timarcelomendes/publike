@@ -16,7 +16,7 @@ export function CompartilharVaga({ id, titulo }: { id: string; titulo: string })
     const texto = `Vaga de ${titulo} no Publike. Candidate-se pelo link:`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: titulo, text: texto, url });
+        await navigator.share({ title: titulo, url });
         return;
       } catch {
         // fechou o menu do sistema: segue para copiar

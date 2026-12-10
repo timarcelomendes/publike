@@ -13,7 +13,10 @@ export function BotaoCompartilhar({ titulo, texto }: { titulo: string; texto: st
     const url = `${window.location.href.split("?")[0]}?utm_source=compartilhar&utm_campaign=anuncio`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: titulo, text: texto, url });
+        // só o link (10/12/2026; Marcelo: "quando copio o link, aparece duplicado ao colar [...] não aparece a prévia"):
+        // com o texto junto, o "Copiar" do iPhone levava o link duas vezes, e o WhatsApp não montava a prévia. Sozinho, o
+        // link cola uma vez e a prévia (o título e a imagem da vaga) vem da própria página
+        await navigator.share({ title: titulo, url });
         return;
       } catch {
         // a pessoa fechou o menu: segue para copiar
