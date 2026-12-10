@@ -17,19 +17,22 @@ export async function SecaoComentarios({ anuncioId, agora }: { anuncioId: string
 }
 
 /**
- * No alto da vaga, logo abaixo de quem publicou: "Comentários (3)" (leva à seção) e "Indicar a um amigo" (a janela
- * do e-mail). Antes, os dois ficavam só no fim da página.
+ * "Comentários (3)" (leva à seção), depois da descrição. O "Indicar a um amigo" (a janela do e-mail) foi para o alto da
+ * vaga, ao lado do Compartilhar (10/12/2026; Marcelo: "ninguém fica descendo até o final quando quer compartilhar").
  */
 export async function AtalhosDaVaga({
   anuncioId,
   titulo,
   logado,
   className = "mt-3",
+  comIndicar = true,
 }: {
   anuncioId: string;
   titulo: string;
   logado: boolean;
   className?: string;
+  /** false: o Indicar já está no alto da vaga */
+  comIndicar?: boolean;
 }) {
   if (MODO_DEMO) return null;
   const n = (await comentariosDasVagas([anuncioId]).catch(() => new Map())).get(anuncioId)?.total ?? 0;
@@ -42,7 +45,7 @@ export async function AtalhosDaVaga({
         <MessageCircle aria-hidden className="size-[18px] shrink-0" />
         {n === 0 ? "Comentar" : `${n} ${n === 1 ? "comentário" : "comentários"}`}
       </a>
-      <IndicarNaJanela anuncioId={anuncioId} titulo={titulo} logado={logado} jeito="botao" />
+      {comIndicar && <IndicarNaJanela anuncioId={anuncioId} titulo={titulo} logado={logado} jeito="botao" />}
     </div>
   );
 }

@@ -59,6 +59,7 @@ import { ContarImpulso } from "@/components/anuncio/contar-impulso";
 import { BotaoCompartilhar } from "@/components/anuncio/compartilhar";
 import { QuadroIndicar } from "@/components/anuncio/indicar";
 import { AtalhosDaVaga, SecaoComentarios } from "@/components/anuncio/secao-comentarios";
+import { IndicarNaJanela } from "@/components/anuncio/indicar-por-email";
 import { codigoDaPessoa } from "@/lib/indicacao";
 import { BotaoSeguir } from "@/components/social/botoes";
 import { BotaoSalvarVaga } from "@/components/anuncio/salvar-vaga";
@@ -834,6 +835,14 @@ async function DetalheAnuncio({
           )}
           {/* os selos de quem publicou (migração 20271004120000): a explicação abre no toque */}
           {selos && <SelosDeReputacao selos={selos} tipo={anuncio.autor_tipo} className="mt-2" />}
+          {/* compartilhar e indicar no alto, à vista (10/12/2026; Marcelo: "ninguém fica descendo até o final quando
+              quer compartilhar"); o Comentar continua depois da descrição */}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <BotaoCompartilhar titulo={anuncio.titulo} texto={`${anuncio.titulo} · ${lugar} · Publike`} />
+            {vaga && !proprio && anuncio.status === "ativo" && !anuncio.preenchida_em && (
+              <IndicarNaJanela anuncioId={anuncio.id} titulo={anuncio.titulo} logado={usuario !== null} jeito="botao" />
+            )}
+          </div>
           {nota.total > 0 && (
             <p className="mt-1">
               <a href="#avaliacoes" className="hover:underline">
@@ -1035,6 +1044,7 @@ async function DetalheAnuncio({
                 titulo={anuncio.titulo}
                 logado={usuario !== null}
                 className="mt-5"
+                comIndicar={false}
               />
             </Suspense>
           )}
@@ -1267,7 +1277,7 @@ async function DetalheAnuncio({
             />
           )}
 
-          <div className="flex flex-wrap justify-start gap-2">
+          <div className="flex flex-wrap justify-start gap-2 empty:hidden">
             {vaga && !proprio && (
               <BotaoSalvarVaga
                 anuncioId={anuncio.id}
@@ -1276,7 +1286,6 @@ async function DetalheAnuncio({
                 salvarSozinho={primeiro(sp.salvar) === "1"}
               />
             )}
-            <BotaoCompartilhar titulo={anuncio.titulo} texto={`${anuncio.titulo} · ${lugar} · Publike`} />
           </div>
 
           <div className="flex gap-3 rounded-lg bg-terra-soft p-4 text-body-sm text-ink">
