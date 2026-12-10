@@ -21,6 +21,7 @@ import {
   separarBotoes,
   TextoDoWhatsapp,
 } from "./conversa-whatsapp-visual";
+import { CopiarConversa } from "./copiar-conversa";
 
 // A janela flutuante das conversas do WhatsApp (19/11/2026; Marcelo: "deixa o chat aberto em uma janela flutuante
 // [...] exibir somente quando acessar o admin"). Fica no layout do Admin: aberta, continua aberta enquanto se navega
@@ -269,6 +270,7 @@ function Conversa({
       <div className={`flex items-center justify-between gap-2 px-3 py-2 text-body-sm ${equipe ? "bg-terra-soft" : "bg-tom-servico"}`}>
         <span>{equipe ? "A equipe está respondendo" : "O Publike responde sozinho"}</span>
         <span className="flex shrink-0 gap-1.5">
+          <CopiarConversa nome={c.nome} final={c.final} mensagens={c.mensagens} compacto />
           {[
             ...(equipe ? [{ rotulo: "Devolver com os botões", comBotoes: true }] : []),
             { rotulo: equipe ? "Devolver" : "Pegar", comBotoes: false },

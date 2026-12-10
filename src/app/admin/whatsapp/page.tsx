@@ -1,3 +1,4 @@
+import { CopiarConversa } from "@/components/admin/copiar-conversa";
 import { CircleCheck, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -1990,7 +1991,10 @@ function ConversaDoWhatsapp({
                 : " · pegue a conversa para responder você mesmo: a pessoa recebe o aviso"}
             </span>
           </p>
-          <SituacaoDaConversa conversa={c.chave} situacao={c.situacao} />
+          <span className="flex flex-wrap items-center gap-2">
+            <CopiarConversa nome={c.nome} final={c.final ?? null} mensagens={c.mensagens} />
+            <SituacaoDaConversa conversa={c.chave} situacao={c.situacao} />
+          </span>
         </div>
       </header>
 
