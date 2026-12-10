@@ -42,6 +42,7 @@ let falharArquivo = false;
 let falaTranscrita = "Oi, tudo bem? Queria saber como funciona";
 let modeloEscolhido = "gpt-6-luna";
 let astronauta = false;
+let semCarteiraNoAr = false;
 // sem vaga nenhuma no ar (para o "não achei"); e as mais novas, sem lugar
 let semVagaNenhuma = false;
 let recentes = false;
@@ -158,6 +159,8 @@ globalThis.fetch = (async (url: any, init: any) => {
     // diarista: uma vaga (de diária); e as de diária de outras funções, perto (22/11/2026: "Não tem diária?")
     if (t === "diarista" && corpo.p_regime === "diaria") return json([vaga("dd1", "Diarista", { regime: "diaria" })]);
     if (!t && corpo.p_regime === "diaria" && corpo.p_por_distancia) return json([vaga("0a", "Ajudante de obra", { regime: "diaria" })]);
+    // sem carteira (10/12/2026): perto, uma vaga CLT e uma de autônomo
+    if (!t && !corpo.p_regime && corpo.p_por_distancia && semCarteiraNoAr) return json([vaga("0c", "Auxiliar de cozinha CLT", { regime: "clt" }), vaga("0b", "Pintor autônomo", { regime: "autonomo" })]);
     if (/cozinh/.test(t) || (!t && corpo.p_por_distancia && corpo.p_raio_km !== 100)) return json([vagaCozinheira]);
     // as mais perto de qualquer função, só para quem disse uma função que não existe aqui
     if (!t && astronauta) return json([vagaCozinheira]);
@@ -1224,6 +1227,20 @@ async function main() {
     "o jeito de trabalho: do texto, fora da função e o filtro da vaga",
     [a.jeitoDoTexto("Sou PCD em busca do primeiro emprego, o que der pra mim eu faço"), a.funcaoSemJeito("atendimento home office")],
   );
+  // 22a3b. "não quero assinar carteira" (10/12/2026: a ajudante que disse isso recebeu três vagas CLT)
+  conferir(
+    ["Quero como ajudante Não quero assinar carteira", "sem carteira assinada", "não posso ser registrada", "nao quero clt"].every(
+      (t) => a.jeitoDoTexto(t).includes("sem_carteira"),
+    ) &&
+      !a.jeitoDoTexto("quero carteira assinada").includes("sem_carteira") &&
+      a.vagaDoJeito({ regime: "diaria" }, ["sem_carteira"]) &&
+      a.vagaDoJeito({ regime: "autonomo" }, ["sem_carteira"]) &&
+      !a.vagaDoJeito({ regime: "clt" }, ["sem_carteira"]) &&
+      !a.vagaDoJeito({ regime: null }, ["sem_carteira"]) &&
+      a.funcaoSemJeito("ajudante sem carteira") === "ajudante",
+    "sem carteira: do texto e o filtro da vaga",
+    ["Quero como ajudante Não quero assinar carteira", "nao quero clt"].map((t) => a.jeitoDoTexto(t)),
+  );
   // 22a4. mora fora e a IA não marcou: sem as vagas daqui (20/11/2026, revendo as conversas)
   conferir(
     a.lugarDeFora("auxiliar de cozinha e moro na Zn sp freguesia do ó") === "SP" &&
@@ -1462,6 +1479,27 @@ async function main() {
     "diarista que pede diária: as outras vagas de diária, não as de carteira",
     corpo(r.msgs[0]),
   );
+  // 22b5c. "Não quero assinar carteira" (10/12/2026: a ajudante recebeu três vagas CLT): serviços gerais só tem com
+  // carteira, e ela não recebe essa; recebe as vagas sem carteira de outras funções
+  respostaIA = ia("Olha as vagas:", {
+    perfil: "trabalho",
+    acao: "buscar_vagas",
+    busca: { texto: "auxiliar de serviços gerais", funcoes: ["auxiliar de serviços gerais"], parecidas: [], jeito: ["sem_carteira"], categoria: "todas", cidade: "Goiânia", bairro: "Setor Bueno", fora: "" },
+  });
+  semCarteiraNoAr = true;
+  r = await rodar("Não quero assinar carteira", {
+    perfil: "trabalho",
+    historico: [...procurando, { de: "pessoa", texto: "auxiliar de serviços gerais, moro no setor bueno" }, { de: "pessoa", texto: "Não quero assinar carteira" }],
+  });
+  conferir(
+    corpo(r.msgs[0]).includes("*Pintor autônomo*") &&
+      !corpo(r.msgs[0]).includes("*Auxiliar de Serviços Gerais*") &&
+      !corpo(r.msgs[0]).includes("CLT*") &&
+      corpo(r.msgs[0]).includes("sem carteira assinada"),
+    "sem carteira: as vagas sem carteira de outras funções, nenhuma CLT",
+    corpo(r.msgs[0]),
+  );
+  semCarteiraNoAr = false;
   // 22b6. a mesma área, pela lista do Publike: faxineira vê limpeza
   respostaIA = ia("Olha as vagas:", {
     perfil: "trabalho",

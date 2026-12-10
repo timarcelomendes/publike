@@ -402,7 +402,7 @@ const ESQUEMA = {
           texto: { type: "string" },
           funcoes: { type: "array", items: { type: "string" } },
           parecidas: { type: "array", items: { type: "string" } },
-          jeito: { type: "array", items: { type: "string", enum: ["sem_experiencia", "pcd", "diaria", "freelance", "remoto", "meio_periodo", "fim_de_semana", "qualquer"] } },
+          jeito: { type: "array", items: { type: "string", enum: ["sem_experiencia", "pcd", "diaria", "freelance", "remoto", "meio_periodo", "fim_de_semana", "sem_carteira", "qualquer"] } },
           categoria: {
             type: "string",
             enum: [...CATEGORIAS.map((c) => c.slug), "todas"],
@@ -781,7 +781,7 @@ export function lugarDaBusca(cidade: string, bairro: string): Local | null {
 }
 
 const REGRAS_DA_BUSCA =
-  `Preencha "busca.texto" com o que ela faz, como ela falou ("vigilante patrimonial", "auxiliar de costura e de cozinha"); "busca.funcoes" com cada função que ela disse, separada, no singular e com o nome que os anúncios usam (até 3: ["auxiliar de costura", "auxiliar de cozinha"]); "busca.parecidas" com até 4 outras funções que essa pessoa consegue fazer com a experiência que tem, do mesmo ramo, as mais próximas primeiro (vigilante: vigia, porteiro, controlador de acesso; auxiliar de costura: costureira, auxiliar de produção têxtil, arrematadeira; auxiliar de cozinha: ajudante de cozinha, cozinheira, auxiliar de padaria; cargo de liderança: o mesmo cargo em outro nível da mesma área, como supervisor de logística: coordenador de logística, encarregado de logística, gerente de logística). O que ela estuda também conta (24/11/2026: a estudante de recursos humanos que foi supervisora de call center só recebeu vaga de supervisor): quem diz que estuda, faz faculdade ou curso técnico, ou se formou numa área ("estudante de recursos humanos", "cursando enfermagem", "técnico em logística") ganha em "busca.funcoes", além do trabalho que já fez, o estágio da área ("estágio em recursos humanos") e a função de entrada da área ("assistente de recursos humanos"); quem já se formou, só a função de entrada. Cuidado com as parecidas: elas aparecem quando não há vaga da função, como oportunidades que podem combinar com o perfil, então nunca ponha uma função só porque divide uma palavra (auxiliar de escritório não é parecida com auxiliar de costura) nem funções que pedem outra formação; na dúvida, deixe de fora; "busca.jeito" com o jeito de trabalho que ela pediu, se pediu: "sem_experiencia" (primeiro emprego, nunca trabalhou, sem experiência), "pcd" (pessoa com deficiência), "diaria", "freelance", "remoto" (home office), "meio_periodo", "fim_de_semana" e "qualquer" (topa o que tiver, outras áreas, o que aparecer); senão, []. O jeito não é função: "primeiro emprego", "PCD", "diária" e "home office" vão em "busca.jeito", nunca em "busca.funcoes" (em "atendimento home office", a função é "atendimento"); quem pede as vagas de uma área sem dizer o cargo ("Quero vagas de contábil e fiscal", da página e do anúncio da área) vai com as funções de entrada da área: contábil e fiscal = ["auxiliar fiscal", "auxiliar contábil", "auxiliar de departamento pessoal"], com as parecidas ["assistente fiscal", "assistente contábil", "analista fiscal", "auxiliar financeiro"];`;
+  `Preencha "busca.texto" com o que ela faz, como ela falou ("vigilante patrimonial", "auxiliar de costura e de cozinha"); "busca.funcoes" com cada função que ela disse, separada, no singular e com o nome que os anúncios usam (até 3: ["auxiliar de costura", "auxiliar de cozinha"]); "busca.parecidas" com até 4 outras funções que essa pessoa consegue fazer com a experiência que tem, do mesmo ramo, as mais próximas primeiro (vigilante: vigia, porteiro, controlador de acesso; auxiliar de costura: costureira, auxiliar de produção têxtil, arrematadeira; auxiliar de cozinha: ajudante de cozinha, cozinheira, auxiliar de padaria; cargo de liderança: o mesmo cargo em outro nível da mesma área, como supervisor de logística: coordenador de logística, encarregado de logística, gerente de logística). O que ela estuda também conta (24/11/2026: a estudante de recursos humanos que foi supervisora de call center só recebeu vaga de supervisor): quem diz que estuda, faz faculdade ou curso técnico, ou se formou numa área ("estudante de recursos humanos", "cursando enfermagem", "técnico em logística") ganha em "busca.funcoes", além do trabalho que já fez, o estágio da área ("estágio em recursos humanos") e a função de entrada da área ("assistente de recursos humanos"); quem já se formou, só a função de entrada. Cuidado com as parecidas: elas aparecem quando não há vaga da função, como oportunidades que podem combinar com o perfil, então nunca ponha uma função só porque divide uma palavra (auxiliar de escritório não é parecida com auxiliar de costura) nem funções que pedem outra formação; na dúvida, deixe de fora; "busca.jeito" com o jeito de trabalho que ela pediu, se pediu: "sem_experiencia" (primeiro emprego, nunca trabalhou, sem experiência), "pcd" (pessoa com deficiência), "diaria", "freelance", "remoto" (home office), "meio_periodo", "fim_de_semana", "sem_carteira" (não quer carteira assinada, sem registro, sem CLT) e "qualquer" (topa o que tiver, outras áreas, o que aparecer); senão, []. O jeito não é função: "primeiro emprego", "PCD", "diária" e "home office" vão em "busca.jeito", nunca em "busca.funcoes" (em "atendimento home office", a função é "atendimento"); quem pede as vagas de uma área sem dizer o cargo ("Quero vagas de contábil e fiscal", da página e do anúncio da área) vai com as funções de entrada da área: contábil e fiscal = ["auxiliar fiscal", "auxiliar contábil", "auxiliar de departamento pessoal"], com as parecidas ["assistente fiscal", "assistente contábil", "analista fiscal", "auxiliar financeiro"];`;
 
 // --- As vagas da função (19/11/2026; Marcelo: "privilegiar a função solicitada, mesmo que mais longe, cidade e região"
 // e "se não tiver a profissão, exibir vagas semelhantes [...] deixar claro ao usuário [...] cuidado com essa lista") --
@@ -987,6 +987,7 @@ export const JEITOS = {
   remoto: "home office",
   meio_periodo: "de meio período",
   fim_de_semana: "de fim de semana",
+  sem_carteira: "sem carteira assinada",
   qualquer: "",
 } as const;
 export type Jeito = keyof typeof JEITOS;
@@ -1000,6 +1001,11 @@ const PALAVRAS_DO_JEITO: [Jeito, RegExp][] = [
   ["remoto", /\b(home ?office|remoto|remota|trabalhar de casa|de casa pela internet)\b/g],
   ["meio_periodo", /\b(meio periodo|meio expediente|part ?time)\b/g],
   ["fim_de_semana", /\b(fins? de semana|finais de semana|sabado e domingo)\b/g],
+  // 10/12/2026: "Quero como ajudante / Não quero assinar carteira" recebeu três vagas CLT
+  [
+    "sem_carteira",
+    /\b(sem (assinar a? ?)?(carteira|registro)|nao (quero|posso|gostaria de) (assinar|ter|trabalhar de|trabalhar com)? ?(a )?carteira|nao (quero|posso) (ser )?registrad[oa]|sem clt|nao quero clt)\b/g,
+  ],
   ["qualquer", /\b(qualquer (coisa|area|vaga|servico|funcao|trabalho)|o que tiver|o que aparecer|o que der|outras areas|qualquer uma)\b/g],
 ];
 
@@ -1041,11 +1047,16 @@ export function vagaDoJeito(a: Vinda, jeitos: readonly Jeito[]) {
         return a.jornada === "meio_periodo";
       case "fim_de_semana":
         return a.jornada === "fim_de_semana";
+      case "sem_carteira":
+        return Boolean(a.regime && REGIMES_SEM_CARTEIRA.has(a.regime));
       default:
         return true;
     }
   });
 }
+
+/** Os regimes sem carteira assinada (o "não quero assinar carteira"). */
+const REGIMES_SEM_CARTEIRA = new Set(["diaria", "freelance", "produtividade", "autonomo", "pj"]);
 
 /** "que aceitam sem experiência e para PCD" (sem o "qualquer"). */
 const nomeDoJeito = (jeitos: readonly Jeito[]) => listaE(jeitos.map((j) => JEITOS[j]).filter(Boolean));
@@ -1054,7 +1065,7 @@ const nomeDoJeito = (jeitos: readonly Jeito[]) => listaE(jeitos.map((j) => JEITO
 // outra pessoa que também é freelancer: "tem que perguntar o que ela quer fazer como freelancer"): freelance, diária,
 // home office, meio período e fim de semana dizem como, não o quê. Pergunta a função antes de buscar. O "primeiro
 // emprego", o PCD e o "qualquer coisa" seguem com as vagas mais perto.
-const JEITOS_QUE_PEDEM_A_FUNCAO: readonly Jeito[] = ["freelance", "diaria", "remoto", "meio_periodo", "fim_de_semana"];
+const JEITOS_QUE_PEDEM_A_FUNCAO: readonly Jeito[] = ["freelance", "diaria", "remoto", "meio_periodo", "fim_de_semana", "sem_carteira"];
 
 /** A pergunta da função, com o jeito que ela pediu ("Que tipo de trabalho de freelance você procura?"). */
 export function perguntaDaFuncao(jeitos: readonly Jeito[], comBairro: boolean) {
@@ -1242,8 +1253,10 @@ async function procurarVagas(
   const jeitosPedidos = (busca.jeito ?? []).filter((j) => j !== "qualquer");
   let jeitos = jeitosPedidos;
   let semOJeito = false;
+  const semCarteira = jeitosPedidos.includes("sem_carteira");
   const soltarOJeito = () => {
-    if (semOJeito || !jeitos.length) return false;
+    // "sem carteira" não se solta: as vagas de carteira assinada são as que ela recusou
+    if (semOJeito || !jeitos.length || semCarteira) return false;
     jeitos = [];
     semOJeito = true;
     return true;
@@ -1262,20 +1275,23 @@ async function procurarVagas(
       p_texto: texto,
       p_categoria: categoria,
       p_regime: regime,
-      p_limite: jeitos.length ? 60 : 20,
+      p_limite: jeitos.length || semCarteira ? 60 : 20,
     } as never);
     const lista = ((error ? [] : (data ?? [])) as unknown as (Anuncio & Vinda)[]).filter((a) => !pareceQuemProcura(a.titulo));
-    if (!jeitos.length || !lista.length) return lista;
+    // quem não quer carteira assinada não recebe vaga CLT nem quando a busca solta o jeito (10/12/2026: "Não quero
+    // assinar carteira" recebeu três vagas CLT)
+    const filtro = semCarteira && !jeitos.includes("sem_carteira") ? [...jeitos, "sem_carteira" as const] : jeitos;
+    if (!filtro.length || !lista.length) return lista;
     // o que a busca não traz (a experiência, PCD, o modelo e a jornada), para o filtro do jeito
     const { data: mais } = await criarClientePublico()
       .from("anuncios")
-      .select("id, experiencia, pcd, modelo, jornada")
+      .select("id, experiencia, pcd, modelo, jornada, regime")
       .in(
         "id",
         lista.map((a) => a.id),
       );
     const porId = new Map(((mais ?? []) as ({ id: string } & Vinda)[]).map((x) => [x.id, x]));
-    return lista.filter((a) => vagaDoJeito({ ...a, ...porId.get(a.id) }, jeitos));
+    return lista.filter((a) => vagaDoJeito({ ...a, ...porId.get(a.id) }, filtro));
   };
 
   /** `km`: das mais perto, de qualquer função (a distância vai na linha) */
@@ -1648,7 +1664,12 @@ async function procurarVagas(
     texto,
     quantas: n,
     // a frase da IA, quando ela escolheu as vagas (já diz quando não é do que a pessoa pediu)
-    abertura: aberturaDaIA ?? abertura,
+    // sem vaga do jeito pedido ("sem carteira assinada"), a frase da IA vem depois do aviso
+    abertura: aberturaDaIA
+      ? semOJeito && pedido
+        ? `Agora não achei vaga ${pedido}${funcoes.length ? ` de ${listaE(funcoes)}` : ""}. ${aberturaDaIA}`
+        : aberturaDaIA
+      : abertura,
     /** só vagas de outras funções: o currículo vai junto */
     outras: Boolean(usadas[0].outras),
     mais: achadas.length > n || longe1.length ? { titulo: "Ver mais vagas", caminho: `/?${p}` } : null,
