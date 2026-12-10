@@ -11,6 +11,12 @@ import type { Estudo } from "./tipos";
 /** O cookie do "Entendi" do aviso do painel simples (a primeira vez): o servidor decide, sem pular a tela depois. */
 export const COOKIE_AVISO_SIMPLES = "publike_aviso_simples";
 
+/**
+ * A equipe vendo como o dono (só olhar) troca entre o simples e o completo sem gravar nada na conta: a escolha fica
+ * neste cookie, com a conta olhada ("<conta>:<visão>"), por 1 hora, o prazo do "Ver como o dono".
+ */
+export const COOKIE_VISAO_OLHANDO = "publike_visao_olhando";
+
 /** A mensagem pronta do "Chamar no WhatsApp": o nome da pessoa, a empresa e a vaga (o link vai na linha de baixo). */
 export function mensagemDoChamado({
   primeiro,

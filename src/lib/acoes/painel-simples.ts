@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { cookies } from "next/headers";
 import { after } from "next/server";
 import { MENSAGEM_DEMO, MODO_DEMO } from "@/lib/config";
 import { caminhoConversa } from "@/lib/conversas";
@@ -8,7 +9,7 @@ import { faltaContatoParaAceitar, obterUsuario } from "@/lib/dados";
 import { mensagemDeErro } from "@/lib/erros";
 import { linkWhatsApp } from "@/lib/formato";
 import { linkDoMatch, mensagemComLink } from "@/lib/link-do-match";
-import { mensagemDoChamado } from "@/lib/painel-simples";
+import { COOKIE_VISAO_OLHANDO, mensagemDoChamado } from "@/lib/painel-simples";
 import { processarFilas } from "@/lib/servidor/filas";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import type { Resultado } from "@/lib/tipos";
@@ -16,11 +17,24 @@ import { UUID } from "@/lib/validacao";
 
 // O painel simples e o completo (claude/plano-painel-simples-e-completo.md; migração 20280103120000).
 
-/** A troca de visão ("Painel: Simples | Completo", no fim do menu e no fim das telas do painel no celular). */
+/** A troca de visão ("Painel: Simples | Completo", no alto das telas do painel). */
 export async function escolherVisaoDoPainel(visao: string): Promise<Resultado> {
   if (MODO_DEMO) return { ok: false, erro: MENSAGEM_DEMO };
   if (visao !== "simples" && visao !== "completo") return { ok: false, erro: "Pedido inválido." };
-  if (!(await obterUsuario())) return { ok: false, erro: "Entre na sua conta.", ir: "/entrar?next=/painel" };
+  const usuario = await obterUsuario();
+  if (!usuario) return { ok: false, erro: "Entre na sua conta.", ir: "/entrar?next=/painel" };
+  // a equipe vendo como o dono: troca só para quem olha (o banco não grava nada nesse modo)
+  if (usuario.olhando) {
+    (await cookies()).set(COOKIE_VISAO_OLHANDO, `${usuario.id}:${visao}`, {
+      path: "/",
+      maxAge: 60 * 60,
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+    });
+    refresh();
+    return { ok: true };
+  }
   const { error } = await (await criarClienteServidor()).rpc("escolher_visao_do_painel", { p_visao: visao });
   if (error) {
     // sem a migração, o painel fica o completo de sempre

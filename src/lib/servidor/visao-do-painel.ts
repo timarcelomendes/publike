@@ -5,7 +5,7 @@ import { MODO_DEMO } from "@/lib/config";
 import { obterUsuario } from "@/lib/dados";
 import type { ModoPainel, VisaoDoPainel } from "@/lib/modo-painel";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
-import { COOKIE_AVISO_SIMPLES } from "@/lib/painel-simples";
+import { COOKIE_AVISO_SIMPLES, COOKIE_VISAO_OLHANDO } from "@/lib/painel-simples";
 import { atividadesDoMenu } from "./modo";
 
 /**
@@ -15,13 +15,20 @@ import { atividadesDoMenu } from "./modo";
  * completo de sempre.
  */
 export const visaoDoPainel = cache(async (): Promise<VisaoDoPainel | null> => {
-  if (MODO_DEMO || !(await obterUsuario().catch(() => null))) return null;
+  const usuario = MODO_DEMO ? null : await obterUsuario().catch(() => null);
+  if (!usuario) return null;
   const atividades = await atividadesDoMenu().catch((): ModoPainel[] => []);
   if (!atividades.includes("contratar")) return null;
+  // a equipe vendo como o dono: a troca feita enquanto olha (o cookie é da conta olhada)
+  if (usuario.olhando) {
+    const [conta, visao] = ((await cookies()).get(COOKIE_VISAO_OLHANDO)?.value ?? "").split(":");
+    if (conta === usuario.id && (visao === "simples" || visao === "completo")) return visao;
+  }
   try {
     const { data, error } = await (await criarClienteServidor()).rpc("minha_visao_do_painel");
     if (!error) return data === "simples" ? "simples" : "completo";
-    if (error.code !== "PGRST202") console.error(`Publike: falha ao ler a visão do painel: ${error.message}`);
+    // 25006: olhando uma conta que nunca abriu o painel (a primeira vez grava a regra, e o modo é só leitura)
+    if (error.code !== "PGRST202" && error.code !== "25006") console.error(`Publike: falha ao ler a visão do painel: ${error.message}`);
   } catch (e) {
     console.error("Publike: falha ao ler a visão do painel:", e);
   }

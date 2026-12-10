@@ -504,7 +504,8 @@
   "20271231120000_confidencial_para_a_equipe",
   "20280101120000_confidencial_ao_olhar_como",
   "20280102120000_banco_mais_leve",
-  "20280103120000_painel_simples"
+  "20280103120000_painel_simples",
+  "20280104120000_visao_ao_olhar_como"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -4440,7 +4441,7 @@
   "f|public.minha_proposta(p_anuncio uuid)": "bd4df3dba6",
   "f|public.minha_reputacao()": "63d09dce1f",
   "f|public.minha_rota_curriculo(p_rota uuid)": "b4da5066f0",
-  "f|public.minha_visao_do_painel()": "398cb6bd08",
+  "f|public.minha_visao_do_painel()": "c6616fd209",
   "f|public.minha_vitrine()": "a49f14552e",
   "f|public.minhas_atividades()": "3085753352",
   "f|public.minhas_avaliacoes()": "a38d5868cc",
