@@ -26,7 +26,6 @@ import { ICONES_DO_PAINEL as ICONES } from "./icones-do-painel";
 import { AjudaDoPainel } from "./ajuda-do-painel";
 import { RecolherMenu } from "./recolher-menu";
 import { SemLinhaDoPainel } from "./sem-linha-do-painel";
-import { TrocaDeVisao } from "./troca-de-visao";
 import { ehNovidade } from "@/lib/novidade";
 
 /**
@@ -76,7 +75,7 @@ export function MenuPainel({
   publicar?: { foto: boolean; agencia: boolean } | null;
   /** quem contrata: a chave das notificações, para a linha "Candidatos no celular, na hora" no fim do menu */
   vapid?: string | null;
-  /** quem contrata: o painel simples ou o completo, com a troca no fim do menu (null: a conta não contrata) */
+  /** quem contrata: o painel simples ou o completo (null: a conta não contrata); a troca fica no alto das telas */
   visao?: VisaoDoPainel | null;
 }) {
   const caminho = usePathname() ?? "/painel";
@@ -542,13 +541,6 @@ export function MenuPainel({
           </div>
         )}
       </div>
-
-      {/* a troca do painel (simples ou completo); no celular, ela fica no fim das telas do painel */}
-      {visao && (
-        <div className="hidden border-t border-line pt-3 lg:block">
-          <TrocaDeVisao visao={visao} />
-        </div>
-      )}
 
       {publicar && vapid !== undefined && (
         <div className="hidden lg:block" data-menu-some>

@@ -1,5 +1,6 @@
 "use client";
 
+import { LayoutGrid, Zap } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
@@ -8,23 +9,25 @@ import { NOVO_PAINEL_SIMPLES, PAGINAS_DO_SIMPLES, type VisaoDoPainel } from "@/l
 import { ehNovidade } from "@/lib/novidade";
 
 const AJUDA: Record<VisaoDoPainel, string> = {
-  simples: "Só o que você precisa para contratar. O completo tem etapas, quadro, entrevistas e resultados.",
-  completo: "Etapas, quadro, entrevistas, resultados e ferramentas. O simples tem só o essencial para contratar.",
+  simples: "Só o essencial para contratar: candidatos, vagas e mensagens.",
+  completo: "Etapas, quadro, entrevistas, resultados e ferramentas.",
 };
 
+const NOME: Record<VisaoDoPainel, string> = { simples: "Painel simples", completo: "Painel completo" };
+
 /**
- * "Painel: Simples | Completo" (claude/plano-painel-simples-e-completo.md): no fim do menu, no computador, e no fim das
- * telas do painel, no celular. A escolha fica guardada na conta (vale nos dois aparelhos); os dois painéis mexem nos
- * mesmos candidatos.
+ * "Painel: Simples | Completo" (claude/plano-painel-simples-e-completo.md): no alto de cada tela do painel de quem
+ * contrata, à vista no computador e no celular (no fim do menu, ela se perdia; pedido do Marcelo, 10/12). A escolha
+ * fica guardada na conta (vale nos dois aparelhos); os dois painéis mexem nos mesmos candidatos.
  */
-export function TrocaDeVisao({ visao, jeito = "menu" }: { visao: VisaoDoPainel; jeito?: "menu" | "fim" }) {
+export function TrocaDeVisao({ visao }: { visao: VisaoDoPainel }) {
   const router = useRouter();
   const caminho = usePathname() ?? "/painel";
   const id = useId();
   const [atual, setAtual] = useState(visao);
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
-  // a visão mudou no servidor (a troca no outro lugar da tela, outra aba): segue
+  // a visão mudou no servidor (outra aba, outro aparelho): segue
   const [doServidor, setDoServidor] = useState(visao);
   if (doServidor !== visao) {
     setDoServidor(visao);
@@ -49,43 +52,45 @@ export function TrocaDeVisao({ visao, jeito = "menu" }: { visao: VisaoDoPainel; 
     });
   }
 
-  const opcao = (v: VisaoDoPainel, nome: string) => (
+  const opcao = (v: VisaoDoPainel, nome: string, Icone: typeof Zap) => (
     <button
       type="button"
       aria-pressed={atual === v}
       disabled={pendente}
       onClick={() => escolher(v)}
-      className={`flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-[6px] px-3 text-label transition-colors disabled:cursor-wait ${
-        atual === v ? "bg-ink text-surface-100" : "text-ink-muted hover:bg-surface-300 hover:text-ink"
+      className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-pill px-4 text-label font-semibold transition-colors disabled:cursor-wait sm:flex-none ${
+        atual === v ? "bg-ink text-surface-100 shadow-sm" : "text-ink-muted hover:bg-surface-300 hover:text-ink"
       }`}
     >
+      <Icone aria-hidden className="size-4 shrink-0" />
       {nome}
       {v === "simples" && atual !== "simples" && ehNovidade(NOVO_PAINEL_SIMPLES) && (
-        <span className="rounded-pill border border-line-strong px-1.5 text-[11px] leading-[18px] font-semibold">Novo</span>
+        <span className="rounded-pill bg-ipe px-1.5 text-[11px] leading-[18px] font-semibold text-ink">Novo</span>
       )}
     </button>
   );
 
   return (
     <div
-      data-menu-some
       data-troca-de-visao
-      className={`flex flex-col gap-1.5 ${jeito === "fim" ? "mx-auto w-full max-w-md text-center" : ""}`}
+      className="flex flex-col gap-3 rounded-lg border border-line bg-surface-200 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pl-4"
     >
-      <p id={id} className={`text-body-sm font-semibold text-ink-muted ${jeito === "menu" ? "px-3" : ""}`}>
-        Painel
-      </p>
+      <div className="min-w-0">
+        <p id={id} className="text-label font-semibold text-ink">
+          {NOME[atual]}
+        </p>
+        <p className="text-body-sm text-ink-muted" aria-live="polite">
+          {erro ? <span className="text-danger">{erro}</span> : AJUDA[atual]}
+        </p>
+      </div>
       <div
         role="group"
         aria-labelledby={id}
-        className="flex gap-0.5 rounded-md border border-line-strong bg-surface-200 p-0.5"
+        className="flex shrink-0 gap-1 rounded-pill border border-line-strong bg-surface-100 p-1"
       >
-        {opcao("simples", "Simples")}
-        {opcao("completo", "Completo")}
+        {opcao("simples", "Simples", Zap)}
+        {opcao("completo", "Completo", LayoutGrid)}
       </div>
-      <p className={`text-body-sm text-ink-muted ${jeito === "menu" ? "px-3" : ""}`} aria-live="polite">
-        {erro ? <span className="text-danger">{erro}</span> : AJUDA[atual]}
-      </p>
     </div>
   );
 }
