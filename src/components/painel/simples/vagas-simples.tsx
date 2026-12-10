@@ -10,6 +10,7 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { agoraDaRequisicao } from "@/lib/tempo";
 import type { MeuAnuncio, StatusAnuncio } from "@/lib/tipos";
 import { CabecalhoDaPagina } from "../cabecalho-da-pagina";
+import { AcoesAnuncio } from "@/components/painel/acoes";
 import { MenuDaVaga } from "../vagas/acoes-da-vaga";
 import { CompartilharVaga } from "./compartilhar-vaga";
 
@@ -154,21 +155,36 @@ function CartaoDaVaga({ l }: { l: Linha }) {
           </span>
         ))}
       </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <BotaoLink href={`/painel/caixa?vaga=${a.id}`} tamanho="sm" variante={l.esperam ? "sucesso" : "secundario"}>
-          Ver candidatos
-        </BotaoLink>
-        {noAr && <CompartilharVaga id={a.id} titulo={a.titulo} />}
-        <MenuDaVaga
-          id={a.id}
-          titulo={a.titulo}
-          status={status}
-          podeRenovar={l.podeRenovar}
-          prazoDias={l.prazoDias}
-          preenchida={l.preenchida}
-          simples
-        />
-      </div>
+      {/* tudo numa linha: Ver candidatos, compartilhar (só o ícone), o que muda a situação à vista (Marcelo, 10/12) e,
+          no "⋯", ver como o candidato vê, editar e publicar parecida */}
+      <AcoesAnuncio
+        id={a.id}
+        tipo="vaga"
+        status={status}
+        podeRenovar={l.podeRenovar}
+        prazoDias={l.prazoDias}
+        preenchida={l.preenchida}
+        soSituacao
+        inicio={
+          <>
+            <BotaoLink href={`/painel/caixa?vaga=${a.id}`} tamanho="sm" variante={l.esperam ? "sucesso" : "secundario"}>
+              Ver candidatos
+            </BotaoLink>
+            {noAr && <CompartilharVaga id={a.id} titulo={a.titulo} />}
+          </>
+        }
+        fim={
+          <MenuDaVaga
+            id={a.id}
+            titulo={a.titulo}
+            status={status}
+            podeRenovar={l.podeRenovar}
+            prazoDias={l.prazoDias}
+            preenchida={l.preenchida}
+            simples
+          />
+        }
+      />
     </li>
   );
 }

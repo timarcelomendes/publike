@@ -32,9 +32,17 @@ export function CompartilharVaga({ id, titulo }: { id: string; titulo: string })
   }
 
   return (
-    <button type="button" onClick={compartilhar} className={classesBotao("secundario", "sm")}>
+    <button
+      type="button"
+      onClick={compartilhar}
+      aria-label={copiado ? "Link copiado" : `Compartilhar a vaga ${titulo}`}
+      title={copiado ? "Link copiado" : "Compartilhar"}
+      className={classesBotao("secundario", "sm", "px-0 min-w-10")}
+    >
       {copiado ? <Check aria-hidden /> : <Share2 aria-hidden />}
-      <span aria-live="polite">{copiado ? "Link copiado" : "Compartilhar"}</span>
+      <span aria-live="polite" className="sr-only">
+        {copiado ? "Link copiado" : ""}
+      </span>
     </button>
   );
 }

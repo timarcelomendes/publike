@@ -37,6 +37,8 @@ export function AcoesAnuncio({
   preenchida = false,
   compacto = false,
   inicio = null,
+  fim = null,
+  soSituacao = false,
   menu = false,
 }: {
   id: string;
@@ -54,6 +56,10 @@ export function AcoesAnuncio({
   compacto?: boolean;
   /** no começo da linha (o "Abrir a vaga") */
   inicio?: ReactNode;
+  /** no fim da linha (o "⋯" do painel simples) */
+  fim?: ReactNode;
+  /** só o que muda a situação, sem Editar e Publicar parecida (o painel simples os deixa no "⋯") */
+  soSituacao?: boolean;
   /**
    * no menu "⋯" da vaga (as visões de Vagas, 11/11/2026): um embaixo do outro, sem borda, só o que muda a situação
    * (pausar, renovar, preenchida, encerrar, excluir); abrir, editar, publicar parecida e ver ficam no próprio menu
@@ -228,7 +234,7 @@ export function AcoesAnuncio({
               {rotulo("Encerrar")}
             </Botao>
           ))}
-        {!comModeracao && !menu && (
+        {!comModeracao && !menu && !soSituacao && (
           <BotaoLink
             tamanho="sm"
             variante="fantasma"
@@ -239,7 +245,7 @@ export function AcoesAnuncio({
             {rotulo("Editar")}
           </BotaoLink>
         )}
-        {!comModeracao && !menu && tipo === "vaga" && (
+        {!comModeracao && !menu && !soSituacao && tipo === "vaga" && (
           <BotaoLink tamanho="sm" variante="fantasma" href={`/publicar?copiar=${id}`} {...nome("Publicar parecida")}>
             <CopyPlus aria-hidden />
             {rotulo("Publicar parecida")}
@@ -273,6 +279,7 @@ export function AcoesAnuncio({
             {rotulo("Excluir")}
           </Botao>
         )}
+        {!menu && fim}
       </div>
       {mensagem}
     </div>

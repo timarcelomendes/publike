@@ -96,7 +96,10 @@ export function MenuDaVaga({
   podeRenovar: boolean;
   prazoDias: number | null;
   preenchida: boolean;
-  /** no painel simples: "Ver candidatos" (a lista simples da vaga) no lugar de "Abrir a vaga", e sem "Divulgar" */
+  /**
+   * no painel simples: sem "Ver candidatos" e sem o que muda a situação (pausar, preenchida, encerrar, excluir), que
+   * ficam à vista no cartão da vaga; sem "Divulgar"
+   */
   simples?: boolean;
 }) {
   const [aberto, setAberto] = useState(false);
@@ -190,12 +193,11 @@ export function MenuDaVaga({
           id={idMenu}
           className="absolute top-full right-0 z-30 mt-1.5 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-md border border-line-strong bg-surface-200 p-1.5 shadow-raised"
         >
-          <Link
-            href={simples ? `/painel/caixa?vaga=${id}` : `/painel/anuncio/${id}/quadro`}
-            className={`${link} font-bold`}
-          >
-            {simples ? "Ver candidatos" : "Abrir a vaga"}
-          </Link>
+          {!simples && (
+            <Link href={`/painel/anuncio/${id}/quadro`} className={`${link} font-bold`}>
+              Abrir a vaga
+            </Link>
+          )}
           <Link href={`/anuncio/${id}`} className={link}>
             Ver como o candidato vê
           </Link>
@@ -214,16 +216,20 @@ export function MenuDaVaga({
               Divulgar
             </Link>
           )}
-          <div aria-hidden className="mx-2 my-1 h-px shrink-0 bg-line" />
-          <AcoesAnuncio
-            id={id}
-            tipo="vaga"
-            status={status}
-            podeRenovar={podeRenovar}
-            prazoDias={prazoDias}
-            preenchida={preenchida}
-            menu
-          />
+          {!simples && (
+            <>
+              <div aria-hidden className="mx-2 my-1 h-px shrink-0 bg-line" />
+              <AcoesAnuncio
+                id={id}
+                tipo="vaga"
+                status={status}
+                podeRenovar={podeRenovar}
+                prazoDias={prazoDias}
+                preenchida={preenchida}
+                menu
+              />
+            </>
+          )}
         </div>
       )}
     </div>
