@@ -2,7 +2,7 @@
 
 import { FileText, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { classesBotao } from "../ui/botao";
+import { classesBotao, classesChip } from "../ui/botao";
 
 /**
  * "Ver currículo completo": abre o currículo numa janela por cima da ficha (no celular, de baixo
@@ -19,7 +19,7 @@ export function JanelaDoCurriculo({
   children,
 }: {
   nome: string;
-  /** sem borda, como um link (na linha das ações de quem você já chamou, no painel simples) */
+  /** em pílula, como os atalhos de quem você já chamou, no painel simples */
   leve?: boolean;
   /** o tamanho do botão (o painel simples usa o normal, ao lado do "Chamar no WhatsApp") */
   tamanho?: "sm" | "md";
@@ -48,7 +48,9 @@ export function JanelaDoCurriculo({
           destaque
             ? // sem misturar com as cores do classesBotao (as classes brigariam): escuro, com o tamanho normal
               "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 self-start rounded-md border border-ink bg-ink px-3 text-label sm:px-4 whitespace-nowrap text-surface-100 transition-colors hover:opacity-90 [&_svg]:size-[18px] [&_svg]:shrink-0"
-            : classesBotao(leve ? "fantasma" : "secundario", tamanho, "self-start")
+            : leve
+              ? `${classesChip} self-start`
+              : classesBotao("secundario", tamanho, "self-start")
         }
       >
         <FileText aria-hidden />

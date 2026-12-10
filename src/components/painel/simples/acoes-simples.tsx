@@ -15,7 +15,7 @@ import {
   type ReactNode,
 } from "react";
 import { TextoDoErro } from "@/components/ui/texto-do-erro";
-import { classesBotao } from "@/components/ui/botao";
+import { classesBotao, classesChip } from "@/components/ui/botao";
 import { chamarAcao } from "@/lib/acao-segura";
 import { marcarVagaPreenchida } from "@/lib/acoes/anuncios";
 import { responderCurtida } from "@/lib/acoes/curtidas";
@@ -557,12 +557,17 @@ export function AcoesDoChamado({
   return (
     <div className="flex flex-col gap-2">
       {/* sempre duas linhas, iguais em todas as pessoas: "Como foi?" com Contratei e Não deu certo; embaixo, leves,
-          falar, currículo e entrevista (o -ml-3.5 alinha o ícone com o texto de cima) */}
+          em pílulas, falar, currículo e entrevista */}
       <div className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <span className="w-full text-body-sm text-ink-muted sm:w-auto">Como foi com {primeiro}?</span>
           {podeContratar && (
-            <button type="button" onClick={contratei} disabled={pendente} className={classesBotao("secundario", "sm")}>
+            <button
+              type="button"
+              onClick={contratei}
+              disabled={pendente}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-cerrado/40 bg-cerrado/10 px-4 text-label font-semibold text-cerrado-text transition-colors hover:bg-cerrado/20 disabled:opacity-60 [&_svg]:size-[18px]"
+            >
               <Check aria-hidden />
               Contratei
             </button>
@@ -571,12 +576,13 @@ export function AcoesDoChamado({
             type="button"
             onClick={() => naoDeuCerto()}
             disabled={pendente}
-            className={classesBotao("secundario", "sm")}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-line-strong bg-surface-200 px-4 text-label font-semibold text-ink transition-colors hover:bg-surface-300 disabled:opacity-60 [&_svg]:size-[18px]"
           >
+            <X aria-hidden />
             Não deu certo
           </button>
         </div>
-        <div className="-ml-3.5 flex flex-wrap items-center">
+        <div className="flex flex-wrap items-center gap-2">
           {contato}
           {podeContratar && !comEntrevista && (
             <button
@@ -589,7 +595,7 @@ export function AcoesDoChamado({
                 setEntrevista((v) => !v);
               }}
               disabled={pendente}
-              className={classesBotao("fantasma", "sm")}
+              className={classesChip}
             >
               <CalendarPlus aria-hidden />
               Marcar entrevista
@@ -701,7 +707,7 @@ export function LinkDoWhatsapp({ href, anuncioId, perfilId }: { href: string; an
       target="_blank"
       rel="noopener noreferrer"
       {...marcaDeContato(anuncioId, perfilId, "whatsapp")}
-      className={classesBotao("fantasma", "sm", "text-cerrado-text")}
+      className={`${classesChip} [&_svg]:text-cerrado-text`}
     >
       <MessageCircle aria-hidden />
       WhatsApp

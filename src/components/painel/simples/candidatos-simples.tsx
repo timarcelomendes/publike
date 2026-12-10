@@ -5,7 +5,7 @@ import { ConviteNotificacoes } from "@/components/convite-notificacoes";
 import { CurriculoResumo } from "@/components/curriculo-resumo";
 import { SeloVerificado } from "@/components/selo-verificado";
 import { Aviso, Avatar, Vazio } from "@/components/ui/basicos";
-import { BotaoLink } from "@/components/ui/botao";
+import { BotaoLink, classesChip } from "@/components/ui/botao";
 import { AceiteWhatsapp } from "@/components/whatsapp/aceite-whatsapp";
 import { meuWhatsapp } from "@/lib/acoes/whatsapp";
 import { esperaResposta } from "@/lib/constantes";
@@ -333,10 +333,10 @@ export async function CandidatosSimples({
                             {zap ? (
                               <LinkDoWhatsapp href={zap} anuncioId={c.anuncio_id} perfilId={c.perfil_id} />
                             ) : c.status === "match" ? (
-                              <BotaoLink href={caminhoConversa(c.perfil_id)} tamanho="sm" variante="fantasma">
+                              <Link href={caminhoConversa(c.perfil_id)} className={classesChip}>
                                 <MessagesSquare aria-hidden />
                                 Mensagem
-                              </BotaoLink>
+                              </Link>
                             ) : null}
                             {verCurriculo(c, "sm", true)}
                           </>
