@@ -150,7 +150,8 @@ async function Pagina({ searchParams }: { searchParams: Parametros }) {
             <h1 className="text-h3 sm:text-h2">Talentos perto de você</h1>
             <Selo variante="novo">Grátis</Selo>
           </div>
-          <Abas semAjuda />
+          {/* no painel, sem as abas Tudo, Vagas e Serviços: elas levavam para a lista de anúncios, fora do painel
+              (Marcelo, 10/12: "porque a gente exibe tudo, vagas e serviços aqui?") */}
           {/* quem tem vaga no ar: "Para a sua vaga" ou "Todos os talentos" logo embaixo das abas, com a vaga ao lado
               (22/11/2026; Marcelo: "revise a parte superior de filtro e abas"); a busca só em "Todos os talentos" */}
           <Suspense fallback={null}>
@@ -185,16 +186,16 @@ async function Pagina({ searchParams }: { searchParams: Parametros }) {
 }
 
 /** Tudo, Vagas e Serviços levam à lista da home; Talentos é esta página. */
-function Abas({ semAjuda = false }: { semAjuda?: boolean }) {
+function Abas() {
   return (
     <nav aria-label="O que você procura" className={`mt-3 sm:mt-5 ${classesGrupoAbas}`}>
       {ABAS_ANUNCIOS.map((a) => (
         <Link key={a.nome} href={`/?tipo=${a.valor ?? "tudo"}`} scroll={false} className={classesAba(false)}>
-          <MioloAba aba={a} ativo={false} semAjuda={semAjuda} />
+          <MioloAba aba={a} ativo={false} />
         </Link>
       ))}
       <Link href={ABA_TALENTOS.href} scroll={false} aria-current="page" className={classesAba(true)}>
-        <MioloAba aba={ABA_TALENTOS} ativo semAjuda={semAjuda} />
+        <MioloAba aba={ABA_TALENTOS} ativo />
       </Link>
     </nav>
   );
