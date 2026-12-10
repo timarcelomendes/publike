@@ -259,7 +259,7 @@ export function Conversa({
           <p className="m-auto max-w-sm text-center text-body-sm text-ink-muted">
             {conexao
               ? `Vocês estão conectados! Mande a primeira mensagem para ${primeiroNome}: conte o que procura e combinem os próximos passos.`
-              : `Deu match! Mande a primeira mensagem para ${primeiroNome}: combinem horário, endereço e o que mais precisar.`}
+              : `O contato está liberado para os dois. Mande a primeira mensagem para ${primeiroNome}: combinem horário, endereço e o que mais precisar.`}
           </p>
         ) : (
           mensagens.map((m, i) => {

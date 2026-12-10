@@ -45,7 +45,8 @@ export function NotaAderencia({ a, longo = false }: { a: Aderencia; longo?: bool
       title={`Nota de aderência: atende ${a.atendidos} de ${itens(a.conferidos)} da vaga que deu para conferir${maisEmParte(a.emParte)}.${motivoDoTeto(a) ? ` ${motivoDoTeto(a)}` : ""}`}
       className={`inline-flex shrink-0 items-center rounded-pill px-2 py-0.5 text-caption font-semibold tabular-nums ${cor}`}
     >
-      {a.nota}%{longo && <span className="ml-1 font-normal">de aderência</span>}
+      {longo && <span className="font-normal">Combina{"\u00a0"}</span>}
+      {a.nota}%
     </span>
   );
 }

@@ -12,16 +12,17 @@ import { NotaAderencia } from "./nota-aderencia";
  * sua agora (responder, marcar a data, decidir depois da entrevista).
  */
 export function estadoEmPalavras(c: ItemCaixa, agora: number): { texto: string; destaque: boolean } {
-  if (c.status === "dispensada") return { texto: "Dispensado", destaque: false };
-  if (c.status === "desfeito") return { texto: "Desfez o match", destaque: false };
+  // as mesmas palavras do painel simples (claude/plano-painel-simples-e-completo.md): Esperando você, Chamado,
+  // Entrevista, Contratado e Não seguiu; sem "match", "aceite" e a diferença entre a resposta e o retorno
+  if (c.status === "dispensada") return { texto: "Não serve", destaque: false };
+  if (c.status === "desfeito") return { texto: "Contato desfeito", destaque: false };
   if (c.interesse)
     return { texto: `Demonstrou interesse, sem currículo · ${tempoRelativo(c.curtido_em, agora)}`, destaque: false };
-  if (esperaResposta(c))
-    return { texto: `Espera a sua resposta · ${tempoRelativo(c.curtido_em, agora)}`, destaque: true };
-  // aceita há 5 dias ou mais sem uma palavra sua (a regra do "Responde devagar"; o tempo conta da candidatura)
+  if (esperaResposta(c)) return { texto: `Esperando você · ${tempoRelativo(c.curtido_em, agora)}`, destaque: true };
+  // chamada há 5 dias ou mais sem uma palavra sua (a regra do "Responde devagar"; o tempo conta da candidatura)
   if (c.espera === "retorno")
-    return { texto: `Espera o seu retorno · ${tempoRelativo(c.curtido_em, agora)}`, destaque: true };
-  if (c.aceita) return { texto: "Aceito: esperando o currículo", destaque: false };
+    return { texto: `Esperando você · ${tempoRelativo(c.curtido_em, agora)}`, destaque: true };
+  if (c.aceita) return { texto: "Chamado: esperando o currículo", destaque: false };
   const aba = abaDaEtapa(c);
   if (aba === "contratados") return { texto: "Contratado", destaque: false };
   if (aba === "nao_seguiu") return { texto: "Não seguiu", destaque: false };
@@ -32,8 +33,8 @@ export function estadoEmPalavras(c: ItemCaixa, agora: number): { texto: string; 
     return { texto: `Entrevista ${quandoDaEntrevista(c.entrevista)}`, destaque: false };
   }
   if (aba === "entrevista") return { texto: "Entrevista sem data: marque na ficha", destaque: true };
-  if (aba === "analise") return { texto: "Aceito · você está olhando", destaque: false };
-  return { texto: `Aceito · ${tempoRelativo(c.curtido_em, agora)}`, destaque: false };
+  if (aba === "analise") return { texto: "Chamado · em análise", destaque: false };
+  return { texto: "Chamado", destaque: false };
 }
 
 /** Uma pessoa na lista de Candidatos (e em "Esperando sua resposta", no Hoje). `comVaga`: mostra a vaga dela. */

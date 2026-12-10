@@ -55,13 +55,15 @@ import { DetalheDaAderencia, linhaDaAderencia, NotaAderencia } from "./nota-ader
 // formulário da entrevista e o porquê da nota começam fechados, e o currículo vem em
 // poucas linhas, com o inteiro numa janela ("Ver currículo completo").
 
+// as mesmas palavras do painel simples (claude/plano-painel-simples-e-completo.md): Esperando você, Chamado,
+// Entrevista, Contratado e Não seguiu
 const SITUACAO: Record<EstadoFicha, { nome: string; variante: "aviso" | "match" | "contorno" | "neutro" }> = {
-  responder: { nome: "Espera você", variante: "aviso" },
-  interesse: { nome: "Interesse · sem currículo", variante: "neutro" },
-  aceita: { nome: "Esperando currículo", variante: "neutro" },
-  match: { nome: "Aceito", variante: "match" },
-  dispensada: { nome: "Dispensado", variante: "contorno" },
-  desfeito: { nome: "Desfez o aceite", variante: "contorno" },
+  responder: { nome: "Esperando você", variante: "aviso" },
+  interesse: { nome: "Interesse, sem currículo", variante: "neutro" },
+  aceita: { nome: "Esperando o currículo", variante: "neutro" },
+  match: { nome: "Chamado", variante: "match" },
+  dispensada: { nome: "Não serve", variante: "contorno" },
+  desfeito: { nome: "Contato desfeito", variante: "contorno" },
   moderacao: { nome: "Vaga na moderação", variante: "contorno" },
   removida: { nome: "Vaga removida", variante: "contorno" },
 };
@@ -219,7 +221,7 @@ export function FichaCandidato({
       : estado === "match" && extras?.aba === "nao_seguiu"
         ? { nome: "Não seguiu", variante: "contorno" as const }
         : retorno
-          ? { nome: "Espera o seu retorno", variante: "aviso" as const }
+          ? { nome: "Esperando você", variante: "aviso" as const }
           : SITUACAO[estado];
   const primeiro = c.nome.split(" ")[0];
   const match = estado === "match";
@@ -230,11 +232,7 @@ export function FichaCandidato({
   const avisarMensagens = conversaNaFicha && Boolean(c.whatsapp) && (c.naoLidas ?? 0) > 0;
   const hoje = new Date(agora).toISOString().slice(0, 7);
   // o que vai na coluna do lado, quando a ficha é larga
-  const temLado =
-    c.respostas.length > 0 ||
-    Boolean(c.aderencia) ||
-    (match && Boolean(c.whatsapp || c.email)) ||
-    (!encerrado && !naModeracao);
+  const temLado = c.respostas.length > 0 || Boolean(c.aderencia) || (match && Boolean(c.whatsapp || c.email));
 
   return (
     <article
@@ -276,7 +274,7 @@ export function FichaCandidato({
             {c.anuncio_titulo}
           </Link>
           {" · "}
-          {formatarLugar(c.bairro, c.cidade)} · {c.interesse ? "demonstrou interesse" : "curtiu"}{" "}
+          {formatarLugar(c.bairro, c.cidade)} · {c.interesse ? "demonstrou interesse" : "candidatou-se"}{" "}
           {tempoRelativo(c.curtido_em, agora)}
         </p>
         <p className="col-span-2 col-start-2 mt-2 flex flex-wrap items-center gap-2">
@@ -304,10 +302,10 @@ export function FichaCandidato({
         // o que conta como retorno (privado.empresa_deu_retorno): só aceitar não basta
         <p className="rounded-md bg-terra-soft px-3 py-2 text-body-sm text-ink">
           <span className="font-semibold text-terra-text">
-            {primeiro} espera o seu retorno {tempoRelativo(c.curtido_em, agora)}.
+            {primeiro} espera você {tempoRelativo(c.curtido_em, agora)}.
           </span>{" "}
-          Mande uma mensagem, toque no WhatsApp ou no telefone aqui na ficha, ou marque a entrevista. Se não for
-          seguir, mova para Não seguiu.
+          Você chamou e ainda não falou: mande uma mensagem, toque no WhatsApp ou marque a entrevista. Se não for
+          seguir, toque em Não seguiu.
         </p>
       )}
 
@@ -476,18 +474,8 @@ export function FichaCandidato({
 
           <Secao titulo="Currículo">
             {c.curriculo ? (
-              <div className="flex flex-col gap-3">
-                <ResumoDoCurriculo curriculo={c.curriculo} hoje={hoje} />
-                <JanelaDoCurriculo nome={primeiro}>
-                  <CurriculoResumo
-                    curriculo={c.curriculo}
-                    linkPdf={c.curriculo.link_pdf}
-                    hoje={hoje}
-                    empresas={empresas}
-                    baixar={`/api/painel/curriculo/${c.anuncio_id}/${c.perfil_id}`}
-                  />
-                </JanelaDoCurriculo>
-              </div>
+              // um botão de currículo só, o do alto da ficha (claude/plano-painel-simples-e-completo.md); aqui, o resumo
+              <ResumoDoCurriculo curriculo={c.curriculo} hoje={hoje} />
             ) : c.curriculoFalhou ? (
               <p className="text-body-sm text-ink-muted">
                 Não deu para abrir o currículo agora. Tente de novo em instantes.
@@ -499,7 +487,6 @@ export function FichaCandidato({
               </p>
             )}
           </Secao>
-          {desafio}
         </div>
         {temLado && (
           <div className="flex min-w-0 flex-col gap-4">
@@ -522,10 +509,10 @@ export function FichaCandidato({
                 <SecaoFechada
                   titulo={
                     c.aderencia.eliminado
-                      ? "Aderência à vaga: eliminado"
+                      ? "Combina com a vaga: eliminado"
                       : c.aderencia.nota !== null
-                        ? `Aderência à vaga: ${c.aderencia.nota}%`
-                        : "Aderência à vaga"
+                        ? `Combina com a vaga: ${c.aderencia.nota}%`
+                        : "Combina com a vaga"
                   }
                   linha={linhaDaAderencia(c.aderencia)}
                 >
@@ -560,34 +547,46 @@ export function FichaCandidato({
                 </Secao>
               )}
 
-              {!encerrado && !naModeracao && (
-                <Secao titulo="Etapa e anotação">
-                  <EtapaDoCandidato
-                    tipo="vaga"
-                    status={c.status}
-                    anuncioId={c.anuncio_id}
-                    perfilId={c.perfil_id}
-                    etapa={c.etapa}
-                    nota={c.nota}
-                  />
-                </Secao>
-              )}
           </div>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-4">
-        <Link
-          href={`/painel/anuncio/${c.anuncio_id}/quadro?candidato=${c.perfil_id}`}
-          className="inline-flex min-h-10 items-center gap-1.5 text-label underline-offset-2 hover:underline"
-        >
-          <KanbanSquare aria-hidden className="size-4 text-ink-muted" />
-          Abrir no quadro da vaga
-        </Link>
-        {match && <DesfazerMatch anuncioId={c.anuncio_id} perfilId={c.perfil_id} outroNome={c.nome} autorDaVaga />}
-        {conectar}
-        <BotaoAtalhos extras={Boolean(extras)} />
-      </div>
+      {/* o resto, fechado (claude/plano-painel-simples-e-completo.md): a etapa e a anotação, o Desafio, o quadro, desfazer
+          o contato, conectar e os atalhos */}
+      <details className="group border-t border-line pt-2">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+          <span className="text-label">Mais</span>
+          <span className="min-w-0 flex-1 truncate text-body-sm text-ink-muted">
+            {!encerrado && !naModeracao ? "etapa e anotação, quadro da vaga e outras opções" : "quadro da vaga e outras opções"}
+          </span>
+          <ChevronDown aria-hidden className="size-4 shrink-0 text-ink-muted transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="flex flex-col gap-4 pt-2 pb-1">
+          {!encerrado && !naModeracao && (
+            <EtapaDoCandidato
+              tipo="vaga"
+              status={c.status}
+              anuncioId={c.anuncio_id}
+              perfilId={c.perfil_id}
+              etapa={c.etapa}
+              nota={c.nota}
+            />
+          )}
+          {desafio}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link
+              href={`/painel/anuncio/${c.anuncio_id}/quadro?candidato=${c.perfil_id}`}
+              className="inline-flex min-h-10 items-center gap-1.5 text-label underline-offset-2 hover:underline"
+            >
+              <KanbanSquare aria-hidden className="size-4 text-ink-muted" />
+              Abrir no quadro da vaga
+            </Link>
+            {match && <DesfazerMatch anuncioId={c.anuncio_id} perfilId={c.perfil_id} outroNome={c.nome} autorDaVaga />}
+            {conectar}
+            <BotaoAtalhos extras={Boolean(extras)} />
+          </div>
+        </div>
+      </details>
     </article>
   );
 }

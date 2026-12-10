@@ -58,14 +58,15 @@ const REGRAS: Regra[] = [
     ajuda: {
       titulo: "Candidatos",
       texto:
-        "Quem curtiu as suas vagas, por etapa: novos, em análise, entrevista e contratados. Na Mesa, a lista à esquerda e a ficha de quem está aberto à direita.",
+        "Quem se candidatou às suas vagas, por etapa: esperando você, novos, em análise, entrevista e contratados. Na Lista, os nomes à esquerda e a ficha de quem está aberto à direita.",
       dicas: [
-        "Mesa e “O que fazer agora” são grátis. Quadro de todas as vagas, Mapa de onde moram e Agenda das entrevistas vêm nos planos, com 15 dias grátis para testar.",
-        "Curtiu de volta, deu match: o chat do Publike já faz as primeiras perguntas e o WhatsApp aparece para os dois.",
+        "Lista e “O que fazer agora” (em Mais visões) são grátis. Quadro de todas as vagas, Mapa de onde moram e Agenda das entrevistas vêm nos planos, com 15 dias grátis para testar.",
+        "Chamar no WhatsApp aceita a pessoa e abre a conversa com a mensagem pronta: o contato fica liberado para os dois.",
+        "Quer só o essencial? Troque para o painel simples em “Painel”, no fim do menu: o que você faz num vale no outro.",
         "Leve cada pessoa para a etapa certa: assim nada fica esquecido e o candidato sabe em que pé está.",
         "A nota de aderência mostra o porquê de cada item. Aceita quem está começando? Marque “Aceita sem experiência” na vaga: o primeiro emprego vai a até 79%, em vez de 40%.",
         "As anotações da ficha são só suas: o candidato não vê.",
-        "Lista mostra todos numa lista só, com os detalhes; Planilha baixa para o Excel.",
+        "Em Mais visões, a Lista com detalhes mostra todos de uma vez; Planilha baixa para o Excel.",
         "No computador, “Recolher a lista” (no pé da lista) deixa só as fotos e a ficha fica larga, com as respostas, a aderência e a etapa ao lado.",
       ],
     },

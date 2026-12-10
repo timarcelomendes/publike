@@ -1,7 +1,6 @@
-import { Download, List, Users, Zap } from "lucide-react";
+import { Download, Users, Zap } from "lucide-react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CabecalhoDaPagina } from "@/components/painel/cabecalho-da-pagina";
@@ -182,7 +181,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/cai
     ) : null;
 
   const DESCRICAO: Record<VisaoDosCandidatos, string> = {
-    mesa: "Todos os candidatos, etapa por etapa. Abra a ficha, decida e siga para o próximo.",
+    mesa: "Quem espera você vem primeiro. Abra a ficha, decida e siga para o próximo.",
     prioridade:
       "O que falta você fazer, de todas as vagas: responder quem chegou, as entrevistas de hoje e amanhã, " +
       "decidir depois da entrevista e marcar as que faltam.",
@@ -215,17 +214,6 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/cai
                 </span>
               </BotaoLink>
             )}
-            <Link
-              href={lista}
-              aria-label="Ver todos em lista"
-              title="Todos os candidatos numa lista, com os detalhes de cada um"
-              className={classesBotao("secundario", "sm", "min-w-10 px-2.5 sm:px-3.5")}
-            >
-              <List aria-hidden />
-              <span aria-hidden className="hidden sm:inline">
-                Lista
-              </span>
-            </Link>
             <a
               href={planilha}
               aria-label="Baixar planilha"
@@ -245,6 +233,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/cai
             visao={visao}
             href={(v) => hrefDaVisao(v)}
             pagas={!acesso.disponivel ? null : acesso.liberado ? "livres" : "trancadas"}
+            listaDetalhada={lista}
           />
         </div>
       </CabecalhoDaPagina>

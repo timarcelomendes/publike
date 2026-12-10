@@ -9,8 +9,6 @@ import {
   ChevronRight,
   CircleCheckBig,
   ClipboardCheck,
-  Clock3,
-  Heart,
   Keyboard,
   MessageCircle,
   MessagesSquare,
@@ -23,10 +21,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { marcaDeContato } from "@/lib/contato-candidato";
+import { marcaDeContato, registrarContato } from "@/lib/contato-candidato";
 import { chamarAcao } from "@/lib/acao-segura";
 import { marcarVagaPreenchida } from "@/lib/acoes/anuncios";
 import { responderCurtida } from "@/lib/acoes/curtidas";
+import { chamarNoWhatsapp } from "@/lib/acoes/painel-simples";
 import { moverCandidatos } from "@/lib/acoes/recrutamento";
 import { pedirTeste } from "@/lib/acoes/testes";
 import { resumirCandidatoComIA } from "@/lib/acoes/talentos";
@@ -46,7 +45,14 @@ import { EntrevistaMarcada, FormEntrevista } from "./recrutamento";
 // dispensar), ir para o próximo e desfazer, com atalhos de teclado. O "desfazer" fica
 // guardado fora do componente para sobreviver à troca de ficha.
 
-type Ultima = { anuncioId: string; perfilId: string; texto: string; desfaz: boolean } | null;
+type Ultima = {
+  anuncioId: string;
+  perfilId: string;
+  texto: string;
+  desfaz: boolean;
+  /** o WhatsApp que o navegador não deixou abrir sozinho (o "Chamar no WhatsApp"): o botão no aviso */
+  whatsapp?: string | null;
+} | null;
 let ultima: Ultima = null;
 const ouvintes = new Set<() => void>();
 function guardar(u: Ultima) {
@@ -202,10 +208,43 @@ export function ControlesDaFicha({
         desfaz: decisao === "dispensada",
         texto:
           decisao === "dispensada"
-            ? `${primeiro} foi dispensado.`
-            : estado === "interesse"
-              ? `Você chamou ${primeiro}. O contato está liberado para os dois.`
-              : `${primeiro} foi aceito. O contato está liberado.`,
+            ? `${primeiro}: não serve. O Publike manda uma resposta educada.`
+            : `Você chamou ${primeiro}. O contato está liberado para os dois.`,
+      });
+      router.push(depois, { scroll: false });
+    });
+  }
+
+  /**
+   * "Chamar no WhatsApp" (o mesmo do painel simples): aceita, abre o WhatsApp com a mensagem pronta e anota o toque,
+   * que conta como retorno. O navegador pode não deixar a janela abrir depois da espera (no iPhone, quase sempre): aí, o
+   * botão vai no aviso de cima da próxima ficha.
+   */
+  function chamarWhatsapp() {
+    setErro(null);
+    iniciar(async () => {
+      const r = await chamarAcao(() => chamarNoWhatsapp(anuncioId, perfilId));
+      if (!r.ok) {
+        if ("ir" in r && r.ir) router.push(r.ir);
+        else setErro(r.erro);
+        return;
+      }
+      const janela = r.whatsapp ? window.open(r.whatsapp, "_blank") : null;
+      if (janela) {
+        janela.opener = null;
+        await registrarContato(anuncioId, perfilId, "whatsapp");
+      }
+      setFolha(null);
+      guardar({
+        anuncioId,
+        perfilId,
+        desfaz: false,
+        texto: !r.whatsapp
+          ? `Você chamou ${primeiro}, que não tem WhatsApp no cadastro: converse pelo Publike.`
+          : janela
+            ? `Você chamou ${primeiro}. A mensagem pronta abriu no WhatsApp.`
+            : `Você chamou ${primeiro}. Agora é só mandar a mensagem pronta no WhatsApp.`,
+        whatsapp: r.whatsapp && !janela ? r.whatsapp : null,
       });
       router.push(depois, { scroll: false });
     });
@@ -362,73 +401,50 @@ export function ControlesDaFicha({
       key="chamar"
       principal
       icone={CalendarPlus}
-      rotulo={responde ? "Chamar para entrevista" : "Marcar a entrevista"}
+      rotulo="Marcar entrevista"
       dica="Atalho: tecla E"
       onClick={() => setFolha(folha === "chamar" ? null : "chamar")}
       expandido={folha === "chamar"}
       disabled={pendente}
     />
   ) : null;
+  // quem espera você (e o interesse sem currículo): Chamar no WhatsApp (aceita e abre a mensagem pronta), Marcar
+  // entrevista e Não serve, as mesmas palavras do painel simples (claude/plano-painel-simples-e-completo.md). Aceitar
+  // sem abrir o WhatsApp e "Ver depois" ficam numa linha embaixo
+  const chamarNoZap = (
+    <Acao
+      key="whatsapp"
+      principal
+      icone={MessageCircle}
+      rotulo="Chamar no WhatsApp"
+      dica="Aceita e abre o WhatsApp com a mensagem pronta"
+      onClick={chamarWhatsapp}
+      disabled={pendente}
+    />
+  );
   const acoes: ReactNode[] = [];
-  if (interesse) {
-    // ainda não é candidatura: chamar abre a conversa; sem "Dispensar" (não precisa de resposta)
-    acoes.push(
-      <Acao
-        key="aceitar"
-        principal
-        icone={Heart}
-        cor="text-like"
-        rotulo="Chamar"
-        dica="Libera o contato para os dois conversarem (tecla A)"
-        onClick={() => responder("match")}
-        disabled={pendente}
-      />,
-    );
-    // a entrevista fica ao lado, sem ser a principal: o primeiro passo com quem não tem currículo é conversar
+  if (responde) {
+    acoes.push(chamarNoZap);
     if (podeChamar)
       acoes.push(
         <Acao
           key="chamar"
           icone={CalendarPlus}
-          rotulo="Chamar para entrevista"
+          rotulo="Marcar entrevista"
           dica="Atalho: tecla E"
           onClick={() => setFolha(folha === "chamar" ? null : "chamar")}
           expandido={folha === "chamar"}
           disabled={pendente}
         />,
       );
-  } else if (responde) {
-    if (chamar) acoes.push(chamar);
-    acoes.push(
-      <Acao
-        key="aceitar"
-        principal={!extras}
-        icone={Heart}
-        cor="text-like"
-        rotulo={estado === "desfeito" ? "Aceitar de novo" : extras ? "Só aceitar" : "Aceitar"}
-        dica={extras ? "Aceitar sem marcar a entrevista: o contato fica liberado (tecla A)" : "Atalho: tecla A"}
-        onClick={() => responder("match")}
-        disabled={pendente}
-      />,
-    );
-    if (extras && aba !== "analise")
-      acoes.push(
-        <Acao
-          key="depois"
-          icone={Clock3}
-          rotulo="Ver depois"
-          dica="Passa para Em análise"
-          onClick={() => mover("analise", `${primeiro} foi para Em análise.`)}
-          disabled={pendente}
-        />,
-      );
+    // o interesse sem currículo não precisa de resposta: sem "Não serve"
     if (estado === "responder")
       acoes.push(
         <Acao
           key="dispensar"
           icone={X}
-          rotulo="Dispensar"
-          dica="Atalho: tecla D"
+          rotulo="Não serve"
+          dica="O Publike manda uma resposta educada (tecla D)"
           onClick={() => responder("dispensada")}
           disabled={pendente}
         />,
@@ -518,11 +534,34 @@ export function ControlesDaFicha({
           {acoes}
         </div>
       )}
+      {responde && (
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body-sm text-ink-muted">
+          <button
+            type="button"
+            onClick={() => responder("match")}
+            disabled={pendente}
+            title="Tecla A"
+            className="inline-flex min-h-10 items-center underline underline-offset-2 hover:text-ink"
+          >
+            {estado === "desfeito" ? "Aceitar de novo" : "Aceitar sem abrir o WhatsApp"}
+          </button>
+          {extras && estado === "responder" && aba !== "analise" && (
+            <button
+              type="button"
+              onClick={() => mover("analise", `${primeiro} foi para Em análise.`)}
+              disabled={pendente}
+              className="inline-flex min-h-10 items-center underline underline-offset-2 hover:text-ink"
+            >
+              Ver depois (Em análise)
+            </button>
+          )}
+        </p>
+      )}
       {interesse ? (
         <p className="text-body-sm text-ink-muted">
           {primeiro} demonstrou interesse na vaga, mas ainda não tem currículo: não é candidatura e não precisa de
-          resposta. Se quiser conversar, toque em Chamar e o contato fica liberado. Quando o currículo chegar, vira
-          candidatura.
+          resposta. Se quiser conversar, toque em Chamar no WhatsApp e o contato fica liberado. Quando o currículo chegar,
+          vira candidatura.
         </p>
       ) : (
         semCurriculo &&
@@ -775,6 +814,19 @@ export function ControlesDaFicha({
           className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-ink px-4 py-2.5 text-body-sm text-surface-100"
         >
           <span className="flex-1">{desfazer.texto}</span>
+          {desfazer.whatsapp && (
+            <a
+              href={desfazer.whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              {...marcaDeContato(desfazer.anuncioId, desfazer.perfilId, "whatsapp")}
+              onClick={() => guardar(null)}
+              className="inline-flex min-h-9 items-center gap-1.5 font-semibold underline underline-offset-2"
+            >
+              <MessageCircle aria-hidden className="size-4" />
+              Abrir o WhatsApp
+            </a>
+          )}
           {desfazer.desfaz && (
             <button
               type="button"
@@ -977,9 +1029,9 @@ function ListaDeAtalhos({ extras }: { extras: boolean }) {
       className="grid basis-full grid-cols-2 gap-x-6 gap-y-1 rounded-md bg-surface-300 px-4 py-3 text-body-sm"
     >
       {[
-        ["E", extras ? "chamar para entrevista" : "entrevista"],
-        ["A", "aceitar"],
-        ["D", "dispensar"],
+        ["E", extras ? "marcar entrevista" : "entrevista"],
+        ["A", "aceitar sem abrir o WhatsApp"],
+        ["D", "não serve"],
         ["J", "próximo"],
         ["K", "anterior"],
         ["C", "conversar"],

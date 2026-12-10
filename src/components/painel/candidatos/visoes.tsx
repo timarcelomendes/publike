@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronLeft, ChevronRight, Columns3, Inbox, ListTodo, Lock, MapPin, Lightbulb } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Columns3, Inbox, List, ListTodo, MapPin, Lightbulb } from "lucide-react";
 import Link from "next/link";
 import { abaDaEtapa } from "@/lib/constantes";
 import type { ItemCaixa } from "@/lib/servidor/caixa";
@@ -24,6 +24,7 @@ import { classesBotao } from "../../ui/botao";
 import { AcoesInteressado } from "../acoes";
 import { estadoEmPalavras } from "../item-caixa";
 import { LembrarVisaoDasVagas } from "../lembrar-visao-vagas";
+import { MaisVisoes, type OutraVisao } from "./mais-visoes";
 import { NotaAderencia } from "../nota-aderencia";
 import type { CartaoDeTodas, ColunaDoQuadro } from "./quadro-de-todas";
 
@@ -41,40 +42,61 @@ const ICONE: Record<VisaoDosCandidatos, typeof Inbox> = {
 
 const DIA = 86_400_000;
 
-/** A troca de visão, logo abaixo do título. `pagas`: "trancadas" mostra o cadeado; null esconde (sem a migração). */
+/**
+ * A troca de visão, logo abaixo do título (claude/plano-painel-simples-e-completo.md): à vista, a Lista e o Quadro; as
+ * outras (O que fazer agora, Mapa, Agenda e a lista com detalhes) em "Mais visões". Sem cadeado na barra: a visão dos
+ * planos se apresenta quando abre. `pagas` null: o banco ainda sem as visões pagas (ficam de fora).
+ */
 export function TrocaDeVisaoDosCandidatos({
   visao,
   href,
   pagas,
+  listaDetalhada,
 }: {
   visao: VisaoDosCandidatos;
   href: (v: VisaoDosCandidatos) => string;
   pagas: "livres" | "trancadas" | null;
+  /** a lista de todos com os detalhes de cada um (/painel/candidatos), no fim de "Mais visões" */
+  listaDetalhada?: string;
 }) {
+  const disponivel = (v: VisaoDosCandidatos) => Boolean(pagas) || !VISOES_PAGAS_CANDIDATOS.includes(v);
+  const aVista = VISOES_A_VISTA.filter(disponivel);
+  const outras: OutraVisao[] = VISOES_CANDIDATOS.filter((v) => !VISOES_A_VISTA.includes(v) && disponivel(v)).map(
+    (v) => {
+      const Icone = ICONE[v];
+      return {
+        href: href(v),
+        nome: NOME_DA_VISAO_CANDIDATOS[v],
+        icone: <Icone aria-hidden />,
+        ativa: visao === v,
+        lembrar: { cookie: COOKIE_VISAO_CANDIDATOS, visao: v },
+      };
+    },
+  );
+  if (listaDetalhada) {
+    outras.push({ href: listaDetalhada, nome: "Lista com detalhes", icone: <List aria-hidden />, ativa: false });
+  }
   return (
     <nav
       aria-label="Ver os candidatos em"
-      className="sem-barra -mx-4 flex gap-0.5 overflow-x-auto px-4 sm:mx-0 sm:w-fit sm:max-w-full sm:self-start sm:rounded-pill sm:bg-surface-300 sm:p-0.5"
+      className="flex w-fit max-w-full flex-wrap items-center gap-0.5 rounded-pill bg-surface-300 p-0.5"
     >
-      {VISOES_CANDIDATOS.filter((v) => pagas || !VISOES_PAGAS_CANDIDATOS.includes(v)).map((v) => {
+      {aVista.map((v) => {
         const Icone = ICONE[v];
-        const trancada = pagas === "trancadas" && VISOES_PAGAS_CANDIDATOS.includes(v);
         return (
           <LembrarVisaoDasVagas key={v} visao={v} cookie={COOKIE_VISAO_CANDIDATOS} href={href(v)} ativa={visao === v}>
             <Icone aria-hidden />
             {NOME_DA_VISAO_CANDIDATOS[v]}
-            {trancada && (
-              <>
-                <Lock aria-hidden className="opacity-60" />
-                <span className="sr-only"> (nos planos)</span>
-              </>
-            )}
           </LembrarVisaoDasVagas>
         );
       })}
+      {outras.length > 0 && <MaisVisoes visoes={outras} />}
     </nav>
   );
 }
+
+/** As visões que ficam à vista na barra (as outras, em "Mais visões"). */
+const VISOES_A_VISTA: readonly VisaoDosCandidatos[] = ["mesa", "quadro"];
 
 const ficha = (c: ItemCaixa) => `/painel/caixa?c=${encodeURIComponent(c.chave)}`;
 
@@ -99,7 +121,7 @@ const MAIS_NA_MESA: Record<GrupoDoPedido, string> = {
   sozinho: "analise",
 };
 
-/** Quantos cartões cada grupo mostra antes do "Ver mais na Mesa". */
+/** Quantos cartões cada grupo mostra antes do "Ver mais na Lista". */
 const POR_GRUPO = 6;
 
 export function CandidatosPeloPedido({
@@ -111,7 +133,7 @@ export function CandidatosPeloPedido({
   itens: ItemCaixa[];
   agora: number;
   comIA: boolean;
-  /** o filtro de vaga, para o "Ver mais na Mesa" */
+  /** o filtro de vaga, para o "Ver mais na Lista" */
   vaga: string | null;
 }) {
   const grupos = agruparPeloPedido(itens, agora);
@@ -215,7 +237,7 @@ export function CandidatosPeloPedido({
                 href={`/painel/caixa?visao=mesa&aba=${MAIS_NA_MESA[g.valor]}${vaga ? `&vaga=${vaga}` : ""}`}
                 className="self-start text-label text-ink underline underline-offset-2"
               >
-                Ver mais {g.pessoas.length - POR_GRUPO} na Mesa
+                Ver mais {g.pessoas.length - POR_GRUPO} na Lista
               </Link>
             )}
           </section>

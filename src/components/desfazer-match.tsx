@@ -52,7 +52,7 @@ export function DesfazerMatch({
   const erros = estado.erros ?? {};
   const primeiroNome = outroNome.split(" ")[0];
   // quem contrata fala em aceite (claude/plano-fluxo-contratar.md, parte 8); quem procura, em match
-  const nomeDaAcao = autorDaVaga ? "Desfazer o aceite" : "Desfazer match";
+  const nomeDaAcao = autorDaVaga ? "Desfazer o contato" : "Desfazer match";
   const motivos = MOTIVOS_DESFAZER.filter((m) => !("soAutorVaga" in m) || autorDaVaga);
 
   useEffect(() => {
@@ -82,7 +82,7 @@ export function DesfazerMatch({
     <div ref={caixa} className="flex flex-col gap-4 rounded-md border border-line-strong bg-surface-200 p-4 text-ink">
       <div>
         <p className="text-label">
-          {autorDaVaga ? `Desfazer o aceite de ${primeiroNome}?` : `Desfazer o match com ${primeiroNome}?`}
+          {autorDaVaga ? `Desfazer o contato com ${primeiroNome}?` : `Desfazer o match com ${primeiroNome}?`}
         </p>
         <p className="mt-1 text-body-sm text-ink-muted">
           O WhatsApp de vocês some para os dois na hora. {primeiroNome} recebe um aviso com o motivo.

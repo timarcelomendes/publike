@@ -13,7 +13,8 @@ export const VISOES_PAGAS_CANDIDATOS: readonly VisaoDosCandidatos[] = ["quadro",
 export const COOKIE_VISAO_CANDIDATOS = "publike_visao_candidatos";
 
 export const NOME_DA_VISAO_CANDIDATOS: Record<VisaoDosCandidatos, string> = {
-  mesa: "Mesa",
+  // a Mesa (a lista e a ficha) se chama Lista desde 10/12/2026 (claude/plano-painel-simples-e-completo.md)
+  mesa: "Lista",
   prioridade: "O que fazer agora",
   quadro: "Quadro",
   mapa: "Mapa",
