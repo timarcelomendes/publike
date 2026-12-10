@@ -1,7 +1,7 @@
 import "server-only";
 import type { ClienteBanco } from "@/lib/supabase/admin";
 import { LIMITES_EXTRA, perguntasDoBanco, type Pergunta } from "@/lib/vaga-extra";
-import { BOTAO_ENVIAR_CURRICULO, BOTAO_MONTAR_CURRICULO } from "@/lib/curriculo-pelo-whatsapp";
+import { BOTAO_ENVIAR_CURRICULO, BOTAO_MONTAR_CURRICULO, DOIS_CAMINHOS_DO_CURRICULO } from "@/lib/curriculo-pelo-whatsapp";
 import { avisoDoEstagio, compararComEstagio, estagioDoBanco, estudandoDoBanco, hojeEmBrasilia } from "@/lib/estagio";
 import { estudosDoBanco } from "@/lib/estudos";
 import { curriculoPeloWhatsappLigado } from "./curriculo-pelo-whatsapp";
@@ -344,7 +344,7 @@ export function pedidoDoCurriculo(pede: boolean, comBotoes: boolean) {
     ? "📄 *Esta vaga pede o currículo.*"
     : "📄 *A empresa escolhe pelo currículo:* sem ele, ela vê só o seu nome.";
   return comBotoes
-    ? `${abertura} Já tem o seu pronto? Toque em *Enviar meu currículo* e mande aqui o PDF ou uma foto, que ele vai junto com a sua candidatura. Ainda não tem? Toque em *Fazer meu currículo* que a gente faz junto, aqui mesmo, por áudio.`
+    ? `${abertura.replace("📄 ", "")} Ele vai junto com a sua candidatura.\n\n${DOIS_CAMINHOS_DO_CURRICULO}`
     : `${abertura} Já tem o seu pronto? Mande aqui o PDF ou uma foto de cada página, que ele vai junto com a sua candidatura. Não tem? Escreva *currículo* que a gente faz junto, aqui mesmo, por áudio.`;
 }
 
@@ -364,7 +364,7 @@ export function candidaturaSemCurriculo(titulo: string, comBotoes: boolean) {
  */
 export function interesseSemCurriculo(titulo: string, comBotoes: boolean) {
   const como = comBotoes
-    ? "Já tem o seu pronto? Toque em *Enviar meu currículo* e mande aqui o PDF ou uma foto. Ainda não tem? Toque em *Fazer meu currículo* que a gente faz junto, aqui mesmo, por áudio, em poucos minutos."
+    ? DOIS_CAMINHOS_DO_CURRICULO
     : "Já tem o seu pronto? Mande aqui o PDF ou uma foto de cada página. Não tem? Escreva *currículo* que a gente faz junto, aqui mesmo, por áudio, em poucos minutos.";
   return [
     `Pronto! ✅ ${MARCA_DO_INTERESSE} de ${titulo}. *Ainda não é candidatura*: falta o currículo. A empresa vê o seu interesse e pode te chamar, se quiser. Mandando o currículo, vira candidatura na hora.`,

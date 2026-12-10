@@ -30,6 +30,12 @@ export type PassoDoCurriculo = keyof typeof MARCAS_DO_CURRICULO;
 
 /** O botão que começa (o nome vai até 20 letras). */
 export const BOTAO_MONTAR_CURRICULO = { id: "a:cv-montar", titulo: "Montar meu currículo" } as const;
+/**
+ * Os dois caminhos, um por linha, com o nome de cada botão (10/12/2026; Marcelo sugeriu "Fazer meu currículo (escrevendo
+ * ou falando)" e "Enviar meu currículo (PDF, foto)" nos botões, que só levam 20 letras: a explicação vai no texto).
+ */
+export const DOIS_CAMINHOS_DO_CURRICULO =
+  "📄 *Fazer meu currículo*: a gente monta junto, aqui mesmo, escrevendo ou falando por áudio.\n📎 *Enviar meu currículo*: mande o PDF ou uma foto do que você já tem.";
 /** Quem já tem o currículo pronto: o Publike pede o PDF ou a foto aqui mesmo (27/11/2026, depois da candidatura). */
 export const BOTAO_ENVIAR_CURRICULO = { id: "a:cv-enviar", titulo: "Enviar meu currículo" } as const;
 /** O id dos botões das opções de uma pergunta ("a:cv-op:1"): a resposta é o nome do botão. */

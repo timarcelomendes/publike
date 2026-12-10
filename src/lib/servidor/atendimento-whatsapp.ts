@@ -69,6 +69,7 @@ import {
   lembreteDoCurriculo,
   MARCA_DO_LEMBRETE,
   MARCAS_DO_CURRICULO,
+  DOIS_CAMINHOS_DO_CURRICULO,
   PASSOS_DO_MEIO,
   passoDoCurriculo,
   PORQUES_DA_CORRECAO,
@@ -1809,6 +1810,18 @@ export const LEMBRETE_DE_SALVAR =
   "📄 O seu currículo já está lido: falta só tocar em *Conferir e salvar*, na mensagem em que eu mostrei o que entendi. Aí as empresas da região já te acham.";
 
 /**
+ * Quem já mandou ou montou o currículo nesta conversa, em qualquer dia (10/12/2026, a Neuzirene: mandou o PDF num dia e,
+ * no outro, ouviu "Ainda não tem currículo?" e a pergunta "Quer que eu monte o seu currículo agora?"; respondeu "o que eu
+ * enviei pra você não serve, não?"). Sem o convite de montar: o lembrete de salvar, que vale também para quem já salvou.
+ */
+export const curriculoJaVeio = (historico: { de: string; texto: string }[]) =>
+  historico.some(
+    (x) => x.de !== "pessoa" && (x.texto.includes("Li o seu currículo!") || x.texto.includes(MARCAS_DO_CURRICULO.previa)),
+  );
+export const LEMBRETE_SE_NAO_SALVOU =
+  "📄 O seu currículo eu já tenho aqui. Se ainda não salvou, toque em *Conferir e salvar*, na mensagem em que eu mostrei o seu currículo: aí as empresas da região já te acham.";
+
+/**
  * A pergunta sobre a vaga da candidatura que acabou de sair: "Qual o endereço", "Que vaga", "Qual a empresa" (29/11/2026;
  * Warley, depois de se candidatar pelo aviso, perguntou isso e ouviu duas vezes "Essas que te mandei são todas as
  * vagas…"; saiu dizendo que as vagas eram falsas). Só vale logo depois da candidatura e para mensagem curta.
@@ -2703,6 +2716,8 @@ export async function atenderConversa(
     // o currículo acabou de ser lido e espera o salvar: o lembrete, e não o convite de montar
     botao === LINKS.curriculo && PARAGRAFO_DO_CURRICULO.test(texto) && previaDoCurriculoPendente(e.historico)
       ? { texto: texto.replace(PARAGRAFO_DO_CURRICULO, LEMBRETE_DE_SALVAR), extra: { botao: null } }
+      : botao === LINKS.curriculo && PARAGRAFO_DO_CURRICULO.test(texto) && curriculoJaVeio(e.historico)
+      ? { texto: texto.replace(PARAGRAFO_DO_CURRICULO, LEMBRETE_SE_NAO_SALVOU), extra: { botao: null } }
       : botao === LINKS.curriculo && PARAGRAFO_DO_CURRICULO.test(texto) && (await curriculoPeloWhatsappLigado(banco, chave, m.numero))
       ? {
           texto: texto.replace(PARAGRAFO_DO_CURRICULO, daAreaContabil() ? CONVITE_CURRICULO_PDF : CONVITE_CURRICULO_FALANDO),
@@ -4338,6 +4353,8 @@ export async function enviarLembretesWhatsapp(): Promise<{ enviados: number; fal
       // as vagas foram de todas as funções e ela não disse o que faz: a função de novo, antes do currículo
       const { data: conversa } = await banco.rpc("servidor_whatsapp_conversa_ultima", { p_chave: chave, p_conversa: l.chave });
       const historico = ((conversa as unknown as { historico?: Mensagem[] } | null)?.historico ?? []) as Mensagem[];
+      // já mandou ou montou o currículo nesta conversa: a pergunta de montar não sai
+      if (curriculoJaVeio(historico)) continue;
       const r = vagasSemAFuncao(historico)
         ? await mandarDoRobo(cfg, banco, chave, l.chave, l.numero, PERGUNTAR_A_FUNCAO_DE_NOVO, null)
         : await mandarDoRobo(cfg, banco, chave, l.chave, l.numero, TEXTOS_DO_CURRICULO.pergunta, null, [
@@ -5094,12 +5111,12 @@ export function textoDoLembreteDeCurriculo(nome: string | null, vaga: string | n
   const oi = primeiroNome(nome) ? `Oi, ${primeiroNome(nome)}! 😊` : "Oi! 😊";
   const qual = vaga ? ` para *${vaga}*` : "";
   const como = comBotoes
-    ? "Já tem o seu pronto? Toque em *Enviar meu currículo* e mande aqui o PDF ou uma foto. Ainda não tem? Toque em *Fazer meu currículo* que a gente faz junto, aqui mesmo, por áudio, em poucos minutos."
+    ? DOIS_CAMINHOS_DO_CURRICULO
     : "Já tem o seu pronto? Mande aqui o PDF ou uma foto de cada página. Ainda não tem? Toque em *Enviar meu currículo* para fazer pelo site, em poucos minutos.";
   if (pede)
     // o interesse sem currículo (04/12/2026, migração 20271212120000): ainda não é candidatura
-    return `${oi} O seu interesse${vaga ? ` na vaga de *${vaga}*` : ""} *ainda não é candidatura*: essa vaga pede currículo. A empresa pode te chamar, mas com o currículo vira candidatura na hora.\n\n📄 ${como}`;
-  return `${oi} A sua candidatura${qual} já está com a empresa.\n\n📄 *A empresa escolhe pelo currículo:* sem ele, ela vê só o seu nome, e quem mostra que já fez o trabalho é chamado primeiro. ${como}`;
+    return `${oi} O seu interesse${vaga ? ` na vaga de *${vaga}*` : ""} *ainda não é candidatura*: essa vaga pede currículo. A empresa pode te chamar, mas com o currículo vira candidatura na hora.\n\n${comBotoes ? como : `📄 ${como}`}`;
+  return `${oi} A sua candidatura${qual} já está com a empresa.\n\n*A empresa escolhe pelo currículo:* sem ele, ela vê só o seu nome, e quem mostra que já fez o trabalho é chamado primeiro.\n\n${comBotoes ? como : `📄 ${como}`}`;
 }
 
 export type LembretesDeCurriculo = { enviados: number; falhas: number; motivo?: string };
