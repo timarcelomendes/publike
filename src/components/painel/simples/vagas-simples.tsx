@@ -77,7 +77,7 @@ export async function VagasSimples({ contaId }: { contaId: string }) {
 
   if (!linhas.length) {
     return (
-      <div className="flex max-w-3xl flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <CabecalhoDaPagina titulo="Vagas" />
         <Vazio icone={Megaphone} titulo="Nenhuma vaga ainda" acao={publicar}>
           Publique a primeira: leva uns minutos, e quem se candidatar aparece em Candidatos.
@@ -87,7 +87,7 @@ export async function VagasSimples({ contaId }: { contaId: string }) {
   }
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6" data-painel-simples>
+    <div className="flex flex-col gap-6" data-painel-simples>
       <CabecalhoDaPagina
         titulo="Vagas"
         descricao={

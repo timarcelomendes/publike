@@ -224,7 +224,7 @@ export async function CandidatosSimples({
 
   return (
     <ProvedorDoSimples>
-      <div className="flex max-w-3xl flex-col gap-8" data-painel-simples>
+      <div className="flex flex-col gap-8" data-painel-simples>
         {aviso}
         <CabecalhoDaPagina
           titulo={titulo}
