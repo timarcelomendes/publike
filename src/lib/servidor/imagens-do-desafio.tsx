@@ -28,7 +28,12 @@ const ESTRELA = `data:image/svg+xml;base64,${Buffer.from(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#3a2a00"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>',
 ).toString("base64")}`;
 
-const curto = (t: string, max: number) => (t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t);
+// numa linha só: a quebra de linha da resposta (\r\n de quem digitou no computador) embaralhava as palavras na imagem
+// (11/12/2026, a resposta A do "Troco errado")
+const curto = (t: string, max: number) => {
+  const limpo = t.replace(/\s+/g, " ").trim();
+  return limpo.length > max ? `${limpo.slice(0, max - 1).trimEnd()}…` : limpo;
+};
 
 function Marca({ tamanho }: { tamanho: number }) {
   return (
