@@ -179,6 +179,16 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
     );
   }
 
+  // a área pedida ainda sem situação da semana, mas com desafios no banco (as áreas novas até o primeiro sorteio):
+  // abre a lista dela para jogar, sem o convite de outra área
+  const soNoBanco =
+    !naPrevia && !!areaPedida && !lista.some((s) => s.funcao === areaPedida) && !!banco?.some((s) => s.funcao === areaPedida);
+  // as áreas do banco que não têm a da semana entram no seletor também (11/12/2026: eram só as 10 da semana)
+  const areasSoDoBanco = naPrevia
+    ? []
+    : FUNCOES_DESAFIO.map((f) => f.id).filter(
+        (f) => !lista.some((s) => s.funcao === f) && banco?.some((s) => s.funcao === f),
+      );
   const respondidas = new Map((album ?? []).map((a) => [a.situacao_id, a]));
   // as cartas que já estão no álbum (jogadas em outro aparelho também contam)
   const acertosNoAlbum = new Map((jogadas ?? []).map((j) => [j.situacao_id, j.acertos]));
@@ -268,24 +278,40 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
       )}
 
       <SeletorDeArea
-        areas={lista.map((s) => ({
-          funcao: s.funcao,
-          href: link(s.funcao),
-          ativa: s.id === ativa.id,
-          nota: naPrevia ? null : (respondidas.get(s.id)?.nota ?? null),
-          id: s.id,
-          gabarito: naPrevia ? null : gabaritoDasCartas(s.cartas),
-          acertos: naPrevia ? null : (acertosNoAlbum.get(s.id) ?? null),
-          minha: s.funcao === area,
-          vagas: vagas?.porArea[s.funcao] ?? 0,
-        }))}
+        areas={[
+          ...lista.map((s) => ({
+            funcao: s.funcao,
+            href: link(s.funcao),
+            ativa: !soNoBanco && s.id === ativa.id,
+            nota: naPrevia ? null : (respondidas.get(s.id)?.nota ?? null),
+            id: s.id,
+            gabarito: naPrevia ? null : gabaritoDasCartas(s.cartas),
+            acertos: naPrevia ? null : (acertosNoAlbum.get(s.id) ?? null),
+            minha: s.funcao === area,
+            vagas: vagas?.porArea[s.funcao] ?? 0,
+          })),
+          ...areasSoDoBanco.map((f) => ({
+            funcao: f,
+            href: link(f),
+            ativa: soNoBanco && f === areaPedida,
+            minha: f === area,
+            vagas: vagas?.porArea[f] ?? 0,
+          })),
+        ]}
       />
+
+      {soNoBanco && (
+        <p className="rounded-md bg-surface-200 px-4 py-3 text-body-sm text-ink-muted shadow-card">
+          {funcaoDoDesafio(areaPedida ?? "").nome} ainda não tem a situação da semana. A primeira entra no sorteio de domingo, às
+          18h. Até lá, os desafios abaixo valem pontos no ranking.
+        </p>
+      )}
 
       {/* no computador, antes do convite; no celular, logo depois dele, para o "Topar o desafio" caber na primeira tela.
           Com cartas, sempre depois: o jogo vem primeiro */}
-      {!comCartas && porque("hidden sm:flex")}
+      {!soNoBanco && !comCartas && porque("hidden sm:flex")}
 
-      {convidar ? (
+      {soNoBanco ? null : convidar ? (
         <ToparDesafio
           key={ativa.id}
           situacaoId={ativa.id}
@@ -305,7 +331,7 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
       ) : (
         tela
       )}
-      {comCartas ? porque("flex") : porque("flex sm:hidden")}
+      {!soNoBanco && (comCartas ? porque("flex") : porque("flex sm:hidden"))}
 
       {!naPrevia && banco && banco.length > 0 && (
         <ParaTreinar

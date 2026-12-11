@@ -144,7 +144,7 @@ export function EscolherArea({ areas }: { areas: AreaParaEscolher[] }) {
       <div className="hidden flex-col gap-2 sm:flex">
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-label text-ink-muted">
-            {todasNaTela ? `${areas.length} áreas nesta semana` : "Para você"} · {feitas}{" "}
+            {todasNaTela ? `${areas.length} áreas` : "Para você"} · {feitas}{" "}
             {feitas === 1 ? "feita" : "feitas"}
           </p>
           {!todasNaTela && (
@@ -221,8 +221,7 @@ export function EscolherArea({ areas }: { areas: AreaParaEscolher[] }) {
                   <Grade areas={achadas} aoEscolher={fechar} />
                 ) : (
                   <p className="rounded-md bg-surface-200 p-4 text-body-sm text-ink-muted">
-                    Nenhuma área com “{busca.trim()}” nesta semana. Toda segunda entram situações novas: sugira a sua área
-                    no fim da página.
+                    Nenhuma área com “{busca.trim()}” ainda. Sugira a sua área no fim da página.
                   </p>
                 )
               ) : (
