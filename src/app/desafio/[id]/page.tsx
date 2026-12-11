@@ -39,11 +39,16 @@ async function Situacao({ params }: { params: Parametros }) {
   const doBanco = (await situacoesDoBanco())?.find((x) => x.id === id);
   if (doBanco) {
     return (
-      <TelaDaSituacao s={{ ...doBanco, aberto: true }} aqui={`/desafio/${id}`} sair="/desafio" titulo="h1" />
+      <TelaDaSituacao
+        s={{ ...doBanco, aberto: true }}
+        aqui={`/desafio/${id}`}
+        sair={`/desafio?area=${doBanco.funcao}`}
+        titulo="h1"
+      />
     );
   }
   const s = (await situacoesDaSemana())?.find((x) => x.id === id);
-  if (s) return <TelaDaSituacao s={s} aqui={`/desafio/${s.id}`} sair="/desafio" titulo="h1" />;
+  if (s) return <TelaDaSituacao s={s} aqui={`/desafio/${s.id}`} sair={`/desafio?area=${s.funcao}`} titulo="h1" />;
   // a prévia da equipe: a situação que ainda não está no ar (migração 20271216120000)
   const previa = (await obterUsuario()) ? (await situacoesDaPrevia()).find((x) => x.id === id) : undefined;
   if (previa) {

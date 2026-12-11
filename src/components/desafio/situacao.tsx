@@ -175,6 +175,7 @@ export async function TelaDaSituacao({
             situacaoId={s.id}
             cartas={cartas}
             extra={extra}
+            sair={sair}
             situacao={<SituacaoLida s={s} titulo={titulo} compacta />}
           >
             {responder}
@@ -300,6 +301,7 @@ export async function TelaDaSituacao({
           jogadas={minhasJogadas}
           logado={Boolean(usuario) && pessoa && Boolean(s.aberto)}
           entrar={!usuario && s.aberto ? `/entrar?next=${encodeURIComponent(aqui)}` : null}
+          sair={sair}
           situacao={<SituacaoLida s={s} titulo={titulo} rodape={rodape} compacta />}
         >
           {depois}

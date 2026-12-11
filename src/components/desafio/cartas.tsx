@@ -124,6 +124,7 @@ export function JogoDeCartas({
   jogadas = null,
   logado = false,
   entrar = null,
+  sair = null,
   children,
 }: {
   situacaoId: string;
@@ -140,6 +141,8 @@ export function JogoDeCartas({
   logado?: boolean;
   /** sem entrar: o link para entrar e guardar no álbum */
   entrar?: string | null;
+  /** fora do convite em tela cheia (a página da situação): para onde o "Desistir" leva */
+  sair?: string | null;
   /** o que vem depois do resultado: com a carta extra, embaixo dela (o responder, valendo a dourada) */
   children?: ReactNode;
 }) {
@@ -447,7 +450,7 @@ export function JogoDeCartas({
         <p className="text-center text-body-sm text-ink-muted">
           {cartas.length} atitudes. Para cada uma: você faria ou não?
         </p>
-        {fechar && (
+        {fechar ? (
           <button
             type="button"
             onClick={fechar}
@@ -455,6 +458,15 @@ export function JogoDeCartas({
           >
             Desistir
           </button>
+        ) : (
+          sair && (
+            <Link
+              href={sair}
+              className="inline-flex min-h-11 items-center self-center text-label text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+            >
+              Desistir
+            </Link>
+          )
         )}
       </div>
     );
@@ -634,7 +646,7 @@ export function JogoDeCartas({
       </div>
       <p className="text-center text-body-sm text-ink-muted">
         {virada ? "Toque na carta ou arraste para tirar da mesa." : "Arraste a carta para o lado ou toque num botão."}
-        {fechar && (
+        {fechar ? (
           <>
             {" "}
             <button
@@ -645,6 +657,18 @@ export function JogoDeCartas({
               Desistir
             </button>
           </>
+        ) : (
+          sair && (
+            <>
+              {" "}
+              <Link
+                href={sair}
+                className="inline-flex min-h-9 items-center text-label text-ink-muted underline underline-offset-2 hover:text-ink"
+              >
+                Desistir
+              </Link>
+            </>
+          )
         )}
       </p>
     </section>
