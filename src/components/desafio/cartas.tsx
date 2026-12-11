@@ -120,6 +120,7 @@ export function JogoDeCartas({
   cartas,
   situacao,
   extra = null,
+  valendo = true,
   jogadas = null,
   logado = false,
   entrar = null,
@@ -131,6 +132,8 @@ export function JogoDeCartas({
   situacao?: ReactNode;
   /** a carta extra (a complicação que vale a dourada): o último passo, com o responder embaixo */
   extra?: string | null;
+  /** a da semana: a carta extra vale a dourada (false: treino, vale a nota e a figurinha) */
+  valendo?: boolean;
   /** as escolhas que já estão no álbum (jogadas em outro aparelho ou antes): valem mais que as do aparelho */
   jogadas?: boolean[] | null;
   /** quem procura trabalho e entrou, com a semana aberta: as cartas jogadas vão para o álbum */
@@ -315,7 +318,7 @@ export function JogoDeCartas({
             <ChevronLeft aria-hidden className="size-6" />
             Cartas: {acertos} de {cartas.length}
           </button>
-          <CartaExtra id={`extra-${situacaoId}`} texto={extra} animar />
+          <CartaExtra id={`extra-${situacaoId}`} texto={extra} valendo={valendo} animar />
           {children}
         </section>
       );
@@ -351,6 +354,10 @@ export function JogoDeCartas({
                 <Check aria-hidden className="size-4" strokeWidth={3} />
                 Foi para o seu álbum
               </span>
+              {/* os pontos (migração 20280108120000): 10 por carta certa; a da semana em dobro */}
+              <span className="font-semibold tabular-nums">
+                +{acertos * 10 * (valendo ? 2 : 1)} pontos{valendo ? " (em dobro: é a da semana)" : ""}
+              </span>
               <Link href="/desafio/album" className="text-terra-text underline underline-offset-2 hover:text-ink">
                 Ver o álbum
               </Link>
@@ -359,8 +366,8 @@ export function JogoDeCartas({
             <p className="text-body-sm">
               <Link href={entrar} className="font-semibold text-terra-text underline underline-offset-2 hover:text-ink">
                 Entre para guardar no seu álbum
-              </Link>
-              . É grátis.
+              </Link>{" "}
+              e ganhar {acertos * 10 * (valendo ? 2 : 1)} pontos no ranking. É grátis.
             </p>
           ) : null}
           <details className="group">
@@ -413,7 +420,9 @@ export function JogoDeCartas({
               <ArrowRight aria-hidden className="size-5" />
             </button>
             <p className="text-center text-body-sm text-ink-muted">
-              Valendo a dourada: a situação complica, e você conta o que faz.
+              {valendo
+                ? "Valendo a dourada: a situação complica, e você conta o que faz."
+                : "A situação complica, e você conta o que faz. A nota sai na hora."}
             </p>
           </div>
         ) : (
@@ -708,7 +717,18 @@ export function AcertosNaArea({
  * A carta extra (07/12/2026): a situação complica, e a resposta com as palavras vale a nota e a dourada. A carta amarela
  * do baralho, com uma branca embaixo; entra virando (uma vez, quando a pessoa chega nela).
  */
-export function CartaExtra({ texto, id, animar = false }: { texto: string; id?: string; animar?: boolean }) {
+export function CartaExtra({
+  texto,
+  id,
+  animar = false,
+  valendo = true,
+}: {
+  texto: string;
+  id?: string;
+  animar?: boolean;
+  /** a da semana (false: treino, sem o "Valendo a dourada") */
+  valendo?: boolean;
+}) {
   return (
     <div className="relative mx-1 mt-1 mb-2">
       <div
@@ -726,7 +746,7 @@ export function CartaExtra({ texto, id, animar = false }: { texto: string; id?: 
             <Star aria-hidden className="size-3.5 fill-current" />
             Carta extra
           </span>
-          <span>Valendo a dourada</span>
+          {valendo && <span>Valendo a dourada</span>}
         </p>
         <h3
           id={id}

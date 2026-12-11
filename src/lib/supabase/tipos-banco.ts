@@ -3461,8 +3461,43 @@ export type Database = {
           aberto: boolean;
           fim: string;
           respostas: number;
+          cartas: Json | null;
+          extra: string | null;
         }[];
       };
+      // Desafio Publike, o banco de situações (migração 20280106120000)
+      desafio_do_banco: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          funcao: string;
+          numero: number;
+          titulo: string;
+          cartaz: string;
+          texto: string;
+          semana: string | null;
+          da_semana: boolean;
+          valendo: boolean;
+          jogadas: number;
+          respostas: number;
+          cartas: Json | null;
+          extra: string | null;
+        }[];
+      };
+      servidor_desafio_respostas_hoje: { Args: { p_chave: string; p_perfil: string }; Returns: number };
+      admin_desafio_aprovar_area: { Args: { p_funcao: string }; Returns: number };
+      admin_desafio_trocar_da_semana: { Args: { p_situacao: string; p_semana: string }; Returns: undefined };
+      // Desafio Publike, os pontos e o ranking (migração 20280108120000)
+      desafio_ranking: {
+        Args: { p_periodo?: string; p_funcao?: string | null; p_cidade?: string | null };
+        Returns: { posicao: number; nome: string; cidade: string | null; pontos: number; eu: boolean; total: number }[];
+      };
+      desafio_ranking_cidades: {
+        Args: { p_periodo?: string; p_funcao?: string | null };
+        Returns: { cidade: string; pessoas: number }[];
+      };
+      desafio_meus_pontos: { Args: Record<string, never>; Returns: Json };
+      desafio_mostrar_nome: { Args: { p_mostrar: boolean }; Returns: undefined };
       desafio_meu_album: { Args: Record<string, never>; Returns: Json[] };
       desafio_meus_votos: { Args: Record<string, never>; Returns: number };
       desafio_jogar_cartas: { Args: { p_situacao: string; p_escolhas: boolean[]; p_acertos: number }; Returns: boolean };
@@ -3473,7 +3508,7 @@ export type Database = {
           funcao: string;
           numero: number;
           titulo: string;
-          semana: string;
+          semana: string | null;
           acertos: number;
           total: number;
           escolhas: boolean[];
@@ -3498,7 +3533,17 @@ export type Database = {
       servidor_desafio_ja_respondeu: { Args: { p_chave: string; p_perfil: string; p_situacao: string }; Returns: boolean };
       servidor_desafio_situacao: {
         Args: { p_chave: string; p_situacao: string };
-        Returns: { id: string; funcao: string; titulo: string; texto: string; referencia: string; semana: string; aberto: boolean }[];
+        Returns: {
+          id: string;
+          funcao: string;
+          titulo: string;
+          texto: string;
+          referencia: string;
+          semana: string | null;
+          aberto: boolean;
+          extra: string | null;
+          extra_referencia: string | null;
+        }[];
       };
       desafio_duelo: {
         Args: { p_situacao: string };
@@ -3520,6 +3565,7 @@ export type Database = {
           dourada: boolean;
           texto: string;
           situacao_id: string;
+          extra: string | null;
         }[];
       };
       admin_desafio: { Args: Record<string, never>; Returns: Json };
@@ -3534,6 +3580,9 @@ export type Database = {
           p_referencia: string;
           p_semana: string | null;
           p_estado: string;
+          p_cartas?: Json | null;
+          p_extra?: string;
+          p_extra_referencia?: string;
         };
         Returns: string;
       };
@@ -3550,11 +3599,21 @@ export type Database = {
           texto: string;
           semana: string | null;
           estado: string;
+          cartas: Json | null;
+          extra: string | null;
         }[];
       };
       servidor_desafio_situacao_previa: {
         Args: { p_chave: string; p_situacao: string };
-        Returns: { id: string; funcao: string; titulo: string; texto: string; referencia: string }[];
+        Returns: {
+          id: string;
+          funcao: string;
+          titulo: string;
+          texto: string;
+          referencia: string;
+          extra: string | null;
+          extra_referencia: string | null;
+        }[];
       };
       // Desafio Publike, fase 2 (migração 20271215120000)
       desafio_minhas_referencias: { Args: Record<string, never>; Returns: { funcao: string; meses: number }[] };

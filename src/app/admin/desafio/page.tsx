@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
+  AprovarSugeridas,
   DicasParaOlhar,
   EditorDeSituacao,
   LigarAvisosDoDesafio,
@@ -18,12 +19,16 @@ import { exigirAdminLocal } from "@/lib/supabase/admin";
 export const metadata: Metadata = { title: "Desafio Publike" };
 
 // Admin › Desafio Publike (migração 20271214120000; claude/plano-desafio-resolve-ai.md), só no computador do dono. Nada vai
-// ao ar sem a equipe aprovar a situação com a semana, e os avisos (segunda 12h e domingo 18h) começam desligados.
+// ao ar sem a equipe aprovar, e os avisos (segunda 12h e domingo 18h) começam desligados. Desde 11/12/2026 (o banco de
+// situações, migração 20280106120000), aprovar põe a situação no banco (o treino), e a da semana de cada área sai do
+// sorteio de domingo, 18h, entre as que nunca foram a da semana; aqui dá para fixar uma até a semana abrir.
 
 type Dados = {
   semana: string;
   avisos_ligados: boolean;
-  situacoes: (SituacaoNoAdmin & { id: string; respostas: number; media: number | null; douradas: number })[];
+  situacoes: (SituacaoNoAdmin & { id: string; respostas: number; media: number | null; douradas: number; jogadas: number })[];
+  /** por área: quantas aprovadas ainda podem ser sorteadas (migração 20280106120000) */
+  ineditas?: Record<string, number>;
   votos_semana: number;
   avisados_semana: number;
 };
@@ -51,7 +56,11 @@ async function Conteudo() {
   const proximos = Object.fromEntries(
     FUNCOES_DESAFIO.map((f) => [f.id, Math.max(0, ...d.situacoes.filter((s) => s.funcao === f.id).map((s) => s.numero)) + 1]),
   );
-  const semanas = [...new Set(d.situacoes.map((s) => s.semana ?? "sem semana"))];
+  // a segunda da próxima semana (a do sorteio de domingo)
+  const proxima = new Date(`${d.semana}T12:00:00Z`);
+  proxima.setUTCDate(proxima.getUTCDate() + 7);
+  const proximaSemana = proxima.toISOString().slice(0, 10);
+  const dataCurta = (x: string) => x.split("-").reverse().slice(0, 2).join("/");
   // a fase 2 (migração 20271215120000): sem ela, sem o post e sem as dicas
   const dicas = await c.rpc("admin_desafio_dicas");
   // as sugestões de quem usa (migração 20271218120000): sem ela, a seção não aparece
@@ -71,7 +80,7 @@ async function Conteudo() {
       <h1 className="text-h1">Desafio Publike</h1>
       <Secao
         titulo="Esta semana"
-        descricao={`Semana de ${d.semana}: ${daSemana.length} de 4 funções no ar, ${d.votos_semana} votos e ${d.avisados_semana} avisos mandados.`}
+        descricao={`Semana de ${dataCurta(d.semana)}: ${daSemana.length} de ${FUNCOES_DESAFIO.length} áreas com a da semana, ${d.votos_semana} votos e ${d.avisados_semana} avisos mandados. A da semana de ${dataCurta(proximaSemana)} é sorteada no domingo, às 18h.`}
       >
         <p className="text-body-sm text-ink-muted">
           {d.avisos_ligados
@@ -110,17 +119,42 @@ async function Conteudo() {
       >
         <NovaSituacao titulos={d.situacoes.map((s) => s.titulo)} proximos={proximos} />
       </Secao>
-      {semanas.map((semana) => (
-        <Secao key={semana} titulo={semana === "sem semana" ? "Na reserva (sem semana)" : `Semana de ${semana}`}>
-          <div className="flex flex-col gap-2">
-            {d.situacoes
-              .filter((s) => (s.semana ?? "sem semana") === semana)
-              .map((s) => (
-                <EditorDeSituacao key={s.id} inicial={s} />
+      {FUNCOES_DESAFIO.map((f) => {
+        const daArea = d.situacoes
+          .filter((s) => s.funcao === f.id)
+          .sort(
+            (a, b) =>
+              Number(b.semana === proximaSemana) - Number(a.semana === proximaSemana) ||
+              Number(b.semana === d.semana) - Number(a.semana === d.semana) ||
+              Number(b.estado === "aprovada") - Number(a.estado === "aprovada") ||
+              a.numero - b.numero,
+          );
+        if (!daArea.length) return null;
+        const ineditas = d.ineditas?.[f.id] ?? 0;
+        const agora = daArea.find((s) => s.estado === "aprovada" && s.semana === d.semana);
+        const aSeguir = daArea.find((s) => s.estado === "aprovada" && s.semana === proximaSemana);
+        const sugeridasCompletas = daArea.filter(
+          (s) => s.estado === "sugerida" && (s.cartas?.length ?? 0) >= 3 && s.extra && s.extra_referencia,
+        ).length;
+        return (
+          <Secao
+            key={f.id}
+            titulo={f.nome}
+            descricao={[
+              `Da semana: ${agora ? agora.titulo : "nenhuma"}.`,
+              `De ${dataCurta(proximaSemana)}: ${aSeguir ? `${aSeguir.titulo}${aSeguir.sorteada ? " (sorteada)" : ""}` : "sai no sorteio de domingo"}.`,
+              `${ineditas} no banco para sortear${ineditas < 3 ? " (escreva mais)" : ""}.`,
+            ].join(" ")}
+          >
+            <div className="flex flex-col gap-2">
+              <AprovarSugeridas funcao={f.id} quantas={sugeridasCompletas} />
+              {daArea.map((s) => (
+                <EditorDeSituacao key={s.id} inicial={s} proximaSemana={proximaSemana} />
               ))}
-          </div>
-        </Secao>
-      ))}
+            </div>
+          </Secao>
+        );
+      })}
     </div>
   );
 }

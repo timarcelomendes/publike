@@ -11,7 +11,9 @@ import {
   type DicaDaReferencia,
   type FigurinhaDoAlbum,
   type SituacaoDaSemana,
+  type SituacaoDoBanco,
 } from "@/lib/desafio";
+import { cartasDoBanco } from "@/lib/desafio-cartas";
 import { minhaEquipe, obterMeuCurriculo } from "@/lib/dados";
 import { PRACA_PADRAO, pracaDaCidade } from "@/lib/pracas";
 import { agoraDaRequisicao } from "@/lib/tempo";
@@ -30,7 +32,21 @@ export const situacoesDaSemana = cache(async (): Promise<SituacaoDaSemana[] | nu
     if (error.code !== "PGRST202") console.error("Publike: falha ao ler o desafio da semana:", error.message);
     return null;
   }
-  return (data ?? []) as SituacaoDaSemana[];
+  return (data ?? []).map((s) => ({ ...s, cartas: cartasDoBanco(s.cartas), extra: s.extra || null })) as SituacaoDaSemana[];
+});
+
+/**
+ * O banco de situações (migração 20280106120000): todas as que dá para jogar agora, a da semana de cada área primeiro.
+ * Aberto a quem não entrou. Null: sem a migração ou sem banco.
+ */
+export const situacoesDoBanco = cache(async (): Promise<SituacaoDoBanco[] | null> => {
+  if (MODO_DEMO) return null;
+  const { data, error } = await criarClientePublico().rpc("desafio_do_banco");
+  if (error) {
+    if (error.code !== "PGRST202") console.error("Publike: falha ao ler o banco do desafio:", error.message);
+    return null;
+  }
+  return (data ?? []).map((s) => ({ ...s, cartas: cartasDoBanco(s.cartas), extra: s.extra || null })) as SituacaoDoBanco[];
 });
 
 /**
@@ -84,7 +100,8 @@ export type CartasJogadas = {
   funcao: string;
   numero: number;
   titulo: string;
-  semana: string;
+  /** a semana em que a situação foi a da semana (null: só treino) */
+  semana: string | null;
   acertos: number;
   total: number;
   escolhas: boolean[];
@@ -131,6 +148,8 @@ export type RespostaParaEmpresa = {
   texto: string;
   /** a situação (para mostrar a carta extra respondida); sem a migração 20271222120000, não vem */
   situacao_id?: string;
+  /** a carta extra que a pessoa respondeu (migração 20280106120000) */
+  extra?: string | null;
 };
 
 /** As respostas que a pessoa deixou as empresas lerem (só para conta de empresa). Sem a migração, vazio. */
@@ -203,6 +222,78 @@ export async function ligaDasCidades(): Promise<CidadeDaLiga[]> {
   return ((data ?? []) as CidadeDaLiga[]).map((c) => ({ ...c, media: Number(c.media) }));
 }
 
+// ------------------------------------------------------------------ os pontos e o ranking (migração 20280108120000)
+
+export type LinhaDoRanking = {
+  posicao: number;
+  /** o primeiro nome e a inicial do sobrenome, só de quem deixou; sem isso, "Participante" */
+  nome: string;
+  cidade: string | null;
+  pontos: number;
+  /** é quem está olhando */
+  eu: boolean;
+  /** quantas pessoas têm pontos no período */
+  total: number;
+};
+
+export type PeriodoDoRanking = "semana" | "mes";
+
+/** O ranking: os 10 primeiros e quem olha. A semana é por área; o mês junta tudo. Sem a migração, vazio. */
+export async function rankingDoDesafio(
+  periodo: PeriodoDoRanking,
+  funcao: string | null,
+  cidade: string | null,
+): Promise<LinhaDoRanking[]> {
+  if (MODO_DEMO) return [];
+  const { data, error } = await (await criarClienteServidor()).rpc("desafio_ranking", {
+    p_periodo: periodo,
+    p_funcao: funcao,
+    p_cidade: cidade,
+  });
+  if (error) {
+    if (error.code !== "PGRST202") console.error("Publike: falha ao ler o ranking do desafio:", error.message);
+    return [];
+  }
+  return (data ?? []) as LinhaDoRanking[];
+}
+
+/** As cidades com 5 pessoas ou mais no ranking (o filtro por cidade só aparece com gente o bastante). */
+export async function cidadesDoRanking(periodo: PeriodoDoRanking, funcao: string | null): Promise<string[]> {
+  if (MODO_DEMO) return [];
+  const { data, error } = await criarClientePublico().rpc("desafio_ranking_cidades", {
+    p_periodo: periodo,
+    p_funcao: funcao,
+  });
+  if (error) return [];
+  return ((data ?? []) as { cidade: string }[]).map((c) => c.cidade);
+}
+
+export type MeusPontos = {
+  semana: number;
+  mes: number;
+  total: number;
+  posicao_mes: number | null;
+  /** os pontos de cada situação jogada (a figurinha) */
+  por_situacao: Record<string, number>;
+  nome_no_ranking: boolean;
+};
+
+/** Os pontos de quem entrou. Null: sem conta ou sem a migração. */
+export const meusPontos = cache(async (): Promise<MeusPontos | null> => {
+  if (MODO_DEMO) return null;
+  const { data, error } = await (await criarClienteServidor()).rpc("desafio_meus_pontos");
+  if (error || !data) return null;
+  const d = data as Partial<MeusPontos>;
+  return {
+    semana: Number(d.semana ?? 0),
+    mes: Number(d.mes ?? 0),
+    total: Number(d.total ?? 0),
+    posicao_mes: d.posicao_mes ?? null,
+    por_situacao: d.por_situacao ?? {},
+    nome_no_ranking: Boolean(d.nome_no_ranking),
+  };
+});
+
 /** As Referências de cada pessoa (o selo nas listas e no currículo). Sem a migração, vazio. */
 export async function referenciasDoDesafio(perfis: string[]): Promise<Map<string, { funcao: string; meses: number }[]>> {
   const mapa = new Map<string, { funcao: string; meses: number }[]>();
@@ -230,7 +321,9 @@ export const situacoesDaPrevia = cache(async (): Promise<SituacaoDaPrevia[]> => 
   const { data, error } = await (await criarClienteServidor()).rpc("desafio_previa");
   if (error) return [];
   const ordem: string[] = FUNCOES_DESAFIO.map((f) => f.id);
-  return ((data ?? []) as SituacaoDaPrevia[]).sort((a, b) => ordem.indexOf(a.funcao) - ordem.indexOf(b.funcao));
+  return ((data ?? []).map((s) => ({ ...s, cartas: cartasDoBanco(s.cartas), extra: s.extra || null })) as SituacaoDaPrevia[]).sort(
+    (a, b) => ordem.indexOf(a.funcao) - ordem.indexOf(b.funcao),
+  );
 });
 
 /** Quem é da equipe (moderador ou números) ou o admin deste computador: vê e simula a prévia do desafio. */

@@ -2,7 +2,7 @@ import { Eye } from "lucide-react";
 import type { ReactNode } from "react";
 import { obterMeuPerfil, obterUsuario } from "@/lib/dados";
 import { FUNCOES_DESAFIO, funcaoNaFrase, nomeDaReferencia } from "@/lib/desafio";
-import { cartaExtraDaSituacao, cartasDaSituacao } from "@/lib/desafio-cartas";
+import type { CartaDoDesafio } from "@/lib/desafio-cartas";
 import { plural } from "@/lib/formato";
 import { falaDisponivel } from "@/lib/ia/transcrever";
 import { meuAlbum, minhasCartas, minhasDicas, minhasReferencias } from "@/lib/servidor/desafio-dados";
@@ -24,10 +24,15 @@ export type SituacaoNaTela = {
   titulo: string;
   cartaz: string;
   texto: string;
-  /** na semana no ar: as respostas ainda valem */
+  /** dá para jogar e responder (a da semana com as respostas abertas, ou qualquer uma do banco) */
   aberto?: boolean;
-  /** quantas pessoas responderam (na semana no ar) */
+  /** vale a dourada: a da semana no ar (sem isso, é treino; 11/12/2026) */
+  valendo?: boolean;
+  /** quantas pessoas responderam */
   respostas?: number;
+  /** as cartas e a carta extra (do banco); sem cartas, só a resposta falada */
+  cartas?: CartaDoDesafio[] | null;
+  extra?: string | null;
 };
 
 /** O cartaz e a situação para ler: o texto da situação é o maior da tela, depois do cartaz. */
@@ -138,8 +143,10 @@ export async function TelaDaSituacao({
   const usuario = await obterUsuario();
   // o jogo de cartas (07/12/2026): primeiro as cartas (a figurinha, com os acertos); depois, a carta extra (a situação
   // complica), respondida com as palavras, valendo a nota e a dourada
-  const cartas = cartasDaSituacao(s.id);
-  const extra = cartas ? cartaExtraDaSituacao(s.id) : null;
+  const cartas = s.cartas ?? null;
+  const extra = cartas ? (s.extra ?? null) : null;
+  // a da semana vale a dourada; as outras do banco são treino (a figurinha e a nota)
+  const valendo = s.valendo ?? Boolean(s.aberto);
   if (previa !== null) {
     const responder = (
       <ResponderDesafio
@@ -228,10 +235,11 @@ export async function TelaDaSituacao({
     <>
       {cartas && !extra && !minha && (
         <div className="flex flex-col gap-1">
-          <h3 className="font-display text-h3">Valendo a dourada</h3>
+          <h3 className="font-display text-h3">{valendo ? "Valendo a dourada" : "Com as suas palavras"}</h3>
           <p className="text-body-sm text-ink-muted">
-            Agora conte com as suas palavras o que você faria. A nota sai na hora, e as melhores respostas da semana
-            ganham a figurinha dourada no currículo.
+            {valendo
+              ? "Agora conte com as suas palavras o que você faria. A nota sai na hora, e as melhores respostas da semana ganham a figurinha dourada no currículo."
+              : "Agora conte com as suas palavras o que você faria. A nota sai na hora."}
           </p>
         </div>
       )}
@@ -239,7 +247,7 @@ export async function TelaDaSituacao({
         key={s.id}
         situacao={{ id: s.id, titulo: s.titulo, numero: s.numero }}
         podeFalar={falaDisponivel()}
-        resultadoEm="domingo, às 18h"
+        resultadoEm={valendo ? "domingo, às 18h" : null}
         referencia={referencia}
         sair={sair}
         compacto={Boolean(extra)}
@@ -266,13 +274,14 @@ export async function TelaDaSituacao({
     <div className="flex flex-col gap-4">
       {!(cartas && !minha) && <SituacaoLida s={s} titulo={titulo} rodape={rodape} />}
       {/* quem já respondeu a carta extra vê a pergunta e a resposta */}
-      {extra && minha && <CartaExtra texto={extra} />}
+      {extra && minha && <CartaExtra texto={extra} valendo={valendo} />}
       {/* quem já respondeu com as palavras (em outro aparelho) vê a resposta direto, sem as cartas na frente */}
       {cartas && !minha ? (
         <JogoDeCartas
           situacaoId={s.id}
           cartas={cartas}
           extra={extra}
+          valendo={valendo}
           jogadas={minhasJogadas}
           logado={Boolean(usuario) && pessoa && Boolean(s.aberto)}
           entrar={!usuario && s.aberto ? `/entrar?next=${encodeURIComponent(aqui)}` : null}

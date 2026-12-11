@@ -127,8 +127,8 @@ export function ResponderDesafio({
 }: {
   situacao: { id: string; titulo: string; numero: number };
   podeFalar: boolean;
-  /** "domingo, às 18h" */
-  resultadoEm: string;
+  /** "domingo, às 18h"; null: treino (a situação não é a da semana: sem dourada nem duelo) */
+  resultadoEm: string | null;
   guardada: RespostaGuardada | null;
   /** "Referência em cozinha" (fase 2): o voto vale o dobro e dá para deixar dicas */
   referencia?: string | null;
@@ -631,7 +631,7 @@ function NotaDaResposta({
   resposta: RespostaGuardada;
   /** a nota acabou de sair: sobe na tela e as barras crescem */
   animar?: boolean;
-  resultadoEm: string;
+  resultadoEm: string | null;
   referencia: string | null;
   /** na prévia da equipe: responder de novo (nada fica guardado) */
   deNovo: (() => void) | null;
@@ -648,7 +648,7 @@ function NotaDaResposta({
     topo.current?.scrollIntoView({ block: "start", behavior: suave ? "smooth" : "auto" });
   }, [animar]);
 
-  if (votar) return <Duelo situacaoId={situacao.id} resultadoEm={resultadoEm} referencia={referencia} />;
+  if (votar && resultadoEm) return <Duelo situacaoId={situacao.id} resultadoEm={resultadoEm} referencia={referencia} />;
 
   return (
     <div className="flex flex-col gap-5">
@@ -663,6 +663,12 @@ function NotaDaResposta({
             <span className="text-h3 text-ink-muted">/10</span>
           </p>
           <p className="text-body-sm text-ink-muted">{deNovo ? "Prévia: não fica guardada." : "Foi para o seu álbum."}</p>
+          {/* os pontos (migração 20280108120000): a nota × 10; a da semana em dobro */}
+          {!deNovo && (
+            <p className="text-label tabular-nums">
+              +{Math.round(resposta.nota * 10) * (resultadoEm ? 2 : 1)} pontos{resultadoEm ? " (em dobro)" : ""}
+            </p>
+          )}
         </div>
       </div>
 
@@ -749,7 +755,7 @@ function NotaDaResposta({
         {resposta.nota >= NOTA_PARA_O_STATUS && (
           <PostarNoStatus
             respostaId={resposta.respostaId}
-            texto={`Tirei ${nota} no Desafio Publike desta semana. Topa também?`}
+            texto={`Tirei ${nota} no Desafio Publike${resultadoEm ? " desta semana" : ""}. Topa também?`}
             variante="secundario"
           />
         )}
@@ -769,21 +775,34 @@ function NotaDaResposta({
           />
         </div>
 
-        <p className="text-body-sm text-ink-muted">
-          {resultadoEm.charAt(0).toUpperCase() + resultadoEm.slice(1)} sai o resultado: as melhores respostas ganham a
-          figurinha dourada no currículo.
-        </p>
-
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Botao variante="primario" onClick={() => setVotar(true)} className="sm:flex-1">
-            Votar em quem você contrataria
-          </Botao>
-          {!naPaginaDoDesafio && (
-            <BotaoLink href="/desafio" variante="fantasma">
-              Agora não
+        {resultadoEm ? (
+          <>
+            <p className="text-body-sm text-ink-muted">
+              {resultadoEm.charAt(0).toUpperCase() + resultadoEm.slice(1)} sai o resultado: as melhores respostas ganham a
+              figurinha dourada no currículo.
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Botao variante="primario" onClick={() => setVotar(true)} className="sm:flex-1">
+                Votar em quem você contrataria
+              </Botao>
+              {!naPaginaDoDesafio && (
+                <BotaoLink href="/desafio" variante="fantasma">
+                  Agora não
+                </BotaoLink>
+              )}
+            </div>
+          </>
+        ) : (
+          // o treino (11/12/2026): esta não disputa a dourada; a próxima situação está a um toque
+          <div className="flex flex-col gap-2">
+            <p className="text-body-sm text-ink-muted">
+              Esta é de treino: vale a figurinha e a nota. A dourada é da situação da semana.
+            </p>
+            <BotaoLink href="/desafio#para-treinar" variante="primario" className="self-start">
+              Jogar outra
             </BotaoLink>
-          )}
-        </div>
+          </div>
+        )}
         <p className="text-center text-body-sm">
           <Link href="/desafio/album" className="text-terra-text underline underline-offset-2">
             Ver o meu álbum
@@ -796,7 +815,7 @@ function NotaDaResposta({
 }
 
 /** Uma permissão da resposta (as empresas lerem, as redes do Publike), salva ao marcar. */
-function Permissao({
+export function Permissao({
   rotulo,
   ajuda,
   inicial,

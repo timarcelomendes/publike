@@ -3,7 +3,9 @@
 import { Sparkles } from "lucide-react";
 import { useState, useTransition } from "react";
 import {
+  aprovarSugeridasDaArea,
   decidirDica,
+  fixarNaSemana,
   ligarAvisosDoDesafio,
   marcarSugestoesLidas,
   respostasParaPost,
@@ -18,7 +20,34 @@ import { Aviso } from "../ui/basicos";
 import { Botao, classesBotao } from "../ui/botao";
 import { classesEntrada, Seletor } from "../ui/campo";
 
-// Admin › Desafio Publike: o liga dos avisos, as situações (conferir, editar, aprovar com a semana) e o "Sugerir com IA".
+// Admin › Desafio Publike: o liga dos avisos, as situações (conferir, editar, aprovar para o banco, com as cartas e a carta
+// extra) e o "Sugerir com IA". Desde 11/12/2026 (o banco de situações), aprovar põe no banco; a da semana sai do sorteio de
+// domingo, 18h, ou é fixada aqui.
+
+/** Aprova de uma vez as sugeridas completas da área (com cartas e carta extra). */
+export function AprovarSugeridas({ funcao, quantas }: { funcao: string; quantas: number }) {
+  const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [ocupado, iniciar] = useTransition();
+  if (!quantas) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <Botao
+        tamanho="sm"
+        disabled={ocupado}
+        className="self-start"
+        onClick={() =>
+          iniciar(async () => {
+            const r = await aprovarSugeridasDaArea(funcao);
+            setMsg(r.ok ? { ok: true, texto: r.mensagem ?? "Salvo." } : { ok: false, texto: r.erro });
+          })
+        }
+      >
+        Aprovar as {quantas} sugeridas completas
+      </Botao>
+      {msg && <Aviso tipo={msg.ok ? "sucesso" : "erro"}>{msg.texto}</Aviso>}
+    </div>
+  );
+}
 
 export function LigarAvisosDoDesafio({ ligados }: { ligados: boolean }) {
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
@@ -43,13 +72,45 @@ export function LigarAvisosDoDesafio({ ligados }: { ligados: boolean }) {
   );
 }
 
-type Linha = SituacaoNoAdmin & { respostas?: number; media?: number | null; douradas?: number };
+type Linha = SituacaoNoAdmin & { respostas?: number; media?: number | null; douradas?: number; jogadas?: number };
 
-export function EditorDeSituacao({ inicial, aberto = false }: { inicial: Linha; aberto?: boolean }) {
-  const [s, setS] = useState<Linha>(inicial);
+/** 5 linhas de carta para editar (as vazias ficam de fora ao salvar). */
+const LINHAS_DE_CARTA = 5;
+const cartasParaEditar = (c: SituacaoNoAdmin["cartas"]) => {
+  const lista = [...(c ?? [])];
+  while (lista.length < LINHAS_DE_CARTA) lista.push({ texto: "", faria: true, porque: "" });
+  return lista;
+};
+const dataCurta = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
+
+export function EditorDeSituacao({
+  inicial,
+  aberto = false,
+  proximaSemana = null,
+}: {
+  inicial: Linha;
+  aberto?: boolean;
+  /** a segunda da próxima semana: na aprovada do banco, o "Fixar como a da próxima semana" */
+  proximaSemana?: string | null;
+}) {
+  const [s, setS] = useState<Linha>({ ...inicial, cartas: cartasParaEditar(inicial.cartas) });
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
   const [ocupado, iniciar] = useTransition();
   const muda = <K extends keyof Linha>(k: K, v: Linha[K]) => setS((x) => ({ ...x, [k]: v }));
+  const mudaCarta = (i: number, campo: "texto" | "faria" | "porque", v: string | boolean) =>
+    setS((x) => ({ ...x, cartas: (x.cartas ?? []).map((c, j) => (j === i ? { ...c, [campo]: v } : c)) }));
+  const completa = Boolean((s.cartas ?? []).filter((c) => c.texto.trim()).length >= 3 && s.extra.trim());
+
+  function fixar() {
+    if (!s.id || !proximaSemana) return;
+    iniciar(async () => {
+      const r = await fixarNaSemana(s.id as string, proximaSemana);
+      if (r.ok) {
+        setS((x) => ({ ...x, semana: proximaSemana, sorteada: false }));
+        setMsg({ ok: true, texto: r.mensagem ?? "Salvo." });
+      } else setMsg({ ok: false, texto: r.erro });
+    });
+  }
 
   function salvar(estado?: Linha["estado"]) {
     const dados = { ...s, estado: estado ?? s.estado };
@@ -69,7 +130,13 @@ export function EditorDeSituacao({ inicial, aberto = false }: { inicial: Linha; 
           {funcaoDoDesafio(s.funcao).curto} nº {s.numero}: {s.titulo || "nova"}
         </span>
         <span className="text-body-sm font-normal text-ink-muted">
-          {s.estado === "aprovada" ? `aprovada · semana de ${s.semana ?? "?"}` : s.estado}
+          {s.estado === "aprovada"
+            ? s.semana
+              ? `a da semana de ${dataCurta(s.semana)}${s.sorteada ? " (sorteada)" : ""}`
+              : "no banco"
+            : s.estado}
+          {completa ? "" : " · sem cartas"}
+          {s.jogadas ? ` · ${s.jogadas} jogaram` : ""}
           {s.respostas ? ` · ${s.respostas} respostas, média ${s.media ?? "–"}, ${s.douradas ?? 0} douradas` : ""}
         </span>
       </summary>
@@ -98,7 +165,7 @@ export function EditorDeSituacao({ inicial, aberto = false }: { inicial: Linha; 
               />
             </label>
             <label className="flex flex-col gap-1 text-label">
-              Semana (segunda-feira)
+              Fixar como a da semana (segunda; opcional)
               <input
                 type="date"
                 className={classesEntrada}
@@ -135,6 +202,58 @@ export function EditorDeSituacao({ inicial, aberto = false }: { inicial: Linha; 
               onChange={(e) => muda("referencia", e.target.value)}
             />
           </label>
+          <fieldset className="flex flex-col gap-2 rounded-md border border-line p-3">
+            <legend className="px-1 text-label">As cartas (a atitude, se um recrutador faria e o porquê)</legend>
+            {(s.cartas ?? []).map((c, i) => (
+              <div key={i} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_130px]">
+                <input
+                  aria-label={`Carta ${i + 1}: a atitude`}
+                  placeholder={`Carta ${i + 1}: "Chamo o fiscal para conferir o caixa"`}
+                  maxLength={120}
+                  className={classesEntrada}
+                  value={c.texto}
+                  onChange={(e) => mudaCarta(i, "texto", e.target.value)}
+                />
+                <Seletor
+                  aria-label={`Carta ${i + 1}: faria?`}
+                  className={classesEntrada}
+                  value={c.faria ? "sim" : "nao"}
+                  onChange={(e) => mudaCarta(i, "faria", e.target.value === "sim")}
+                >
+                  <option value="sim">Faria</option>
+                  <option value="nao">Não faria</option>
+                </Seletor>
+                <input
+                  aria-label={`Carta ${i + 1}: o porquê`}
+                  placeholder="O porquê, numa frase"
+                  maxLength={300}
+                  className={`${classesEntrada} sm:col-span-2`}
+                  value={c.porque}
+                  onChange={(e) => mudaCarta(i, "porque", e.target.value)}
+                />
+              </div>
+            ))}
+          </fieldset>
+          <label className="flex flex-col gap-1 text-label">
+            Carta extra: E se…? (a situação complica; até 400 letras)
+            <textarea
+              rows={2}
+              maxLength={400}
+              className={classesEntrada}
+              value={s.extra}
+              onChange={(e) => muda("extra", e.target.value)}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-label">
+            O que uma boa resposta à carta extra tem (é por ela que a IA dá a nota)
+            <textarea
+              rows={4}
+              maxLength={2000}
+              className={classesEntrada}
+              value={s.extra_referencia}
+              onChange={(e) => muda("extra_referencia", e.target.value)}
+            />
+          </label>
           <div className="flex flex-wrap gap-2">
             <Botao variante="primario" tamanho="sm" disabled={ocupado} onClick={() => salvar("aprovada")}>
               {s.estado === "aprovada" ? "Salvar" : "Aprovar"}
@@ -147,6 +266,11 @@ export function EditorDeSituacao({ inicial, aberto = false }: { inicial: Linha; 
             {s.estado === "aprovada" && (
               <Botao tamanho="sm" disabled={ocupado} onClick={() => salvar("sugerida")}>
                 Voltar para sugerida
+              </Botao>
+            )}
+            {s.id && s.estado === "aprovada" && !s.semana && proximaSemana && (
+              <Botao tamanho="sm" disabled={ocupado} onClick={fixar}>
+                Fixar como a da semana de {dataCurta(proximaSemana)}
               </Botao>
             )}
             {s.id && (
@@ -180,6 +304,9 @@ export function NovaSituacao({ titulos, proximos }: { titulos: string[]; proximo
     referencia: "",
     semana: null,
     estado: "sugerida",
+    cartas: null,
+    extra: "",
+    extra_referencia: "",
   });
   return (
     <div className="flex flex-col gap-3">

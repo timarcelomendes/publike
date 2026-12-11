@@ -187,7 +187,21 @@ export function EspacoDaFigurinha({
  * As semanas que ainda vêm, numa pilha só: o álbum mostra o que foi colado e a semana no ar; a pilha diz quantas faltam
  * e, se já tem data, quando sai a próxima.
  */
-export function MaisFigurinhas({ de, ate, proxima }: { de: number; ate: number; proxima?: string | null }) {
+export function MaisFigurinhas({
+  de,
+  ate,
+  proxima,
+  rotulo,
+  topo,
+}: {
+  de: number;
+  ate: number;
+  proxima?: string | null;
+  /** o número grande, no lugar do padrão ("+3") */
+  topo?: string;
+  /** o texto de baixo, no lugar do padrão ("Mais 3 para jogar") */
+  rotulo?: string;
+}) {
   const n = (x: number) => String(x).padStart(2, "0");
   return (
     <div className="@container relative aspect-[3/4]">
@@ -201,10 +215,10 @@ export function MaisFigurinhas({ de, ate, proxima }: { de: number; ate: number; 
       />
       <div className="relative flex h-full flex-col items-center justify-center gap-[4cqw] rounded-[14px] border-2 border-dashed border-line-strong/40 bg-surface-100 text-ink-muted">
         <span className="font-display text-[16cqw] leading-none font-extrabold tabular-nums opacity-60">
-          {de === ate ? n(de) : `${n(de)} a ${n(ate)}`}
+          {topo ?? (de === ate ? n(de) : `${n(de)} a ${n(ate)}`)}
         </span>
         <span className="px-[6cqw] text-center text-[11cqw] leading-tight font-semibold">
-          {proxima ? `A próxima sai ${proxima}` : `Mais ${ate - de + 1} ${ate === de ? "semana" : "semanas"}`}
+          {rotulo ?? (proxima ? `A próxima sai ${proxima}` : `Mais ${ate - de + 1} ${ate === de ? "semana" : "semanas"}`)}
         </span>
       </div>
     </div>
@@ -231,19 +245,19 @@ export function ComoFunciona() {
       icone: Layers,
       titulo: "Escolha as cartas",
       texto:
-        "Toda segunda, às 12h, sai uma situação de trabalho de cada área. Arraste para a direita o que você faria e para a esquerda o que não faria.",
+        "Toda segunda, às 12h, sai a situação da semana de cada área, e as outras ficam para treinar quando quiser. Arraste para a direita o que você faria e para a esquerda o que não faria.",
     },
     {
       icone: Sparkles,
       titulo: "Veja se acertou",
       texto:
-        "Na hora, com o porquê de cada carta: o que um recrutador faria no seu lugar. A figurinha vai para o seu álbum, com os acertos.",
+        "Na hora, com o porquê de cada carta: o que um recrutador faria no seu lugar. A figurinha vai para o seu álbum, e cada carta certa vale 10 pontos no ranking.",
     },
     {
       icone: Star,
       titulo: "Carta extra, valendo a dourada",
       texto:
-        "No fim, a situação complica. Conte, falando ou escrevendo, o que você faz e veja a sua nota na hora. No domingo, as melhores respostas ganham a figurinha dourada no currículo, que as empresas veem.",
+        "No fim, a situação complica. Conte, falando ou escrevendo, o que você faz e veja a sua nota na hora. Na situação da semana, os pontos valem o dobro e, no domingo, as melhores respostas ganham a figurinha dourada no currículo, que as empresas veem.",
     },
   ];
   return (

@@ -6,11 +6,11 @@ import { Container, Esqueleto } from "@/components/ui/basicos";
 import { BotaoLink } from "@/components/ui/botao";
 import { obterUsuario } from "@/lib/dados";
 import { estadoNaPrevia } from "@/lib/desafio";
-import { situacoesDaPrevia, situacoesDaSemana } from "@/lib/servidor/desafio-dados";
+import { situacoesDaPrevia, situacoesDaSemana, situacoesDoBanco } from "@/lib/servidor/desafio-dados";
 import { UUID } from "@/lib/validacao";
 
 export const metadata: Metadata = {
-  title: "Situação da semana",
+  title: "Situação do desafio",
   description: "Uma situação de trabalho para você resolver em 1 minuto. A nota sai na hora.",
 };
 
@@ -35,6 +35,13 @@ export default function PaginaSituacao({ params }: { params: Parametros }) {
 async function Situacao({ params }: { params: Parametros }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
+  // o banco (11/12/2026): qualquer situação aprovada, a da semana ou de treino, dá para jogar
+  const doBanco = (await situacoesDoBanco())?.find((x) => x.id === id);
+  if (doBanco) {
+    return (
+      <TelaDaSituacao s={{ ...doBanco, aberto: true }} aqui={`/desafio/${id}`} sair="/desafio" titulo="h1" />
+    );
+  }
   const s = (await situacoesDaSemana())?.find((x) => x.id === id);
   if (s) return <TelaDaSituacao s={s} aqui={`/desafio/${s.id}`} sair="/desafio" titulo="h1" />;
   // a prévia da equipe: a situação que ainda não está no ar (migração 20271216120000)
@@ -44,10 +51,10 @@ async function Situacao({ params }: { params: Parametros }) {
   }
   return (
     <section className="flex flex-col items-center gap-3 rounded-lg bg-surface-200 p-8 text-center shadow-card">
-      <h1 className="text-h2">Esta situação já saiu do ar</h1>
-      <p className="text-body text-ink-muted">Toda segunda, às 12h, sai uma nova. Veja as desta semana.</p>
+      <h1 className="text-h2">Esta situação não está no ar</h1>
+      <p className="text-body text-ink-muted">Veja a situação da semana e as outras para treinar.</p>
       <BotaoLink href="/desafio" variante="primario">
-        Ver o desafio da semana
+        Ver o desafio
       </BotaoLink>
     </section>
   );

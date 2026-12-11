@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notaComVirgula } from "@/lib/desafio";
-import { cartaExtraDaSituacao } from "@/lib/desafio-cartas";
 import { formatarDataCurta } from "@/lib/formato";
 import { destaquesDoDesafio, referenciasDoDesafio, respostasDoCandidato } from "@/lib/servidor/desafio-dados";
 import { IconeDoDesafio } from "./icone";
@@ -60,9 +59,9 @@ export async function DesafioNoCurriculo({ perfilId, empresa }: { perfilId: stri
                 <span className="tabular-nums">Nota {notaComVirgula(r.nota)}</span>
               </p>
               {/* a carta extra que a pessoa respondeu (a situação complicou): sem ela, a resposta perde o contexto */}
-              {r.situacao_id && cartaExtraDaSituacao(r.situacao_id) && (
+              {r.extra && (
                 <p className="text-body-sm text-ink-muted">
-                  <span className="font-semibold text-ink">E se…?</span> {cartaExtraDaSituacao(r.situacao_id)}
+                  <span className="font-semibold text-ink">E se…?</span> {r.extra}
                 </p>
               )}
               <p className="text-body-sm whitespace-pre-line">{r.texto}</p>

@@ -6,13 +6,12 @@ import {
   funcaoDoDesafio,
   type RespostaDoDesafio,
 } from "@/lib/desafio";
-import { cartaExtraDaSituacao } from "@/lib/desafio-cartas";
+import { cartasDoBanco, type CartaDoDesafio } from "@/lib/desafio-cartas";
 import { modeloDaFuncionalidade } from "@/lib/ia/funcionalidades";
 import { chamarIA, ErroIA, lerJson, USO_DESLIGADO } from "@/lib/ia/openai";
 import { revisarComentario } from "@/lib/ia/tarefas";
 import { transcrever } from "@/lib/ia/transcrever";
 import { formatoDoAudio, MAX_AUDIO_BYTES, MIN_AUDIO_BYTES } from "@/lib/servidor/ler-curriculo";
-import { referenciaDaCartaExtra } from "@/lib/servidor/desafio-extra";
 import { acessoFila } from "@/lib/servidor/filas";
 
 // Desafio Publike (claude/plano-desafio-resolve-ai.md): a fala vira texto, a IA dá a nota pela referência da situação
@@ -51,7 +50,16 @@ const ESQUEMA = {
   },
 } as const;
 
-type Situacao = { id: string; funcao: string; titulo: string; texto: string; referencia: string };
+type Situacao = {
+  id: string;
+  funcao: string;
+  titulo: string;
+  texto: string;
+  referencia: string;
+  /** a carta extra (a pergunta) e o que uma boa resposta a ela tem; sem carta extra, null */
+  extra?: string | null;
+  extra_referencia?: string | null;
+};
 
 export type NotaDaIA = { nota: number; criterios: Record<string, number>; bem: string[]; faltou: string };
 
@@ -67,8 +75,8 @@ const frase = (t: unknown, max: number) =>
  * a referência é a dela. Erros saem como ErroIA.
  */
 export async function notaDaResposta(s: Situacao, resposta: string): Promise<NotaDaIA> {
-  const extra = cartaExtraDaSituacao(s.id);
-  const referencia = extra ? referenciaDaCartaExtra(s.id) : s.referencia;
+  const extra = s.extra || null;
+  const referencia = extra ? s.extra_referencia || s.referencia : s.referencia;
   const modelo = await modeloDaFuncionalidade("desafio");
   const { texto, parada } = await chamarIA({
     uso: "desafio_nota",
@@ -100,6 +108,9 @@ export async function notaDaResposta(s: Situacao, resposta: string): Promise<Not
     faltou: frase(r.faltou, 200),
   };
 }
+
+/** Cartas extras por pessoa por dia (o custo da IA; o banco confere de novo). */
+const LIMITE_DO_DIA = 20;
 
 const ERRO_GERAL = "Não deu para dar a nota agora. Tente de novo daqui a pouco.";
 
@@ -190,14 +201,16 @@ export async function responderDesafio(
   }
   const situacao = (situacoes as (Situacao & { aberto: boolean })[] | null)?.[0];
   if (!situacao) return { ok: false, erro: "Esta situação não está mais no ar." };
-  if (!situacao.aberto) return { ok: false, erro: "As respostas desta semana já fecharam. Volte na segunda, às 12h." };
 
-  const { data: ja } = await cliente.rpc("servidor_desafio_ja_respondeu", {
-    p_chave: chave,
-    p_perfil: perfilId,
-    p_situacao: situacaoId,
-  });
+  const [{ data: ja }, { data: hoje }] = await Promise.all([
+    cliente.rpc("servidor_desafio_ja_respondeu", { p_chave: chave, p_perfil: perfilId, p_situacao: situacaoId }),
+    cliente.rpc("servidor_desafio_respostas_hoje", { p_chave: chave, p_perfil: perfilId }),
+  ]);
   if (ja) return { ok: false, erro: "Você já respondeu esta situação.", ja: true };
+  // o custo da IA: até 20 cartas extras por pessoa por dia (o banco confere de novo ao salvar)
+  if (typeof hoje === "number" && hoje >= LIMITE_DO_DIA) {
+    return { ok: false, erro: `Você já respondeu ${LIMITE_DO_DIA} hoje. Amanhã tem mais.` };
+  }
 
   // a fala vira texto
   const lida = await lerEntrada(situacao.titulo, entrada);
@@ -255,7 +268,10 @@ Para cada situação, dê:
 - titulo: 2 a 4 palavras (até 30 letras), o nome da figurinha ("Troco errado").
 - cartaz: 2 a 4 linhas curtas separadas por | (até 70 letras no total), como um cartaz ("O troco|veio|errado.|E agora?").
 - texto: a situação em 1 a 3 frases (até 400 letras), terminando com a pergunta ("O que você faz?").
-- referencia: o que uma boa resposta tem (até 900 letras). Quando houver regra ou lei brasileira, cite a regra com a fonte certa (lei e artigo). Só cite lei que você tem certeza de que existe e diz isso; se não tiver certeza, não cite.`;
+- referencia: o que uma boa resposta tem (até 900 letras). Quando houver regra ou lei brasileira, cite a regra com a fonte certa (lei e artigo). Só cite lei que você tem certeza de que existe e diz isso; se não tiver certeza, não cite.
+- cartas: 5 atitudes curtas na primeira pessoa (até 90 letras cada), como a pessoa faria ("Chamo o fiscal para conferir o caixa"). Misture as certas e as erradas (2 ou 3 de cada), e as erradas precisam parecer razoáveis para quem tem pressa. Para cada uma: faria (true se um bom recrutador faria) e porque (uma frase de até 140 letras, simples, explicando).
+- extra: a carta extra, "E se…?": a situação complica depois das cartas, em 1 ou 2 frases (até 250 letras), terminando com "O que você faz agora?".
+- extra_referencia: o que uma boa resposta à carta extra tem (até 900 letras), com a mesma regra das leis.`;
 
 const ESQUEMA_SITUACOES = {
   type: "object",
@@ -267,19 +283,38 @@ const ESQUEMA_SITUACOES = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["titulo", "cartaz", "texto", "referencia"],
+        required: ["titulo", "cartaz", "texto", "referencia", "cartas", "extra", "extra_referencia"],
         properties: {
           titulo: { type: "string" },
           cartaz: { type: "string" },
           texto: { type: "string" },
           referencia: { type: "string" },
+          cartas: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["texto", "faria", "porque"],
+              properties: { texto: { type: "string" }, faria: { type: "boolean" }, porque: { type: "string" } },
+            },
+          },
+          extra: { type: "string" },
+          extra_referencia: { type: "string" },
         },
       },
     },
   },
 } as const;
 
-export type SituacaoSugerida = { titulo: string; cartaz: string; texto: string; referencia: string };
+export type SituacaoSugerida = {
+  titulo: string;
+  cartaz: string;
+  texto: string;
+  referencia: string;
+  cartas: CartaDoDesafio[] | null;
+  extra: string;
+  extra_referencia: string;
+};
 
 /** Situações novas para a função (o Admin confere e aprova). `evitar`: os títulos que já existem. */
 export async function sugerirSituacoes(funcao: string, evitar: string[], quantas = 3): Promise<SituacaoSugerida[]> {
@@ -289,7 +324,7 @@ export async function sugerirSituacoes(funcao: string, evitar: string[], quantas
     modelo,
     sistema: SISTEMA_SITUACOES,
     mensagem: `Função: ${funcaoDoDesafio(funcao).nome}.\nJá existem (não repita): ${evitar.join("; ") || "nenhuma"}.\nEscreva ${quantas} situações diferentes entre si.`,
-    maxTokens: 2500,
+    maxTokens: 6000,
     esquema: { nome: "situacoes_resolve_ai", schema: ESQUEMA_SITUACOES },
   });
   const r = lerJson<{ situacoes?: Partial<SituacaoSugerida>[] }>(texto);
@@ -299,6 +334,14 @@ export async function sugerirSituacoes(funcao: string, evitar: string[], quantas
       cartaz: frase(s.cartaz, 80),
       texto: frase(s.texto, 600),
       referencia: frase(s.referencia, 2000),
+      cartas: cartasDoBanco(
+        (Array.isArray(s.cartas) ? s.cartas : [])
+          .map((c) => ({ texto: frase(c?.texto, 120), faria: c?.faria === true, porque: frase(c?.porque, 300) }))
+          .filter((c) => c.texto.length >= 3 && c.porque.length >= 3)
+          .slice(0, 8),
+      ),
+      extra: frase(s.extra, 400),
+      extra_referencia: frase(s.extra_referencia, 2000),
     }))
     .filter((s) => s.titulo.length >= 3 && s.cartaz.length >= 3 && s.texto.length >= 20)
     .slice(0, quantas);

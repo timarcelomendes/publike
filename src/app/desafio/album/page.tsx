@@ -8,7 +8,6 @@ import { Container, Esqueleto } from "@/components/ui/basicos";
 import { BotaoLink } from "@/components/ui/botao";
 import { obterUsuario } from "@/lib/dados";
 import {
-  FIGURINHAS_POR_ALBUM,
   FUNCOES_DESAFIO,
   nomeDaReferencia,
   notaComVirgula,
@@ -19,14 +18,18 @@ import { plural } from "@/lib/formato";
 import {
   meuAlbum,
   minhasCartas,
+  meusPontos,
   minhasDicas,
   proximoDesafio,
   situacoesDaSemana,
+  situacoesDoBanco,
 } from "@/lib/servidor/desafio-dados";
 
 export const metadata: Metadata = { title: "Meu álbum do desafio", robots: { index: false } };
 
-// O álbum: um por área, com 12 figurinhas (uma por semana). Jogar as cartas cola a figurinha, com os acertos; a carta
+// O álbum: um por área. Desde 11/12/2026 (o banco de situações) não tem mais o limite de 12: a área tem tantas
+// figurinhas quantas situações tem no banco, e as que faltam ficam numa pilha que leva ao treino. Antes: 12 figurinhas
+// (uma por semana). Jogar as cartas cola a figurinha, com os acertos; a carta
 // extra dá a nota e disputa a dourada, que fica no currículo por 6 meses. Refeito em 07/12/2026 (Marcelo, com o print do
 // álbum: "achando fraco"): a figurinha de papel, a semana no ar no alto (o que falta colar), o espaço da semana para
 // jogar dali mesmo, o dia da próxima, o que cada figurinha rendeu e as semanas que vêm numa pilha só (11 espaços vazios
@@ -66,12 +69,14 @@ const diaCurto = (iso: string) =>
 
 async function Album() {
   if (!(await obterUsuario())) redirect("/entrar?next=/desafio/album");
-  const [album, cartas, dicas, semana, proximo] = await Promise.all([
+  const [album, cartas, dicas, semana, proximo, banco, pontos] = await Promise.all([
     meuAlbum().then((a) => a ?? []),
     minhasCartas().then((c) => c ?? []),
     minhasDicas(),
     situacoesDaSemana().then((s) => s ?? []),
     proximoDesafio(),
+    situacoesDoBanco().then((b) => b ?? []),
+    meusPontos(),
   ]);
 
   // as coladas, por área e número: a resposta da carta extra e as cartas da mesma situação juntas
@@ -136,12 +141,18 @@ async function Album() {
       <header className="flex flex-col gap-2">
         <h1 className="font-display text-h1">Meu álbum</h1>
         <p className="max-w-[62ch] text-body text-ink-muted">
-          Cada área tem 12 figurinhas, uma por semana. Jogar as cartas cola a figurinha; a carta extra dá a nota e
-          disputa a dourada, que vai para o currículo.
+          Cada situação jogada vira uma figurinha. Jogar as cartas cola a figurinha; a carta extra dá a nota. Na
+          situação da semana, ela também disputa a dourada, que vai para o currículo.
         </p>
         {coladas > 0 && (
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-label">
             <span>{plural(coladas, "figurinha colada", "figurinhas coladas")}</span>
+            {pontos && pontos.total > 0 && (
+              <Link href="/desafio#ranking" className="tabular-nums underline-offset-2 hover:underline">
+                {plural(pontos.total, "ponto", "pontos")}
+                {pontos.posicao_mes ? ` · ${pontos.posicao_mes}º no ranking do mês` : ""}
+              </Link>
+            )}
             <span className="inline-flex items-center gap-1">
               <Star aria-hidden className="size-4 fill-ipe text-ipe" />
               {plural(douradas, "dourada", "douradas")}
@@ -174,11 +185,14 @@ async function Album() {
         const minhas = porArea.get(f.id) ?? new Map<number, Colada>();
         const doAgora = daSemana.get(f.id);
         const proximaAqui = proximo?.areas.includes(f.id) ? proximo.abreEm : null;
-        const progresso = Math.min(minhas.size, FIGURINHAS_POR_ALBUM);
         const dourada = [...minhas.values()].some((c) => c.dourada);
-        // até a semana no ar (ou a última colada); as que vêm ficam na pilha, com a data da próxima
-        const maiorColada = Math.max(0, ...[...minhas.keys()].filter((n) => n <= FIGURINHAS_POR_ALBUM));
-        const ultimo = Math.min(FIGURINHAS_POR_ALBUM, Math.max(maiorColada, doAgora?.numero ?? 0));
+        // o banco da área: as que dá para jogar; as que faltam ficam na pilha, que leva ao treino
+        const daArea = banco.filter((b) => b.funcao === f.id);
+        const coladasAqui = [...minhas.values()].sort((a, b) => a.numero - b.numero);
+        const faltam = daArea.filter((b) => !coladasAqui.some((c) => c.situacaoId === b.id));
+        const total = Math.max(coladasAqui.length + faltam.length, 1);
+        const jogarDaSemana = doAgora?.aberto && !coladasAqui.some((c) => c.situacaoId === doAgora.id) ? doAgora : null;
+        const naPilha = faltam.filter((b) => b.id !== jogarDaSemana?.id).length;
         return (
           <section key={f.id} aria-labelledby={`area-${f.id}`} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
@@ -187,75 +201,71 @@ async function Album() {
                   {f.nome}
                 </h2>
                 <span className="shrink-0 text-label text-ink-muted tabular-nums">
-                  {progresso} de {FIGURINHAS_POR_ALBUM}
+                  {coladasAqui.length} de {total}
                 </span>
               </div>
               <div
                 role="progressbar"
                 aria-label={`Figurinhas de ${f.nome}`}
                 aria-valuemin={0}
-                aria-valuemax={FIGURINHAS_POR_ALBUM}
-                aria-valuenow={progresso}
+                aria-valuemax={total}
+                aria-valuenow={coladasAqui.length}
                 className="h-1.5 overflow-hidden rounded-pill bg-surface-300"
               >
-                <div
-                  className="h-full rounded-pill bg-ipe"
-                  style={{ width: `${(progresso / FIGURINHAS_POR_ALBUM) * 100}%` }}
-                />
+                <div className="h-full rounded-pill bg-ipe" style={{ width: `${(coladasAqui.length / total) * 100}%` }} />
               </div>
               {dourada && <SeloDourado funcao={f.id} className="self-start" />}
             </div>
             <ul className="grid grid-cols-3 items-start gap-x-3 gap-y-4 sm:grid-cols-6 sm:gap-x-4">
-              {Array.from({ length: ultimo }, (_, i) => {
-                const numero = i + 1;
-                const c = minhas.get(numero);
-                if (c) {
-                  return (
-                    <li key={numero} className="flex flex-col gap-2">
-                      <div
-                        style={{ "--giro": `${GIROS[i % GIROS.length]}deg` } as CSSProperties}
-                        className="rotate-(--giro) transition-transform duration-200 hover:rotate-0 motion-reduce:transition-none"
-                      >
-                        <Figurinha
-                          numero={numero}
-                          titulo={c.titulo}
-                          nota={c.nota !== null ? notaComVirgula(c.nota) : undefined}
-                          acertos={c.acertos !== null && c.total ? `${c.acertos}/${c.total}` : undefined}
-                          dourada={c.dourada}
-                        />
-                      </div>
-                      {legendaDa(c, doAgora, f.id)}
-                    </li>
-                  );
-                }
-                // a da semana no ar, que ainda dá para colar: joga dali mesmo
-                if (doAgora?.aberto && doAgora.numero === numero) {
-                  return (
-                    <li key={numero}>
-                      <Link
-                        href={`/desafio?area=${f.id}&topar=1`}
-                        className="block rounded-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                      >
-                        <EspacoDaFigurinha numero={numero} rotulo="Jogar agora" destaque />
-                      </Link>
-                    </li>
-                  );
-                }
-                // a semana que passou sem figurinha
-                return (
-                  <li key={numero}>
-                    <EspacoDaFigurinha numero={numero} />
-                  </li>
-                );
-              })}
-              {ultimo < FIGURINHAS_POR_ALBUM && (
-                <li>
-                  <MaisFigurinhas
-                    de={ultimo + 1}
-                    ate={FIGURINHAS_POR_ALBUM}
-                    proxima={proximaAqui ? diaCurto(proximaAqui) : null}
-                  />
+              {coladasAqui.map((c, i) => (
+                <li key={c.situacaoId} className="flex flex-col gap-2">
+                  <div
+                    style={{ "--giro": `${GIROS[i % GIROS.length]}deg` } as CSSProperties}
+                    className="rotate-(--giro) transition-transform duration-200 hover:rotate-0 motion-reduce:transition-none"
+                  >
+                    <Figurinha
+                      numero={c.numero}
+                      titulo={c.titulo}
+                      nota={c.nota !== null ? notaComVirgula(c.nota) : undefined}
+                      acertos={c.acertos !== null && c.total ? `${c.acertos}/${c.total}` : undefined}
+                      dourada={c.dourada}
+                    />
+                  </div>
+                  {legendaDa(c, doAgora, f.id)}
                 </li>
+              ))}
+              {/* a da semana no ar, que ainda dá para colar: joga dali mesmo */}
+              {jogarDaSemana && (
+                <li>
+                  <Link
+                    href={`/desafio?area=${f.id}&topar=1`}
+                    className="block rounded-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  >
+                    <EspacoDaFigurinha numero={jogarDaSemana.numero} rotulo="Jogar agora" destaque />
+                  </Link>
+                </li>
+              )}
+              {naPilha > 0 ? (
+                <li>
+                  <Link
+                    href={`/desafio?area=${f.id}#para-treinar`}
+                    className="block rounded-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  >
+                    <MaisFigurinhas de={1} ate={naPilha} topo={`+${naPilha}`} rotulo="Para jogar" />
+                  </Link>
+                </li>
+              ) : (
+                !jogarDaSemana && (
+                  <li>
+                    <MaisFigurinhas
+                      de={1}
+                      ate={1}
+                      topo="+"
+                      proxima={proximaAqui ? diaCurto(proximaAqui) : null}
+                      rotulo={proximaAqui ? undefined : "Novas toda semana"}
+                    />
+                  </li>
+                )
               )}
             </ul>
           </section>
@@ -306,6 +316,19 @@ function legendaDa(c: Colada, doAgora: SituacaoDaSemana | undefined, funcao: str
       </Link>
     );
   if (daSemana) return <p className={`${classe} text-ink-muted`}>Disputa a dourada até domingo, 18h</p>;
+  // no treino: jogou as cartas e falta a carta extra
+  if (c.nota === null)
+    return (
+      <Link
+        href={`/desafio/${c.situacaoId}`}
+        className={`${classe} font-semibold text-terra-text underline-offset-2 hover:underline`}
+      >
+        Falta a carta{" "}
+        <span className="whitespace-nowrap">
+          extra <ArrowRight aria-hidden className="inline size-3.5 align-[-2px]" />
+        </span>
+      </Link>
+    );
   if (c.fechada && c.posicao && c.participantes)
     return (
       <p className={`${classe} text-ink-muted tabular-nums`}>

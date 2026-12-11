@@ -1,3 +1,4 @@
+import type { CartaDoDesafio } from "./desafio-cartas";
 // Desafio Publike (claude/plano-desafio-resolve-ai.md, 06/12/2026): uma situação de trabalho por semana em cada função, a
 // nota da IA na hora e a figurinha dourada no domingo. Só o que as telas e o servidor dividem (sem nada do servidor).
 
@@ -168,6 +169,20 @@ export type SituacaoDaSemana = {
   aberto: boolean;
   fim: string;
   respostas: number;
+  /** as cartas (do banco, conferidas) e a carta extra; sem cartas, a situação segue só com a resposta falada */
+  cartas: CartaDoDesafio[] | null;
+  extra: string | null;
+};
+
+/** Uma situação do banco (11/12/2026): dá para jogar a qualquer hora; a da semana vale a dourada. */
+export type SituacaoDoBanco = Omit<SituacaoDaSemana, "semana" | "aberto" | "fim"> & {
+  semana: string | null;
+  /** é a da semana no ar */
+  da_semana: boolean;
+  /** vale a dourada agora (a da semana, com as respostas abertas) */
+  valendo: boolean;
+  /** quantas pessoas jogaram as cartas */
+  jogadas: number;
 };
 
 export type FigurinhaDoAlbum = {
@@ -176,7 +191,8 @@ export type FigurinhaDoAlbum = {
   funcao: FuncaoDesafio;
   numero: number;
   titulo: string;
-  semana: string;
+  /** a semana em que a situação foi a da semana (null: só treino) */
+  semana: string | null;
   nota: number;
   criterios: Record<string, number>;
   bem: string[];
@@ -192,6 +208,8 @@ export type FigurinhaDoAlbum = {
   dourada: boolean;
   fechada: boolean;
   criada_em: string;
+  /** a da semana no ar: a resposta disputa a dourada (migração 20280106120000) */
+  valendo?: boolean;
 };
 
 /** A resposta da rota /api/desafio/resposta. */

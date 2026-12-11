@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { MENSAGEM_DEMO, MODO_DEMO } from "@/lib/config";
 import { obterUsuario } from "@/lib/dados";
 import { ehFuncaoDoDesafio, type ResultadoDoVoto } from "@/lib/desafio";
+import type { CartaDoDesafio } from "@/lib/desafio-cartas";
 import { mensagemDeErro } from "@/lib/erros";
 import { moderarDica, sugerirSituacoes, type SituacaoSugerida } from "@/lib/servidor/desafio";
 import { clienteAdminOuNulo, type ClienteBanco } from "@/lib/supabase/admin";
@@ -140,8 +141,15 @@ export type SituacaoNoAdmin = {
   cartaz: string;
   texto: string;
   referencia: string;
+  /** a semana em que é (ou foi) a da semana; null: no banco, só treino, esperando o sorteio */
   semana: string | null;
   estado: "sugerida" | "aprovada" | "arquivada";
+  /** as cartas (3 a 8) e a carta extra, com o que uma boa resposta a ela tem (só a IA e a equipe leem) */
+  cartas: CartaDoDesafio[] | null;
+  extra: string;
+  extra_referencia: string;
+  /** a da semana veio do sorteio */
+  sorteada?: boolean;
 };
 
 export async function salvarSituacao(s: SituacaoNoAdmin): Promise<Resultado & { id?: string }> {
@@ -152,6 +160,18 @@ export async function salvarSituacao(s: SituacaoNoAdmin): Promise<Resultado & { 
   if (s.semana && new Date(`${s.semana}T12:00:00Z`).getUTCDay() !== 1) {
     return { ok: false, erro: "A semana começa na segunda: escolha uma segunda-feira." };
   }
+  // as cartas preenchidas (linha sem atitude fica de fora): de 3 a 8, cada uma com o porquê
+  const cartas = (s.cartas ?? [])
+    .map((c) => ({ texto: String(c.texto ?? "").trim(), faria: Boolean(c.faria), porque: String(c.porque ?? "").trim() }))
+    .filter((c) => c.texto);
+  if (cartas.length && (cartas.length < 3 || cartas.length > 8)) return { ok: false, erro: "Use de 3 a 8 cartas." };
+  if (cartas.some((c) => c.texto.length > 120 || !c.porque || c.porque.length > 300)) {
+    return { ok: false, erro: "Cada carta precisa da atitude (até 120 letras) e do porquê (até 300)." };
+  }
+  if (cartas.length && !cartas.some((c) => c.faria)) return { ok: false, erro: "Pelo menos uma carta precisa ser certa." };
+  const extra = (s.extra ?? "").trim();
+  const extraReferencia = (s.extra_referencia ?? "").trim();
+  if (extra && !extraReferencia) return { ok: false, erro: "Escreva o que uma boa resposta à carta extra tem." };
   const { data, error } = await c.rpc("admin_desafio_salvar", {
     p_id: s.id ?? null,
     p_funcao: s.funcao,
@@ -162,6 +182,9 @@ export async function salvarSituacao(s: SituacaoNoAdmin): Promise<Resultado & { 
     p_referencia: s.referencia,
     p_semana: s.semana || null,
     p_estado: s.estado,
+    p_cartas: cartas.length ? cartas : null,
+    p_extra: extra,
+    p_extra_referencia: extraReferencia,
   });
   if (error) {
     if (error.code === "PGRST202") return { ok: false, erro: FALTA_MIGRACAO };
@@ -173,11 +196,50 @@ export async function salvarSituacao(s: SituacaoNoAdmin): Promise<Resultado & { 
           : "Já existe uma figurinha com este número nesta função.",
       };
     }
-    if (error.code === "23514") return { ok: false, erro: "Confira os tamanhos: título até 40 letras, cartaz até 80, situação de 20 a 600." };
+    if (error.code === "23514") {
+      return {
+        ok: false,
+        erro: "Confira os tamanhos: título até 40 letras, cartaz até 80, situação de 20 a 600, carta extra até 400.",
+      };
+    }
+    if (error.code === "22023") return { ok: false, erro: error.message };
     return { ok: false, erro: error.message || "Não deu para salvar agora." };
   }
   refresh();
   return { ok: true, mensagem: "Situação salva.", id: String(data) };
+}
+
+/** "Mostrar meu nome no ranking" (sem marcar, a pessoa aparece como "Participante"). */
+export async function mostrarNomeNoRanking(mostrar: boolean): Promise<Resultado> {
+  const r = await logado();
+  if (r.erro) return r.erro;
+  const { error } = await r.supabase.rpc("desafio_mostrar_nome", { p_mostrar: mostrar });
+  if (error) return { ok: false, erro: error.code === "PGRST202" ? "O ranking ainda não está no ar." : mensagemDeErro(error) };
+  refresh();
+  return { ok: true, mensagem: mostrar ? "Seu nome aparece no ranking." : "Você aparece como Participante." };
+}
+
+/** Aprova de uma vez as sugeridas completas (com cartas e carta extra) de uma área: entram no banco. */
+export async function aprovarSugeridasDaArea(funcao: string): Promise<Resultado> {
+  const c = await bancoDoAdmin();
+  if (!c) return { ok: false, erro: "Só a equipe do Publike." };
+  if (!ehFuncaoDoDesafio(funcao)) return { ok: false, erro: "Escolha a função." };
+  const { data, error } = await c.rpc("admin_desafio_aprovar_area", { p_funcao: funcao });
+  if (error) return { ok: false, erro: error.code === "PGRST202" ? FALTA_MIGRACAO : error.message };
+  refresh();
+  const n = Number(data ?? 0);
+  return { ok: true, mensagem: n ? `${n} ${n === 1 ? "aprovada" : "aprovadas"}: já estão no banco.` : "Nenhuma completa para aprovar." };
+}
+
+/** Põe uma aprovada do banco como a da semana que ainda não abriu (a que estava volta para o sorteio). */
+export async function fixarNaSemana(situacaoId: string, semana: string): Promise<Resultado> {
+  const c = await bancoDoAdmin();
+  if (!c) return { ok: false, erro: "Só a equipe do Publike." };
+  if (!UUID.test(situacaoId) || !/^\d{4}-\d{2}-\d{2}$/.test(semana)) return { ok: false, erro: "Pedido inválido." };
+  const { error } = await c.rpc("admin_desafio_trocar_da_semana", { p_situacao: situacaoId, p_semana: semana });
+  if (error) return { ok: false, erro: error.code === "PGRST202" ? FALTA_MIGRACAO : error.message };
+  refresh();
+  return { ok: true, mensagem: "Pronto: é a da semana." };
 }
 
 export async function ligarAvisosDoDesafio(ligados: boolean): Promise<Resultado> {

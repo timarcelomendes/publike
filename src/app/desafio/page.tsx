@@ -7,7 +7,9 @@ import { EsperaDoDesafio } from "@/components/desafio/espera";
 import { MarcarDesafioVisto } from "@/components/desafio/no-menu";
 import { SugerirAoDesafio } from "@/components/desafio/sugerir";
 import { ToparDesafio } from "@/components/desafio/topar";
-import { cartasDaSituacao, gabaritoDaSituacao } from "@/lib/desafio-cartas";
+import { gabaritoDasCartas } from "@/lib/desafio-cartas";
+import { ParaTreinar } from "@/components/desafio/treino";
+import { abaDoRanking, RankingDoDesafio } from "@/components/desafio/ranking";
 import { SeletorDeArea, TelaDaSituacao } from "@/components/desafio/situacao";
 import { ContarVisitaDeTela } from "@/components/contar-visita-de-tela";
 import { Container, Esqueleto } from "@/components/ui/basicos";
@@ -15,18 +17,18 @@ import { BotaoLink } from "@/components/ui/botao";
 import { obterMeuPerfil, obterUsuario } from "@/lib/dados";
 import {
   diaDaAbertura,
+  ehFuncaoDoDesafio,
   estadoNaPrevia,
+  FUNCOES_DESAFIO,
   funcaoDoDesafio,
   funcaoNaFrase,
   nomeDaReferencia,
-  notaComVirgula,
   vagasNaFrase,
 } from "@/lib/desafio";
 import { plural, primeiro } from "@/lib/formato";
 import { caminhoDaBusca } from "@/lib/paginas-busca";
 import { IMAGEM_DO_SITE } from "@/lib/seo";
 import {
-  ligaDasCidades,
   meuAlbum,
   minhasCartas,
   minhaArea,
@@ -34,12 +36,13 @@ import {
   proximoDesafio,
   situacoesDaPrevia,
   situacoesDaSemana,
+  situacoesDoBanco,
   vagasPorArea,
 } from "@/lib/servidor/desafio-dados";
 
 const TITULO = "Desafio da semana";
 const DESCRICAO =
-  "Toda segunda, uma situação de trabalho em atendimento, cozinha, DP e fiscal, vendas, saúde, tecnologia, logística, produção, finanças e administrativo. Escolha as cartas, veja na hora se acertou e responda a carta extra para disputar a figurinha dourada no currículo.";
+  "Situações de trabalho em atendimento, cozinha, DP e fiscal, vendas, saúde, tecnologia, logística, produção, finanças e administrativo: toda segunda sai a da semana, e as outras ficam para treinar. Escolha as cartas, veja na hora se acertou, some pontos no ranking e responda a carta extra para disputar a figurinha dourada no currículo.";
 
 export const metadata: Metadata = {
   title: TITULO,
@@ -89,6 +92,9 @@ export default function PaginaDesafio({ searchParams }: { searchParams: Parametr
             <Semana searchParams={searchParams} />
           </Suspense>
         </div>
+        <Suspense fallback={null}>
+          <RankingAqui searchParams={searchParams} />
+        </Suspense>
         <section aria-labelledby="como-funciona" className="flex flex-col gap-3">
           <h2 id="como-funciona" className="text-h3">
             Como funciona
@@ -104,9 +110,6 @@ export default function PaginaDesafio({ searchParams }: { searchParams: Parametr
         <Suspense fallback={null}>
           <Sugerir />
         </Suspense>
-        <Suspense fallback={null}>
-          <Liga />
-        </Suspense>
       </div>
     </Container>
   );
@@ -118,7 +121,7 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
   const pediuPrevia = primeiro(sp.previa) === "1";
   // veio do "Responder" do Início (ou entrou para responder): a situação já abre, sem o convite
   const topar = primeiro(sp.topar) === "1";
-  const [situacoes, usuario] = await Promise.all([situacoesDaSemana(), obterUsuario()]);
+  const [situacoes, usuario, banco] = await Promise.all([situacoesDaSemana(), obterUsuario(), situacoesDoBanco()]);
   const [perfil, album, referencias, area, previa, jogadas] = usuario
     ? await Promise.all([
         obterMeuPerfil(),
@@ -138,8 +141,10 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
   const noAr = semana[0]?.aberto ? semana[0].semana : null;
 
   if (!lista.length) {
-    // sem desafio no ar: o convite para esperar, com o dia e a hora do próximo (se já tem situação aprovada)
+    // sem desafio no ar: o convite para esperar, com o dia e a hora do próximo (se já tem situação aprovada), e o treino
     const proximo = await proximoDesafio();
+    const areaDoTreino =
+      [areaPedida, area].find((a) => a && banco?.some((s) => s.funcao === a)) ?? banco?.[0]?.funcao ?? null;
     return (
       <>
         <MarcarDesafioVisto semana={null} />
@@ -160,6 +165,15 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
               Ver meu currículo
             </BotaoLink>
           </section>
+        )}
+        {areaDoTreino && banco && (
+          <ParaTreinar
+            banco={banco}
+            area={areaDoTreino}
+            album={album}
+            jogadas={jogadas}
+            empresa={Boolean(perfil && perfil.tipo !== "pessoa")}
+          />
         )}
       </>
     );
@@ -192,7 +206,7 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
   // o convite ("Topar o desafio") para quem ainda não respondeu esta, com a semana aberta
   // com cartas, o convite abre o jogo em tela cheia, em passos (07/12/2026, Marcelo: "clicar em alguma coisa assim,
   // iniciar [...] na mesma tela, sem scroll")
-  const comCartas = Boolean(cartasDaSituacao(ativa.id));
+  const comCartas = Boolean(ativa.cartas);
   const convidar = aberto && !empresa && (naPrevia || comCartas || !respondidas.has(ativa.id));
   const aqui = link(ativa.funcao);
   const tela = naPrevia ? (
@@ -260,7 +274,7 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
           ativa: s.id === ativa.id,
           nota: naPrevia ? null : (respondidas.get(s.id)?.nota ?? null),
           id: s.id,
-          gabarito: naPrevia ? null : gabaritoDaSituacao(s.id),
+          gabarito: naPrevia ? null : gabaritoDasCartas(s.cartas),
           acertos: naPrevia ? null : (acertosNoAlbum.get(s.id) ?? null),
           minha: s.funcao === area,
           vagas: vagas?.porArea[s.funcao] ?? 0,
@@ -282,7 +296,7 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
           respostas={"respostas" in ativa ? Number(ativa.respostas ?? 0) : 0}
           abrir={topar}
           telaCheia={comCartas}
-          gabarito={naPrevia ? null : gabaritoDaSituacao(ativa.id)}
+          gabarito={naPrevia ? null : gabaritoDasCartas(ativa.cartas)}
           acertosNoAlbum={naPrevia ? null : (acertosNoAlbum.get(ativa.id) ?? null)}
           nota={naPrevia ? null : (respondidas.get(ativa.id)?.nota ?? null)}
         >
@@ -292,6 +306,16 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
         tela
       )}
       {comCartas ? porque("flex") : porque("flex sm:hidden")}
+
+      {!naPrevia && banco && banco.length > 0 && (
+        <ParaTreinar
+          banco={banco}
+          area={banco.some((s) => s.funcao === areaPedida) && areaPedida ? areaPedida : ativa.funcao}
+          album={album}
+          jogadas={jogadas}
+          empresa={empresa}
+        />
+      )}
 
       {!naPrevia && !empresa && referencias.length > 0 && (
         <p className="flex items-start gap-2 rounded-md bg-surface-200 p-4 text-body-sm shadow-card">
@@ -366,42 +390,23 @@ async function Sugerir() {
   return <SugerirAoDesafio logado={Boolean(await obterUsuario())} aqui="/desafio" />;
 }
 
-/** A liga das cidades: a média de cada cidade na semana (só com 3 respostas ou mais: ninguém aparece sozinho). */
-async function Liga() {
-  const liga = await ligaDasCidades();
-  if (!liga.length) return null;
-  const semana = liga[0].semana;
-  const daSemana = liga.filter((c) => c.semana === semana).slice(0, 8);
-  const fechada = daSemana[0].fechada;
-  return (
-    <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-h2">A liga das cidades</h2>
-        <p className="text-body-sm text-ink-muted">{fechada ? "Resultado da semana" : "Nesta semana, até agora"}</p>
-      </div>
-      <ol className="flex flex-col divide-y divide-line rounded-lg bg-surface-200 shadow-card">
-        {daSemana.map((c, i) => (
-          <li key={c.cidade} className="flex items-center gap-3 px-4 py-3">
-            <span
-              className={`flex size-8 shrink-0 items-center justify-center rounded-pill font-display text-label ${
-                i === 0 ? "bg-ipe text-on-ipe" : "bg-surface-300"
-              }`}
-            >
-              {i + 1}
-            </span>
-            {/* no celular, as contas embaixo do nome (na mesma linha, o nome da cidade virava "Goiân…") */}
-            <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:gap-3">
-              <span className="truncate text-label">{c.cidade}</span>
-              <span className="text-body-sm text-ink-muted tabular-nums">
-                {plural(c.respostas, "resposta", "respostas")}
-                {c.douradas ? ` · ${plural(c.douradas, "dourada", "douradas")}` : ""}
-              </span>
-            </span>
-            <span className="w-12 text-right text-label tabular-nums">{notaComVirgula(c.media)}</span>
-          </li>
-        ))}
-      </ol>
-      <p className="text-body-sm text-ink-muted">A média das notas de cada cidade. Entram as cidades com 3 respostas ou mais.</p>
-    </section>
-  );
+/** O ranking (a semana da área do alto, o mês e as cidades), embaixo do desafio. */
+async function RankingAqui({ searchParams }: { searchParams: Parametros }) {
+  const sp = await searchParams;
+  const pedida = primeiro(sp.area);
+  const area =
+    (pedida && ehFuncaoDoDesafio(pedida) ? pedida : null) ??
+    ((await obterUsuario()) ? await minhaArea() : null) ??
+    FUNCOES_DESAFIO[0].id;
+  const aba = abaDoRanking(primeiro(sp.ranking));
+  const cidade = primeiro(sp.cidade)?.slice(0, 60) || null;
+  const link = (p: { ranking?: string; cidade?: string | null }) => {
+    const q = new URLSearchParams();
+    if (pedida) q.set("area", pedida);
+    if (p.ranking && p.ranking !== "semana") q.set("ranking", p.ranking);
+    if (p.cidade) q.set("cidade", p.cidade);
+    const busca = q.toString();
+    return `/desafio${busca ? `?${busca}` : ""}#ranking`;
+  };
+  return <RankingDoDesafio aba={aba} area={area} cidade={cidade} link={link} />;
 }
