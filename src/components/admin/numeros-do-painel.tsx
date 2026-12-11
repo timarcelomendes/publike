@@ -81,7 +81,13 @@ export function CartoesDeAgora({ n, hoje, links }: { n: NumerosPainel; hoje: Num
         valor={n.anuncios.no_ar}
         hoje={hoje.anuncios}
         textoHoje="publicados hoje"
-        detalhe={`${plural(n.anuncios.vagas_no_ar, "vaga", "vagas")} · ${plural(n.anuncios.servicos_no_ar, "serviço", "serviços")}`}
+        detalhe={
+          <>
+            {`${plural(n.anuncios.vagas_no_ar, "vaga", "vagas")} · ${plural(n.anuncios.servicos_no_ar, "serviço", "serviços")}`}
+            <br />
+            {`${formatarNumero(n.anuncios.total)} no total`}
+          </>
+        }
         href={ir("/admin/anuncios?status=ativo")}
       />
       <Numero
