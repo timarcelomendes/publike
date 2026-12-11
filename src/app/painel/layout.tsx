@@ -33,11 +33,14 @@ export default function LayoutPainel({ children }: LayoutProps<"/painel">) {
           <Suspense fallback={null}>
             <PedidoDoCpf />
           </Suspense>
-          {/* a troca do painel de quem contrata (simples ou completo), à vista no alto de cada tela */}
+          {/* a troca do painel de quem contrata (simples ou completo): no alto no computador, no fim no celular */}
           <Suspense fallback={null}>
             <TrocaNoAltoDoPainel />
           </Suspense>
           {children}
+          <Suspense fallback={null}>
+            <TrocaNoAltoDoPainel onde="fim" />
+          </Suspense>
         </div>
         {/* o toque no WhatsApp, telefone ou e-mail de um candidato (Admin › Retorno) */}
         <ContarContato />

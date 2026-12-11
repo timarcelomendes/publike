@@ -684,7 +684,9 @@ export function AvisoDoSimples() {
     >
       <p className="flex-1 text-body-sm">
         <span className="font-semibold">Novo: o painel simples.</span> Só o que você precisa para contratar. O que você
-        fizer aqui vale também no painel completo. Para trocar, use Simples ou Completo, no alto da página.
+        fizer aqui vale também no painel completo. Para trocar, use Simples ou Completo,{" "}
+        <span className="max-sm:hidden">no alto da página.</span>
+        <span className="sm:hidden">no fim da página.</span>
       </p>
       <button
         type="button"
