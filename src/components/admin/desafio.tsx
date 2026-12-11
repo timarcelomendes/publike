@@ -144,7 +144,7 @@ export function EditorDeSituacao({
         <div className="flex flex-col gap-3">
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="flex flex-col gap-1 text-label">
-              Função
+              Área de atuação
               <Seletor className={classesEntrada} value={s.funcao} onChange={(e) => muda("funcao", e.target.value)}>
                 {FUNCOES_DESAFIO.map((f) => (
                   <option key={f.id} value={f.id}>
@@ -312,7 +312,7 @@ export function NovaSituacao({ titulos, proximos }: { titulos: string[]; proximo
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-label">
-          Função
+          Área de atuação
           <Seletor className={classesEntrada} value={funcao} onChange={(e) => setFuncao(e.target.value)}>
             {FUNCOES_DESAFIO.map((f) => (
               <option key={f.id} value={f.id}>
@@ -419,9 +419,9 @@ function UmaParaCada({
 
   return (
     <div className="flex flex-col gap-2 rounded-md border border-line p-3">
-      <p className="text-label">Uma para cada função</p>
+      <p className="text-label">Uma para cada área</p>
       <p className="text-body-sm text-ink-muted">
-        A IA sugere uma situação para cada uma das {FUNCOES_DESAFIO.length} funções, já com a semana. Confira e aprove
+        A IA sugere uma situação para cada uma das {FUNCOES_DESAFIO.length} áreas, já com a semana. Confira e aprove
         cada uma embaixo.
       </p>
       <div className="flex flex-wrap items-end gap-2">

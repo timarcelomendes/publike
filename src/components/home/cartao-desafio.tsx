@@ -39,7 +39,7 @@ export async function CartaoDoDesafio() {
           <h2 className="text-label">Desafio Publike: prévia da equipe</h2>
           <p className="text-body-sm text-ink-muted">
             Só a equipe vê. {abertas.length ? "O desafio da semana está no ar." : "Ainda não tem desafio no ar."} Simule
-            a próxima situação de cada função e veja a nota que a IA daria.
+            a próxima situação de cada área e veja a nota que a IA daria.
           </p>
           <Link
             href={abertas.length ? "/desafio?previa=1" : "/desafio"}

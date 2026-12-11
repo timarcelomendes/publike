@@ -72,7 +72,7 @@ export function SugerirAoDesafio({ logado, aqui }: { logado: boolean; aqui: stri
             });
           }}
         >
-          <Campo rotulo="Área ou função" nome="sugestao-area" ajuda="Por exemplo: recepção, estoque, motorista, salão de beleza.">
+          <Campo rotulo="Área de atuação" nome="sugestao-area" ajuda="Por exemplo: recepção, estoque, motorista, salão de beleza.">
             <input
               {...ligarCampo("sugestao-area", undefined, true)}
               className={classesEntrada}

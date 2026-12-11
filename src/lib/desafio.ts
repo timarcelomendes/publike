@@ -16,6 +16,14 @@ export const FUNCOES_DESAFIO = [
   { id: "producao", nome: "Produção", curto: "Produção", destaque: "Destaque na produção" },
   { id: "financas", nome: "Finanças", curto: "Finanças", destaque: "Destaque em finanças" },
   { id: "administrativo", nome: "Administrativo", curto: "Administrativo", destaque: "Destaque no administrativo" },
+  // 11/12/2026 (migração 20280109120000): Marcelo, "podemos adicionar mais áreas", com as vagas sem área dos últimos 90
+  // dias (83 de 236): limpeza, beleza, manutenção e obras, portaria, marketing e o RH, que saiu do DP
+  { id: "limpeza", nome: "Limpeza e conservação", curto: "Limpeza", destaque: "Destaque em limpeza" },
+  { id: "beleza", nome: "Beleza e estética", curto: "Beleza", destaque: "Destaque em beleza" },
+  { id: "manutencao", nome: "Manutenção e obras", curto: "Manutenção", destaque: "Destaque em manutenção" },
+  { id: "portaria", nome: "Portaria e segurança", curto: "Portaria", destaque: "Destaque em portaria" },
+  { id: "marketing", nome: "Marketing e redes sociais", curto: "Marketing", destaque: "Destaque em marketing" },
+  { id: "rh", nome: "RH e recrutamento", curto: "RH", destaque: "Destaque em RH" },
 ] as const;
 
 export type FuncaoDesafio = (typeof FUNCOES_DESAFIO)[number]["id"];
@@ -27,17 +35,18 @@ export type FuncaoDesafio = (typeof FUNCOES_DESAFIO)[number]["id"];
 export const SETORES_DESAFIO: { nome: string; areas: readonly string[] }[] = [
   { nome: "Comércio e atendimento", areas: ["atendimento", "vendas"] },
   { nome: "Alimentação", areas: ["cozinha"] },
-  { nome: "Escritório e finanças", areas: ["administrativo", "dp", "financas"] },
+  { nome: "Escritório e finanças", areas: ["administrativo", "dp", "rh", "financas"] },
   { nome: "Indústria e logística", areas: ["logistica", "producao"] },
-  { nome: "Saúde", areas: ["saude"] },
-  { nome: "Tecnologia", areas: ["tecnologia"] },
+  { nome: "Saúde e beleza", areas: ["saude", "beleza"] },
+  { nome: "Tecnologia e marketing", areas: ["tecnologia", "marketing"] },
+  { nome: "Serviços e manutenção", areas: ["limpeza", "manutencao", "portaria"] },
 ];
 
 /** Palavras que levam à área na busca (o cargo que a pessoa digita: "estoquista" leva à logística). */
 export const PALAVRAS_DAS_AREAS: Record<string, readonly string[]> = {
   atendimento: ["atendente", "caixa", "recepcionista", "balconista", "garçom", "garçonete", "frentista", "repositor"],
   cozinha: ["cozinheiro", "auxiliar de cozinha", "chapeiro", "pizzaiolo", "confeiteiro", "padeiro", "salgadeiro", "copeiro"],
-  dp: ["departamento pessoal", "fiscal", "folha de pagamento", "contábil", "contabilidade", "rh"],
+  dp: ["departamento pessoal", "fiscal", "folha de pagamento", "contábil", "contabilidade"],
   vendas: ["vendedor", "vendedora", "consultor de vendas", "representante comercial", "promotor", "comercial"],
   saude: ["enfermagem", "técnico de enfermagem", "cuidador", "cuidadora", "farmácia", "dentista", "fisioterapeuta"],
   tecnologia: ["ti", "informática", "suporte técnico", "help desk", "programador", "desenvolvedor", "sistemas", "dados"],
@@ -45,6 +54,12 @@ export const PALAVRAS_DAS_AREAS: Record<string, readonly string[]> = {
   producao: ["indústria", "operador de máquina", "auxiliar de produção", "montador", "torneiro", "soldador", "costureira", "fábrica"],
   financas: ["financeiro", "contas a pagar", "contas a receber", "cobrança", "faturamento", "tesouraria", "boleto"],
   administrativo: ["auxiliar administrativo", "assistente administrativo", "escritório", "secretária", "secretário", "arquivo"],
+  limpeza: ["serviços gerais", "limpeza", "faxineira", "diarista", "doméstica", "camareira", "zeladoria"],
+  beleza: ["manicure", "cabeleireira", "cabeleireiro", "esteticista", "maquiadora", "barbeiro", "depiladora", "salão"],
+  manutencao: ["eletricista", "pedreiro", "servente", "encanador", "pintor", "manutenção", "mecânico", "obra"],
+  portaria: ["porteiro", "portaria", "controlador de acesso", "vigia", "vigilante", "zelador", "segurança"],
+  marketing: ["marketing", "social media", "redes sociais", "designer gráfico", "tráfego pago", "publicidade"],
+  rh: ["rh", "recursos humanos", "recrutador", "recrutadora", "recrutamento", "seleção"],
 };
 
 export function funcaoDoDesafio(id: string) {
@@ -54,7 +69,7 @@ export function funcaoDoDesafio(id: string) {
 /** O nome no meio da frase: "atendimento e caixa", "DP e fiscal". */
 export function funcaoNaFrase(id: string) {
   const f = funcaoDoDesafio(id);
-  return f.id === "dp" ? f.nome : f.nome.toLowerCase();
+  return f.id === "dp" || f.id === "rh" ? f.nome : f.nome.toLowerCase();
 }
 
 /**
@@ -97,7 +112,10 @@ export function funcaoDaVaga(titulo: string): FuncaoDesafio | null {
     )
   )
     return "dp";
-  if (/\b(cozinh|chapeir|pizzai|confeit|padeir|salgadeir|churrasqu|sushi|auxiliar de cozinha|copeir|merendeir)/.test(t))
+  if (/\b(recursos humanos|rh|recrutador|recrutadora|recrutamento|treinamento e desenvolvimento|gente e gestao)\b/.test(t)) return "rh";
+  if (
+    /\b(cozinh|chapeir|pizzai|confeit|padeir|padaria|panificac|acougu|salgadeir|churrasqu|sushi|auxiliar de cozinha|copeir|merendeir)/.test(t)
+  )
     return "cozinha";
   if (
     /\b(enfermag|enfermeir|cuidador|cuidadora|socorrista|maqueiro|fisioterapeut|dentista|saude bucal|radiolog|farmaceutic|agente comunitario de saude|instrumentador)/.test(
@@ -106,11 +124,23 @@ export function funcaoDaVaga(titulo: string): FuncaoDesafio | null {
   )
     return "saude";
   if (
+    /\b(manicure|pedicure|cabeleireir|cabelereir|esteticista|estetica facial|estetica corporal|clinica de estetica|maquiador|depilador|barbeir|sobrancelha|escovista|massagista)/.test(
+      t,
+    )
+  )
+    return "beleza";
+  if (
     /(tecnologia da informacao| ti |suporte tecnico|help ?desk|desenvolvedor|desenvolvedora|programador|programadora|analista de sistemas|analista de suporte|tecnico de informatica|tecnico em informatica|analista de dados|infraestrutura de ti|product manager|product owner|product designer|scrum master|devops|software|implantacao de sistemas|cientista de dados|engenheiro de dados|engenheira de dados|\bdata\b|\bqa\b|\bux\b|analista de testes|analista de redes)/.test(
       t,
     )
   )
     return "tecnologia";
+  if (
+    /\b(marketing|social media|midias sociais|redes sociais|designer grafico|design grafico|copywriter|trafego pago|gestor de trafego|publicidade|publicitari\w*|comunicacao)\b/.test(
+      t,
+    )
+  )
+    return "marketing";
   if (/\b(financeir|financas|contas a pagar|contas a receber|cobranca|faturamento|faturista|tesourar)/.test(t)) return "financas";
   if (
     /\b(logistic|estoquist|estoque|almoxarif|expedicao|conferente|separador de|movimentador|empilhad|carga e descarga|deposito|motorista|entregador)/.test(
@@ -118,12 +148,21 @@ export function funcaoDaVaga(titulo: string): FuncaoDesafio | null {
     )
   )
     return "logistica";
+  if (/\b(servicos gerais|limpeza|faxin|diarista|domestic|camareir|higienizac|lavanderia|passadeir)/.test(t)) return "limpeza";
+  if (
+    /\b(eletricista|pedreiro|servente|encanador|bombeiro hidraulico|pintor|manutencao|eletromecanic|mecanic|instalador|instaladora|marceneir|serralheir|carpinteir|obras?\b|azulejista|gesseiro|refrigeracao|ar condicionado|mestre de obra)/.test(
+      t,
+    )
+  )
+    return "manutencao";
   if (
     /\b(producao|operador de maquina|operadora de maquina|montador|montadora|torneiro|soldador|metalurg|industri|costureir|linha de montagem)/.test(
       t,
     )
   )
     return "producao";
+  if (/\b(porteir|portaria|controlador de acesso|controladora de acesso|vigia\b|vigilante|seguranca patrimonial|agente de seguranca|zelador)/.test(t))
+    return "portaria";
   if (/\b(administrativ|auxiliar de escritorio|assistente de escritorio|secretari)/.test(t)) return "administrativo";
   if (/\b(vendedor|vendedora|vendas|consultor de vendas|consultora de vendas|representante comercial|promotor)/.test(t))
     return "vendas";
@@ -250,8 +289,8 @@ export function nomeDaReferencia(funcao: string) {
 export function tempoNaFuncao(meses: number | null | undefined) {
   const m = Number(meses) || 0;
   const anos = Math.floor(m / 12);
-  if (anos < 1) return `${m} meses na função`;
-  return `${anos} ${anos === 1 ? "ano" : "anos"}${m % 12 >= 6 ? " e meio" : ""} na função`;
+  if (anos < 1) return `${m} meses na área`;
+  return `${anos} ${anos === 1 ? "ano" : "anos"}${m % 12 >= 6 ? " e meio" : ""} na área`;
 }
 
 /** A dica de uma Referência, como a pessoa vê. */

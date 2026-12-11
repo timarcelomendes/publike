@@ -1,6 +1,13 @@
 import { Check, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { FUNCOES_DESAFIO, funcaoDoDesafio, notaComVirgula, type FigurinhaDoAlbum, type SituacaoDoBanco } from "@/lib/desafio";
+import {
+  FUNCOES_DESAFIO,
+  funcaoDoDesafio,
+  funcaoNaFrase,
+  notaComVirgula,
+  type FigurinhaDoAlbum,
+  type SituacaoDoBanco,
+} from "@/lib/desafio";
 import { plural } from "@/lib/formato";
 import type { CartasJogadas } from "@/lib/servidor/desafio-dados";
 
@@ -33,23 +40,52 @@ export function ParaTreinar({
   const nome = funcaoDoDesafio(area).nome;
   const faltam = daArea.filter((s) => !feita(s)).length;
 
+  const jogadasAqui = daArea.length - faltam;
+  const proxima = ordem.find((s) => !feita(s));
+
   return (
     <section id="para-treinar" aria-labelledby="para-treinar-titulo" className="flex scroll-mt-20 flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <h2 id="para-treinar-titulo" className="text-h2">
-          Para treinar
-        </h2>
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 id="para-treinar-titulo" className="text-h2">
+            Desafios de {funcaoNaFrase(area)}
+          </h2>
+          {!empresa && daArea.length > 0 && (
+            <span className="text-label text-ink-muted tabular-nums">
+              {jogadasAqui} de {daArea.length} {daArea.length === 1 ? "jogado" : "jogados"}
+            </span>
+          )}
+        </div>
+        {!empresa && daArea.length > 0 && (
+          <div
+            role="progressbar"
+            aria-label={`Desafios de ${nome} jogados`}
+            aria-valuemin={0}
+            aria-valuemax={daArea.length}
+            aria-valuenow={jogadasAqui}
+            className="h-1.5 overflow-hidden rounded-pill bg-surface-300"
+          >
+            <div className="h-full rounded-pill bg-ipe" style={{ width: `${(jogadasAqui / daArea.length) * 100}%` }} />
+          </div>
+        )}
         <p className="text-body-sm text-ink-muted">
           {empresa
             ? `As situações de ${nome.toLowerCase()} que quem procura trabalho pode jogar a qualquer hora.`
-            : `${nome}: ${
-                daArea.length
-                  ? faltam
-                    ? `${plural(faltam, "situação", "situações")} para jogar quando quiser`
-                    : "você jogou todas. Novas entram toda semana"
-                  : "por enquanto, só a situação da semana. Novas entram toda semana"
-              }. Cada uma vale a figurinha e a nota; a dourada é da situação da semana.`}
+            : daArea.length
+              ? faltam
+                ? "Jogue quantos quiser, a qualquer hora. Cada um vale a figurinha, a nota e pontos no ranking; a dourada é da situação da semana."
+                : "Você jogou todos desta área. Novos entram toda semana."
+              : "Por enquanto, só a situação da semana. Novos entram toda semana."}
         </p>
+        {!empresa && proxima && (
+          <Link
+            href={`/desafio/${proxima.id}`}
+            className="inline-flex min-h-12 items-center justify-center gap-2 self-start rounded-pill bg-ink px-6 font-display text-label text-surface-100 shadow-card transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.99] motion-reduce:transition-none"
+          >
+            Jogar a próxima: {proxima.titulo}
+            <ChevronRight aria-hidden className="size-5" />
+          </Link>
+        )}
       </div>
 
       {ordem.length > 0 && (

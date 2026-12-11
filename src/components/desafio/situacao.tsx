@@ -5,7 +5,7 @@ import { FUNCOES_DESAFIO, funcaoNaFrase, nomeDaReferencia } from "@/lib/desafio"
 import type { CartaDoDesafio } from "@/lib/desafio-cartas";
 import { plural } from "@/lib/formato";
 import { falaDisponivel } from "@/lib/ia/transcrever";
-import { meuAlbum, minhasCartas, minhasDicas, minhasReferencias } from "@/lib/servidor/desafio-dados";
+import { meuAlbum, minhasCartas, minhasDicas, minhasReferencias, situacoesDoBanco } from "@/lib/servidor/desafio-dados";
 import { BotaoLink } from "../ui/botao";
 import { EscolherArea } from "./areas";
 import { CartaExtra, JogoDeCartas } from "./cartas";
@@ -186,9 +186,23 @@ export async function TelaDaSituacao({
     );
   }
 
-  const [perfil, album, dicas, referencias, jogadas] = usuario
-    ? await Promise.all([obterMeuPerfil(), meuAlbum(), minhasDicas(), minhasReferencias(), minhasCartas()])
-    : [null, null, [], [], null];
+  const [perfil, album, dicas, referencias, jogadas, banco] = usuario
+    ? await Promise.all([
+        obterMeuPerfil(),
+        meuAlbum(),
+        minhasDicas(),
+        minhasReferencias(),
+        minhasCartas(),
+        situacoesDoBanco(),
+      ])
+    : [null, null, [], [], null, null];
+  // o passatempo (11/12/2026, Marcelo: "ser um passatempo que agrega valor"): depois de responder, a próxima da área que
+  // a pessoa ainda não jogou, a um toque
+  const feitas = new Set([...(album ?? []).map((a) => a.situacao_id), ...(jogadas ?? []).map((j) => j.situacao_id), s.id]);
+  const proximaDaArea =
+    (banco ?? [])
+      .filter((b) => b.funcao === s.funcao && !b.da_semana && !feitas.has(b.id))
+      .sort((a, b) => a.numero - b.numero)[0] ?? null;
   const referencia = referencias.some((r) => r.funcao === s.funcao) ? nomeDaReferencia(s.funcao) : null;
   const minha = album?.find((a) => a.situacao_id === s.id) ?? null;
   const pessoa = perfil?.tipo === "pessoa";
@@ -248,6 +262,7 @@ export async function TelaDaSituacao({
         situacao={{ id: s.id, titulo: s.titulo, numero: s.numero }}
         podeFalar={falaDisponivel()}
         resultadoEm={valendo ? "domingo, às 18h" : null}
+        proxima={proximaDaArea ? { id: proximaDaArea.id, titulo: proximaDaArea.titulo } : null}
         referencia={referencia}
         sair={sair}
         compacto={Boolean(extra)}

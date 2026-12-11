@@ -284,7 +284,7 @@ export function ComoFunciona() {
 export function SeloReferencia({ funcao, className = "" }: { funcao: string; className?: string }) {
   return (
     <span
-      title="Tem 2 anos ou mais nesta função, pelo currículo. No Desafio Publike, o voto vale o dobro e dá dicas a quem começa."
+      title="Tem 2 anos ou mais nesta área de atuação, pelo currículo. No Desafio Publike, o voto vale o dobro e dá dicas a quem começa."
       className={`inline-flex shrink-0 items-center gap-1 rounded-pill border border-line-strong bg-surface-200 px-2.5 py-1 text-caption whitespace-nowrap text-ink uppercase ${className}`}
     >
       <Award aria-hidden className="size-3.5 text-terra-text" />
@@ -313,7 +313,7 @@ export function OQueApareceNoCurriculo() {
       id: "para-quem-contrata",
       titulo: "Para empresas e agências",
       itens: [
-        "O selo ★ Destaque em … quer dizer que a pessoa ficou entre as melhores respostas da semana (os 10% melhores, com nota 7 ou mais) numa situação real da função.",
+        "O selo ★ Destaque em … quer dizer que a pessoa ficou entre as melhores respostas da semana (os 10% melhores, com nota 7 ou mais) numa situação real da área de atuação.",
         "A nota vem da IA, que avalia a resposta da pessoa, com as palavras dela, à carta extra: a situação complica e ela conta o que faz. Com 10 votos ou mais, metade da nota vem dos votos de quem trabalha na área.",
         "Aparecem as douradas dos últimos 6 meses. Quando a pessoa deixa, você lê a resposta dela na ficha.",
       ],

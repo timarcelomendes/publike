@@ -42,7 +42,7 @@ import {
 
 const TITULO = "Desafio da semana";
 const DESCRICAO =
-  "Situações de trabalho em atendimento, cozinha, DP e fiscal, vendas, saúde, tecnologia, logística, produção, finanças e administrativo: toda segunda sai a da semana, e as outras ficam para treinar. Escolha as cartas, veja na hora se acertou, some pontos no ranking e responda a carta extra para disputar a figurinha dourada no currículo.";
+  "Situações de trabalho em 16 áreas de atuação, de atendimento e cozinha a manutenção, beleza, portaria e RH: toda segunda sai a da semana, e as outras ficam para treinar. Escolha as cartas, veja na hora se acertou, some pontos no ranking e responda a carta extra para disputar a figurinha dourada no currículo.";
 
 export const metadata: Metadata = {
   title: TITULO,
@@ -322,7 +322,7 @@ async function Semana({ searchParams }: { searchParams: Parametros }) {
           <Award aria-hidden className="mt-0.5 size-5 shrink-0 text-terra-text" />
           <span>
             <span className="font-semibold">Você é {referencias.map((r) => nomeDaReferencia(r.funcao)).join(" e ")}.</span>{" "}
-            Pelo seu currículo, você tem 2 anos ou mais na função. No &quot;Quem você contrataria?&quot;, seu voto vale o
+            Pelo seu currículo, você tem 2 anos ou mais na área. No &quot;Quem você contrataria?&quot;, seu voto vale o
             dobro e você pode deixar dicas para quem está começando.
           </span>
         </p>

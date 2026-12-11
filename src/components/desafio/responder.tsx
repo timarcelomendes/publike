@@ -124,6 +124,7 @@ export function ResponderDesafio({
   previa = false,
   sair = "/desafio",
   compacto = false,
+  proxima = null,
 }: {
   situacao: { id: string; titulo: string; numero: number };
   podeFalar: boolean;
@@ -141,6 +142,8 @@ export function ResponderDesafio({
   sair?: string | null;
   /** embaixo da carta extra: o falar e o escrever primeiro, e o que conta na nota numa frase (cabe na tela) */
   compacto?: boolean;
+  /** no treino: a próxima situação da área que a pessoa ainda não jogou (o "Jogar a próxima") */
+  proxima?: { id: string; titulo: string } | null;
 }) {
   const gravaAqui = useSyncExternalStore(nadaMuda, podeGravarFala, () => false);
   const [etapa, setEtapa] = useState<Etapa>("escolher");
@@ -330,6 +333,7 @@ export function ResponderDesafio({
         resposta={resposta}
         resultadoEm={resultadoEm}
         referencia={referencia}
+        proxima={proxima}
         animar={agoraMesmo}
         naPaginaDoDesafio={!sair}
         deNovo={
@@ -626,7 +630,9 @@ function NotaDaResposta({
   deNovo,
   naPaginaDoDesafio,
   animar = false,
+  proxima = null,
 }: {
+  proxima?: { id: string; titulo: string } | null;
   situacao: { id: string; titulo: string; numero: number };
   resposta: RespostaGuardada;
   /** a nota acabou de sair: sobe na tela e as barras crescem */
@@ -798,8 +804,12 @@ function NotaDaResposta({
             <p className="text-body-sm text-ink-muted">
               Esta é de treino: vale a figurinha e a nota. A dourada é da situação da semana.
             </p>
-            <BotaoLink href="/desafio#para-treinar" variante="primario" className="self-start">
-              Jogar outra
+            <BotaoLink
+              href={proxima ? `/desafio/${proxima.id}` : "/desafio#para-treinar"}
+              variante="primario"
+              className="self-start"
+            >
+              {proxima ? `Jogar a próxima: ${proxima.titulo}` : "Ver os desafios da área"}
             </BotaoLink>
           </div>
         )}
