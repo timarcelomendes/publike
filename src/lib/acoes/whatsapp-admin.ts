@@ -435,7 +435,11 @@ export async function responderConversaWhatsapp(conversa: string, texto: string)
   const { data, error } = await c.rpc("admin_whatsapp_conversa_numero", { p_conversa: conversa });
   if (error || !data) return { ok: false, erro: error?.message || "Não achamos essa conversa." };
   const d = data as NumeroDaConversa;
-  if (!d.janela_aberta) return guardarRespostaForaDaJanela(c, cfg, conversa, d, t);
+  if (!d.janela_aberta) {
+    const guardada = await guardarRespostaForaDaJanela(c, cfg, conversa, d, t);
+    if (guardada.ok) await apagarRascunho(c, conversa);
+    return guardada;
+  }
   if (d.situacao === "robo") await avisarQueAEquipeAssumiu(c, conversa, d);
   const r = await enviarTexto(cfg, d.numero, t);
   if (!r.ok) return { ok: false, erro: `A Meta recusou: ${r.erro}` };
@@ -445,6 +449,12 @@ export async function responderConversaWhatsapp(conversa: string, texto: string)
     p_wamid: r.wamid ?? "",
   });
   if (erroGravar) return { ok: false, erro: `Saiu, mas não ficou na conversa: ${erroGravar.message}` };
+  await apagarRascunho(c, conversa);
   refresh();
   return { ok: true, mensagem: "Enviada. O atendimento automático fica quieto nesta conversa até você devolver." };
+}
+
+/** O rascunho da conversa sai quando a resposta sai (migração 20280112120000; sem ela, nada acontece). */
+async function apagarRascunho(c: NonNullable<Awaited<ReturnType<typeof banco>>>, conversa: string) {
+  await c.rpc("admin_whatsapp_rascunho_apagar", { p_conversa: conversa });
 }

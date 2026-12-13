@@ -970,15 +970,18 @@ export function ResponderConversa({
   aberta,
   escreveu = true,
   nome,
+  rascunho = null,
 }: {
   conversa: string;
   aberta: boolean;
   /** a pessoa já escreveu alguma vez (sem isso, a janela de 24 horas nunca abriu) */
   escreveu?: boolean;
   nome?: string | null;
+  /** a resposta já escrita para a equipe conferir e enviar */
+  rascunho?: string | null;
 }) {
   const [pendente, iniciar] = useTransition();
-  const [texto, setTexto] = useState("");
+  const [texto, setTexto] = useState(rascunho ?? "");
   const [resposta, setResposta] = useState<{ ok: boolean; texto: string } | null>(null);
   const enviar = () =>
     iniciar(async () => {
@@ -1010,8 +1013,11 @@ export function ResponderConversa({
       </div>
       <label className="flex flex-col gap-1 text-body-sm">
         <span className="text-label">Responder como equipe do Publike</span>
+        {rascunho && texto === rascunho && (
+          <span className="text-caption text-ink">Resposta já escrita: confira e toque em enviar.</span>
+        )}
         <textarea
-          rows={3}
+          rows={rascunho ? 6 : 3}
           maxLength={3970}
           className={classesEntrada}
           value={texto}

@@ -4447,6 +4447,9 @@ export type Database = {
         Returns: undefined;
       };
       admin_whatsapp_contexto: { Args: { p_conversa: string }; Returns: Json };
+      // migração 20280112120000 (a resposta já escrita na conversa)
+      admin_whatsapp_rascunho: { Args: { p_conversa: string }; Returns: string | null };
+      admin_whatsapp_rascunho_apagar: { Args: { p_conversa: string }; Returns: undefined };
       // migração 20271026120000 (a vaga da candidatura que acabou de sair)
       servidor_whatsapp_vaga_da_candidatura: { Args: { p_chave: string; p_conversa: string }; Returns: Json };
       // migração 20271019120000 (o mês no Publike)

@@ -519,7 +519,7 @@ async function Conteudo({ aba, vista, conversa }: { aba: Aba; vista: Vista; conv
       c.rpc("admin_whatsapp_resultados", comFiltro ? { p_dias: dias, p_numeros: vista.numeros } : { p_dias: dias }),
     ]);
   // o pedido do aceite a quem contrata (migração 20270726120000): só na aba dele
-  const [lidas, agora, dPedidos, dConversas, dAberta, dSemEntrega, dContexto] = await Promise.all([
+  const [lidas, agora, dPedidos, dConversas, dAberta, dSemEntrega, dContexto, dRascunho] = await Promise.all([
     ler(true),
     agoraDaRequisicao(),
     aba === "aceite" ? c.rpc("admin_whatsapp_pedidos") : Promise.resolve(null),
@@ -541,7 +541,12 @@ async function Conteudo({ aba, vista, conversa }: { aba: Aba; vista: Vista; conv
     aba === "conversas" && conversa.aberta
       ? c.rpc("admin_whatsapp_contexto", { p_conversa: conversa.aberta })
       : Promise.resolve(null),
+    // a resposta que a equipe deixou escrita para conferir e enviar (migração 20280112120000; sem ela, nada)
+    aba === "conversas" && conversa.aberta
+      ? c.rpc("admin_whatsapp_rascunho", { p_conversa: conversa.aberta })
+      : Promise.resolve(null),
   ]);
+  const rascunho = dRascunho && !dRascunho.error && typeof dRascunho.data === "string" ? dRascunho.data : null;
   const contexto =
     dContexto && !dContexto.error && dContexto.data ? (dContexto.data as unknown as ContextoDaConversa) : null;
   const semEntrega = dSemEntrega.error || !dSemEntrega.data ? null : (dSemEntrega.data as unknown as SemEntrega);
@@ -689,7 +694,14 @@ async function Conteudo({ aba, vista, conversa }: { aba: Aba; vista: Vista; conv
             />
           )}
           {aba === "conversas" && r && (
-            <AbaConversas d={conversas} aberta={aberta} contexto={contexto} na={conversa} agora={agora} />
+            <AbaConversas
+              d={conversas}
+              aberta={aberta}
+              contexto={contexto}
+              rascunho={rascunho}
+              na={conversa}
+              agora={agora}
+            />
           )}
           {aba === "aceite" && r && <AbaAceite d={pedidos} agora={agora} />}
           {aba === "erros" && r && <AbaErros erros={erros} r={r} res={res} vista={vista} numeros={numeros} />}
@@ -1642,12 +1654,14 @@ function AbaConversas({
   d,
   aberta,
   contexto,
+  rascunho,
   na,
   agora,
 }: {
   d: Conversas | null;
   aberta: ConversaAberta | null;
   contexto: ContextoDaConversa | null;
+  rascunho: string | null;
   na: NaConversa;
   agora: number;
 }) {
@@ -1823,7 +1837,13 @@ function AbaConversas({
 
         <div>
           {aberta ? (
-            <ConversaDoWhatsapp c={aberta} contexto={contexto} agora={agora} voltar={linkDaConversa(na, { c: null })} />
+            <ConversaDoWhatsapp
+              c={aberta}
+              contexto={contexto}
+              rascunho={rascunho}
+              agora={agora}
+              voltar={linkDaConversa(na, { c: null })}
+            />
           ) : (
             d.lista.length > 0 && <p className="text-body-sm text-ink-muted">Escolha uma conversa para ler e responder.</p>
           )}
@@ -1914,11 +1934,13 @@ function PessoaDaConversa({ x, agora }: { x: ContextoDaConversa; agora: number }
 function ConversaDoWhatsapp({
   c,
   contexto,
+  rascunho,
   agora,
   voltar,
 }: {
   c: ConversaAberta;
   contexto: ContextoDaConversa | null;
+  rascunho: string | null;
   agora: number;
   voltar: string;
 }) {
@@ -2045,7 +2067,14 @@ function ConversaDoWhatsapp({
       </div>
 
       <div className="border-t border-line p-3 sm:p-4">
-        <ResponderConversa conversa={c.chave} aberta={janelaAberta} escreveu={Boolean(c.janela_ate)} nome={c.nome} />
+        <ResponderConversa
+          key={c.chave}
+          conversa={c.chave}
+          aberta={janelaAberta}
+          escreveu={Boolean(c.janela_ate)}
+          nome={c.nome}
+          rascunho={rascunho}
+        />
       </div>
     </section>
   );

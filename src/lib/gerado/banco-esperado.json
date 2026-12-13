@@ -514,7 +514,8 @@
   "20280110120000_desafio_lote_2a",
   "20280110130000_desafio_lote_2b",
   "20280110140000_desafio_lote_2c",
-  "20280111120000_desafio_aprovar_lotes"
+  "20280111120000_desafio_aprovar_lotes",
+  "20280112120000_whatsapp_rascunhos"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -2403,6 +2404,9 @@
   "c|privado.whatsapp_procuras.lng": "286dd39813",
   "c|privado.whatsapp_procuras.procurada_em": "0d502ae88a",
   "c|privado.whatsapp_procuras.regiao": "00bdf2fb04",
+  "c|privado.whatsapp_rascunhos.chave": "0d83f26402",
+  "c|privado.whatsapp_rascunhos.criado_em": "0d502ae88a",
+  "c|privado.whatsapp_rascunhos.texto": "0d83f26402",
   "c|privado.whatsapp_recebidas.criado_em": "0d502ae88a",
   "c|privado.whatsapp_recebidas.wamid": "0d83f26402",
   "c|privado.whatsapp_reenvios.enviado_em": "de599dc94b",
@@ -4157,6 +4161,8 @@
   "f|public.admin_whatsapp_pedidos()": "b9013e5bb9",
   "f|public.admin_whatsapp_pedir_aceite()": "dbe0c307ae",
   "f|public.admin_whatsapp_publicar_aqui()": "70f935ba25",
+  "f|public.admin_whatsapp_rascunho(p_conversa text)": "bdb2bacb32",
+  "f|public.admin_whatsapp_rascunho_apagar(p_conversa text)": "c290b1b472",
   "f|public.admin_whatsapp_resposta_guardar(p_conversa text, p_texto text)": "11e010cb3e",
   "f|public.admin_whatsapp_resultados(p_dias integer, p_numeros text)": "d9b577cef0",
   "f|public.admin_whatsapp_salvar_modelos(p_modelos jsonb)": "ed8fd3c2e0",
@@ -5572,6 +5578,7 @@
   "i|privado.whatsapp_permissoes_pkey": "6f9d4251f6",
   "i|privado.whatsapp_procuras_pkey": "2e124fe804",
   "i|privado.whatsapp_procuras_procurada_idx": "0e94d8ffec",
+  "i|privado.whatsapp_rascunhos_pkey": "2bc2865393",
   "i|privado.whatsapp_recebidas_pkey": "ca51cddd8d",
   "i|privado.whatsapp_reenvios_pkey": "ed2ebc34ff",
   "i|privado.whatsapp_respostas_auto_pkey": "50f76e50da",
