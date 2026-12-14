@@ -14,6 +14,7 @@ import {
   responderConversaWhatsapp,
   salvarAtendimentoWhatsapp,
   salvarWhatsapp,
+  testarMetaDoSite,
   type NumeroDaMeta,
 } from "@/lib/acoes/whatsapp-admin";
 import { classesBotao } from "../ui/botao";
@@ -1046,6 +1047,46 @@ export function ResponderConversa({
           {pendente ? "Enviando…" : aberta ? "Enviar pelo WhatsApp" : "Guardar e avisar a pessoa"}
         </button>
       </div>
+      <Resposta r={resposta} />
+    </form>
+  );
+}
+
+/**
+ * Admin › WhatsApp › Ligação: o site avisa a Meta (src/lib/servidor/meta-site.ts). Manda um PageView de teste com o
+ * código do "Testar eventos" do Gerenciador de Eventos, para conferir o conjunto de dados e o token.
+ */
+export function TestarMetaDoSite() {
+  const [codigo, setCodigo] = useState("");
+  const [pendente, iniciar] = useTransition();
+  const [resposta, setResposta] = useState<{ ok: boolean; texto: string } | null>(null);
+  return (
+    <form
+      className="flex flex-col items-start gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setResposta(null);
+        iniciar(async () => {
+          const r = await testarMetaDoSite(codigo);
+          setResposta(r.ok ? { ok: true, texto: r.mensagem ?? "A Meta recebeu." } : { ok: false, texto: r.erro });
+        });
+      }}
+    >
+      <label className="flex w-full max-w-xs flex-col gap-1.5">
+        <span className="text-label text-ink">Código de teste (Gerenciador de Eventos › Testar eventos)</span>
+        <input
+          value={codigo}
+          onChange={(e) => setCodigo(e.target.value)}
+          placeholder="TEST12345"
+          autoComplete="off"
+          spellCheck={false}
+          className={classesEntrada}
+        />
+      </label>
+      <button type="submit" disabled={pendente || !codigo.trim()} className={classesBotao("secundario")}>
+        <Send aria-hidden />
+        {pendente ? "Mandando…" : "Mandar o evento de teste"}
+      </button>
       <Resposta r={resposta} />
     </form>
   );

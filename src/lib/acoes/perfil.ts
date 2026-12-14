@@ -160,8 +160,8 @@ export async function salvarPerfil(_anterior: EstadoForm, formData: FormData): P
   }
   // perfil novo avisa a equipe por e-mail
   after(processarFilas);
-  // conta nova vale para a campanha (Google Ads)
-  if (!perfilAntes) await marcarConversao("cadastro");
+  // conta nova vale para as campanhas (o Google Ads e, a de quem contrata, a Meta)
+  if (!perfilAntes) await marcarConversao("cadastro", { contrata: d.tipo !== "pessoa" || modos.includes("contratar") });
 
   // Apaga fotos antigas que ficaram na pasta da pessoa
   const atual = d.foto?.split("/")[1] ?? null;

@@ -461,6 +461,10 @@ export const TEMAS_AJUDA: TemaAjuda[] = [
         r: "No pé de cada e-mail, toque em “Parar de receber este tipo de aviso”: vale só para aquele tipo. Ou, em Preferências (no menu da sua conta), em Avisos, escolha o que chega no e-mail e no celular. As perguntas do Publike (“Deu certo com a empresa?”, “A empresa te respondeu?”, “Quem você contratou?”) são um grupo à parte: desligar elas não desliga os matches, as entrevistas e as respostas das empresas. Responder o e-mail não muda nada, porque o endereço não recebe respostas. O sino do Publike continua mostrando tudo, e os avisos sobre a sua conta (como suspensão) chegam mesmo assim.",
       },
       {
+        p: "O Publike manda meus dados para o Google ou para a Meta (Instagram e Facebook)?",
+        r: "Só o que mede os anúncios do Publike, e só se você tocar em “Aceitar” no aviso de cookies. Com o aceite, o Google e a Meta ficam sabendo quando alguém cria a conta, se candidata ou publica uma vaga (e a Meta, quando alguém abre as páginas para empresas), para o Publike saber se os anúncios trazem gente. Nunca vão o seu nome, telefone, e-mail ou currículo. Para a Meta, quem avisa é o servidor do Publike, sem o código dela no site. Para mudar a escolha, abra Cookies, no rodapé, e ligue ou desligue cada um.",
+      },
+      {
         p: "Como apago minha conta?",
         r: "No menu da sua conta, abra Editar perfil e toque em “Excluir minha conta”, no fim da página. Tudo é apagado na hora: perfil, contato, foto, anúncios, curtidas e matches.",
       },

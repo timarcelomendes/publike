@@ -1,13 +1,17 @@
 "use server";
 
+import { isIP } from "node:net";
 import { after } from "next/server";
 import { refresh, updateTag } from "next/cache";
+import { headers } from "next/headers";
+import { novoFbp } from "@/lib/meta-site";
 import {
   assinadaPelaEquipe,
   equipeAssumiu,
   primeiroNome,
   retomarConversa,
 } from "@/lib/servidor/atendimento-whatsapp";
+import { eventoDoSite, mandarParaAMeta, SEM_CONFIGURACAO, siteDaMeta } from "@/lib/servidor/meta-site";
 import { TAG_CONTATO_DAS_VAGAS } from "@/lib/servidor/numero-do-publike";
 import { possoVerTela } from "@/lib/servidor/telas-do-admin";
 import {
@@ -26,6 +30,7 @@ import {
 } from "@/lib/servidor/whatsapp";
 import { clienteAdminOuNulo, type ClienteBanco } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
+import { plural } from "@/lib/formato";
 import type { Resultado } from "@/lib/tipos";
 import { PARAMETROS_WHATSAPP, porQueSemJanela, TIPOS_WHATSAPP, type ParametroWhatsapp } from "@/lib/whatsapp-tipos";
 
@@ -222,6 +227,47 @@ export async function ligarConversoesAgora(): Promise<Resultado> {
   return {
     ok: true,
     mensagem: `${r.criado ? "Conjunto de dados criado" : "Conjunto de dados encontrado"} (${r.id}). As conversões estão ligadas.`,
+  };
+}
+
+/**
+ * O site avisa a Meta (src/lib/servidor/meta-site.ts): manda um PageView de teste, com o código do "Testar eventos" do
+ * Gerenciador de Eventos (o evento só aparece ali, não conta para as campanhas). Vai com o navegador e o IP de quem
+ * tocou, como uma visita a Para empresas.
+ */
+export async function testarMetaDoSite(codigo: string): Promise<Resultado> {
+  const c = await banco();
+  if (!c) return { ok: false, erro: "Só a equipe do Publike." };
+  const teste = String(codigo ?? "").trim();
+  if (!/^TEST[A-Za-z0-9]{1,30}$/.test(teste))
+    return { ok: false, erro: "Cole o código de teste do Gerenciador de Eventos (começa com TEST)." };
+  const h = await headers();
+  const ip = (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "").trim();
+  const agora = Date.now();
+  const evento = eventoDoSite(
+    "PageView",
+    {
+      // o IP de quem tocou (o do computador, no admin local, não serve)
+      ip: isIP(ip) && !/^(?:127\.|::1$|::ffff:127\.)/.test(ip) ? ip : null,
+      navegador: (h.get("user-agent") ?? "Publike Admin").slice(0, 512),
+      fbp: novoFbp(1, agora, 1_000_000_000 + Math.floor(Math.random() * 4_000_000_000)),
+      fbc: null,
+      pagina: "/empresas",
+    },
+    { site: siteDaMeta(), agora, id: `teste-${agora}` },
+  );
+  const r = await mandarParaAMeta([evento], { teste });
+  if (!r.ok)
+    return {
+      ok: false,
+      erro:
+        r.erro === SEM_CONFIGURACAO
+          ? "Falta o conjunto de dados: ligue as conversões acima ou ponha o META_PIXEL_ID na Vercel."
+          : `A Meta recusou: ${r.erro}`,
+    };
+  return {
+    ok: true,
+    mensagem: `A Meta recebeu (${plural(r.recebidos, "evento", "eventos")}). Confira em Testar eventos, no Gerenciador de Eventos.`,
   };
 }
 

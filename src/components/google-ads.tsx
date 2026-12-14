@@ -2,8 +2,8 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { aceitou } from "@/lib/consentimento";
 import {
-  CHAVE_PROPAGANDA,
   COOKIE_CONVERSAO,
   CONVERSOES,
   enderecoParaOGoogle,
@@ -25,23 +25,6 @@ declare global {
 // o endereço da primeira página da visita: o clique no anúncio chega com ?gclid=..., e a pessoa
 // pode aceitar os cookies já em outra página
 const PRIMEIRO_ENDERECO = typeof window === "undefined" ? "" : window.location.href;
-
-export function aceitouPropaganda() {
-  try {
-    return window.localStorage.getItem(CHAVE_PROPAGANDA) === "sim";
-  } catch {
-    return false;
-  }
-}
-
-export function guardarPropaganda(sim: boolean) {
-  try {
-    window.localStorage.setItem(CHAVE_PROPAGANDA, sim ? "sim" : "nao");
-  } catch {
-    // sem armazenamento: vale só nesta página
-  }
-  window.dispatchEvent(new Event(EVENTO_PROPAGANDA));
-}
 
 function carregarGoogle() {
   if (window.gtag) return;
@@ -83,7 +66,7 @@ function conferirConversoes() {
   const valor = lerCookie();
   if (valor === null) return;
   document.cookie = `${COOKIE_CONVERSAO}=; path=/; max-age=0; samesite=lax`;
-  if (!aceitouPropaganda()) return;
+  if (!aceitou("google")) return;
   carregarGoogle();
   for (const c of lerConversoes(valor)) {
     window.gtag!("event", "conversion", { send_to: `${GOOGLE_ADS_ID}/${CONVERSOES[c]}`, value: 1, currency: "BRL" });
@@ -96,7 +79,7 @@ export function GoogleAds() {
   // aceitou (agora ou antes): carrega
   useEffect(() => {
     function ver() {
-      if (aceitouPropaganda()) carregarGoogle();
+      if (aceitou("google")) carregarGoogle();
       conferirConversoes();
     }
     ver();

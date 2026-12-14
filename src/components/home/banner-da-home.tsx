@@ -4,7 +4,8 @@ import { ArrowRight, Check, Search, Share2, Sparkles, X, type LucideIcon } from 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { avisoDeCookiesFechado, EVENTO_AVISO_COOKIES } from "@/components/aviso-cookies";
+import { avisoDeCookiesFechado } from "@/components/aviso-cookies";
+import { EVENTO_AVISO_COOKIES } from "@/lib/aviso-cookies";
 import { EVENTO_BOAS_VINDAS, esperandoBoasVindas } from "@/components/boas-vindas-parceiro";
 import { Botao, classesBotao } from "@/components/ui/botao";
 import {

@@ -29,6 +29,7 @@ import {
   PedirAceite,
   ResponderConversa,
   SituacaoDaConversa,
+  TestarMetaDoSite,
 } from "@/components/admin/whatsapp";
 import { Aviso, Selo, Vazio, type VarianteSelo } from "@/components/ui/basicos";
 import { SITE_URL } from "@/lib/config";
@@ -47,6 +48,7 @@ import {
   type SituacaoModelos,
 } from "@/lib/servidor/whatsapp";
 import { situacaoConversoes } from "@/lib/servidor/meta-conversoes";
+import { situacaoDoSite } from "@/lib/servidor/meta-site";
 import { criarClienteAdmin, ehAdminLocal } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { agoraDaRequisicao } from "@/lib/tempo";
@@ -1511,6 +1513,43 @@ function AbaLigacao({
             {conversoes.ultimo_erro}
           </Aviso>
         )}
+      </Secao>
+
+      <Secao
+        titulo="O site avisa a Meta"
+        descricao="Só de quem aceitou os cookies de propaganda, pelo servidor (sem o código da Meta na página e sem nome, telefone ou e-mail): a vaga publicada (Lead), a conta nova de quem contrata (CompleteRegistration), a candidatura (SubmitApplication) e a visita às páginas para empresas (PageView). Na campanha de empresas: Cadastros › Site › este conjunto de dados › Lead, com o público de quem se candidatou (SubmitApplication) excluído."
+      >
+        {(() => {
+          const site = situacaoDoSite();
+          const dataset = site.pixelProprio
+            ? "o do META_PIXEL_ID, na Vercel"
+            : cv.dataset
+              ? "o das conversões do WhatsApp (META_DATASET_ID, na Vercel)"
+              : conversoes?.dataset
+                ? `o das conversões do WhatsApp (${conversoes.dataset})`
+                : null;
+          return (
+            <div className="flex flex-col gap-1.5">
+              <Situacao ok={Boolean(dataset)}>
+                {dataset
+                  ? `Conjunto de dados: ${dataset}`
+                  : "Sem conjunto de dados: ligue as conversões acima ou ponha o META_PIXEL_ID na Vercel"}
+              </Situacao>
+              <Situacao ok={Boolean(site.token)}>
+                {site.token ? `Token: ${site.token}` : "Sem token: META_PIXEL_TOKEN, META_CONVERSOES_TOKEN ou WHATSAPP_TOKEN"}
+              </Situacao>
+              {site.pixelInvalido && (
+                <p className="text-body-sm text-danger">O META_PIXEL_ID na Vercel não é um número: ele fica de fora.</p>
+              )}
+            </div>
+          );
+        })()}
+        <p className="text-body-sm text-ink-muted">
+          Para conferir: no Gerenciador de Eventos, abra o conjunto de dados › Testar eventos, copie o código e mande o
+          teste. Se a Meta recusar por permissão, gere um token no próprio conjunto de dados (Configurações › API de
+          Conversões › Gerar token de acesso) e ponha como META_PIXEL_TOKEN na Vercel.
+        </p>
+        <TestarMetaDoSite />
       </Secao>
 
       {s.token && s.numero && (

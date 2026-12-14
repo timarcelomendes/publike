@@ -175,8 +175,9 @@ export default function Privacidade() {
           Cloudflare
           (a verificação contra robôs na hora de entrar), {SMS}a BrasilAPI (que traz os dados públicos do CNPJ
           na Receita
-          para preencher o perfil; só enviamos o número do CNPJ), o Google Ads (só se você aceitar os cookies de
-          propaganda; veja Cookies) e, se você escolher entrar com eles, Google, Facebook ou LinkedIn.
+          para preencher o perfil; só enviamos o número do CNPJ), o Google Ads e a Meta, dona do Instagram e do
+          Facebook (os dois só se você aceitar os cookies de propaganda; veja Cookies), e, se você escolher entrar com
+          eles, Google, Facebook ou LinkedIn.
         </p>
         <p id="ia" className="scroll-mt-24">
           A IA do Publike
@@ -244,7 +245,7 @@ export default function Privacidade() {
             "Para o Publike funcionar para você (conta, anúncios, curtidas, match, conversa, currículo e avisos): é o uso do site que você pediu, a execução do contrato (LGPD, art. 7º, V).",
             "Para manter o site seguro (limites contra abuso, moderação, denúncias e o registro do que a equipe fez): o legítimo interesse do Publike e de quem usa o site (art. 7º, IX) e a defesa em processo, se precisar (art. 7º, VI).",
             "O que é opcional (o CEP de casa, a localização do “Perto de mim” e o que você escreve em “O que você procura?”): seu consentimento, que você retira quando quiser apagando a informação (art. 7º, I).",
-            "Os cookies do Google Ads: seu consentimento, no aviso de cookies; você desliga quando quiser na página Cookies (art. 7º, I).",
+            "Os cookies de propaganda (o Google Ads e o aviso à Meta, dona do Instagram e do Facebook): seu consentimento, no aviso de cookies; você desliga cada um quando quiser na página Cookies (art. 7º, I).",
             "O CPF de quem contrata e o nome curto na vaga (“Publicado por”): o legítimo interesse de quem procura trabalho e do Publike, para evitar golpes (art. 7º, IX), e a defesa em processo, se precisar (art. 7º, VI).",
             "Os registros de acesso (a data, a hora e o IP): a obrigação do Marco Civil da Internet (LGPD, art. 7º, II, e art. 16, I).",
             "Os dados abertos do CNPJ da Receita Federal (para preencher a empresa, o Quem contrata perto e os convites às empresas): dados que a própria Receita torna públicos, usados para a finalidade de aproximar quem contrata de quem procura trabalho, e o legítimo interesse do Publike (art. 7º, IX, e § 4º).",
@@ -255,7 +256,7 @@ export default function Privacidade() {
       <Secao id="fora-do-brasil" titulo="Dados fora do Brasil">
         <p>
           Alguns dos serviços acima guardam ou processam dados em servidores fora do Brasil, como nos Estados Unidos
-          (por exemplo, a Vercel, a Meta, dona do WhatsApp, a OpenAI, a Anthropic
+          (por exemplo, a Vercel, a Meta, dona do WhatsApp, do Instagram e do Facebook, a OpenAI, a Anthropic
           {LOGIN_CELULAR ? ", a Cloudflare e o Twilio" : " e a Cloudflare"}). A consulta do CPF passa pela Didit, que
           processa os dados na União Europeia, que a ANPD reconhece como de proteção adequada (LGPD, art. 33, I).
           Mandamos para cada um só o necessário para a
@@ -275,8 +276,11 @@ export default function Privacidade() {
       <Secao id="cookies" titulo="Cookies">
         <p>
           O Publike usa os cookies necessários para funcionar (para você continuar conectado e para lembrar suas
-          escolhas). Os do Google Ads, para saber se nossos anúncios trazem gente ao site, só com o seu aceite. A lista
-          completa e a opção de ligar ou desligar estão em{" "}
+          escolhas). Os de propaganda, para o Google e a Meta (Instagram e Facebook) saberem se nossos anúncios trazem
+          gente ao site, só com o seu aceite. Para a Meta, quem avisa é o servidor do Publike, sem o código da Meta na
+          página, e vai só o momento (como a vaga publicada), o começo do endereço da página, o IP, o navegador e dois
+          números guardados no seu navegador; nunca o seu nome, telefone, e-mail ou currículo. A lista completa e a
+          opção de ligar ou desligar cada um estão em{" "}
           <Link href="/cookies" className="underline">
             Cookies
           </Link>

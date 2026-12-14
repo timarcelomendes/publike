@@ -6,7 +6,8 @@ import { ehNavegacao } from "@/lib/acao-segura";
 import { registrarFunilVisitante } from "@/lib/acoes/funil-visitante";
 import { irDepoisDoLogin } from "@/lib/acoes/perfil";
 import { clienteDoNavegador } from "@/lib/supabase/navegador-sob-demanda";
-import { avisoDeCookiesFechado, EVENTO_AVISO_COOKIES } from "./aviso-cookies";
+import { EVENTO_AVISO_COOKIES } from "@/lib/aviso-cookies";
+import { avisoDeCookiesFechado } from "./aviso-cookies";
 import { carregarGoogle, donoDoGoogle, novoNonce } from "./botao-google";
 
 // Entrar com o Google num toque (One Tap; claude/plano-visitante-que-entra.md), com o login automático para quem já

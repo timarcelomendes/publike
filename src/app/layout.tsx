@@ -11,6 +11,7 @@ import { SCRIPT_AVISO_COOKIES } from "@/lib/aviso-cookies";
 import { AvisoDepois } from "@/components/aviso-depois";
 import { BannerDaVisita } from "@/components/banner-da-visita";
 import { GoogleAds } from "@/components/google-ads";
+import { MetaNoSite } from "@/components/meta-no-site";
 import { BoasVindasParceiro } from "@/components/boas-vindas-parceiro";
 import { AvisoAtualizacao } from "@/components/aviso-atualizacao";
 import { AvisoVagaEncerrada } from "@/components/aviso-vaga-encerrada";
@@ -161,6 +162,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             <BoasVindasParceiro />
             {/* só carrega o Google depois do "Aceitar" no aviso de cookies */}
             <GoogleAds />
+            {/* a Meta pelo servidor, também só com o aceite: aqui, só os cookies dela e a visita às páginas de empresa */}
+            <MetaNoSite />
           </Suspense>
           {/* fora de Suspense: vai no HTML na ordem, na primeira pintura (não lê o endereço no servidor) */}
           <AvisoCookies />
