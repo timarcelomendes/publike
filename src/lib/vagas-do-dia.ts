@@ -410,6 +410,31 @@ export function legendaDoDia(vagas: VagaDoDia[], dia: string, titulo?: string, h
   return texto;
 }
 
+/** O título da vaga no post do canal, sem o que o WhatsApp leria como negrito, itálico ou riscado. */
+const semMarcaDoWhatsapp = (texto: string) => texto.replace(/[*_~`]/g, "").trim();
+
+/**
+ * O post do canal de vagas no WhatsApp (14/12/2026): o título em negrito, as vagas na ordem do carrossel, cada uma com
+ * o valor, o lugar e o link curto dela (publike.org/c/…, a origem whatsapp:canal), como se candidatar e o pedido para
+ * encaminhar. O WhatsApp abre os links e mostra o negrito (*…*) e o itálico (_…_).
+ */
+export function postDoCanal(vagas: VagaDoDia[], titulo: string, linkDaVaga: (id: string) => string) {
+  return [
+    `*${semMarcaDoWhatsapp(titulo)}*`,
+    "",
+    ...vagas.flatMap((v, i) => [
+      `*${i + 1}. ${semMarcaDoWhatsapp(v.titulo)}*`,
+      `${valorDaVagaDoDia(v)} · ${formatarLugar(v.bairro, v.cidade)}`,
+      linkDaVaga(v.id),
+      "",
+    ]),
+    "Para se candidatar: toque no link, entre de graça e curta a vaga. Quem contrata recebe na hora.",
+    "Conhece alguém procurando trabalho? Encaminhe esta mensagem.",
+    "",
+    "_Nunca pague para conseguir trabalho._",
+  ].join("\n");
+}
+
 /** A primeira linha da legenda do Publike: "Vagas da semana em Goiânia e região (2 a 8 de novembro)". */
 export function tituloDaLegenda(t: TextoDaCapa) {
   return `${t.titulo} em ${t.lugar} (${t.quando})`;

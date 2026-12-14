@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Download, Images, Megaphone, Plus, Share2, Smartphone, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, Images, Megaphone, MessageCircle, Plus, Share2, Smartphone, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { BotaoCopiar } from "../painel/pagina-de-vagas";
 import { classesBotao } from "../ui/botao";
@@ -13,6 +13,7 @@ import {
   FORMATOS_DO_ANUNCIO,
   legendaDoDia,
   MAX_VAGAS_DO_DIA,
+  postDoCanal,
   textosDoAnuncioDaVaga,
   textosDoAnuncioDoDia,
   tituloDaEmpresa,
@@ -21,11 +22,12 @@ import {
   type VagaDoDia,
 } from "@/lib/vagas-do-dia";
 
-/** As partes da tela: o post do feed, os stories e, no Admin, o patrocinado. */
+/** As partes da tela: o post do feed, os stories e, no Admin, o patrocinado e o post do canal no WhatsApp. */
 const ABAS = [
   { valor: "feed", nome: "Feed", icone: Images },
   { valor: "stories", nome: "Stories", icone: Smartphone },
   { valor: "patrocinado", nome: "Patrocinado", icone: Megaphone },
+  { valor: "canal", nome: "Canal do WhatsApp", icone: MessageCircle },
 ] as const;
 type Aba = (typeof ABAS)[number]["valor"];
 
@@ -65,6 +67,8 @@ export function CarrosselDoInstagram({
     story: [string, string];
     fimDosStories?: string;
     patrocinado?: { todas: string; vaga: [string, string] };
+    /** no Admin: o começo do link curto de cada vaga no post do canal ("https://publike.org/c/"; sem ele, sem a aba) */
+    canal?: string;
   };
   /** no kit: o nome da conta (a legenda diz "X está contratando", e o nome não se repete em cada vaga); sem ele, a
    * legenda é a do Publike ("Vagas do dia em Goiânia e região") */
@@ -95,7 +99,9 @@ export function CarrosselDoInstagram({
   }, [ordem]);
 
   const comPatrocinado = Boolean(rotas.anuncio && links.patrocinado && doPost);
-  const abas = ABAS.filter((a) => a.valor !== "patrocinado" || comPatrocinado);
+  const abas = ABAS.filter(
+    (a) => (a.valor !== "patrocinado" || comPatrocinado) && (a.valor !== "canal" || Boolean(links.canal)),
+  );
   const [aba, setAba] = useState<Aba>(() => abas.find((a) => a.valor === abaInicial)?.valor ?? "feed");
   const trocarAba = (nova: Aba) => {
     setAba(nova);
@@ -118,6 +124,10 @@ export function CarrosselDoInstagram({
     doPost?.hashtags,
   );
   const extra = doPost?.consulta ?? "";
+  // o post do canal de vagas no WhatsApp (14/12/2026): as mesmas vagas, na mesma ordem, com o link curto de cada uma
+  const doCanal = links.canal
+    ? postDoCanal(escolhidas, doPost?.titulo ?? `Vagas do dia em Goiânia e região (${dia})`, (id) => `${links.canal}${id.slice(0, 8)}`)
+    : "";
   // os stories: um por vaga ou três por story (a pilha de vagas da inicial do site); só no Admin › Vagas do dia
   const [porStory, setPorStory] = useState<1 | 3>(1);
   // o "1/3" no selo de cada story de três vagas (opcional)
@@ -463,6 +473,53 @@ export function CarrosselDoInstagram({
                   copia={{ texto: links.fimDosStories ?? bio, rotulo: "Link", oQue: "o link do adesivo" }}
                 />
               </Grade>
+            </div>
+          )}
+
+          {aba === "canal" && links.canal && (
+            <div role="tabpanel" id="dia-painel-canal" aria-labelledby="dia-aba-canal" className="flex flex-col gap-6">
+              <section aria-labelledby="dia-canal" className="flex flex-col gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 id="dia-canal" className="text-label">
+                    Texto do post
+                  </h3>
+                  <BotaoCopiar texto={doCanal} rotulo="Copiar o texto" />
+                </div>
+                <label htmlFor="dia-canal-texto" className="sr-only">
+                  Texto do post do canal
+                </label>
+                <textarea
+                  id="dia-canal-texto"
+                  readOnly
+                  rows={12}
+                  value={doCanal}
+                  onFocus={(e) => e.currentTarget.select()}
+                  className={`${classesEntrada} resize-y text-body-sm`}
+                />
+                <p className="text-body-sm text-ink-muted">
+                  Cada vaga vai com o link curto dela. Quem criar a conta por ele aparece em Admin › Campanhas como
+                  whatsapp:canal.
+                </p>
+              </section>
+              <section aria-labelledby="dia-canal-capa" className="flex flex-col gap-3">
+                <h3 id="dia-canal-capa" className="text-label">
+                  Capa <span className="font-normal text-ink-muted">· opcional</span>
+                </h3>
+                <Grade>
+                  <Previa
+                    src={`${IMAGENS}/capa?ids=${estavel.join(",")}${extra}&arraste=0`}
+                    nome="Capa do post"
+                    proporcao="aspect-[4/5]"
+                    copia={{ texto: doCanal, rotulo: "Texto", oQue: "o texto do post" }}
+                  />
+                </Grade>
+              </section>
+              <Passos titulo="Como postar no canal">
+                <li>No celular, abra o canal na aba Atualizações do WhatsApp.</li>
+                <li>Com a capa: toque no clipe, escolha a imagem e mande. Em seguida, cole o texto e mande.</li>
+                <li>Sem a capa: só cole o texto e mande. O WhatsApp mostra a prévia do primeiro link.</li>
+                <li>Um post por dia, no mesmo horário, ajuda quem segue a criar o hábito de olhar.</li>
+              </Passos>
             </div>
           )}
 

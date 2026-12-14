@@ -158,8 +158,8 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/vaga
       descricao={
         <>
           O post do Instagram de cada dia, feito pelo site com as vagas novas no ar: o carrossel do feed, os stories, a
-          legenda e o patrocinado (o anúncio, nos tamanhos que a Meta aceita). Escolha e ponha na ordem; as imagens
-          mudam junto. Vaga de pessoa física sai sem o nome de quem publicou.
+          legenda, o patrocinado (o anúncio, nos tamanhos que a Meta aceita) e o post do canal de vagas no WhatsApp.
+          Escolha e ponha na ordem; as imagens mudam junto. Vaga de pessoa física sai sem o nome de quem publicou.
         </>
       }
     >
@@ -309,6 +309,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/vaga
               story: [antes!, depois!],
               fimDosStories: linkDoFimDosStories(site),
               patrocinado: { todas: linkDoPatrocinadoDoDia(site), vaga: [antesDoAnuncio!, depoisDoAnuncio!] },
+              canal: `${site}/c/`,
             }}
             ajudaDaBio="Basta pôr uma vez. Quem criar a conta por ele aparece em Admin › Campanhas como instagram:bio; pelos stories, como instagram:stories."
             abaInicial={primeiro(sp.ver)}

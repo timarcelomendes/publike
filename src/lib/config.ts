@@ -20,6 +20,14 @@ export const REDES_DO_PUBLIKE = {
   facebook: "https://www.facebook.com/profile.php?id=61595104667647",
 } as const;
 
+/**
+ * O canal de vagas do Publike no WhatsApp (14/12/2026; Marcelo, sobre as comunidades por profissão do Apna: "A ideia
+ * de comunidades eu curti"). É de mão única e fica fora do número do atendimento: não paga por mensagem nem mexe na
+ * nota do número na Meta. O post de cada dia sai de Admin › Vagas do dia › Canal do WhatsApp. Sem ele (null), o fim
+ * das primeiras vagas do atendimento convida para o Instagram, e o rodapé não mostra o canal.
+ */
+export const CANAL_DE_VAGAS_NO_WHATSAPP: string | null = null;
+
 /** Formas de entrar. E-mail sempre funciona; as outras precisam ser ativadas no Supabase (veja o README). */
 export const LOGIN_GOOGLE = process.env.NEXT_PUBLIC_LOGIN_GOOGLE === "true";
 export const LOGIN_FACEBOOK = process.env.NEXT_PUBLIC_LOGIN_FACEBOOK === "true";

@@ -13,7 +13,7 @@ import {
   trilhaPeloTexto,
   type CursoGratis,
 } from "@/lib/cursos-gratis";
-import { LOGIN_CELULAR, REDES_DO_PUBLIKE, SITE_URL } from "@/lib/config";
+import { CANAL_DE_VAGAS_NO_WHATSAPP, LOGIN_CELULAR, REDES_DO_PUBLIKE, SITE_URL } from "@/lib/config";
 import { respostaAutomaticaDaEmpresa, semRespostasAutomaticas } from "@/lib/resposta-automatica";
 import { CATEGORIAS, CIDADES, LIMITES_CONTA, REGIMES, type Cidade } from "@/lib/constantes";
 import { formatarLugar, valorDoAnuncio } from "@/lib/formato";
@@ -2727,7 +2727,7 @@ export async function atenderConversa(
     const promessa = avisa?.funcoes.length && !jaPrometeuAviso(e.historico) ? prometerAviso(avisa.funcoes, avisa.perto) : null;
     const quer = vagas?.length ? mensagemParaCandidatar(vagas) : null;
     const comQuer = quer && (await candidatarLigado(banco, chave)) ? quer : null;
-    await saida(comInstagram(promessa && !comQuer ? `${texto}\n\n${promessa}` : texto, e.historico), extra);
+    await saida(comConvite(promessa && !comQuer ? `${texto}\n\n${promessa}` : texto, e.historico), extra);
     if (comQuer)
       await saida(promessa ? `${comQuer.texto}\n\n${promessa}` : comQuer.texto, {
         perfil: extra?.perfil ?? "trabalho",
@@ -4162,21 +4162,28 @@ export const LEMBRETE_SEMPRE =
 const marca = (t: string) => t.slice(0, 24);
 
 /**
- * O convite para seguir o Publike no Instagram vai no fim da primeira mensagem de vagas da conversa (14/12/2026;
- * Marcelo: "poderia ir junto com as vagas, no final"), e não sozinho, horas depois. Não vai depois de uma pergunta (a
- * função que falta) nem quando a mensagem passaria de 1.000 letras (a mensagem com botão vai até 1.024).
+ * O convite do fim da primeira mensagem de vagas da conversa (14/12/2026; Marcelo: "poderia ir junto com as vagas, no
+ * final"), e não sozinho, horas depois: o canal de vagas do Publike no WhatsApp, quando existe
+ * (CANAL_DE_VAGAS_NO_WHATSAPP), ou o Instagram. Vai uma vez por conversa. Não vai depois de uma pergunta (a função que
+ * falta) nem quando a mensagem passaria de 1.000 letras (a mensagem com botão vai até 1.024). Sem "?" no texto: a
+ * mensagem das vagas não pode parecer uma pergunta.
  */
 export const SIGA_NO_INSTAGRAM =
   "📲 Siga o Publike no Instagram: vagas novas todo dia, dicas de entrevista e os golpes de vaga para fugir. " +
   REDES_DO_PUBLIKE.instagram;
+export const SIGA_O_CANAL = CANAL_DE_VAGAS_NO_WHATSAPP
+  ? `📲 Siga o canal de vagas do Publike aqui no WhatsApp e veja as vagas novas de Goiânia todo dia: ${CANAL_DE_VAGAS_NO_WHATSAPP}`
+  : null;
+export const CONVITE_DO_FIM = SIGA_O_CANAL ?? SIGA_NO_INSTAGRAM;
 
-export function comInstagram(texto: string, historico: { de: string; texto: string }[]) {
+export function comConvite(texto: string, historico: { de: string; texto: string }[]) {
+  const link = CANAL_DE_VAGAS_NO_WHATSAPP ?? REDES_DO_PUBLIKE.instagram;
   const jaFoi = historico.some(
     (x) =>
       x.de !== "pessoa" &&
-      (x.texto.includes(REDES_DO_PUBLIKE.instagram) || x.texto.startsWith(marca(CONVITE_INSTAGRAM))),
+      (x.texto.includes(link) || (!CANAL_DE_VAGAS_NO_WHATSAPP && x.texto.startsWith(marca(CONVITE_INSTAGRAM)))),
   );
-  const junto = `${texto}\n\n${SIGA_NO_INSTAGRAM}`;
+  const junto = `${texto}\n\n${CONVITE_DO_FIM}`;
   return jaFoi || semBotoes(texto).trimEnd().endsWith("?") || junto.length > 1000 ? texto : junto;
 }
 

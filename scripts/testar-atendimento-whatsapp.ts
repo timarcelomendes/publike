@@ -2232,20 +2232,22 @@ async function main() {
     });
     r = await rodar("sou cozinheira, moro no setor bueno", { perfil: "trabalho", historico: [...procurando, { de: "pessoa", texto: "sou cozinheira, moro no setor bueno" }] });
     conferir(corpo(r.msgs[0]).includes("/w/11111111") && !corpo(r.msgs[0]).includes("currículo"), "as vagas, sem linha do currículo", corpo(r.msgs[0]));
-    // o convite do Instagram no fim da primeira mensagem de vagas, e só nela (14/12/2026; Marcelo: "poderia ir junto com
-    // as vagas, no final")
-    conferir(corpo(r.msgs[0]).endsWith(a.SIGA_NO_INSTAGRAM), "o Instagram no fim das primeiras vagas", corpo(r.msgs[0]));
-    const vagasComInstagram = { de: "robo", texto: corpo(r.msgs[0]) };
+    // o convite no fim da primeira mensagem de vagas, e só nela (14/12/2026; Marcelo: "poderia ir junto com as vagas, no
+    // final"): o canal de vagas no WhatsApp, quando existe, ou o Instagram
+    conferir(corpo(r.msgs[0]).endsWith(a.CONVITE_DO_FIM), "o convite no fim das primeiras vagas", corpo(r.msgs[0]));
+    const vagasComConvite = { de: "robo", texto: corpo(r.msgs[0]) };
+    const comCanal = a.CONVITE_DO_FIM !== a.SIGA_NO_INSTAGRAM;
     conferir(
-      a.comInstagram("Olha as vagas:\n\nhttps://publike.org/w/22222222", [vagasComInstagram]) === "Olha as vagas:\n\nhttps://publike.org/w/22222222" &&
-        a.comInstagram("Olha:", [{ de: "robo", texto: `${a.CONVITE_INSTAGRAM}\n\n[Botão: Seguir no Instagram]` }]) === "Olha:",
-      "o Instagram vai uma vez por conversa (também depois do convite de antes)",
+      a.comConvite("Olha as vagas:\n\nhttps://publike.org/w/22222222", [vagasComConvite]) === "Olha as vagas:\n\nhttps://publike.org/w/22222222" &&
+        (comCanal || a.comConvite("Olha:", [{ de: "robo", texto: `${a.CONVITE_INSTAGRAM}\n\n[Botão: Seguir no Instagram]` }]) === "Olha:"),
+      "o convite vai uma vez por conversa (o do Instagram, também depois do convite de antes)",
     );
     conferir(
-      a.comInstagram("Olha as vagas. Me conta o que você faz?", []) === "Olha as vagas. Me conta o que você faz?" &&
-        a.comInstagram("x".repeat(900), []) === "x".repeat(900) &&
-        a.comInstagram("Olha as vagas.", []).endsWith(a.SIGA_NO_INSTAGRAM),
-      "o Instagram não vai depois de uma pergunta nem passa de 1.000 letras",
+      a.comConvite("Olha as vagas. Me conta o que você faz?", []) === "Olha as vagas. Me conta o que você faz?" &&
+        a.comConvite("x".repeat(900), []) === "x".repeat(900) &&
+        a.comConvite("Olha as vagas.", []).endsWith(a.CONVITE_DO_FIM) &&
+        !a.CONVITE_DO_FIM.includes("?"),
+      "o convite não vai depois de uma pergunta, não passa de 1.000 letras e não pergunta nada",
     );
 
     // a pergunta depois das vagas: o "Agora não", o "sim" escrito e o botão
@@ -3449,8 +3451,8 @@ async function main() {
       historico: [...procurando3, { de: "pessoa", texto: "sou cozinheira, moro no setor bueno" }],
     });
     conferir(
-      r.msgs.length === 1 && corpo(r.msgs[0]).endsWith(`${promessa}\n\n${a.SIGA_NO_INSTAGRAM}`),
-      "sem a candidatura: a promessa no fim das vagas, e o Instagram depois dela",
+      r.msgs.length === 1 && corpo(r.msgs[0]).endsWith(`${promessa}\n\n${a.CONVITE_DO_FIM}`),
+      "sem a candidatura: a promessa no fim das vagas, e o convite depois dela",
       r.msgs.map(corpo),
     );
     // já prometeu nesta conversa: não repete

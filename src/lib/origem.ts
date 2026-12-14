@@ -324,6 +324,8 @@ const NOMES_DAS_ORIGENS: Record<string, string> = {
   "instagram:bio": "Instagram do Publike (bio)",
   "instagram:stories": "Instagram do Publike (stories)",
   "whatsapp:atendimento": "Atendimento pelo WhatsApp",
+  // o post do canal de vagas (Admin › Vagas do dia › Canal do WhatsApp, 14/12/2026)
+  "whatsapp:canal": "Canal de vagas no WhatsApp",
   // os anúncios de clique para o WhatsApp (migração 20270811120000 e `campanhaDoAnuncio`)
   "meta-ads:ig-whatsapp": "Anúncio do Instagram (pelo WhatsApp)",
   "meta-ads:fb-whatsapp": "Anúncio do Facebook (pelo WhatsApp)",
