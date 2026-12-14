@@ -515,7 +515,8 @@
   "20280110130000_desafio_lote_2b",
   "20280110140000_desafio_lote_2c",
   "20280111120000_desafio_aprovar_lotes",
-  "20280112120000_whatsapp_rascunhos"
+  "20280112120000_whatsapp_rascunhos",
+  "20280113120000_whatsapp_so_o_que_a_pessoa_espera"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -5005,7 +5006,7 @@
   "f|public.servidor_whatsapp_juntar_info(p_chave text, p_usuario uuid)": "e8ddf7e095",
   "f|public.servidor_whatsapp_leitura(p_chave text, p_conversa text, p_numero text, p_fonte text, p_resultado text, p_empresa text, p_motivo text, p_ms integer, p_vagas jsonb, p_midias text[])": "d38cc799d2",
   "f|public.servidor_whatsapp_lembrete_vaga(p_chave text, p_marcas text[], p_marca_lembrete text)": "06cc3b8057",
-  "f|public.servidor_whatsapp_lembretes(p_chave text, p_marca_pergunta text, p_marca_sempre text)": "44542b9963",
+  "f|public.servidor_whatsapp_lembretes(p_chave text, p_marca_pergunta text)": "8014ca14f7",
   "f|public.servidor_whatsapp_ligacao_conferir(p_chave text, p_usuario uuid, p_numero text, p_hash text)": "a027d2a026",
   "f|public.servidor_whatsapp_ligacao_pedir(p_chave text, p_usuario uuid, p_numero text, p_hash text)": "8c05c8df68",
   "f|public.servidor_whatsapp_login_desligar(p_chave text, p_usuario uuid)": "31151202e3",
@@ -5016,7 +5017,7 @@
   "f|public.servidor_whatsapp_midias_da_vez(p_chave text, p_conversa text)": "d223c24efa",
   "f|public.servidor_whatsapp_midias_dispensar(p_chave text, p_conversa text)": "4cf3dfb2cd",
   "f|public.servidor_whatsapp_midias_esperando(p_chave text, p_conversa text)": "b6f24c9bf1",
-  "f|public.servidor_whatsapp_pegar(p_chave text, p_limite integer)": "520d6da44a",
+  "f|public.servidor_whatsapp_pegar(p_chave text, p_limite integer)": "cc728a4342",
   "f|public.servidor_whatsapp_pergunta_curriculo(p_chave text, p_marcas_vagas text[], p_marca_pergunta text)": "85cf6d1a5a",
   "f|public.servidor_whatsapp_publicar_aqui(p_chave text, p_conversa text, p_token text, p_nome text, p_registro jsonb)": "e03389abd1",
   "f|public.servidor_whatsapp_recebida(p_chave text, p_wamid text, p_numero text, p_texto text, p_payload text)": "7aa2c7ce60",
