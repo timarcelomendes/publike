@@ -13,7 +13,7 @@ import {
   trilhaPeloTexto,
   type CursoGratis,
 } from "@/lib/cursos-gratis";
-import { LOGIN_CELULAR, SITE_URL } from "@/lib/config";
+import { LOGIN_CELULAR, REDES_DO_PUBLIKE, SITE_URL } from "@/lib/config";
 import { respostaAutomaticaDaEmpresa, semRespostasAutomaticas } from "@/lib/resposta-automatica";
 import { CATEGORIAS, CIDADES, LIMITES_CONTA, REGIMES, type Cidade } from "@/lib/constantes";
 import { formatarLugar, valorDoAnuncio } from "@/lib/formato";
@@ -2727,7 +2727,7 @@ export async function atenderConversa(
     const promessa = avisa?.funcoes.length && !jaPrometeuAviso(e.historico) ? prometerAviso(avisa.funcoes, avisa.perto) : null;
     const quer = vagas?.length ? mensagemParaCandidatar(vagas) : null;
     const comQuer = quer && (await candidatarLigado(banco, chave)) ? quer : null;
-    await saida(promessa && !comQuer ? `${texto}\n\n${promessa}` : texto, extra);
+    await saida(comInstagram(promessa && !comQuer ? `${texto}\n\n${promessa}` : texto, e.historico), extra);
     if (comQuer)
       await saida(promessa ? `${comQuer.texto}\n\n${promessa}` : comQuer.texto, {
         perfil: extra?.perfil ?? "trabalho",
@@ -4147,7 +4147,7 @@ export function anuncioDeVagas(o: Entrada["origem"]) {
   return /\b(emprego|procurando trabalho|procura trabalho|pede vaga|vaga pra voce|vagas pra voce|vagas perto)\b/.test(t) && !/\bcontrat/.test(t);
 }
 
-// --- As mensagens de lado de antes ----------------------------------------------------------------------------------
+// --- O Instagram e as mensagens de lado de antes ---------------------------------------------------------------------
 
 /**
  * O convite do Instagram e a dica do fim das 24 horas saíam sozinhos, horas depois de a pessoa parar de responder
@@ -4160,6 +4160,25 @@ export const CONVITE_INSTAGRAM =
 export const LEMBRETE_SEMPRE =
   "Uma dica: sempre que quiser ver vagas, é só me chamar aqui no WhatsApp e dizer o que você procura. Entram vagas novas todo dia. 😊";
 const marca = (t: string) => t.slice(0, 24);
+
+/**
+ * O convite para seguir o Publike no Instagram vai no fim da primeira mensagem de vagas da conversa (14/12/2026;
+ * Marcelo: "poderia ir junto com as vagas, no final"), e não sozinho, horas depois. Não vai depois de uma pergunta (a
+ * função que falta) nem quando a mensagem passaria de 1.000 letras (a mensagem com botão vai até 1.024).
+ */
+export const SIGA_NO_INSTAGRAM =
+  "📲 Siga o Publike no Instagram: vagas novas todo dia, dicas de entrevista e os golpes de vaga para fugir. " +
+  REDES_DO_PUBLIKE.instagram;
+
+export function comInstagram(texto: string, historico: { de: string; texto: string }[]) {
+  const jaFoi = historico.some(
+    (x) =>
+      x.de !== "pessoa" &&
+      (x.texto.includes(REDES_DO_PUBLIKE.instagram) || x.texto.startsWith(marca(CONVITE_INSTAGRAM))),
+  );
+  const junto = `${texto}\n\n${SIGA_NO_INSTAGRAM}`;
+  return jaFoi || semBotoes(texto).trimEnd().endsWith("?") || junto.length > 1000 ? texto : junto;
+}
 
 /**
  * O lembrete de quem parou no "me conta o que você faz e o bairro", 2 horas depois (uma vez; migração 20270813120000).
