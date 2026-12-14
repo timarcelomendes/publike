@@ -54,37 +54,41 @@ export function PedidoDoCpfNaAcao() {
       onClose={() => setAberta(false)}
       className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-lg border border-line-strong bg-surface-200 p-0 text-ink shadow-raised outline-none backdrop:bg-veu sm:m-auto sm:max-w-lg sm:rounded-lg"
     >
-      <div className="flex flex-col gap-5 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-7">
-        {conferido ? (
-          <div role="status" className="flex gap-3">
-            <ShieldCheck aria-hidden className="mt-1 size-6 shrink-0 text-cerrado-text" />
-            <div>
-              <h2 className="text-h2 text-balance">CPF confirmado</h2>
-              <p className="mt-2 text-body text-ink-muted">
-                Pronto, é uma vez só. Agora toque de novo no que você ia fazer: aceitar o candidato, mandar a mensagem
-                ou marcar a entrevista.
-              </p>
+      {/* o conteúdo só com o quadro aberto (13/12/2026): fechado, ele ia no HTML de todas as páginas, e o Google lia
+          "Para continuar, confirme o seu CPF" como um dos títulos da página de vagas */}
+      {aberta && (
+        <div className="flex flex-col gap-5 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-7">
+          {conferido ? (
+            <div role="status" className="flex gap-3">
+              <ShieldCheck aria-hidden className="mt-1 size-6 shrink-0 text-cerrado-text" />
+              <div>
+                <h2 className="text-h2 text-balance">CPF confirmado</h2>
+                <p className="mt-2 text-body text-ink-muted">
+                  Pronto, é uma vez só. Agora toque de novo no que você ia fazer: aceitar o candidato, mandar a
+                  mensagem ou marcar a entrevista.
+                </p>
+              </div>
             </div>
-          </div>
-        ) : (
-          <ConferirCpf
-            key={vez}
-            semMoldura
-            titulo="Para continuar, confirme o seu CPF"
-            porque="Para responder candidatos, mandar mensagem, marcar entrevista e mudar vagas, o Publike precisa do CPF de quem contrata. Leva 1 minuto."
-            textoDoBotao="Confirmar o CPF"
-            semCnpj={false}
-            aoConferir={() => {
-              setConferido(true);
-              // o aviso do CPF no painel some e os botões da página voltam a valer
-              router.refresh();
-            }}
-          />
-        )}
-        <Botao variante={conferido ? "primario" : "secundario"} onClick={() => setAberta(false)}>
-          {conferido ? "Continuar" : "Agora não"}
-        </Botao>
-      </div>
+          ) : (
+            <ConferirCpf
+              key={vez}
+              semMoldura
+              titulo="Para continuar, confirme o seu CPF"
+              porque="Para responder candidatos, mandar mensagem, marcar entrevista e mudar vagas, o Publike precisa do CPF de quem contrata. Leva 1 minuto."
+              textoDoBotao="Confirmar o CPF"
+              semCnpj={false}
+              aoConferir={() => {
+                setConferido(true);
+                // o aviso do CPF no painel some e os botões da página voltam a valer
+                router.refresh();
+              }}
+            />
+          )}
+          <Botao variante={conferido ? "primario" : "secundario"} onClick={() => setAberta(false)}>
+            {conferido ? "Continuar" : "Agora não"}
+          </Botao>
+        </div>
+      )}
     </dialog>
   );
 }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SITE_URL } from "@/lib/config";
-import { CATEGORIAS, type Categoria } from "@/lib/constantes";
+import { CATEGORIAS, type Categoria, type Cidade } from "@/lib/constantes";
 import {
   areaDoSlug,
   caminhoDaBusca,
@@ -12,6 +12,7 @@ import {
   caminhoDeHoje,
   caminhoDosProgramas,
   caminhoDaAreaContabil,
+  caminhoDosBicos,
   caminhoDoBairro,
   caminhoDeAnunciar,
   cidadeDoSlug,
@@ -24,7 +25,9 @@ import {
 } from "@/lib/paginas-busca";
 import { nomeDoBairro } from "@/lib/formato";
 import { vagasDoQuadro } from "@/lib/impulso";
+import { distanciaEmKm } from "@/lib/impulso-cidades";
 import { pracaDaCidade } from "@/lib/pracas";
+import { centroDaCidade } from "@/lib/regioes";
 import { anunciosNoAr, vagasImpulsionadas, type VagaImpulsionada } from "@/lib/servidor/paginas-busca";
 import { CONTEUDOS } from "@/lib/conteudos";
 import type { TemaConteudo } from "@/lib/conteudos/tipos";
@@ -40,6 +43,10 @@ import { DadosEstruturados } from "./dados-estruturados";
 import { BotaoLink } from "./ui/botao";
 import { Container } from "./ui/basicos";
 import { IMAGEM_DO_SITE } from "@/lib/seo";
+
+// "Vagas perto de <cidade>" (13/12/2026): na cidade com menos vagas no ar que isto, as mais perto dela, até estes km
+const POUCAS_NA_CIDADE = 12;
+const RAIO_DE_PERTO = 30;
 
 type Busca = { tipo: TipoAnuncio; cidade: string; area: (typeof CATEGORIAS)[number] | null };
 
@@ -145,7 +152,18 @@ async function Conteudo({ tipo, cidade, area }: Busca) {
     tipo === "vaga" ? funcoesDasVagasDaPraca(cidade) : Promise.resolve({} as Record<string, string>),
     tipo === "vaga" ? vagasImpulsionadas() : Promise.resolve({} as Record<string, VagaImpulsionada>),
   ]);
-  const daCidade = todos.filter((a) => a.cidade === cidade);
+  // a distância dos cartões a partir do centro desta cidade (13/12/2026): a da lista é do centro da praça, e em
+  // Trindade a vaga do Setor Sul aparecia a "25 km" (de Goiânia), logo acima das "Vagas perto de Trindade", que contam
+  // do centro de Trindade. Em Goiânia e em Anápolis, o centro é o mesmo de antes
+  const cidadeDoPublike = cidadeDoSlug(slugDaCidade(cidade));
+  const centroDaPagina = cidadeDoPublike ? centroDaCidade(cidadeDoPublike as Cidade) : null;
+  const daCidade = todos
+    .filter((a) => a.cidade === cidade)
+    .map((a) =>
+      centroDaPagina && a.lat != null && a.lng != null
+        ? { ...a, distancia_km: distanciaEmKm(centroDaPagina, { lat: a.lat, lng: a.lng }) }
+        : a,
+    );
   const itens = area ? daCidade.filter((a) => a.categoria === area.slug) : daCidade;
   const vaga = tipo === "vaga";
   // as vagas impulsionadas da região (a praça toda: em Goiânia, também as de Aparecida), num quadro à parte, acima da
@@ -214,6 +232,19 @@ async function Conteudo({ tipo, cidade, area }: Busca) {
     }
   }
   const funcoes = [...porFuncao.values()].sort((x, y) => y.total - x.total || x.nome.localeCompare(y.nome, "pt-BR"));
+
+  // a cidade com poucas vagas (Trindade, Goianira): as vagas mais perto dela, nas cidades em volta (13/12/2026;
+  // claude/plano-posicionamento-nas-buscas.md). "vagas de emprego trindade" aparecia entre os 10 primeiros só com a
+  // página de cada vaga; a da cidade, com 2 vagas, ficava perto da posição 30
+  const centro = vaga && !area && itens.length < POUCAS_NA_CIDADE ? centroDaPagina : null;
+  const perto = centro
+    ? todos
+        .filter((a) => a.cidade !== cidade && a.lat != null && a.lng != null)
+        .map((a) => ({ ...a, distancia_km: distanciaEmKm(centro, { lat: a.lat, lng: a.lng }) }))
+        .filter((a) => a.distancia_km <= RAIO_DE_PERTO)
+        .sort((x, y) => x.distancia_km - y.distancia_km)
+        .slice(0, 12)
+    : [];
 
   const verNoMapa = `/?tipo=${tipo}${area ? `&categoria=${area.slug}` : ""}`;
   const dados = [
@@ -288,6 +319,9 @@ async function Conteudo({ tipo, cidade, area }: Busca) {
               <Link href={caminhoDaAreaContabil(cidade)} className="font-semibold underline underline-offset-2">
                 Contábil, fiscal e DP
               </Link>
+              <Link href={caminhoDosBicos(cidade)} className="font-semibold underline underline-offset-2">
+                Freelancer e diárias
+              </Link>
             </p>
           )}
         </>
@@ -360,6 +394,25 @@ async function Conteudo({ tipo, cidade, area }: Busca) {
         agora={agora}
         titulo={`Mais ${vaga ? "vagas" : "anúncios"}${area ? ` de ${area.nome.toLowerCase()}` : ""} em ${cidade}`}
       />
+
+      {perto.length > 0 && (
+        <section aria-labelledby="perto-da-cidade" className="mt-12">
+          <h2 id="perto-da-cidade" className="text-h3">
+            Vagas perto de {cidade}
+          </h2>
+          <p className="mt-1 max-w-3xl text-body-sm text-ink-muted">
+            Nas cidades em volta, da mais perto para a mais longe. A distância é do centro de {cidade} até a vaga, em
+            linha reta.
+          </p>
+          <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {perto.map((a) => (
+              <li key={a.id} className="grid">
+                <CardAnuncio anuncio={a} agora={agora} usuarioId={null} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {listaPrimeiro && (
         <>

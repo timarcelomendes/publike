@@ -155,7 +155,8 @@ import { funcaoDaVaga } from "@/lib/servidor/paginas-funcao";
 import { caminhoDaFuncao, tituloDaFuncao } from "@/lib/funcoes-das-paginas";
 import { descricaoNaBusca, tituloNaBusca } from "@/lib/titulo-na-busca";
 import { destinoDoAnuncioForaDoAr } from "@/lib/servidor/vaga-fora-do-ar";
-import { caminhoDaBusca, caminhoDoBairro, cidadeDoSlug, slugDaCidade } from "@/lib/paginas-busca";
+import { caminhoDaBusca, caminhoDoBairro, caminhoDosBicos, cidadeDoSlug, slugDaCidade } from "@/lib/paginas-busca";
+import { anuncioDeQuemSeOferece } from "@/lib/se-oferece";
 import { soOlharComoPessoa } from "@/lib/servidor/so-olhar";
 import { meusTestesDaVaga, testesDaVaga } from "@/lib/servidor/testes";
 import { nomeCurtoDoTeste } from "@/lib/testes";
@@ -415,6 +416,9 @@ async function DetalheAnuncio({
   const lugar = formatarLugar(anuncio.bairro, anuncio.cidade);
   const valor = valorDoAnuncio(anuncio);
   const vaga = anuncio.tipo === "vaga";
+  // publicado como vaga por quem se oferece ("Sou freelancer…"): fora do Google Vagas, com o caminho para as vagas de
+  // freela e diária da região (13/12/2026; claude/plano-posicionamento-nas-buscas.md)
+  const seOferece = vaga && anuncioDeQuemSeOferece(anuncio);
   const novo = agora - new Date(anuncio.criado_em).getTime() < 48 * 3600 * 1000;
   const status = anuncio.status as StatusAnuncio;
   // a vaga afirmativa e a natureza da atividade, declaradas pela empresa com o aceite (migração 20271121120000)
@@ -674,8 +678,9 @@ async function DetalheAnuncio({
       {/* conta a abertura para "Mais relevantes" (não conta quem publicou: o banco confere) */}
       {anuncio.status === "ativo" && <ContarAbertura anuncioId={anuncio.id} />}
       {anuncio.tipo === "vaga" && <ContarImpulso anuncioId={anuncio.id} />}
-      {/* vaga preenchida sai do Google para Vagas (o Google pede para tirar as vagas fechadas) */}
-      {vaga && anuncio.status === "ativo" && !anuncio.preenchida_em && (
+      {/* vaga preenchida sai do Google para Vagas (o Google pede para tirar as vagas fechadas), e o anúncio de quem se
+          oferece não entra (a regra do Google Vagas é só vaga de verdade) */}
+      {vaga && anuncio.status === "ativo" && !anuncio.preenchida_em && !seOferece && (
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(dadosVaga(anuncio)).replace(/</g, "\\u003c") }}
@@ -683,6 +688,20 @@ async function DetalheAnuncio({
       )}
 
       <VerMaisPerto tipo={vaga ? "vaga" : "servico"} />
+
+      {seOferece && !proprio && cidadeDoSlug(slugDaCidade(anuncio.cidade)) && (
+        <Aviso tipo="info" className="mt-4" titulo={`Procurando trabalho de freela ou diária em ${anuncio.cidade}?`}>
+          {/* um parágrafo só: no Aviso, cada filho vira uma linha */}
+          <p>
+            Este anúncio é de uma pessoa oferecendo o próprio trabalho. As vagas de freela, diária e temporárias da
+            região estão em{" "}
+            <Link href={caminhoDosBicos(anuncio.cidade)} className="font-semibold underline underline-offset-2">
+              Vagas de freelancer e diárias em {anuncio.cidade}
+            </Link>
+            .
+          </p>
+        </Aviso>
+      )}
 
       {primeiro(sp.publicado) === "1" &&
         (status === "ativo" ? (

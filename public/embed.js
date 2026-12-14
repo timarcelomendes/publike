@@ -1,12 +1,15 @@
 /*
  * Quadro de vagas do Publike para o site da empresa.
  *
- *   <div class="publike-vagas" data-empresa="ID-DA-CONTA"></div>
+ *   <div class="publike-vagas" data-empresa="ID-DA-CONTA">
+ *     <a href="https://publike.org/perfil/ID-DA-CONTA/vagas">Empresa: vagas abertas no Publike</a>
+ *   </div>
  *   <script src="https://publike.org/embed.js" async></script>
  *
  * Opções no <div>: data-tema="claro|escuro|auto", data-limite="6", data-titulo="0" (sem o título).
  *   data-busca="0" (sem a busca e a área, que aparecem com 6 vagas ou mais).
- * O script troca o <div> por um iframe com as vagas abertas e ajusta a altura dele ao conteúdo.
+ * O script troca o <div> por um iframe com as vagas abertas e ajusta a altura dele ao conteúdo. O link para a página de
+ * vagas no Publike, quando vem no <div>, fica embaixo do quadro (link dentro do iframe não conta para o Google).
  *
  * Botão "Trabalhe conosco" no canto da tela, em todas as páginas do site (abre a página de vagas):
  *
@@ -38,8 +41,17 @@
       iframe.loading = "lazy";
       iframe.setAttribute("data-publike-quadro", quadro);
       iframe.style.cssText = "display:block;width:100%;height:320px;border:0;overflow:hidden;background:transparent";
+      // o link do código para colar, se for para o Publike: fica embaixo do quadro
+      var link = caixa.querySelector("a[href]");
+      if (link && link.href.indexOf(origem + "/") !== 0) link = null;
       caixa.innerHTML = "";
       caixa.appendChild(iframe);
+      if (link) {
+        link.style.cssText =
+          "display:inline-block;margin-top:8px;font:13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto," +
+          "Helvetica,Arial,sans-serif;color:inherit;opacity:.75";
+        caixa.appendChild(link);
+      }
     }
   }
 

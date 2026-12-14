@@ -18,6 +18,7 @@ import { semAcento } from "@/lib/descobrir";
 import { obterPerfilPublico, obterUsuario, requisitosDasVagas, type DetalhesDaVaga } from "@/lib/dados";
 import { meusSeguidos } from "@/lib/dados-social";
 import { formatarLugar, plural, urlDaFoto } from "@/lib/formato";
+import { tituloDasVagasDoPerfil } from "@/lib/titulo-do-perfil";
 import { corLegivel, corValida, textoSobre } from "@/lib/marca";
 import { extrasDe, matchDasVagas, quemProcura } from "@/lib/servidor/lista-anuncios";
 import { marcaDaEmpresa } from "@/lib/servidor/vagas-da-empresa";
@@ -89,7 +90,7 @@ export async function generateMetadata({ params }: PageProps<"/perfil/[id]/vagas
     : `Vagas de ${dados.perfil.nome}`;
   const descricao = `${total ? plural(total, "vaga aberta", "vagas abertas") : "Vagas"} de ${dados.perfil.nome} no Publike: ${lugar}. Candidate-se de graça.`;
   return {
-    title: `Vagas de ${dados.perfil.nome}`,
+    title: tituloDasVagasDoPerfil(dados.perfil),
     description: descricao,
     alternates: { canonical: `/perfil/${id}/vagas` },
     openGraph: { title: titulo, description: descricao, url: `/perfil/${id}/vagas` },

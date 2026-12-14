@@ -41,7 +41,7 @@ export const conteudo: Conteudo = {
     {
       t: "p",
       texto:
-        "No Publike, você encontra diárias e freelances por área, como [eventos](/vagas/goiania/eventos), [limpeza](/vagas/goiania/limpeza) e [entregas e logística](/vagas/goiania/logistica). Cada vaga mostra a distância e o tempo de ônibus da sua casa.",
+        "No Publike, as diárias, os freelas e as vagas temporárias da região ficam juntos em [vagas de freelancer e diárias em Goiânia](/vagas/goiania/freelancer-e-diarias), com o valor e o bairro. Também dá para ver por área, como [eventos](/vagas/goiania/eventos), [limpeza](/vagas/goiania/limpeza) e [entregas e logística](/vagas/goiania/logistica). Cada vaga mostra a distância e o tempo de ônibus da sua casa.",
     },
     {
       t: "chamada",

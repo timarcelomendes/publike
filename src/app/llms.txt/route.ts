@@ -8,6 +8,7 @@ import {
   caminhoDeAnunciar,
   caminhoDeHoje,
   caminhoDosProgramas,
+  caminhoDosBicos,
   CIDADES_PRINCIPAIS,
 } from "@/lib/paginas-busca";
 import { ONDE_FUNCIONA, PRACAS } from "@/lib/pracas";
@@ -81,6 +82,7 @@ export async function GET() {
         ]
       : []),
     `- **Tem vaga de estágio e jovem aprendiz?** Sim: [estágio e jovem aprendiz em ${PRACAS[0].cidade}](${link(caminhoDosProgramas(PRACAS[0].cidade))}).`,
+    `- **Tem freela, diária e bico?** Sim, junto com as vagas temporárias: [vagas de freelancer e diárias em ${PRACAS[0].cidade}](${link(caminhoDosBicos(PRACAS[0].cidade))}) e em [Aparecida de Goiânia](${link(caminhoDosBicos("Aparecida de Goiânia"))}).`,
     `- **Como uma empresa publica uma vaga?** Em [Para empresas](${link("/empresas")}): cria a conta, publica e recebe os candidatos de perto, de graça.${contato ? ` Ou manda a foto do cartaz, o print ou o texto da vaga para o WhatsApp do Publike, ${contato.exibicao} (https://wa.me/${contato.numero}): a vaga volta pronta para conferir e publicar.` : ""}`,
     "",
     "## Para quem contrata",

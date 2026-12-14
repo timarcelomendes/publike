@@ -187,6 +187,89 @@ export const TEXTOS_DAS_FUNCOES: Record<string, TextoDaFuncao> = {
     dica: "Esteja disponível para começar logo: muita vaga de carga e descarga é preenchida no mesmo dia. Pontualidade conta mais que experiência.",
     perguntas: [],
   },
+  // 13/12/2026 (claude/plano-posicionamento-nas-buscas.md): as buscas em que o Publike já aparecia entre os 10
+  // primeiros só com a página de uma vaga ("vaga para tecnico de enfermagem", "vagas de diarista em goiânia de hoje",
+  // "auxiliar de logística"), que some quando a vaga fecha
+  "tecnico-de-enfermagem": {
+    faz: "O técnico de enfermagem cuida do paciente sob a supervisão do enfermeiro: verifica a pressão, a temperatura e os outros sinais, dá a medicação prescrita, faz curativos, coleta material para exames e registra tudo no prontuário. Trabalha em hospital, clínica, UPA, laboratório, home care e casa de repouso.",
+    pedem: [
+      "Curso técnico de enfermagem completo e registro ativo no Coren-GO.",
+      "Disponibilidade para escala 12x36 e plantão de dia, de noite e no fim de semana.",
+      "Experiência em hospital, UTI, pronto-socorro ou home care conta ponto.",
+    ],
+    dica: "Ponha o número do Coren e os setores em que você já trabalhou (clínica médica, UTI, pronto-socorro, home care) logo no começo do currículo: é o que o RH confere primeiro.",
+    perguntas: [
+      {
+        p: "Precisa de registro no Coren para trabalhar?",
+        r: "Sim. Para trabalhar como técnico de enfermagem é obrigatório ter a inscrição no Conselho Regional de Enfermagem do estado (em Goiás, o Coren-GO), pela Lei 7.498, de 1986. Sem o registro ativo, não dá para exercer a função.",
+      },
+      {
+        p: "Técnico de enfermagem recebe adicional de insalubridade?",
+        r: "Quem trabalha em contato com pacientes ou com material contaminado costuma ter direito ao adicional de insalubridade, de 20% ou de 40%, conforme o grau que o laudo do local de trabalho aponta (NR-15).",
+      },
+      {
+        p: "O que é vaga de banco de reserva?",
+        r: "É quando a empresa recebe currículos para chamar quando abrir a vaga, por exemplo para cobrir férias ou um setor novo. Vale se candidatar: quando a vaga abre, a empresa começa pelos currículos que já tem.",
+      },
+    ],
+  },
+  diarista: {
+    faz: "A diarista faz a faxina da casa ou do escritório: limpa banheiro e cozinha, tira o pó, lava o chão, troca a roupa de cama e, quando combinado, passa roupa. O trabalho é por dia, com o valor e o que será feito combinados antes.",
+    pedem: [
+      "Capricho, pontualidade e referência de outras casas.",
+      "Saber usar o produto de limpeza certo para cada superfície.",
+      "Disponibilidade nos dias combinados: muitas famílias querem a mesma diarista toda semana.",
+    ],
+    dica: "Peça para as famílias em que você já trabalhou indicarem você ou deixarem uma avaliação: na diária, a referência vale mais que o currículo.",
+    perguntas: [
+      {
+        p: "Diarista tem carteira assinada?",
+        r: "Quem trabalha até 2 dias por semana na mesma casa é diarista e não tem carteira assinada. A partir de 3 dias por semana para a mesma família, é trabalho doméstico com carteira, pela Lei Complementar 150, de 2015.",
+      },
+      {
+        p: "Quanto cobrar pela diária?",
+        r: "Depende do tamanho da casa, do que será feito e do bairro. Combine o valor antes e diga se passar roupa está incluído e se o almoço e a passagem ficam por conta de quem contrata.",
+      },
+    ],
+  },
+  manicure: {
+    faz: "A manicure cuida das unhas das mãos e, como pedicure, dos pés: tira a cutícula, lixa e esmalta, e faz alongamento, gel ou fibra quando sabe. Trabalha em salão, esmalteria, a domicílio ou no próprio espaço.",
+    pedem: [
+      "Experiência com esmaltação em gel, alongamento ou unhas decoradas conta muito.",
+      "Cuidado com a biossegurança: alicates esterilizados e lixas descartáveis.",
+      "Muitas vagas pagam por comissão, uma parte do valor de cada atendimento.",
+    ],
+    dica: "Monte um álbum com fotos dos seus trabalhos no celular e mostre na entrevista: no salão, o portfólio pesa mais que o currículo.",
+    perguntas: [
+      {
+        p: "Manicure de salão tem carteira assinada?",
+        r: "Pode ter, ou pode trabalhar como profissional-parceira: pela Lei do Salão-Parceiro (Lei 13.352, de 2016), o salão e a manicure assinam um contrato de parceria, e ela recebe uma parte de cada atendimento, sem carteira. A vaga diz qual é o formato.",
+      },
+      {
+        p: "Precisa de curso para ser manicure?",
+        r: "Não há curso obrigatório. A lei que reconhece a profissão (Lei 12.592, de 2012) pede que a manicure siga as normas sanitárias e esterilize os materiais, e um curso de biossegurança ajuda nisso e na seleção.",
+      },
+    ],
+  },
+  "auxiliar-de-logistica": {
+    faz: "O auxiliar de logística separa e confere os pedidos, embala, etiqueta, ajuda a carregar e descarregar os caminhões e participa do inventário do estoque. Em centro de distribuição, usa o coletor de dados (o leitor de código de barras) e o sistema do armazém.",
+    pedem: [
+      "Ensino médio e atenção para não errar na separação e na conferência.",
+      "Disponibilidade para turnos, inclusive à noite e no fim de semana.",
+      "Curso de logística ou de operador de empilhadeira conta ponto.",
+    ],
+    dica: "Conte no currículo se você já usou coletor de dados, fez inventário ou trabalhou com separação de pedidos: são as tarefas do dia a dia.",
+    perguntas: [
+      {
+        p: "Precisa de experiência para ser auxiliar de logística?",
+        r: "Muitas vagas aceitam quem está começando e treinam no próprio armazém. Experiência em estoque, mercado ou carga e descarga conta ponto.",
+      },
+      {
+        p: "Auxiliar de logística opera empilhadeira?",
+        r: "Só com o treinamento de operador e a autorização da empresa, como pede a NR-11. No dia a dia, o auxiliar costuma usar a paleteira manual.",
+      },
+    ],
+  },
 };
 
 export function textoDaFuncao(slug: string): TextoDaFuncao | null {

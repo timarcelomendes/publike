@@ -57,6 +57,23 @@ export function caminhoDosProgramas(cidade: string) {
 }
 
 /**
+ * Freela, diária e temporário na região (13/12/2026; claude/plano-posicionamento-nas-buscas.md):
+ * /vagas/aparecida-de-goiania/freelancer-e-diarias. As buscas "freelancer em Aparecida de Goiânia", "diária em Goiânia"
+ * e "vagas de freelancer" (15% das impressões do site) caíam num anúncio de quem se oferece como freelancer.
+ */
+export const SLUG_BICOS = "freelancer-e-diarias";
+export const REGIMES_BICOS = ["diaria", "freelance", "temporario", "intermitente"];
+export function caminhoDosBicos(cidade: string) {
+  return `/vagas/${slugDaCidade(cidade)}/${SLUG_BICOS}`;
+}
+// as cidades onde a busca por freela e diária já aparece no Search Console: a página vai sempre para o Google (e para o
+// sitemap); nas outras, só com vaga assim no ar na região
+const CIDADES_COM_BUSCA_DE_BICOS = ["Goiânia", "Aparecida de Goiânia", "Senador Canedo", "Trindade"];
+export function bicosNoGoogle(cidade: string, vagasAssim: number) {
+  return CIDADES_COM_BUSCA_DE_BICOS.includes(cidade) || vagasAssim > 0;
+}
+
+/**
  * Contábil, fiscal e departamento pessoal (27/11/2026; Marcelo: "queria que os perfis mais qualificados também
  * chegassem, contábil e fiscal tem muita vaga"): /vagas/goiania/contabil-fiscal-e-dp, com as vagas da área na região.
  * É a página do Google, do anúncio da área e da lista que vai às faculdades e ao CRC-GO.

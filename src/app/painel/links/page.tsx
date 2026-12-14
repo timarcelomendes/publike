@@ -108,6 +108,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/painel/lin
       <KitDeDivulgacao
         perfilId={perfil.id}
         site={SITE_URL}
+        nome={perfil.nome}
         textoCompleto={texto("grupos")}
         textoCurto={texto("grupos", true)}
         vagas={vagasNoAr.slice(0, 30).map((a) => ({ id: a.id, titulo: a.titulo }))}

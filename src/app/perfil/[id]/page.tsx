@@ -31,6 +31,7 @@ import {
 } from "@/lib/dados";
 import { meusSeguidos } from "@/lib/dados-social";
 import { formatarLugar, formatarMesAno, tempoRelativo, urlDaFotoTrabalho } from "@/lib/formato";
+import { descricaoDoPerfil, tituloDoPerfil } from "@/lib/titulo-do-perfil";
 import { estadosDeConexao } from "@/lib/servidor/conexoes";
 import { talentoCompleto, talentoResumo, vagasParaConvidar } from "@/lib/servidor/talentos";
 import { tituloDoTalento } from "@/lib/talentos";
@@ -46,10 +47,13 @@ export async function generateMetadata({ params }: PageProps<"/perfil/[id]">): P
   const { id } = await params;
   const dados = await obterPerfilPublico(id);
   if (!dados) notFound();
+  // quem contrata: o nome, a cidade e "vagas abertas" (claude/plano-posicionamento-nas-buscas.md)
+  const vagas = dados.anuncios.filter((a) => a.tipo === "vaga").map((a) => a.titulo);
+  const lugar = formatarLugar(dados.perfil.bairro, dados.perfil.cidade);
   return {
-    title: dados.perfil.nome,
+    title: tituloDoPerfil(dados.perfil, vagas.length > 0),
     alternates: { canonical: `/perfil/${id}` },
-    description: `${dados.perfil.nome} no Publike: ${formatarLugar(dados.perfil.bairro, dados.perfil.cidade)}.`,
+    description: descricaoDoPerfil(dados.perfil, lugar, vagas),
   };
 }
 

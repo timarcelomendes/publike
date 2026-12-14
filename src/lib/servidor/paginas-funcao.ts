@@ -11,6 +11,7 @@ import { cidadeDoSlug, slugDaCidade } from "@/lib/paginas-busca";
 import { PRACAS } from "@/lib/pracas";
 import { faixaDoBanco, regiaoDaCidade, type FaixaSalarial } from "@/lib/salarios";
 import { criarClientePublico } from "@/lib/supabase/servidor";
+import { textoDaFuncao } from "@/lib/textos-das-funcoes";
 import { anunciosNoAr, type AnuncioNoAr } from "./paginas-busca";
 
 // As páginas de vaga por função e cidade (claude/plano-vagas-por-funcao.md): as vagas no ar com a função (a CBO que
@@ -84,7 +85,10 @@ export async function vagasDaFuncao(
 // página da função entra quando tem vaga.
 const CIDADES_DO_SALARIO: string[] = PRACAS.map((p) => p.cidade).filter((c) => c === "Goiânia");
 
-/** A página vai para o Google: tem vaga no ar, ou é da lista, numa cidade de praça, com a faixa do Caged. */
+/**
+ * A página vai para o Google: tem vaga no ar, ou é da lista, em Goiânia, com a faixa do Caged ou com o texto próprio
+ * da função (13/12/2026: a de diarista, sem faixa porque a diarista não tem carteira, tem conteúdo que se sustenta).
+ */
 export function paginaDaFuncaoIndexavel(
   funcao: FuncaoDaPagina,
   cidade: string,
@@ -92,10 +96,11 @@ export function paginaDaFuncaoIndexavel(
   faixa: FaixaSalarial | null,
 ) {
   if (vagas > 0) return true;
-  return Boolean(faixa) && funcaoDaListaPeloCbo(funcao.cbo) !== null && CIDADES_DO_SALARIO.includes(cidade);
+  if (funcaoDaListaPeloCbo(funcao.cbo) === null || !CIDADES_DO_SALARIO.includes(cidade)) return false;
+  return Boolean(faixa) || textoDaFuncao(funcao.slug) !== null;
 }
 
-/** As páginas de função para o sitemap: as com vaga no ar e as da lista com faixa nas cidades de praça. */
+/** As páginas de função para o sitemap: as com vaga no ar e as da lista em Goiânia com faixa ou com texto próprio. */
 export async function paginasDeFuncao(): Promise<
   { cidade: string; funcao: FuncaoDaPagina; vagas: number; ultima?: string }[]
 > {
@@ -128,7 +133,10 @@ export async function paginasDeFuncao(): Promise<
       const faixas = await Promise.all(lote.map((f) => faixaDaFuncaoNaCidade(f.cbo, cidade)));
       lote.forEach((f, j) => {
         const chave = `${cidade}|${f.slug}`;
-        if (faixas[j] && !lista.has(chave)) lista.set(chave, { cidade, funcao: f, vagas: 0 });
+        // com a faixa do Caged ou com o texto próprio da função (13/12/2026)
+        if ((faixas[j] || textoDaFuncao(f.slug)) && !lista.has(chave)) {
+          lista.set(chave, { cidade, funcao: f, vagas: 0 });
+        }
       });
     }
   }

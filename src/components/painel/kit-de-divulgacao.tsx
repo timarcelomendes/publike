@@ -17,6 +17,7 @@ import { BotaoCopiar, QuadroParaOSite } from "./pagina-de-vagas";
 export function KitDeDivulgacao({
   perfilId,
   site,
+  nome,
   textoCurto,
   textoCompleto,
   vagas,
@@ -25,6 +26,8 @@ export function KitDeDivulgacao({
 }: {
   perfilId: string;
   site: string;
+  /** o nome da conta, no link do código do quadro para o site */
+  nome: string;
   textoCurto: string;
   textoCompleto: string;
   vagas: { id: string; titulo: string }[];
@@ -229,7 +232,7 @@ export function KitDeDivulgacao({
         </div>
       </div>
 
-      {comQuadro && <QuadroParaOSite perfilId={perfilId} site={site} />}
+      {comQuadro && <QuadroParaOSite perfilId={perfilId} site={site} nome={nome} />}
     </section>
   );
 }

@@ -125,16 +125,25 @@ const AJUDA_DOS_SITES = [
   },
 ];
 
+/** O nome da empresa no código para colar (aspas e sinais do HTML escapados). */
+function textoNoHtml(texto: string) {
+  return texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
 /**
  * O quadro de vagas no site da empresa (/embed.js → /embed/vagas/<id>): as cores e quantas mostrar, o código para
  * colar, o botão "Trabalhe conosco" no canto do site e como colar no WordPress, no Wix e no Google Sites.
+ * O código leva um link normal para a página de vagas da empresa (13/12/2026; plano-posicionamento-nas-buscas.md): o
+ * quadro fica num iframe, e link dentro de iframe não conta para o Google; o /embed.js deixa esse link embaixo dele.
  */
-export function QuadroParaOSite({ perfilId, site }: { perfilId: string; site: string }) {
+export function QuadroParaOSite({ perfilId, site, nome }: { perfilId: string; site: string; nome: string }) {
   const [tema, setTema] = useState<Tema>("claro");
   const [limite, setLimite] = useState("");
   const [comBotao, setComBotao] = useState(false);
   const extras = `${tema !== "claro" ? ` data-tema="${tema}"` : ""}${limite ? ` data-limite="${limite}"` : ""}`;
-  const codigo = `<div class="publike-vagas" data-empresa="${perfilId}"${extras}></div>\n<script src="${site}/embed.js"${comBotao ? ` data-botao="${perfilId}"` : ""} async></script>`;
+  const link = `<a href="${site}/perfil/${perfilId}/vagas">${textoNoHtml(nome)}: vagas abertas no Publike</a>`;
+  const script = `<script src="${site}/embed.js"${comBotao ? ` data-botao="${perfilId}"` : ""} async></script>`;
+  const codigo = `<div class="publike-vagas" data-empresa="${perfilId}"${extras}>${link}</div>\n${script}`;
   const codigoBotao = `<script src="${site}/embed.js" data-botao="${perfilId}" async></script>`;
   const previa = `${site}/embed/vagas/${perfilId}?tema=${tema}${limite ? `&limite=${limite}` : ""}`;
   return (

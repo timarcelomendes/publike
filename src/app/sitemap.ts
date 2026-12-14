@@ -11,15 +11,19 @@ import {
   caminhoDeHoje,
   caminhoDosProgramas,
   caminhoDaAreaContabil,
+  bicosNoGoogle,
+  caminhoDosBicos,
   vagaDaAreaContabil,
   caminhoDoBairro,
   cidadeDoSlug,
   CIDADES_PRINCIPAIS,
   MINIMO_DO_BAIRRO,
+  REGIMES_BICOS,
   REGIMES_PROGRAMAS,
   slugDaCidade,
 } from "@/lib/paginas-busca";
-import { cidadeDePraca, PRACAS } from "@/lib/pracas";
+import { cidadeDePraca, PRACAS, pracaDaCidade } from "@/lib/pracas";
+import { anuncioDeQuemSeOferece } from "@/lib/se-oferece";
 import { anunciosNoAr } from "@/lib/servidor/paginas-busca";
 import { paginasDeFuncao } from "@/lib/servidor/paginas-funcao";
 import { caminhoDaFuncao } from "@/lib/funcoes-das-paginas";
@@ -96,6 +100,23 @@ async function paginasDeBusca(): Promise<MetadataRoute.Sitemap> {
           changeFrequency: "daily",
           priority: 0.7,
         });
+      }
+      // freela, diária e temporário (13/12/2026): as cidades onde a busca já aparece sempre; as outras, com vaga assim
+      // na região (a página mostra a praça toda, com as da cidade primeiro)
+      if (tipo === "vaga" && CIDADES_PRINCIPAIS.includes(cidade)) {
+        const praca = pracaDaCidade(cidade);
+        const assim = anuncios.filter(
+          (a) =>
+            pracaDaCidade(a.cidade) === praca && REGIMES_BICOS.includes(a.regime ?? "") && !anuncioDeQuemSeOferece(a),
+        );
+        if (bicosNoGoogle(cidade, assim.length)) {
+          lista.push({
+            url: `${SITE_URL}${caminhoDosBicos(cidade)}`,
+            lastModified: maisNova(assim),
+            changeFrequency: "daily",
+            priority: 0.7,
+          });
+        }
       }
       // os bairros com pelo menos 2 vagas no ar (só vagas: /vagas/goiania/bairro/setor-bueno); com uma só, a página
       // repete a da vaga e tem noindex (17/11/2026)
