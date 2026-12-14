@@ -79,10 +79,15 @@ export const PAGINA_DA_INTENCAO: Partial<Record<Intencao, string>> = {
  * A aba que abre para quem ainda não tem conta nem respondeu o que quer, sem busca por palavra: Vagas (02/11/2026,
  * claude/plano-home-visitante.md, item 5). Quase todo visitante procura trabalho, e os poucos serviços no meio das
  * vagas passavam a ideia de vazio. "Tudo" continua a um toque (tipo=tudo no endereço).
+ *
+ * A busca por palavra não abre sozinha em Serviços (14/12/2026; Marcelo, com "eletricista" aberto em Serviços, vazio,
+ * e 3 vagas no ar: "isso não pode acontecer"): com "Quero contratar um serviço", ela abre em Tudo. Serviços, só no
+ * toque na aba.
  */
 export function tipoPadraoDaVisita(intencao: Intencao | null, logado: boolean, busca: string): TipoAnuncio | null {
-  if (intencao !== null || logado || busca.trim()) return tipoDaIntencao(intencao);
-  return "vaga";
+  if (intencao === null && !logado && !busca.trim()) return "vaga";
+  const tipo = tipoDaIntencao(intencao);
+  return tipo === "servico" && busca.trim() ? null : tipo;
 }
 
 export function tipoDaIntencao(intencao: Intencao | null): TipoAnuncio | null {
