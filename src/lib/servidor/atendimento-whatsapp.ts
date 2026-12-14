@@ -13,7 +13,7 @@ import {
   trilhaPeloTexto,
   type CursoGratis,
 } from "@/lib/cursos-gratis";
-import { LOGIN_CELULAR, REDES_DO_PUBLIKE, SITE_URL } from "@/lib/config";
+import { LOGIN_CELULAR, SITE_URL } from "@/lib/config";
 import { respostaAutomaticaDaEmpresa, semRespostasAutomaticas } from "@/lib/resposta-automatica";
 import { CATEGORIAS, CIDADES, LIMITES_CONTA, REGIMES, type Cidade } from "@/lib/constantes";
 import { formatarLugar, valorDoAnuncio } from "@/lib/formato";
@@ -66,8 +66,6 @@ import {
   BOTAO_AGORA_NAO,
   BOTAO_ENVIAR_CURRICULO,
   BOTAO_MONTAR_CURRICULO,
-  lembreteDoCurriculo,
-  MARCA_DO_LEMBRETE,
   MARCAS_DO_CURRICULO,
   DOIS_CAMINHOS_DO_CURRICULO,
   PASSOS_DO_MEIO,
@@ -137,12 +135,6 @@ import { textoForaDaRegiao } from "@/lib/fora-da-regiao";
 import {
   BOTOES_DO_CURRICULO,
   comecarCandidatura,
-  MARCA_DA_PERGUNTA as MARCA_DA_PERGUNTA_DA_CANDIDATURA,
-  MARCA_DO_NOME as MARCA_DO_NOME_DA_CANDIDATURA,
-  MARCA_DO_NOME_DO_INTERESSE,
-  MARCA_CV_TEM,
-  MARCA_CV_FAZER,
-  MARCA_CV_INTERESSE,
   MARCA_DO_INTERESSE,
   mensagemParaCandidatar,
   PAYLOAD_QUERO,
@@ -4155,28 +4147,27 @@ export function anuncioDeVagas(o: Entrada["origem"]) {
   return /\b(emprego|procurando trabalho|procura trabalho|pede vaga|vaga pra voce|vagas pra voce|vagas perto)\b/.test(t) && !/\bcontrat/.test(t);
 }
 
-// --- Os lembretes (20/11/2026; migração 20270813120000) ----------------------------------------------------------
+// --- As mensagens de lado de antes ----------------------------------------------------------------------------------
 
-/** Para quem parou no "me conta o que você faz e o bairro", 2 horas depois (uma vez). */
-export const LEMBRETE_PERGUNTA =
-  "Ainda procurando trabalho? 😊 *Me conta o que você faz e o bairro onde mora*, que eu te mando as vagas. Por exemplo: _sou cozinheira e moro no Jardim América_.";
-/** Para quem procura trabalho, perto do fim das 24 horas (uma vez). */
-export const LEMBRETE_SEMPRE =
-  "Uma dica: sempre que quiser ver vagas, é só me chamar aqui no WhatsApp e dizer o que você procura. Entram vagas novas todo dia. 😊";
-const marca = (t: string) => t.slice(0, 24);
 /**
- * O convite do Instagram (22/11/2026; migrações 20270911120000 e 20270912120000): uma vez, para quem já recebeu vagas e
- * parou de responder (30 minutos depois da última mensagem do Publike; 2 horas, se ela era uma pergunta). Liga e
- * desliga em Admin › WhatsApp › Conversas.
+ * O convite do Instagram e a dica do fim das 24 horas saíam sozinhos, horas depois de a pessoa parar de responder
+ * (migrações 20270911120000 e 20270813120000). Pararam em 14/12/2026, com a nota do número vermelha na Meta (Marcelo:
+ * "tudo que estiver baixando a nota, pode cortar"; 17% e 13% respondiam). Os textos ficam para reconhecer as que já
+ * foram: o passo de agora sai da mensagem de antes delas (25/11/2026).
  */
 export const CONVITE_INSTAGRAM =
   "Enquanto isso, segue o Publike no Instagram 📲 Lá tem vagas novas, dicas de currículo e de entrevista e os golpes de vaga para fugir.";
-const BOTAO_INSTAGRAM: Botao = { titulo: "Seguir no Instagram", caminho: REDES_DO_PUBLIKE.instagram };
+export const LEMBRETE_SEMPRE =
+  "Uma dica: sempre que quiser ver vagas, é só me chamar aqui no WhatsApp e dizer o que você procura. Entram vagas novas todo dia. 😊";
+const marca = (t: string) => t.slice(0, 24);
 
 /**
- * As mensagens de lado, que saem sozinhas e não são um passo da conversa (o convite do Instagram e a dica das 24
- * horas): o passo de agora sai da mensagem de antes delas (25/11/2026).
+ * O lembrete de quem parou no "me conta o que você faz e o bairro", 2 horas depois (uma vez; migração 20270813120000).
+ * Ficou: nos 14 dias até 14/12/2026, 44% responderam em 24 horas.
  */
+export const LEMBRETE_PERGUNTA =
+  "Ainda procurando trabalho? 😊 *Me conta o que você faz e o bairro onde mora*, que eu te mando as vagas. Por exemplo: _sou cozinheira e moro no Jardim América_.";
+
 /** O começo da resposta ao "Conferir no site": o link da vaga, sem mudar o passo da conversa. */
 const COMECO_DO_LINK_DO_SITE = "Aqui você confere";
 
@@ -4224,28 +4215,12 @@ const MARCAS_DOS_LINKS_DAS_VAGAS = ["/w/", "/i/", "/f/", "/m/"];
  * "Quer se candidatar a alguma?" que vem logo depois (sem ele aqui, a pergunta do currículo parava de sair).
  */
 const MARCAS_DEPOIS_DAS_VAGAS = [...MARCAS_DOS_LINKS_DAS_VAGAS, QUER_SE_CANDIDATAR.slice(0, 40)];
-/** Os passos com uma pergunta esperando resposta (o currículo, as perguntas da vaga): o convite do Instagram não sai. */
-const MARCAS_DOS_PASSOS = [
-  ...PASSOS_DO_MEIO.map((p) => MARCAS_DO_CURRICULO[p]),
-  MARCA_DA_PERGUNTA_DA_CANDIDATURA,
-  MARCA_DO_NOME_DA_CANDIDATURA,
-  MARCA_DO_NOME_DO_INTERESSE,
-  MARCA_CV_TEM,
-  MARCA_CV_FAZER,
-  MARCA_CV_INTERESSE,
-];
-
 /** O /api/filas: os lembretes que estão na hora (até 30 por vez). */
 export async function enviarLembretesWhatsapp(): Promise<{ enviados: number; falhas: number }> {
   const cfg = configMeta();
   const acesso = acessoFila();
   if (!cfg || !acesso) return { enviados: 0, falhas: 0 };
   const { cliente: banco, chave } = acesso;
-  const { data, error } = await banco.rpc("servidor_whatsapp_lembretes", {
-    p_chave: chave,
-    p_marca_pergunta: marca(LEMBRETE_PERGUNTA),
-    p_marca_sempre: marca(LEMBRETE_SEMPRE),
-  });
   let enviados = 0;
   let falhas = 0;
   // os currículos que ficaram sem abrir antes da leitura pelo WhatsApp (migração 20270921120000; sem ela, nada; um por
@@ -4400,56 +4375,22 @@ export async function enviarLembretesWhatsapp(): Promise<{ enviados: number; fal
         console.error("Publike: a pergunta do currículo no WhatsApp não saiu:", r.erro);
       }
     }
-  // o currículo pela metade (migração 20270929120000; sem ela, nada): quem parou numa pergunta do currículo recebe, 2
-  // horas depois, uma vez por parada, a mesma pergunta (no lugar do convite do Instagram, que quebrava o passo)
-  const { data: pelaMetade, error: erroPelaMetade } = await banco.rpc("servidor_whatsapp_curriculo_pela_metade", {
+  // quem parou no "me conta o que você faz e o bairro": a pergunta de novo, 2 horas depois (migração 20280113120000).
+  // Em 14/12/2026, com a nota do número vermelha na Meta, pararam os lembretes que quase ninguém respondia: o currículo
+  // pela metade (12%), a dica do fim das 24 horas e o convite do Instagram
+  const { data: naPergunta, error: erroDaPergunta } = await banco.rpc("servidor_whatsapp_lembretes", {
     p_chave: chave,
-    p_marcas: PASSOS_DO_MEIO.map((p) => MARCAS_DO_CURRICULO[p]),
-    p_marca_lembrete: MARCA_DO_LEMBRETE,
+    p_marca_pergunta: marca(LEMBRETE_PERGUNTA),
   });
-  if (!erroPelaMetade)
-    for (const l of (pelaMetade ?? []) as unknown as { chave: string; numero: string; ultima: string }[]) {
-      const ultima = semBotoes(l.ultima ?? "");
-      const passo = passoDoCurriculo(ultima);
-      if (!passo || !PASSOS_DO_MEIO.includes(passo)) continue;
-      const r = await mandarDoRobo(cfg, banco, chave, l.chave, l.numero, lembreteDoCurriculo(passo, ultima), null);
+  if (!erroDaPergunta)
+    for (const l of (naPergunta ?? []) as unknown as { chave: string; numero: string }[]) {
+      const r = await mandarDoRobo(cfg, banco, chave, l.chave, l.numero, LEMBRETE_PERGUNTA, null);
       if (r.ok) enviados++;
       else {
         falhas++;
-        console.error("Publike: o lembrete do currículo pela metade não saiu:", r.erro);
+        console.error("Publike: o lembrete do WhatsApp (pergunta) não saiu:", r.erro);
       }
     }
-  // o convite do Instagram (migrações 20270911120000 e 20270912120000; sem elas, nada): para quem já recebeu link de
-  // vaga na conversa, até 22 horas depois da última mensagem da pessoa; depois de uma pergunta do Publike, espera 2
-  // horas; no meio de um passo (o currículo, as perguntas da vaga), não sai (migração 20270929120000)
-  const { data: paraOInstagram, error: erroDoInstagram } = await banco.rpc("servidor_whatsapp_convite_instagram", {
-    p_chave: chave,
-    p_marca: marca(CONVITE_INSTAGRAM),
-    p_marcas_ok: MARCAS_DOS_LINKS_DAS_VAGAS,
-    p_marcas_fluxo: MARCAS_DOS_PASSOS,
-  });
-  if (!erroDoInstagram)
-    for (const l of (paraOInstagram ?? []) as unknown as { chave: string; numero: string }[]) {
-      const r = await mandarDoRobo(cfg, banco, chave, l.chave, l.numero, CONVITE_INSTAGRAM, BOTAO_INSTAGRAM);
-      if (r.ok) enviados++;
-      else {
-        falhas++;
-        console.error("Publike: o convite do Instagram no WhatsApp não saiu:", r.erro);
-      }
-    }
-  // sem a migração: nada
-  if (error) return { enviados, falhas };
-  for (const l of (data ?? []) as unknown as { chave: string; numero: string; tipo: "pergunta" | "sempre" }[]) {
-    const r =
-      l.tipo === "pergunta"
-        ? await mandarDoRobo(cfg, banco, chave, l.chave, l.numero, LEMBRETE_PERGUNTA, null)
-        : await mandarDoRobo(cfg, banco, chave, l.chave, l.numero, LEMBRETE_SEMPRE, LINKS.vagas);
-    if (r.ok) enviados++;
-    else {
-      falhas++;
-      console.error(`Publike: o lembrete do WhatsApp (${l.tipo}) não saiu:`, r.erro);
-    }
-  }
   return { enviados, falhas };
 }
 

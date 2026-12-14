@@ -5526,7 +5526,7 @@ export type Database = {
       };
       servidor_whatsapp_login_pela_vaga: { Args: { p_chave: string; p_conversa: string; p_vaga: string }; Returns: Json };
       servidor_whatsapp_lembrete_vaga: { Args: { p_chave: string; p_marcas: string[]; p_marca_lembrete: string }; Returns: Json };
-      servidor_whatsapp_lembretes: { Args: { p_chave: string; p_marca_pergunta: string; p_marca_sempre: string }; Returns: Json };
+      servidor_whatsapp_lembretes: { Args: { p_chave: string; p_marca_pergunta: string }; Returns: Json };
       admin_email_empresas_copia: { Args: Record<string, never>; Returns: Json };
       // quem anunciou vaga em outro lugar (migração 20270814120000)
       admin_email_empresas_vaga_por: {

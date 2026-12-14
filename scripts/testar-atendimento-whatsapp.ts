@@ -1306,10 +1306,7 @@ async function main() {
     "anúncio de empresas, mas procura emprego: a pergunta pronta",
     corpo(r.msgs[0]),
   );
-  conferir(
-    a.LEMBRETE_PERGUNTA.includes("o que você faz e o bairro") && a.LEMBRETE_PERGUNTA.slice(0, 24) !== a.LEMBRETE_SEMPRE.slice(0, 24),
-    "os lembretes: a pergunta e o sempre, com começos diferentes",
-  );
+  conferir(a.LEMBRETE_PERGUNTA.includes("o que você faz e o bairro"), "o lembrete da pergunta repete a pergunta");
   // 22b1. a equipe devolveu com os botões: os três botões do começo de novo, sem a IA (19/11/2026: "dar uma opção pra
   // voltar pra IA com botões novamente")
   respostaIA = ia("não devia ser chamada", { perfil: null, acao: "responder" });

@@ -195,16 +195,16 @@ export function arquivoNoMeioDoCurriculo(r: ArquivoNaoLidoNaConversa | null, pas
   ].join("\n\n");
 }
 
-/** Os passos do meio do currículo (uma pergunta esperando resposta): o convite do Instagram não sai neles. */
+/** Os passos do meio do currículo (uma pergunta esperando resposta). */
 export const PASSOS_DO_MEIO: PassoDoCurriculo[] = ["passo1", "passo2", "pergunta1", "pergunta2", "pergunta3", "passo3"];
 
-/** A marca do lembrete do currículo pela metade (uma vez por parada; migração 20270929120000). */
+/**
+ * A marca do lembrete do currículo pela metade (uma vez por parada; migração 20270929120000). Ele parou em 14/12/2026,
+ * com a nota do número vermelha na Meta (12% responderam): o texto fica para a conversa seguir de onde estava.
+ */
 export const MARCA_DO_LEMBRETE = "seu currículo ficou pela metade";
 
-/**
- * O lembrete de quem parou no meio do currículo, 2 horas depois (no lugar do convite do Instagram): a marca do passo
- * (a conversa segue de onde estava) e a mesma pergunta.
- */
+/** O lembrete de quem parou no meio do currículo: a marca do passo (a conversa segue de onde estava) e a pergunta. */
 export function lembreteDoCurriculo(passo: PassoDoCurriculo, ultima: string) {
   return [
     `${MARCAS_DO_CURRICULO[passo]} ${MARCA_DO_LEMBRETE}. 😊 Quer terminar? Falta pouco: a empresa escolhe pelo currículo, e com ele pronto ela vê o que você já fez. É só responder por aqui, escrevendo ou em áudio 🎤:`,
