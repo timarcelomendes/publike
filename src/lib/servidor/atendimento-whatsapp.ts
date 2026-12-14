@@ -305,8 +305,13 @@ export function vaiMandarOCurriculo(daPessoa: string, resposta: string) {
 }
 type Botao = { titulo: string; caminho: string };
 
-/** Quanto esperar por outra mensagem antes de responder: quem digita manda em pedaços; o toque num botão é um só. */
-const ESPERA = { texto: 5000, botao: 800 };
+/**
+ * Quanto esperar por outra mensagem antes de responder: quem digita manda em pedaços; o toque num botão é um só.
+ * `metade`: a lista que responde só metade da pergunta da função e do bairro sai, no mínimo, esse tempo depois da
+ * mensagem (14/12/2026: em 14 dias, 74 listas saíram dobradas, em 64 das 533 conversas com vaga; a outra metade chegou,
+ * em 8 de cada 10, até 20 segundos depois da primeira).
+ */
+const ESPERA = { texto: 5000, botao: 800, metade: 20_000 };
 
 type Mensagem = { de: "pessoa" | "robo" | "equipe"; texto: string };
 
@@ -1136,12 +1141,17 @@ async function escolherVagasComIA<A extends { id: string; titulo: string; bairro
   lista: A[],
   max: number,
   linha: (a: A) => string,
+  /** as vagas desta busca que já foram nesta conversa (o título e o lugar): não estão na lista */
+  jaForam: string[] = [],
 ): Promise<{ escolhidas: { a: A; exata: boolean }[]; abertura: string } | null> {
   if (!lista.length || !relato.trim()) return null;
   const modelo = await modeloDoAtendimento();
   if (!modelo) return null;
-  const sistema = `Você escolhe vagas para uma pessoa que procura trabalho e conversa com o Publike pelo WhatsApp (vagas em ${ONDE_FUNCIONA}). Leia tudo o que ela contou: o que faz, o que já fez, o que estuda, onde mora e o jeito de trabalho que pediu. Escolha da lista de vagas no ar até ${max} que mais combinam com ela, da melhor para a pior, pelo número. Valem: a função que ela pediu ou faz; o que a experiência dela permite fazer de verdade (o mesmo cargo em outro nível, a mesma área); o que ela estuda (o estágio da área e o cargo de entrada da área, como assistente). Respeite o nível: a quem já é gerente, supervisor, encarregado, coordenador, líder ou chefe, não ofereça vaga de entrada (auxiliar, ajudante, operador, atendente, vendedor), nem perto de casa; para essa pessoa valem cargos de liderança da mesma área ou de áreas próximas (encarregado, supervisor, líder, subgerente, gerente, coordenador), mesmo mais longe. Não escolha vaga só porque divide uma palavra com o que ela disse, nem vaga que pede formação que ela não tem. Entre duas tão boas, a mais perto. Se nenhuma combinar de verdade, devolva "vagas" vazio. "exata": true quando a vaga é do que ela pediu ou faz; false quando é uma oportunidade parecida. "abertura": uma frase curta, simpática e honesta, em português do Brasil, sem emoji, que apresenta as vagas escolhidas; quando nenhuma é do que ela pediu, diga isso antes (por exemplo: "Agora não achei vaga de supervisor de call center, mas separei estas que combinam com a sua experiência e com o seu curso de RH:"). Não diga o nome dela, não prometa nada e não cite vaga fora da lista.`;
-  const mensagem = `O que ela contou:\n${relato.slice(0, 1500)}\n\nO que ela procura, nas palavras da busca: ${funcoes.join(", ") || "não disse"}\n\nAs vagas no ar:\n${lista.map((a, i) => `${i + 1}. ${linha(a)}`).join("\n")}`;
+  const sistema = `Você escolhe vagas para uma pessoa que procura trabalho e conversa com o Publike pelo WhatsApp (vagas em ${ONDE_FUNCIONA}). Leia tudo o que ela contou: o que faz, o que já fez, o que estuda, onde mora e o jeito de trabalho que pediu. Escolha da lista de vagas no ar até ${max} que mais combinam com ela, da melhor para a pior, pelo número. Valem: a função que ela pediu ou faz; o que a experiência dela permite fazer de verdade (o mesmo cargo em outro nível, a mesma área); o que ela estuda (o estágio da área e o cargo de entrada da área, como assistente). Respeite o nível: a quem já é gerente, supervisor, encarregado, coordenador, líder ou chefe, não ofereça vaga de entrada (auxiliar, ajudante, operador, atendente, vendedor), nem perto de casa; para essa pessoa valem cargos de liderança da mesma área ou de áreas próximas (encarregado, supervisor, líder, subgerente, gerente, coordenador), mesmo mais longe. Não escolha vaga só porque divide uma palavra com o que ela disse, nem vaga que pede formação que ela não tem. Entre duas tão boas, a mais perto. Se nenhuma combinar de verdade, devolva "vagas" vazio. "exata": true quando a vaga é do que ela pediu ou faz; false quando é uma oportunidade parecida. "abertura": uma frase curta, simpática e honesta, em português do Brasil, sem emoji, que apresenta as vagas escolhidas; quando nenhuma é do que ela pediu, diga isso antes (por exemplo: "Agora não achei vaga de supervisor de call center, mas separei estas que combinam com a sua experiência e com o seu curso de RH:"). As vagas que já mandei antes nesta conversa, quando vierem na mensagem, não estão na lista e não vão de novo: nunca diga que não achou vaga de uma função que aparece entre elas; diga que estas são outras, além das que já mandei. Não diga o nome dela, não prometa nada e não cite vaga fora da lista.`;
+  const queJaForam = jaForam.length
+    ? `\n\nAs vagas que já mandei antes nesta conversa (não estão na lista):\n${jaForam.map((t) => `- ${t}`).join("\n")}`
+    : "";
+  const mensagem = `O que ela contou:\n${relato.slice(0, 1500)}\n\nO que ela procura, nas palavras da busca: ${funcoes.join(", ") || "não disse"}\n\nAs vagas no ar:\n${lista.map((a, i) => `${i + 1}. ${linha(a)}`).join("\n")}${queJaForam}`;
   const pedir = async (uso: "whatsapp_escolher_vagas" | "whatsapp_escolher_vagas_comparar", m: string, fixo: boolean) => {
     const inicio = Date.now();
     const r = await chamarIA({ uso, modelo: m, modeloFixo: fixo, sistema, mensagem, maxTokens: 400, esquema: ESQUEMA_DA_ESCOLHA, tempoLimite: 15_000 });
@@ -1253,6 +1263,21 @@ async function procurarVagas(
     semOJeito = true;
     return true;
   };
+  // as vagas marcadas como preenchidas: no site, continuam no ar com a marca "Vaga preenchida" (migração
+  // 20261019150000); aqui não há marca, e o toque na vaga respondia "já foi preenchida" (14/12/2026: uma Recepcionista
+  // preenchida em 19/10 ainda ia nas listas; em 30 dias, 31 toques ouviram isso). Lidas uma vez por busca
+  let preenchidas: Promise<Set<string>> | null = null;
+  const vagasPreenchidas = () =>
+    (preenchidas ??= (async () => {
+      const { data, error } = await criarClientePublico()
+        .from("anuncios")
+        .select("id")
+        .eq("tipo", "vaga")
+        .eq("status", "ativo")
+        .not("preenchida_em", "is", null)
+        .limit(1000);
+      return new Set(error ? [] : (data ?? []).map((x) => x.id));
+    })());
   const tentar = async (
     texto: string | null,
     lugar: Record<string, unknown>,
@@ -1261,6 +1286,7 @@ async function procurarVagas(
     programa: Programa | null = null,
   ) => {
     const regime = programa ?? (jeitos.includes("diaria") ? "diaria" : jeitos.includes("freelance") ? "freelance" : null);
+    const foraDaLista = vagasPreenchidas();
     const { data, error } = await criarClientePublico().rpc("buscar_anuncios", {
       ...lugar,
       p_tipo: "vaga",
@@ -1269,7 +1295,10 @@ async function procurarVagas(
       p_regime: regime,
       p_limite: jeitos.length || semCarteira ? 60 : 20,
     } as never);
-    const lista = ((error ? [] : (data ?? [])) as unknown as (Anuncio & Vinda)[]).filter((a) => !pareceQuemProcura(a.titulo));
+    const fora = await foraDaLista;
+    const lista = ((error ? [] : (data ?? [])) as unknown as (Anuncio & Vinda)[]).filter(
+      (a) => !pareceQuemProcura(a.titulo) && !fora.has(a.id),
+    );
     // quem não quer carteira assinada não recebe vaga CLT nem quando a busca solta o jeito (10/12/2026: "Não quero
     // assinar carteira" recebeu três vagas CLT)
     const filtro = semCarteira && !jeitos.includes("sem_carteira") ? [...jeitos, "sem_carteira" as const] : jeitos;
@@ -1494,11 +1523,17 @@ async function procurarVagas(
     ]);
     const vistas = new Set<string>();
     const lista: Anuncio[] = [];
+    // as que já foram e a busca achou de novo: a IA fica sabendo delas, para não dizer "não achei vaga de
+    // recepcionista" logo depois de mandar duas (14/12/2026, a enfermeira)
+    const queForam: string[] = [];
     for (const a of [...achadas.map((x) => x.a), ...listas.flat()]) {
       const c = codigoDaVaga(a.id);
-      if (vistas.has(c) || jaMandadas.has(c) || lista.length >= 50) continue;
+      if (vistas.has(c)) continue;
       vistas.add(c);
-      lista.push(a);
+      if (!jaMandadas.has(c)) {
+        if (lista.length < 50) lista.push(a);
+      } else if (queForam.length < 12)
+        queForam.push([a.titulo, formatarLugar(a.bairro ?? "", a.cidade ?? "")].filter(Boolean).join(" · "));
     }
     const daCidade = (a: Anuncio) => !onde.local?.cidade || !a.cidade || simples(a.cidade) === simples(onde.local.cidade);
     const escolha = await escolherVagasComIA(
@@ -1516,6 +1551,7 @@ async function procurarVagas(
         ]
           .filter(Boolean)
           .join(" · "),
+      queForam,
     );
     if (escolha?.escolhidas.length) {
       achadas.length = 0;
@@ -2538,7 +2574,7 @@ export async function atenderConversa(
   chave: string,
   recebida: MensagemDoAtendimento,
   opcoes: {
-    espera?: typeof ESPERA;
+    espera?: { texto: number; botao: number; metade?: number };
     agora?: Date;
     /** a equipe devolveu a conversa: a última mensagem da pessoa já está guardada, só falta a resposta */
     retomada?: boolean;
@@ -2551,6 +2587,7 @@ export async function atenderConversa(
     aviso?: { texto: string; enviado: boolean };
   } = {},
 ) {
+  const inicio = Date.now();
   // o áudio vira texto antes de entrar na conversa (sem a transcrição, fica o "[a pessoa mandou um áudio]")
   const falado = recebida.audio ? await audioEmTexto(cfg, recebida.audio) : null;
   const m = falado ? { ...recebida, texto: falado } : recebida;
@@ -2627,6 +2664,18 @@ export async function atenderConversa(
   // o que o atendimento lê é o que a pessoa disse: as respostas automáticas da empresa saem (a de antes da mensagem de
   // agora, como o "agradece seu contato" que chegou junto do "bom dia")
   e.historico = semRespostasAutomaticas(e.historico);
+  // a busca leva segundos (a IA e as vagas): se a pessoa mandou outra mensagem nesse meio-tempo, a mais nova é que
+  // responde, com a conversa toda (14/12/2026; a enfermeira mandou a função e, 7 segundos depois, o bairro: saíram duas
+  // listas, e a segunda dizia "não achei vaga de recepcionista" logo depois de mandar duas)
+  const chegouOutra = async () => {
+    if (!m.wamid || opcoes.retomada || opcoes.comBotoes) return false;
+    const { data, error } = await banco.rpc("servidor_whatsapp_conversa_ultima", {
+      p_chave: chave,
+      p_conversa: e.chave,
+    });
+    const u = (error ? null : data) as unknown as { wamid: string | null } | null;
+    return Boolean(u?.wamid && u.wamid !== m.wamid);
+  };
   // sem a função (a migração 20270803120000 ainda não rodou), segue com a conversa da entrada
 
   const agora = opcoes.agora ?? new Date();
@@ -2724,6 +2773,8 @@ export async function atenderConversa(
     /** as funções do aviso de vaga nova (migração 20271005120000): a promessa vai junto, uma vez por conversa */
     avisa?: { funcoes: string[]; perto: boolean } | null,
   ) => {
+    // a pessoa escreveu de novo enquanto a busca rodava: a mais nova responde, e vai uma lista só
+    if (!m.payload && (await chegouOutra())) return;
     const promessa = avisa?.funcoes.length && !jaPrometeuAviso(e.historico) ? prometerAviso(avisa.funcoes, avisa.perto) : null;
     const quer = vagas?.length ? mensagemParaCandidatar(vagas) : null;
     const comQuer = quer && (await candidatarLigado(banco, chave)) ? quer : null;
@@ -3663,9 +3714,17 @@ export async function atenderConversa(
   )
     return saida(`${ola}${PARA_QUEM_ESCREVE_QUE_PROCURA}`, { perfil: "trabalho" });
 
-  // só "Oi", "Posso ter mais informações sobre isso?" ou uma figurinha
+  // quem já procurou trabalho aqui (o perfil, ou as vagas que foram)
+  const voltaProcurando = e.perfil === "trabalho" || (!e.perfil && vagasJaMandadas(e.historico).size > 0);
+  // só "Oi", "Posso ter mais informações sobre isso?" ou uma figurinha. O texto pronto do anúncio ("Olá! Tenho
+  // interesse nas vagas.") de quem volta procurando trabalho vale o "Oi": as vagas do que ela já disse, sem perguntar
+  // de novo (14/12/2026; a enfermeira voltou pelo anúncio e ouviu de novo "qual função você quer e em qual bairro")
   const soOi = textos.every(
-    (t) => soCumprimento(t) || soEmoji(t) || midiaDaMensagem(t) === "figurinha" || (!jaFalou && pedidoGeral(t)),
+    (t) =>
+      soCumprimento(t) ||
+      soEmoji(t) ||
+      midiaDaMensagem(t) === "figurinha" ||
+      (pedidoGeral(t) && (!jaFalou || voltaProcurando)),
   );
   if (soOi) {
     // veio do anúncio para quem procura emprego (o texto do anúncio diz): a pergunta direto, sem o menu (20/11/2026;
@@ -3687,7 +3746,7 @@ export async function atenderConversa(
     const deNovo = /^(Oi|Bom dia|Boa tarde|Boa noite|Estou por aqui)\b/.test(minhaUltima);
     // quem procura trabalho e volta com "Oi" (22/11/2026; Marcelo, com "Oi, Raimundo! Em que posso te ajudar?": "certamente
     // quer vagas"): as vagas novas do que ela já disse (a função e o bairro, lidos da conversa); sem a função, a pergunta
-    if (!deNovo && (e.perfil === "trabalho" || (!e.perfil && vagasJaMandadas(e.historico).size > 0))) {
+    if (!deNovo && voltaProcurando) {
       const ola1 = `${oi(nome, comeco)} 😊 `;
       const restam = VAGAS_POR_DIA - (await vagasDeHoje());
       if (restam <= 0) return saida(`${ola1}${ACABARAM_AS_DE_HOJE}`, { perfil: "trabalho", botao: LINKS.vagas });
@@ -3946,6 +4005,11 @@ export async function atenderConversa(
     // quebrado (29/11/2026; Warley, depois de perguntar do endereço e da vaga, escreveu "Essas vagas são Fake")
     if (r.abertura?.startsWith(ABERTURA_DAS_QUE_JA_FORAM) && minhaUltima.startsWith(ABERTURA_DAS_QUE_JA_FORAM))
       return saida(NAO_ENTENDI_DEPOIS_DAS_QUE_JA_FORAM, { perfil: perfil ?? "trabalho" });
+    // só metade da pergunta da função e do bairro (a função sem o lugar, ou o lugar sem a função): a outra metade
+    // costuma vir logo depois, noutra mensagem. A lista espera um pouco, e a mensagem nova, se chegar, responde as duas
+    const semFuncao = !plano.busca?.funcoes?.length && !plano.busca?.texto?.trim();
+    if (pediuFuncaoEBairro(minhaUltima) && (!local || semFuncao))
+      await new Promise((ok) => setTimeout(ok, Math.max(0, inicio + (espera.metade ?? 0) - Date.now())));
     // a frase da IA só quando as vagas são da função, perto; senão, a nossa (com a apresentação, na primeira mensagem)
     const c = await comCurriculoFalando(
       r.abertura === null ? `${resposta || r.aberturaPadrao}\n\n${r.texto}` : `${ola}${r.abertura}${r.texto ? `\n\n${r.texto}` : ""}`,
@@ -4111,6 +4175,11 @@ export function perguntouAFuncao(texto: string) {
       texto,
     )
   );
+}
+
+/** A pergunta pediu a função e o bairro juntos: muita gente responde em duas mensagens, uma para cada. */
+export function pediuFuncaoEBairro(texto: string) {
+  return /\bbairro\b/i.test(texto) && perguntouAFuncao(texto);
 }
 
 /**

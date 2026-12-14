@@ -66,6 +66,7 @@ let cvGuardadas: any[] | null = null;
 let cvPerguntasPedidas: any[] = [];
 let cvGuardados: any[] = [];
 let procuras: any[] = [];
+let preenchidasNoAr: string[] = [];
 // o PDF que a pessoa mandou (25/11/2026: a Arlete): o tamanho que a Meta diz e os primeiros bytes do arquivo
 let pdfTamanho = 120_000;
 let pdfComeco = "%PDF-1.7\n";
@@ -108,6 +109,9 @@ globalThis.fetch = (async (url: any, init: any) => {
       usage: { input_tokens: 100, output_tokens: 10, cache_read_input_tokens: 20000 },
     });
   }
+  // as vagas no ar marcadas como preenchidas (14/12/2026): ficam fora das listas
+  if (u.includes("/rest/v1/anuncios") && u.includes("preenchida_em=not.is.null"))
+    return json(preenchidasNoAr.map((id) => ({ id })));
   // o link curto da vaga do aviso de vaga nova (o "sim" escrito depois dele): o id que começa com o código
   if (u.includes("/rest/v1/anuncios") && u.includes("select=id&") && u.includes("id=gte.")) {
     const codigo = /id=gte\.([0-9a-f]{8})-/.exec(u)?.[1];
@@ -209,6 +213,9 @@ async function main() {
   let teto: any = { teto: 5000, enviadas: 10, economico: false, respondida_hoje: false };
   let entrada: any = {};
   let ultima: any = null; // null: a mesma mensagem e a conversa da entrada
+  // a conferência de novo, logo antes de mandar as vagas (14/12/2026): a mensagem que chegou durante a busca
+  let ultimaDepois: any = null;
+  let chamadasDaUltima = 0;
   let entradas: any[] = [];
   let wamidAtual = "w1";
   // publicar aqui mesmo (migração 20270914120000)
@@ -310,6 +317,8 @@ async function main() {
         entradas.push(args);
         return { data: entrada, error: null };
       }
+      if (nome === "servidor_whatsapp_conversa_ultima" && ultimaDepois && ++chamadasDaUltima > 1)
+        return { data: ultimaDepois, error: null };
       if (nome === "servidor_whatsapp_conversa_ultima")
         return {
           data: ultima ?? {
@@ -485,6 +494,7 @@ async function main() {
     buscas = [];
     entradas = [];
     wamidAtual = extra.wamid ?? "w1";
+    chamadasDaUltima = 0;
     entrada = base(x);
     await a.atenderConversa(
       cfg,
@@ -500,7 +510,13 @@ async function main() {
         audio: extra.audio ?? null,
         local: extra.local ?? null,
       },
-      { espera: { texto: 0, botao: 0 }, agora: extra.agora ?? quarta14h, retomada: extra.retomada ?? false, comBotoes: extra.comBotoes ?? false, aviso: extra.aviso },
+      {
+        espera: { texto: 0, botao: 0, metade: extra.metade ?? 0 },
+        agora: extra.agora ?? quarta14h,
+        retomada: extra.retomada ?? false,
+        comBotoes: extra.comBotoes ?? false,
+        aviso: extra.aviso,
+      },
     );
     return { msgs: enviados.filter((e) => e.type), lidas: enviados.filter((e) => e.status === "read") };
   };
@@ -746,6 +762,23 @@ async function main() {
     "Oi de novo de quem procura trabalho, com a função: as vagas",
     corpo(r.msgs[0]),
   );
+  // o texto pronto do anúncio de quem volta procurando trabalho vale o "Oi" (14/12/2026; a enfermeira ouviu de novo
+  // "qual função você quer e em qual bairro")
+  r = await rodar("Olá! Tenho interesse nas vagas.", {
+    perfil: "trabalho",
+    historico: [
+      ...procurando,
+      { de: "pessoa", texto: "sou cozinheira, moro no setor bueno" },
+      { de: "robo", texto: "Que pena, agora não achei." },
+      { de: "pessoa", texto: "Olá! Tenho interesse nas vagas." },
+    ],
+  });
+  conferir(
+    corpo(r.msgs[0]).startsWith("Oi, Raphael! 😊 Olha as vagas de cozinheira") &&
+      corpo(r.msgs[0]).includes("*Cozinheira*"),
+    "o texto do anúncio de quem volta procurando trabalho: as vagas, sem perguntar de novo",
+    corpo(r.msgs[0]),
+  );
   r = await rodar("oi", { perfil: "contratar", historico: [...comeco, { de: "robo", texto: "Publique a vaga grátis." }, { de: "pessoa", texto: "oi" }] });
   conferir(
     corpo(r.msgs[0]) === "Oi, Raphael! Em que posso te ajudar?",
@@ -942,6 +975,82 @@ async function main() {
     JSON.stringify(r.msgs[0]).slice(0, 300),
   );
   vagasJaEnviadas = 0;
+
+  // 13c. a enfermeira (14/12/2026): a vaga marcada como preenchida não vai na lista
+  preenchidasNoAr = [vagaCozinheira.id];
+  respostaIA = ia("Olha as vagas de cozinheira perto do Setor Bueno:", {
+    perfil: "trabalho",
+    acao: "buscar_vagas",
+    busca: { texto: "cozinheira", categoria: "todas", cidade: "", bairro: "Setor Bueno" },
+  });
+  r = await rodar("sou cozinheira, moro no setor bueno", {
+    perfil: "trabalho",
+    historico: [...procurando, { de: "pessoa", texto: "sou cozinheira, moro no setor bueno" }],
+  });
+  conferir(
+    buscas.length > 0 && !corpo(r.msgs[0]).includes("*Cozinheira*") && !JSON.stringify(r.msgs).includes("/w/11111111"),
+    "a vaga marcada como preenchida não vai na lista",
+    corpo(r.msgs[0]),
+  );
+  preenchidasNoAr = [];
+  // a pessoa escreveu de novo enquanto a busca rodava: a lista fica para a mensagem mais nova
+  ultimaDepois = { wamid: "w2", situacao: "robo", perfil: "trabalho", historico: [] };
+  r = await rodar("sou cozinheira, moro no setor bueno", {
+    perfil: "trabalho",
+    historico: [...procurando, { de: "pessoa", texto: "sou cozinheira, moro no setor bueno" }],
+  });
+  conferir(
+    buscas.length > 0 && r.msgs.length === 0,
+    "chegou outra mensagem durante a busca: esta não manda a lista",
+    r.msgs.map(corpo),
+  );
+  ultimaDepois = null;
+  // só metade da pergunta da função e do bairro: a lista espera a outra metade, que, chegando, responde
+  conferir(
+    a.pediuFuncaoEBairro(a.PEDIR_FUNCAO_E_BAIRRO) &&
+      a.pediuFuncaoEBairro("Me conta: qual função você quer (enfermeiro, técnico?) e em qual bairro você mora?") &&
+      !a.pediuFuncaoEBairro("Me conta o que você faz?") &&
+      !a.pediuFuncaoEBairro("Em qual bairro você mora?"),
+    "a pergunta da função e do bairro, a pronta e a da IA",
+  );
+  const pediuAsDuas = [...procurando, { de: "robo", texto: a.PEDIR_FUNCAO_E_BAIRRO }];
+  respostaIA = ia("Olha as vagas de cozinheira:", {
+    perfil: "trabalho",
+    acao: "buscar_vagas",
+    busca: { texto: "cozinheira", categoria: "todas", cidade: "", bairro: "" },
+  });
+  const soAFuncao = { perfil: "trabalho", historico: [...pediuAsDuas, { de: "pessoa", texto: "sou cozinheira" }] };
+  let antes = Date.now();
+  r = await rodar("sou cozinheira", soAFuncao, { metade: 400 });
+  conferir(
+    corpo(r.msgs[0]).includes("*Cozinheira*") && Date.now() - antes >= 400,
+    "só a função, sem o bairro: a lista sai depois da espera",
+    Date.now() - antes,
+  );
+  ultimaDepois = { wamid: "w2", situacao: "robo", perfil: "trabalho", historico: [] };
+  r = await rodar("sou cozinheira", soAFuncao, { metade: 50 });
+  conferir(
+    r.msgs.length === 0,
+    "só a função, e o bairro chegou na espera: a mensagem do bairro responde as duas",
+    r.msgs.map(corpo),
+  );
+  ultimaDepois = null;
+  respostaIA = ia("Olha as vagas de cozinheira perto do Setor Bueno:", {
+    perfil: "trabalho",
+    acao: "buscar_vagas",
+    busca: { texto: "cozinheira", categoria: "todas", cidade: "", bairro: "Setor Bueno" },
+  });
+  antes = Date.now();
+  r = await rodar(
+    "sou cozinheira, moro no setor bueno",
+    { perfil: "trabalho", historico: [...pediuAsDuas, { de: "pessoa", texto: "sou cozinheira, moro no setor bueno" }] },
+    { metade: 3000 },
+  );
+  conferir(
+    corpo(r.msgs[0]).includes("*Cozinheira*") && Date.now() - antes < 2500,
+    "a função e o bairro juntos: a lista sai sem a espera",
+    Date.now() - antes,
+  );
 
   // 14. o pedido à IA: as instruções iguais sempre (para o cache), e a conversa na mensagem
   respostaIA = ia("Publicar a vaga é grátis.", { perfil: "contratar", link: "publicar" });

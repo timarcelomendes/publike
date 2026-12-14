@@ -250,7 +250,7 @@ async function respostaDoCurriculo(
   if (passo === "desistir") {
     await ctx.banco.rpc("servidor_whatsapp_candidatura_cancelar", { p_chave: ctx.chave, p_conversa: ctx.conversa });
     return {
-      texto: "Tudo bem. Quando tiver o currículo, é só me chamar. Para ver outras vagas, me diga o que você faz e o bairro. 😊",
+      texto: "Tudo bem. Quando tiver o currículo, é só me chamar. Para ver outras vagas, escreva *mais vagas*. 😊",
     };
   }
   const { data, error } = await ctx.banco.rpc("servidor_whatsapp_candidatura_da_vez", {
@@ -262,7 +262,8 @@ async function respostaDoCurriculo(
     return null;
   }
   const e = estadoDe(data);
-  if (!e) return { texto: "Essa candidatura não está mais aberta aqui. 😕 Me diga o que você faz e o bairro que eu procuro as vagas." };
+  if (!e)
+    return { texto: "Essa candidatura não está mais aberta aqui. 😕 Para ver outras vagas, escreva *mais vagas*." };
   const titulo = e.titulo || "essa vaga";
   if (passo === "tem") return proximoPasso(ctx, e, "", "tem");
   if (passo === "interesse") return proximoPasso(ctx, e, "", "interesse");
@@ -285,6 +286,13 @@ async function respostaDoCurriculo(
   };
 }
 
+/**
+ * O caminho para outras vagas, sem perguntar de novo a função e o bairro, que a conversa já tem (14/12/2026; a
+ * enfermeira tocou numa vaga preenchida e ouviu "Me conta o que você faz e o bairro onde mora" um minuto depois de
+ * dizer).
+ */
+export const OUTRAS_VAGAS = "Toque em outra vaga da lista ou escreva *mais vagas* que eu procuro outras.";
+
 /** A mensagem do erro da candidatura (e da vaga que não dá para candidatar daqui). */
 function respostaDoErro(erro: string | undefined, titulo: string | undefined, anuncioId: string | null, mensagem?: string): Resposta {
   const vaga = titulo ? `*${titulo}*` : "essa vaga";
@@ -293,9 +301,9 @@ function respostaDoErro(erro: string | undefined, titulo: string | undefined, an
     case "ja":
       return { texto: `Você já se candidatou a ${vaga}. ✅ Se a empresa aceitar, eu te aviso aqui.` };
     case "nao_achou":
-      return { texto: "Essa vaga saiu do ar. 😕 Quer que eu procure outras? Me conta o que você faz e o bairro onde mora." };
+      return { texto: `Essa vaga saiu do ar. 😕 ${OUTRAS_VAGAS}` };
     case "preenchida":
-      return { texto: `A vaga de ${vaga} já foi preenchida. 😕 Quer que eu procure outras? Me conta o que você faz e o bairro onde mora.` };
+      return { texto: `A vaga de ${vaga} já foi preenchida. 😕 ${OUTRAS_VAGAS}` };
     case "site":
       return { texto: `A vaga de ${vaga} recebe os candidatos no site da empresa. Toque em *Ver a vaga* para se candidatar por lá.`, botao: verAVaga };
     case "propria":
@@ -316,7 +324,7 @@ function respostaDoErro(erro: string | undefined, titulo: string | undefined, an
         botao: verAVaga,
       };
     case "preenchida_agora":
-      return { texto: `A vaga de ${vaga} acabou de ser preenchida. 😕` };
+      return { texto: `A vaga de ${vaga} acabou de ser preenchida. 😕 ${OUTRAS_VAGAS}` };
     default:
       return {
         texto: `Não consegui mandar a sua candidatura agora. 😕 Toque em *Ver a vaga* para se candidatar pelo site.`,
@@ -598,7 +606,7 @@ export async function respostaNaCandidatura(
   if (!botao && escrito.includes("?")) return null;
   if (!botao && /^(cancelar|cancela|desisto|desistir|nao quero mais)$/.test(simples(escrito))) {
     await ctx.banco.rpc("servidor_whatsapp_candidatura_cancelar", { p_chave: ctx.chave, p_conversa: ctx.conversa });
-    return { texto: "Tudo bem, cancelei essa candidatura. Quando quiser ver outras vagas, é só me dizer o que você faz e o bairro. 😊" };
+    return { texto: "Tudo bem, cancelei essa candidatura. Quando quiser ver outras vagas, escreva *mais vagas*. 😊" };
   }
   const { data, error } = await ctx.banco.rpc("servidor_whatsapp_candidatura_da_vez", {
     p_chave: ctx.chave,
