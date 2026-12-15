@@ -61,7 +61,25 @@ function paraVaga(l: Linha): VagaDoDia {
     quem,
     agencia: agencia && quem !== autor?.nome ? (autor?.nome ?? null) : null,
     verificada: Boolean(autor?.verificado),
+    publicou: autor?.nome ?? null,
   };
+}
+
+/** As curtidas de cada vaga (curtidas_das_vagas, de 200 em 200). Na falha, as vagas seguem sem o número. */
+export async function comCurtidas<T extends { id: string }>(
+  c: ClienteBanco,
+  vagas: T[],
+): Promise<(T & { curtidas?: number })[]> {
+  const lotes: string[][] = [];
+  for (let i = 0; i < vagas.length; i += 200) lotes.push(vagas.slice(i, i + 200).map((v) => v.id));
+  const lidos = await Promise.all(lotes.map((ids) => c.rpc("curtidas_das_vagas", { p_ids: ids })));
+  const erro = lidos.find((r) => r.error)?.error;
+  if (erro) {
+    console.error(`Publike: falha ao contar as curtidas das vagas do dia: ${erro.message}`);
+    return vagas;
+  }
+  const porId = new Map(lidos.flatMap((r) => r.data ?? []).map((x) => [x.anuncio_id, x.curtidas ?? 0]));
+  return vagas.map((v) => ({ ...v, curtidas: porId.get(v.id) ?? 0 }));
 }
 
 const noAr = (agora: string) => (l: Linha) => {

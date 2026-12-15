@@ -15,7 +15,7 @@ import { primeiro } from "@/lib/formato";
 import { urlDosEmails } from "@/lib/servidor/ambiente";
 import { notFound } from "next/navigation";
 import { vagasParadas } from "@/lib/admin/vagas-paradas";
-import { acessoVagasDoDia, vagasEscolhidas, vagasNovasNoAr } from "@/lib/servidor/vagas-do-dia";
+import { acessoVagasDoDia, comCurtidas, vagasEscolhidas, vagasNovasNoAr } from "@/lib/servidor/vagas-do-dia";
 import { agoraDaRequisicao } from "@/lib/tempo";
 import {
   CIDADES_DO_DIA,
@@ -26,12 +26,15 @@ import {
   hashtagsDoDia,
   lerFiltrosDoDia,
   lerIdsDoDia,
+  lerOrdemDoDia,
   linkDaBio,
   linkDoFimDosStories,
   linkDoPatrocinadoDaVaga,
   linkDoPatrocinadoDoDia,
   linkDoStory,
   MAX_BUSCA_DO_DIA,
+  ORDENS_DO_DIA,
+  ordenarPor,
   ordenarVagasDoDia,
   PERIODO_DAS_DATAS,
   PERIODOS_DO_DIA,
@@ -77,6 +80,8 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/vaga
     busca: primeiro(sp.busca),
   });
   const titulo = primeiro(sp.titulo) ?? null;
+  // a ordem da lista (15/12/2026): a sugerida, as mais novas ou as com mais curtidas
+  const ordem = lerOrdemDoDia(primeiro(sp.ordem));
   const capa = textoDaCapa(
     { titulo, cidade: filtros.cidade, periodo: periodo.valor, de: periodo.datas?.de, ate: periodo.datas?.ate },
     agora,
@@ -98,6 +103,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/vaga
     contratacao: filtros.contratacao === "todas" ? null : filtros.contratacao,
     busca: filtros.busca || null,
     titulo,
+    ordem: ordem === "sugerida" ? null : ordem,
   };
   const link = (mudanca: Record<string, string | null>) => linkCom(BASE, atuais, mudanca).replace(/%2C/gi, ",");
   const trocarArea = (slug: string) => {
@@ -133,14 +139,17 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/vaga
   const idsDasParadas = new Set(paradas.map((v) => v.id));
   const semParadas = novas.filter((v) => !idsDasParadas.has(v.id));
   const deAntesSemParadas = deAntes.filter((id) => !idsDasParadas.has(id));
-  const candidatas = [
-    ...paradas,
-    ...semParadas,
-    ...(deAntesSemParadas.length ? await vagasEscolhidas(c, deAntesSemParadas, agoraIso) : []),
-  ];
+  const candidatas = ordenarPor(
+    await comCurtidas(c, [
+      ...paradas,
+      ...semParadas,
+      ...(deAntesSemParadas.length ? await vagasEscolhidas(c, deAntesSemParadas, agoraIso) : []),
+    ]),
+    ordem,
+  );
   const iniciais = pedidas.length
     ? pedidas.filter((id) => candidatas.some((v) => v.id === id))
-    : [...paradas, ...semParadas].slice(0, VAGAS_MARCADAS).map((v) => v.id);
+    : (ordem === "sugerida" ? [...paradas, ...semParadas] : candidatas).slice(0, VAGAS_MARCADAS).map((v) => v.id);
   const horas = periodo.horas;
   const outrosPeriodos = horas === null ? [] : PERIODOS_DO_DIA.filter((p) => p.horas > horas);
   const quandoNoVazio = periodo.datas
@@ -267,6 +276,14 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/vaga
             }
           />
         </Linha>
+        <Linha nome="Ordem">
+          <Filtros
+            rotulo="Ordem"
+            opcoes={ORDENS_DO_DIA.map((o) => ({ valor: o.valor, nome: o.nome }))}
+            atual={ordem}
+            link={(v) => link({ ordem: v === "sugerida" ? null : v })}
+          />
+        </Linha>
         <TituloDoPost atual={capa.titulo} padrao={periodo.titulo} sugestoes={sugestoes} />
       </div>
       {candidatas.length === 0 ? (
@@ -285,7 +302,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/vaga
         </Vazio>
       ) : (
         <>
-          {paradas.length > 0 && (
+          {paradas.length > 0 && ordem === "sugerida" && (
             <p className="text-body-sm text-ink-muted">
               {paradas.length === 1
                 ? "1 vaga parada (48 horas ou mais sem candidato) veio primeiro e já marcada."

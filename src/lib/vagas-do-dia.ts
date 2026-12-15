@@ -34,6 +34,10 @@ export type VagaDoDia = {
   verificada: boolean;
   /** a logo de quem publicou (o story com três vagas); vaga de pessoa física fica sem */
   foto?: string | null;
+  /** o nome da conta que publicou, também a pessoa física (só na lista do admin; as imagens usam `quem`) */
+  publicou?: string | null;
+  /** quantas curtidas a vaga tem (só na lista do admin) */
+  curtidas?: number;
 };
 
 /** Os períodos, cada um com o título que sugere para o post (dá para trocar). */
@@ -326,6 +330,28 @@ export function lerIdsDoDia(valor: string | null | undefined): string[] {
     .map((s) => s.trim().toLowerCase())
     .filter((s) => UUID.test(s));
   return [...new Set(ids)].slice(0, MAX_VAGAS_DO_DIA);
+}
+
+/**
+ * A ordem da lista de Admin › Vagas do dia (15/12/2026, Marcelo: "ordenar por data e quantidade de curtidas"). A
+ * sugerida é a de sempre: as paradas, depois as que dizem quanto pagam e as mais novas.
+ */
+export const ORDENS_DO_DIA = [
+  { valor: "sugerida", nome: "Sugerida" },
+  { valor: "novas", nome: "Mais novas" },
+  { valor: "curtidas", nome: "Mais curtidas" },
+] as const;
+export type OrdemDoDia = (typeof ORDENS_DO_DIA)[number]["valor"];
+
+export function lerOrdemDoDia(valor: string | undefined): OrdemDoDia {
+  return ORDENS_DO_DIA.find((o) => o.valor === valor)?.valor ?? "sugerida";
+}
+
+/** As mais novas primeiro ou as com mais curtidas primeiro (no empate, a mais nova). A sugerida fica como veio. */
+export function ordenarPor<T extends Pick<VagaDoDia, "criado_em" | "curtidas">>(vagas: T[], ordem: OrdemDoDia): T[] {
+  if (ordem === "sugerida") return vagas;
+  const novas = (a: T, b: T) => b.criado_em.localeCompare(a.criado_em);
+  return [...vagas].sort(ordem === "curtidas" ? (a, b) => (b.curtidas ?? 0) - (a.curtidas ?? 0) || novas(a, b) : novas);
 }
 
 /** A ordem de quando abre: as que dizem quanto pagam primeiro (chamam mais), depois as mais novas. */

@@ -157,11 +157,34 @@ export function CarrosselDoInstagram({
       v.regime ? REGIMES[v.regime as Regime]?.selo : null,
       valorDaVagaDoDia(v),
       formatarLugar(v.bairro, v.cidade),
-      nomeDaConta ? (v.quem && v.quem !== nomeDaConta ? (v.quem === "Empresa confidencial" ? v.quem : `Para ${v.quem}`) : null) : (v.quem ?? "Pessoa física"),
-      tempoRelativo(v.criado_em, agora),
+      nomeDaConta
+        ? v.quem && v.quem !== nomeDaConta
+          ? v.quem === "Empresa confidencial"
+            ? v.quem
+            : `Para ${v.quem}`
+          : null
+        : null,
+      nomeDaConta ? tempoRelativo(v.criado_em, agora) : null,
     ]
       .filter(Boolean)
       .join(" · ");
+  // no admin, numa linha só dela (no celular, o fim da linha de cima some): quem publicou, quando e as curtidas
+  // (15/12/2026, Marcelo: "e exibir o nome de quem publicou")
+  const quemPublicou = (v: VagaDoDia) => {
+    const nome = v.publicou ?? v.quem ?? "Pessoa física";
+    if (v.quem === "Empresa confidencial") return `${nome} (confidencial)`;
+    return v.quem && v.publicou && v.quem !== v.publicou ? `${nome}, para ${v.quem}` : nome;
+  };
+  const daConta = (v: VagaDoDia) =>
+    nomeDaConta
+      ? null
+      : [
+          quemPublicou(v),
+          tempoRelativo(v.criado_em, agora),
+          v.curtidas === undefined ? null : v.curtidas === 1 ? "1 curtida" : `${v.curtidas} curtidas`,
+        ]
+          .filter(Boolean)
+          .join(" · ");
 
   return (
     // no celular, uma coluna que não cresce com os títulos (sem o minmax, a lista passava da tela)
@@ -187,6 +210,7 @@ export function CarrosselDoInstagram({
                     {/* a função inteira em até duas linhas: cortada numa só, "Auxiliar de cozi…" não dizia qual era */}
                     <p className="line-clamp-2 text-label break-words">{v.titulo}</p>
                     <p className="truncate text-body-sm text-ink-muted">{detalhe(v)}</p>
+                    {daConta(v) && <p className="text-body-sm break-words text-ink-muted">{daConta(v)}</p>}
                   </div>
                   <div className="flex shrink-0 items-center">
                     <button
@@ -237,6 +261,7 @@ export function CarrosselDoInstagram({
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 text-label break-words">{v.titulo}</p>
                     <p className="truncate text-body-sm text-ink-muted">{detalhe(v)}</p>
+                    {daConta(v) && <p className="text-body-sm break-words text-ink-muted">{daConta(v)}</p>}
                   </div>
                   <button
                     type="button"
