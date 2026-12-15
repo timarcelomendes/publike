@@ -5509,6 +5509,10 @@ export type Database = {
         Returns: Json;
       };
       servidor_whatsapp_vaga_publicada: { Args: { p_chave: string; p_token: string }; Returns: Json };
+      servidor_whatsapp_vagas_substituidas: {
+        Args: { p_chave: string; p_conversa: string; p_lote: string };
+        Returns: number;
+      };
       servidor_whatsapp_aceite_pela_vaga: { Args: { p_chave: string; p_conversa: string; p_vaga: string }; Returns: Json };
       vaga_do_whatsapp: { Args: { p_token: string }; Returns: Json };
       lote_do_whatsapp: { Args: { p_token: string }; Returns: Json };

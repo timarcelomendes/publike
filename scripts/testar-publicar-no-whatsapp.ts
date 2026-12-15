@@ -265,6 +265,82 @@ async function main() {
   const doSite = await lembrete({ ...base, titulo: "Ab" });
   conferir("o lembrete: o que só se acerta no site vai com o link", !!doSite && doSite.botao?.titulo === "Conferir e publicar" && !doSite.botoes, doSite);
 
+  // --- 15/12/2026: as três jornadas do IMD Laboratório e as vagas que a equipe monta na conversa ---------------------
+  const ve = await import("../src/lib/vaga-extra");
+  const jornadas =
+    "44 horas semanais: seg a sex das 07h às 17h, com 2h de intervalo; sáb das 07h às 11h, sem intervalo. 36 horas semanais: seg a sex das 07h às 13h24; sáb das 07h às 11h. 30 horas semanais: seg a sex das 07h às 12h.";
+  const cortada = ve.obsDoHorario(jornadas);
+  conferir(
+    "o horário longo: corta numa parte inteira, com reticências, até 120 letras",
+    cortada.cortou && cortada.obs.length <= 120 && cortada.obs.endsWith("…") && !/semanais:…$/.test(cortada.obs) && cortada.inteiro === jornadas,
+    cortada,
+  );
+  const curta = ve.obsDoHorario("44h: seg a sex 7h–17h e sáb 7h–11h; 36h: seg a sex 7h–13h24 e sáb 7h–11h; 30h: seg a sex 7h–12h");
+  conferir("o horário resumido cabe inteiro", !curta.cortou && curta.obs.startsWith("44h:") && curta.obs.endsWith("7h–12h"), curta);
+  conferir("sem horário, nada", ve.obsDoHorario(null).obs === "" && !ve.obsDoHorario(undefined).cortou);
+  const leitor = await import("../src/lib/ia/ler-vagas");
+  const lida = leitor.limparLeitura({
+    tipo: "vaga",
+    empresa: { nome: "IMD Laboratório", tipo: "empresa", whatsapp: [], telefones: [], email: "" },
+    vagas: [
+      {
+        titulo: "Técnico(a) de análises clínicas",
+        descricao: "Coleta arterial e venosa de adultos, pediatria e neonatologia.",
+        escolaridade_minima: "tecnico",
+        dias: [],
+        turnos: [],
+        horario_obs: jornadas,
+        quantidade: 1,
+        conferir: [],
+      },
+    ],
+    alertas: [],
+  });
+  const tecnico = lida.vagas[0];
+  conferir(
+    "o horário que não coube vai inteiro na descrição, com o aviso para conferir",
+    !!tecnico &&
+      tecnico.descricao.includes(`Horário: ${jornadas}`) &&
+      (tecnico.horario_detalhe?.obs.length ?? 999) <= 120 &&
+      (tecnico.conferir ?? []).some((c) => c.includes("horário")),
+    tecnico,
+  );
+  const lvr = await import("../src/lib/leitura-de-vagas");
+  const resumo = tecnico ? lvr.resumoDaVaga(tecnico) : "";
+  conferir("o curso técnico no que a vaga pede", resumo.includes("Pede: Curso técnico") && !resumo.includes("Pede: Técnico"), resumo);
+
+  const daEquipe = (v: any) => ({ ...base, salario: null, regime: "", descricao: "Coleta.", ...v });
+  const tres = [
+    daEquipe({ titulo: "Técnico(a) em análises clínicas (44h)", bairro: "Setor Aeroporto", cidade: "Goiânia" }),
+    daEquipe({ titulo: "Técnico(a) em análises clínicas (36h)", bairro: "Setor Aeroporto", cidade: "Goiânia" }),
+    daEquipe({ titulo: "Técnico(a) em análises clínicas (30h)", bairro: "Setor Central", cidade: "Goiânia" }),
+  ];
+  const equipe3 = vp.mensagemDasVagasDaEquipe({}, tres, [token, "b".repeat(64), "c".repeat(64)]);
+  conferir(
+    "a equipe: as 3 vagas com o Sim, publicar as 3, sem o salário que ela combinou",
+    equipe3.texto.startsWith("Pronto! Montei as 3 vagas com o que você me passou:") &&
+      equipe3.texto.includes("(30h)* · Setor Central") &&
+      !equipe3.texto.includes("faltou dizer") &&
+      equipe3.texto.includes("Posso publicar as 3 assim?") &&
+      equipe3.botoes?.[0].id === `a:lote:${token}` &&
+      equipe3.botoes?.[0].titulo === "Sim, publicar as 3",
+    equipe3,
+  );
+  const equipe1 = vp.mensagemDasVagasDaEquipe({}, [tres[0]], [token]);
+  conferir(
+    "a equipe: uma vaga, com o resumo e o Sim, publicar",
+    equipe1.texto.startsWith("Pronto! Montei a sua vaga com o que você me passou:") &&
+      equipe1.texto.includes("Local: Setor Aeroporto, Goiânia") &&
+      equipe1.botoes?.[0].id === `a:publicar:${token}`,
+    equipe1,
+  );
+  const semLugar = vp.mensagemDasVagasDaEquipe({}, [daEquipe({ titulo: "Recepcionista", bairro: "", cidade: "" })], [token]);
+  conferir(
+    "a equipe: sem o lugar, a pergunta do lugar",
+    /para publicar aqui mesmo/i.test(semLugar.texto) && semLugar.botoes?.[0].titulo === "Conferir no site",
+    semLugar,
+  );
+
   if (falhas) {
     console.error(`\n${falhas} falha(s)`);
     process.exit(1);

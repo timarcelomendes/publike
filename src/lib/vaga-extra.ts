@@ -387,3 +387,19 @@ export function textoDoHorario(h: HorarioDetalhe) {
     .join(", ");
   return [quando, h.escala ? `Escala ${h.escala}` : "", h.obs].filter(Boolean).join(" · ");
 }
+
+/**
+ * A observação do horário lida do anúncio, em até 120 letras (o limite do formulário) e sem cortar no meio de uma
+ * parte (15/12/2026; as três jornadas do IMD Laboratório saíram como "...sáb das 07h às 11h, sem intervalo. 36 horas
+ * semanais:"): o que passa sai a partir do último "; " ou ". " que cabe, com "…". `cortou`: quem lê guarda o horário
+ * inteiro na descrição e avisa para conferir.
+ */
+export function obsDoHorario(bruto: unknown): { obs: string; inteiro: string; cortou: boolean } {
+  const inteiro = typeof bruto === "string" ? bruto.replace(/\s+/g, " ").trim() : "";
+  const max = LIMITES_EXTRA.obsHorario;
+  if (inteiro.length <= max) return { obs: inteiro, inteiro, cortou: false };
+  const cabe = inteiro.slice(0, max - 1);
+  const fim = Math.max(cabe.lastIndexOf("; "), cabe.lastIndexOf(". "));
+  const parte = fim >= 20 ? cabe.slice(0, fim) : cabe.replace(/\s+\S*$/, "");
+  return { obs: `${parte.replace(/[\s;,.:–-]+$/, "")}…`, inteiro, cortou: true };
+}

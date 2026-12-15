@@ -17,6 +17,7 @@ import {
   TextoDoWhatsapp,
 } from "@/components/admin/conversa-whatsapp-visual";
 import { EsqueletoAdmin } from "@/components/admin/esqueleto";
+import { PrepararVagaNaConversa } from "@/components/admin/preparar-vaga-na-conversa";
 import { Barras } from "@/components/admin/grafico";
 import { Busca, Filtros, linkCom, Numero, Secao, Situacao } from "@/components/admin/ui";
 import {
@@ -2110,6 +2111,13 @@ function ConversaDoWhatsapp({
           nome={c.nome}
           rascunho={rascunho}
         />
+        {/* a vaga que o robô leu errado, montada pela equipe com o que a pessoa contou (15/12/2026) */}
+        <details className="mt-3 rounded-md border border-line px-3 py-2">
+          <summary className="min-h-9 cursor-pointer content-center text-label">Preparar vaga para esta pessoa</summary>
+          <div className="pt-2 pb-1">
+            <PrepararVagaNaConversa key={c.chave} conversa={c.chave} aberta={janelaAberta} />
+          </div>
+        </details>
       </div>
     </section>
   );

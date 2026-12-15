@@ -25,7 +25,7 @@ import {
 import { estagioDoBanco, estagioTemRequisito, NIVEIS_ESTAGIO } from "@/lib/estagio";
 import { ONDE_FUNCIONA } from "@/lib/pracas";
 import { temContato } from "@/lib/validacao";
-import { DIAS_SEMANA, ESCALAS } from "@/lib/vaga-extra";
+import { DIAS_SEMANA, ESCALAS, obsDoHorario } from "@/lib/vaga-extra";
 import { chamarIA, ErroIA, lerJson } from "./openai";
 
 // A leitura das vagas (19/11/2026; Marcelo: "torne esse motor que lê as imagens ainda melhor"). Um motor só para a foto
@@ -186,7 +186,7 @@ O que é (campo "tipo"):
 Em "curriculo", "golpe" e "outro", deixe "vagas" vazia e explique em "motivo", em poucas palavras. No "servico", ponha em "vagas" só o serviço principal: "oficio" da lista quando der, "titulo" com o nome do serviço, "salario" com o preço e "unidade" (hora, dia, servico, m2 ou visita), e "regime" vazio.
 
 As vagas (no máximo ${MAX_VAGAS_LIDAS}):
-- Cada cargo diferente é uma vaga. A mesma função em quantidade ("3 garçons") é uma vaga só, com "quantidade" 3. Uma lista de cargos com as mesmas condições: cada cargo é uma vaga, e cada uma leva as condições em comum.
+- Cada cargo diferente é uma vaga. A mesma função em quantidade ("3 garçons") é uma vaga só, com "quantidade" 3. Uma lista de cargos com as mesmas condições: cada cargo é uma vaga, e cada uma leva as condições em comum. O mesmo cargo em mais de uma vaga (outro lugar, outro salário, outra jornada) leva a diferença no título, entre parênteses, para não sair repetido: "Técnico(a) de análises clínicas (44h)", "Atendente (Setor Bueno)".
 - titulo: o cargo, curto e claro (até 70 letras), com só a primeira letra maiúscula, mesmo que o anúncio esteja todo em maiúsculas. Ex.: "Auxiliar de cozinha", "Vendedor(a)", "Motorista de entrega". O cargo que muda no feminino vai no neutro, com "(a)", mesmo que o anúncio diga "Vendedora" ou "Cozinheiro": "Vendedor(a)", "Cozinheiro(a)", "Operador(a) de caixa".
 - descricao: de 100 a 900 letras, em parágrafos curtos e listas com "- ": o que a pessoa vai fazer, o que a vaga pede e o que oferece. Pode reescrever para ficar claro, sem acrescentar nada. Se o anúncio não diz o que o cargo faz, comece com uma frase simples sobre o dia a dia comum do cargo e avise em "conferir": "Escrevi o que o cargo costuma fazer: confira".
 - Nunca ponha telefone, e-mail, link, @, endereço de site ou "mande o currículo para" em titulo, descricao ou nos outros textos da vaga: o contato vai em "empresa". No Publike, quem se interessa se candidata pelo site.
@@ -202,7 +202,8 @@ As vagas (no máximo ${MAX_VAGAS_LIDAS}):
 - cnh: a categoria da habilitação pedida (A, B, AB, C, D ou E).
 - jornada: ${lista(JORNADAS as unknown as { valor: string; nome: string }[])}.
 - modelo: presencial, hibrido ou remoto. pcd: tambem (a vaga também é para pessoas com deficiência) ou exclusiva.
-- Horário: "escala" (5x2, 6x1, 12x36, 5x1 ou 4x2), "dias" e "turnos" (HH:MM, 24 horas) só se estiverem escritos. "Seg a sex das 8h às 18h": dias seg a sex e o turno 08:00 a 18:00. O que não cabe (outro horário no sábado, folgas) vai em "horario_obs", até 120 letras.
+- Horário: "escala" (5x2, 6x1, 12x36, 5x1 ou 4x2), "dias" e "turnos" (HH:MM, 24 horas) só se estiverem escritos. "Seg a sex das 8h às 18h": dias seg a sex e o turno 08:00 a 18:00. O que não cabe (outro horário no sábado, folgas) vai em "horario_obs", curto, até 120 letras.
+- Mais de uma jornada ou turno à escolha para o mesmo cargo, com o resto igual ("44, 36 ou 30 horas semanais", "manhã ou tarde"): é uma vaga só. Deixe "dias" e "turnos" vazios e ponha todas as opções em "horario_obs", bem resumidas, sem "das" e "horas semanais" ("44h: seg a sex 7h–17h e sáb 7h–11h; 36h: seg a sex 7h–13h24 e sáb 7h–11h; 30h: seg a sex 7h–12h"); os detalhes (intervalos) vão na descrição. Se cada jornada tem outro lugar ou outro salário, é uma vaga para cada jornada, com os dias e turnos dela.
 - comeca_ja: true se disser "início imediato", "urgente" ou "para começar já".
 - cidade: a cidade do trabalho, se o anúncio disser. bairro: o bairro ou setor do trabalho, sem abreviação ("St. Bueno" é "Setor Bueno"; "Jd. América" é "Jardim América").
 - contratante: o nome da empresa que contrata, quando quem anuncia é uma agência de RH. Senão, "".
@@ -243,17 +244,25 @@ function vagaDoRascunho(b: Bruta, empresa: { tipo: string }, alertas: string[], 
     salario = null;
   }
   const lugar = lugarDaVaga(texto(b.cidade, 60), texto(b.bairro, 60), texto(b.modelo, 20));
+  // a observação do horário em até 120 letras, sem cortar no meio: o que não coube vai inteiro na descrição
+  const obs = obsDoHorario(b.horario_obs);
   const horario = {
     escala: texto(b.escala, 10) || null,
     dias: itens(b.dias),
     turnos: Array.isArray(b.turnos) ? b.turnos : [],
-    obs: texto(b.horario_obs, 120),
+    obs: obs.obs,
   };
+  let descricaoFinal = descricao.texto;
+  if (obs.cortou) {
+    if (!descricaoFinal.toLowerCase().includes(obs.inteiro.slice(0, 40).toLowerCase()))
+      descricaoFinal = `${descricaoFinal}\n\nHorário: ${obs.inteiro}`.trim();
+    conferir.push("O horário ficou resumido no anúncio: confira.");
+  }
   const contratante = texto(b.contratante, 80);
   return rascunhoValido({
     oficio: texto(b.oficio, 40),
     titulo,
-    descricao: descricao.texto,
+    descricao: descricaoFinal,
     categoria: texto(b.categoria, 40),
     regime: texto(b.regime, 20),
     salario,

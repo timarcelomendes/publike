@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Maximize2, MessageCircle, Send, X } from "lucide-react";
+import { ArrowLeft, BriefcaseBusiness, Maximize2, MessageCircle, Send, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
@@ -22,6 +22,7 @@ import {
   TextoDoWhatsapp,
 } from "./conversa-whatsapp-visual";
 import { CopiarConversa } from "./copiar-conversa";
+import { PrepararVagaNaConversa } from "./preparar-vaga-na-conversa";
 
 // A janela flutuante das conversas do WhatsApp (19/11/2026; Marcelo: "deixa o chat aberto em uma janela flutuante
 // [...] exibir somente quando acessar o admin"). Fica no layout do Admin: aberta, continua aberta enquanto se navega
@@ -255,6 +256,8 @@ function Conversa({
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
+  // o "Preparar vaga" no lugar das mensagens (15/12/2026)
+  const [vaga, setVaga] = useState(false);
   const fim = useRef<HTMLDivElement>(null);
   const quantas = c?.mensagens.length ?? 0;
   // a mensagem nova aparece embaixo, como no WhatsApp
@@ -301,44 +304,65 @@ function Conversa({
           ))}
         </span>
       </div>
-      <div className="flex-1 overflow-y-auto bg-surface-100 px-3 py-3">
-        <ol className="flex flex-col gap-1.5">
-          {c.mensagens.map((m, i) => {
-            const { texto: t, botoes } = m.de === "pessoa" ? { texto: m.texto, botoes: [] } : separarBotoes(m.texto);
-            const dia = diaDaMensagem(m.em, agora);
-            const novoDia = i === 0 || diaDaMensagem(c.mensagens[i - 1].em, agora) !== dia;
-            const daPessoa = m.de === "pessoa";
-            return (
-              <li key={i} className={`flex flex-col ${daPessoa ? "items-start" : "items-end"}`}>
-                {novoDia && (
-                  <span className="my-2 self-center rounded-pill bg-surface-300 px-3 py-0.5 text-caption text-ink-muted">{dia}</span>
-                )}
-                <div
-                  className={`flex max-w-[88%] flex-col gap-1 rounded-lg px-3 py-2 text-body-sm shadow-card ${
-                    daPessoa ? "rounded-tl-sm bg-surface-200" : m.de === "equipe" ? "rounded-tr-sm bg-terra-soft" : "rounded-tr-sm bg-tom-servico"
-                  }`}
-                >
-                  {!daPessoa && (
-                    <span className="text-caption font-semibold text-ink-muted">{m.de === "equipe" ? "Equipe" : "Publike (automático)"}</span>
+      {vaga ? (
+        <div className="flex flex-1 flex-col gap-2 overflow-y-auto bg-surface-100 px-3 py-3">
+          <button
+            type="button"
+            onClick={() => setVaga(false)}
+            className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-pill border border-line-strong bg-surface-200 px-3 text-label hover:bg-surface-100"
+          >
+            <ArrowLeft aria-hidden className="size-4" />
+            Voltar à conversa
+          </button>
+          <PrepararVagaNaConversa
+            conversa={c.chave}
+            aberta={janela}
+            depois={async () => {
+              setVaga(false);
+              await recarregar();
+            }}
+          />
+        </div>
+      ) : (
+        <div className="flex-1 overflow-y-auto bg-surface-100 px-3 py-3">
+          <ol className="flex flex-col gap-1.5">
+            {c.mensagens.map((m, i) => {
+              const { texto: t, botoes } = m.de === "pessoa" ? { texto: m.texto, botoes: [] } : separarBotoes(m.texto);
+              const dia = diaDaMensagem(m.em, agora);
+              const novoDia = i === 0 || diaDaMensagem(c.mensagens[i - 1].em, agora) !== dia;
+              const daPessoa = m.de === "pessoa";
+              return (
+                <li key={i} className={`flex flex-col ${daPessoa ? "items-start" : "items-end"}`}>
+                  {novoDia && (
+                    <span className="my-2 self-center rounded-pill bg-surface-300 px-3 py-0.5 text-caption text-ink-muted">{dia}</span>
                   )}
-                  <TextoDoWhatsapp texto={t} />
-                  {botoes.length > 0 && (
-                    <span className="mt-1 flex flex-col gap-1 border-t border-line pt-1.5">
-                      {botoes.map((b) => (
-                        <span key={b} className="text-center text-label text-cerrado-text">
-                          {b}
-                        </span>
-                      ))}
-                    </span>
-                  )}
-                  <span className="self-end text-caption text-ink-muted tabular-nums">{horaDaMensagem(m.em)}</span>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-        <div ref={fim} />
-      </div>
+                  <div
+                    className={`flex max-w-[88%] flex-col gap-1 rounded-lg px-3 py-2 text-body-sm shadow-card ${
+                      daPessoa ? "rounded-tl-sm bg-surface-200" : m.de === "equipe" ? "rounded-tr-sm bg-terra-soft" : "rounded-tr-sm bg-tom-servico"
+                    }`}
+                  >
+                    {!daPessoa && (
+                      <span className="text-caption font-semibold text-ink-muted">{m.de === "equipe" ? "Equipe" : "Publike (automático)"}</span>
+                    )}
+                    <TextoDoWhatsapp texto={t} />
+                    {botoes.length > 0 && (
+                      <span className="mt-1 flex flex-col gap-1 border-t border-line pt-1.5">
+                        {botoes.map((b) => (
+                          <span key={b} className="text-center text-label text-cerrado-text">
+                            {b}
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                    <span className="self-end text-caption text-ink-muted tabular-nums">{horaDaMensagem(m.em)}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          <div ref={fim} />
+        </div>
+      )}
       {erro && (
         <p role="alert" className="px-3 pt-2 text-body-sm text-danger">
           {erro}
@@ -353,6 +377,7 @@ function Conversa({
         </p>
       )}
       <form
+        hidden={vaga}
         className="flex items-end gap-2 border-t border-line p-2"
         onSubmit={(ev) => {
           ev.preventDefault();
@@ -373,6 +398,15 @@ function Conversa({
           });
         }}
       >
+        <button
+          type="button"
+          onClick={() => setVaga(true)}
+          title="Preparar vaga: cole o texto, confira e mande com o botão de publicar"
+          aria-label="Preparar vaga"
+          className="grid size-11 shrink-0 place-items-center rounded-full border border-line-strong bg-surface-200 text-ink hover:bg-surface-100"
+        >
+          <BriefcaseBusiness aria-hidden className="size-5" />
+        </button>
         <textarea
           rows={2}
           maxLength={4000}

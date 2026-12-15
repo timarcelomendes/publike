@@ -239,7 +239,8 @@ export function resumoDaVaga(v: RascunhoConvite) {
     );
   const experiencia = v.experiencia && v.experiencia !== "sem" ? nomeExperiencia(v.experiencia) : null;
   const pede = [
-    nomeEscolaridade(v.escolaridade_minima),
+    // "Técnico" sozinho parecia o cargo (15/12/2026: "Pede: Técnico", na vaga de técnico do IMD Laboratório)
+    v.escolaridade_minima === "tecnico" ? "Curso técnico" : nomeEscolaridade(v.escolaridade_minima),
     experiencia ? `experiência de ${experiencia.replace(/^Pelo menos /, "").replace(/ ou mais$/, "+")}` : null,
     v.cnh ? `CNH ${v.cnh}` : null,
   ].filter(Boolean) as string[];

@@ -113,7 +113,7 @@ export async function configVagasWhatsapp(banco: ClienteBanco, chave: string): P
 }
 
 /** O modelo da leitura (Admin › IA › "Ler currículo e vaga"). */
-async function modeloDaLeitura() {
+export async function modeloDaLeitura() {
   const { data } = await criarClientePublico().rpc("config_publica");
   return modeloPara(data?.[0], "ler");
 }
@@ -496,6 +496,109 @@ export async function vagaPreparadaDeNovo(
   }
   const r = respostaDasVagas(textos, rascunhos, n, COMECO_DE_NOVO.replace(", e dá para publicar aqui mesmo, sem entrar no site", ""));
   return { texto: r.texto, botao: { titulo: r.botao, caminho: caminhoDaVagaDoWhatsapp(primeiro, r.lote) } };
+}
+
+// --- As vagas que a equipe monta na conversa (15/12/2026) ------------------------------------------------------------
+// Marcelo, com a Maria Eduarda do IMD Laboratório: o robô cortou as três jornadas da vaga, ela pediu para falar com
+// alguém, e a equipe combinou "vou gerar o link e você confirma os dados e clica em publicar". Admin › WhatsApp ›
+// Conversas › Preparar vaga: a equipe cola o texto, confere e manda; a pessoa recebe como a vaga que o robô lê.
+
+/** O começo da mensagem quando quem montou foi a equipe, com o que a pessoa contou. */
+export const TEXTOS_DA_EQUIPE: Partial<Record<ChaveTextoVagas, string>> = {
+  intro: "Pronto! Montei a sua vaga com o que você me passou:",
+  lote: "Pronto! Montei as {n} vagas com o que você me passou:",
+};
+
+/**
+ * A mensagem das vagas montadas pela equipe: com o "Sim, publicar" (ou "Sim, publicar as N"), a pergunta do lugar
+ * quando falta, ou, sem o cargo, o link do site. O salário e o horário que ficaram de fora a equipe já combinou com a
+ * pessoa: não entram no "Faltou dizer".
+ */
+export function mensagemDasVagasDaEquipe(
+  personalizados: Partial<Record<ChaveTextoVagas, string>>,
+  vagas: RascunhoConvite[],
+  tokens: string[],
+): MensagemDoLembrete {
+  const textos = { ...personalizados, ...TEXTOS_DA_EQUIPE };
+  const n = vagas.length;
+  const combinado = ["o salário", "o horário"];
+  const comCargo = vagas.every((v) => (v.titulo ?? "").trim().length >= 5);
+  if (comCargo && vagas.every(podePublicarAqui)) {
+    const r = respostaDasVagas(textos, vagas, n, "", combinado, { publicarAqui: true });
+    return { texto: r.texto, botoes: n === 1 ? botoesDaVagaPreparada(tokens[0]) : botoesDoLotePreparado(tokens[0], n) };
+  }
+  if (comCargo && vagas.some(semLugar)) {
+    const r = respostaDasVagas(textos, vagas, n, "", combinado, { perguntarLugar: true });
+    return { texto: r.texto, botoes: botoesDoLugar(tokens[0], n) };
+  }
+  const r = respostaDasVagas(textos, vagas, n, "", combinado);
+  return { texto: r.texto, botao: { titulo: r.botao, caminho: caminhoDaVagaDoWhatsapp(tokens[0], r.lote) } };
+}
+
+/**
+ * As vagas de antes que ainda não foram publicadas saem da conversa (migração 20280116120000): as montadas de novo
+ * ficam no lugar delas, e o lembrete e a pergunta do lugar não voltam à vaga errada. Sem a migração, ficam.
+ */
+export async function substituirVagasDeAntes(banco: ClienteBanco, chave: string, conversa: string, lote: string) {
+  const { error } = await banco.rpc("servidor_whatsapp_vagas_substituidas", {
+    p_chave: chave,
+    p_conversa: conversa,
+    p_lote: lote,
+  });
+  if (error && error.code !== "PGRST202") console.error("Publike: as vagas de antes não saíram da conversa:", error.message);
+}
+
+/**
+ * Guarda as vagas montadas pela equipe como uma leitura da conversa (as de antes, sem publicar, saem) e manda para a
+ * pessoa, como o robô manda a vaga lida. Quem publica, quando ela toca em "Sim, publicar", é o automático.
+ */
+export async function mandarVagasDaEquipe(p: {
+  cfg: ConfigMeta;
+  banco: ClienteBanco;
+  chave: string;
+  conversa: string;
+  numero: string;
+  vagas: RascunhoConvite[];
+  empresa: string | null;
+}): Promise<{ ok: true; n: number; texto: string } | { ok: false; erro: string }> {
+  const config = await configVagasWhatsapp(p.banco, p.chave);
+  if (!config) return { ok: false, erro: "O Publicar pelo WhatsApp está desligado (Admin › Publicar pelo WhatsApp)." };
+  const vagas = lugarDoLote(p.vagas.slice(0, 10));
+  const { data, error } = await p.banco.rpc("servidor_whatsapp_leitura", {
+    p_chave: p.chave,
+    p_conversa: p.conversa,
+    p_numero: p.numero,
+    p_fonte: "texto",
+    p_resultado: "vaga",
+    p_empresa: p.empresa?.trim().slice(0, 120) || null,
+    p_motivo: "montada pela equipe",
+    p_vagas: vagas as unknown as Json,
+    p_midias: [],
+  });
+  const gravada = (data ?? null) as unknown as { lote?: string; vagas?: { token: string }[] } | null;
+  const tokens = (gravada?.vagas ?? []).map((v) => v.token);
+  if (error || !gravada?.lote || tokens.length !== vagas.length) {
+    console.error("Publike: as vagas montadas pela equipe não ficaram guardadas:", error?.message);
+    return { ok: false, erro: "Não deu para guardar as vagas. Tente de novo." };
+  }
+  const m = mensagemDasVagasDaEquipe(config.textos, vagas, tokens);
+  const r = m.botoes
+    ? await enviarComBotoes(p.cfg, p.numero, m.texto, m.botoes)
+    : await enviarComLink(p.cfg, p.numero, m.texto, {
+        titulo: m.botao!.titulo,
+        url: `${urlDosEmails() ?? SITE_URL}${m.botao!.caminho}`,
+      });
+  if (!r.ok) return { ok: false, erro: `A Meta recusou: ${r.erro}` };
+  await substituirVagasDeAntes(p.banco, p.chave, p.conversa, gravada.lote);
+  const marca = m.botoes ? `[Botões: ${m.botoes.map((b) => b.titulo).join(" · ")}]` : `[Botão: ${m.botao!.titulo}]`;
+  await p.banco.rpc("servidor_whatsapp_conversa_saida", {
+    p_chave: p.chave,
+    p_conversa: p.conversa,
+    p_texto: `${m.texto}\n\n${marca}`,
+    p_wamid: r.wamid,
+    p_perfil: "contratar",
+  });
+  return { ok: true, n: vagas.length, texto: m.texto };
 }
 
 // --- O lembrete da vaga que não foi ao ar (migração 20270926120000) ------------------------------------------------
