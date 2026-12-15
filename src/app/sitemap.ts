@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { MODO_DEMO, SITE_URL } from "@/lib/config";
 import { CATEGORIAS } from "@/lib/constantes";
 import { CONTEUDOS } from "@/lib/conteudos";
+import { perguntasRespondidas } from "@/lib/servidor/comunidade-dados";
 import { noticiasPublicadas } from "@/lib/servidor/noticias";
 import {
   caminhoDaBusca,
@@ -207,6 +208,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/curriculo-simples`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE_URL}/quem-contrata-perto`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${SITE_URL}/cursos`, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${SITE_URL}/comunidade`, changeFrequency: "daily", priority: 0.7 },
     { url: `${SITE_URL}/seguro-desemprego`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE_URL}/calculadora-rescisao`, changeFrequency: "monthly", priority: 0.7 },
     ...CASOS_RESCISAO.map((c) => ({
@@ -244,6 +246,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: f.ultima ? new Date(f.ultima).toISOString() : undefined,
       changeFrequency: "daily" as const,
       priority: f.vagas > 0 ? 0.7 : 0.5,
+    })),
+    // as perguntas respondidas da comunidade (migração 20280114120000)
+    ...(await perguntasRespondidas(null, 100)).map((p) => ({
+      url: `${SITE_URL}/comunidade/${p.id}`,
+      lastModified: new Date(p.respondida_em).toISOString(),
+      changeFrequency: "weekly" as const,
+      priority: 0.6,
     })),
     ...(await noticiasPublicadas(500)).map((n) => ({
       url: `${SITE_URL}/noticias/${n.slug}`,

@@ -8,14 +8,17 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 const ROBO =
   /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|lighthouse|headless|curl|wget|python|axios|node-fetch|go-http|java\/|okhttp/i;
 
-export type TelaContada = "desafio" | "descobrir";
+export type TelaContada = "desafio" | "descobrir" | "comunidade";
+
+const TELAS: readonly TelaContada[] = ["desafio", "descobrir", "comunidade"];
 
 /**
- * Alguém abriu o Desafio ou o Descobrir (migração 20271219120000): conta por dia, sem guardar quem foi (o código do
- * dia, como o contador do site). Chamada pelo navegador depois que a tela aparece; a troca de tela pelo menu conta.
+ * Alguém abriu o Desafio, o Descobrir ou a comunidade (migrações 20271219120000 e 20280114120000): conta por dia, sem
+ * guardar quem foi (o código do dia, como o contador do site). Chamada pelo navegador depois que a tela aparece; a troca
+ * de tela pelo menu conta.
  */
 export async function contarVisitaDeTela(tela: TelaContada): Promise<void> {
-  if (MODO_DEMO || (tela !== "desafio" && tela !== "descobrir")) return;
+  if (MODO_DEMO || !TELAS.includes(tela)) return;
   const h = await headers();
   const navegador = h.get("user-agent") ?? "";
   if (ROBO.test(navegador)) return;

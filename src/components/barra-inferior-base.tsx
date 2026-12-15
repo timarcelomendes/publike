@@ -10,12 +10,12 @@ import {
   Plus,
   Store,
   UserSearch,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { plural } from "@/lib/formato";
 import type { ModoPainel } from "@/lib/modo-painel";
-import { IconeDoDesafio } from "./desafio/icone";
 
 export type AbaInferior = "inicio" | "segunda" | "terceira" | "publicar" | "mensagens" | "painel" | "entrar" | null;
 
@@ -38,12 +38,12 @@ export type Item = {
 };
 
 /**
- * A segunda aba muda com o modo da conta: quem procura trabalho (e o visitante) tem o Desafio Publike (07/12/2026, no
- * lugar do Descobrir, que tinha umas 23 aberturas por dia e foi para o menu da conta); quem contrata, os candidatos;
- * quem presta serviço, os pedidos.
+ * A segunda aba muda com o modo da conta: quem procura trabalho (e o visitante) tem a Comunidade (14/12/2026, no lugar
+ * do Desafio Publike, que fica dentro dela; o Desafio tinha entrado no lugar do Descobrir em 07/12/2026); quem
+ * contrata, os candidatos; quem presta serviço, os pedidos.
  */
 export const SEGUNDA: Record<ModoPainel, { href: string; nome: string; icone: LucideIcon }> = {
-  trabalhar: { href: "/desafio", nome: "Desafio", icone: IconeDoDesafio },
+  trabalhar: { href: "/comunidade", nome: "Comunidade", icone: Users },
   contratar: { href: "/painel/caixa", nome: "Candidatos", icone: Inbox },
   servicos: { href: "/painel/anuncios?tipo=servico", nome: "Pedidos", icone: ClipboardList },
 };
@@ -144,8 +144,8 @@ function Numero({ n, leitor }: { n: number; leitor?: string }) {
 }
 
 /**
- * O selo do Desafio em cima do ícone: "Novo" para quem nunca abriu (ao lado das cartas, sem cobrir o ícone); o ponto
- * quando saiu um desafio novo.
+ * O selo da Comunidade em cima do ícone: "Novo" para quem nunca abriu (ao lado do ícone, sem cobrir); o ponto quando
+ * saiu um desafio novo.
  */
 function SeloDoDesafio({ selo }: { selo: "novo" | "ponto" }) {
   return selo === "novo" ? (

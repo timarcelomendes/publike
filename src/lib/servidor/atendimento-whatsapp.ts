@@ -3,6 +3,7 @@ import { enderecoCompleto } from "@/lib/recrutamento";
 import { fraseDaEntrevista } from "@/lib/whatsapp";
 import { vagaDaAreaContabil } from "@/lib/paginas-busca";
 import { textoDaAjuda } from "@/lib/ajuda";
+import { temaDoTexto } from "@/lib/comunidade";
 import { BAIRROS } from "@/lib/bairros";
 import {
   CURSOS_DE_COMECO,
@@ -375,6 +376,8 @@ type Plano = {
   acao: "responder" | "buscar_vagas" | "equipe" | "silencio";
   link: NomeDoLink | "nenhum";
   busca: Busca;
+  /** a pergunta da comunidade que a resposta usou (o número na lista que foi para a IA); 0: nenhuma */
+  comunidade?: number;
 };
 
 const ESQUEMA = {
@@ -382,9 +385,10 @@ const ESQUEMA = {
   schema: {
     type: "object",
     additionalProperties: false,
-    required: ["resposta", "perfil", "acao", "link", "busca"],
+    required: ["resposta", "perfil", "acao", "link", "busca", "comunidade"],
     properties: {
       resposta: { type: "string" },
+      comunidade: { type: "integer" },
       perfil: { type: "string", enum: ["trabalho", "contratar", "indefinido"] },
       acao: {
         type: "string",
@@ -2410,6 +2414,71 @@ function depoisDasVagas(sobram: number) {
 
 const POR_NADA = "Por nada! 😊 Qualquer coisa, é só chamar.";
 
+// --- A comunidade (14/12/2026; claude/plano-comunidade.md) ------------------------------------------------------
+// As perguntas já respondidas na comunidade do site: as que combinam com o que a pessoa escreveu vão junto para a IA,
+// que responde com elas, e o botão leva à pergunta no site, com a resposta de quem é da área.
+
+export type DaComunidade = { id: string; area: string; texto: string; resposta: string | null };
+
+let comunidadeGuardada: { em: number; lista: DaComunidade[] } | null = null;
+
+/** As respondidas (guardadas por 10 minutos neste servidor). Sem a migração ou com erro, as de antes ou nenhuma. */
+async function respondidasDaComunidade(banco: ClienteBanco, chave: string): Promise<DaComunidade[]> {
+  if (comunidadeGuardada && Date.now() - comunidadeGuardada.em < 10 * 60_000) return comunidadeGuardada.lista;
+  const { data, error } = await banco.rpc("servidor_comunidade_respondidas", { p_chave: chave, p_limite: 60 });
+  const lista = error ? (comunidadeGuardada?.lista ?? []) : ((data ?? []) as DaComunidade[]).filter((p) => p.resposta);
+  comunidadeGuardada = { em: Date.now(), lista };
+  return lista;
+}
+
+/** Para os testes: esquece as guardadas. */
+export function esquecerComunidade() {
+  comunidadeGuardada = null;
+}
+
+const PALAVRAS_QUE_NAO_CONTAM = new Set(
+  (
+    "para pela pelo como pode posso tenho tem qual quais esse essa isso este esta aqui mais muito muita sobre quero " +
+    "queria saber trabalho trabalhar vaga vagas emprego empresa fazer preciso precisa normal quando onde porque " +
+    "entao voce voces minha meus minhas obrigado obrigada tarde noite publike gente alguem alguma algum ainda " +
+    "tambem depois antes agora hoje"
+  ).split(" "),
+);
+
+/** As palavras que contam numa frase: sem acento, com 4 letras ou mais (ou números), fora as do dia a dia. */
+function palavrasQueContam(t: string) {
+  const conta = (w: string) => (w.length >= 4 || /^\d{2,}$/.test(w)) && !PALAVRAS_QUE_NAO_CONTAM.has(w);
+  return new Set(simples(t).split(" ").filter(conta));
+}
+
+/**
+ * Até 3 perguntas respondidas que combinam com o que a pessoa escreveu: 2 palavras em comum, ou o mesmo assunto
+ * (golpe, direitos, escala...) e 1 palavra. As que mais combinam primeiro.
+ */
+export function perguntasParecidas(texto: string, lista: DaComunidade[]): DaComunidade[] {
+  const daPessoa = palavrasQueContam(texto);
+  if (!daPessoa.size) return [];
+  const tema = temaDoTexto(texto);
+  return lista
+    .map((p) => {
+      let comuns = 0;
+      for (const w of palavrasQueContam(p.texto)) if (daPessoa.has(w)) comuns++;
+      return { p, pontos: comuns + (tema && temaDoTexto(p.texto) === tema ? 1 : 0), comuns };
+    })
+    .filter((x) => x.comuns >= 1 && x.pontos >= 2)
+    .sort((a, b) => b.pontos - a.pontos)
+    .slice(0, 3)
+    .map((x) => x.p);
+}
+
+/** O bloco das perguntas da comunidade na mensagem para a IA (vazio sem nenhuma). */
+function blocoDaComunidade(lista: DaComunidade[]) {
+  if (!lista.length) return "";
+  const itens = lista.map((p, i) => `${i + 1}. Pergunta: ${p.texto}\n   Resposta: ${(p.resposta ?? "").slice(0, 900)}`);
+  const titulo = "Perguntas já respondidas na comunidade do Publike (por quem tem 2 anos ou mais na área, ou pela equipe):";
+  return `\n\n${titulo}\n${itens.join("\n")}`;
+}
+
 // --- A IA -------------------------------------------------------------------------------------------------------
 
 /** As instruções da IA: sempre as mesmas (o que muda vai em `contexto`), para o Claude guardar e cobrar menos. */
@@ -2454,6 +2523,8 @@ Fora de buscar_vagas, "busca" vai com texto, cidade, bairro e fora vazios, funco
 O botão (campo "link")
 - vagas: ver as vagas no ar. publicar: publicar uma vaga. curriculo: fazer o currículo do zero ou mudar o que já está no Publike. enviarCurriculo: a pessoa já tem o currículo pronto (PDF, foto, Word) e vai mandar o arquivo; use este, e nunca curriculo, quando ela disser que tem. empresas: o que o Publike oferece a quem contrata, com os planos. ajuda: as perguntas e respostas do site. entrar: entrar na conta. nenhum: sem botão.
 - Escolha um só quando a pessoa precisar abrir o site para fazer o que vocês falaram. Na dúvida, nenhum. Não repita o botão que foi na sua mensagem anterior (o histórico mostra entre colchetes os botões que foram junto; não escreva colchetes).
+
+"comunidade": quando a mensagem traz "Perguntas já respondidas na comunidade do Publike" e uma delas responde o que a pessoa perguntou, responda com o que a resposta de lá diz, nas suas palavras, e ponha o número dela aqui; senão, 0. O botão da pergunta vai junto sozinho: não escreva link e escolha "nenhum" em "link".
 
 "perfil": trabalho, contratar ou indefinido, pelo que a conversa mostra até agora.
 Assunto que não é trabalho nem o Publike: diga com gentileza que por aqui você só ajuda com o Publike.
@@ -3892,12 +3963,15 @@ export async function atenderConversa(
   // dela. Quem não quer a vaga ("não, obrigado", "já contratamos") ouve só a resposta
   const vagaEsperando = naVaga && !recusaAVaga(textos.join(" ")) ? await passoDaVagaPendente() : null;
   const passoDaVaga = vagaEsperando?.passo ?? null;
+  // as perguntas da comunidade que combinam com o que a pessoa escreveu (quem contrata, não)
+  const daComunidade =
+    e.perfil === "contratar" ? [] : perguntasParecidas(textos.join(" "), await respondidasDaComunidade(banco, chave));
   try {
     const { texto } = await chamarIA({
       uso: "whatsapp_atendimento",
       modelo,
       sistema: instrucoes(),
-      mensagem: `${contexto(e, jaFalou, agora, vagasPorAqui, passoDaVaga ? vagaEsperando!.vaga : null)}\n\n${transcricao(e.historico.length ? e.historico : [{ de: "pessoa", texto: m.texto }])}`,
+      mensagem: `${contexto(e, jaFalou, agora, vagasPorAqui, passoDaVaga ? vagaEsperando!.vaga : null)}${blocoDaComunidade(daComunidade)}\n\n${transcricao(e.historico.length ? e.historico : [{ de: "pessoa", texto: m.texto }])}`,
       maxTokens: 600,
       esquema: ESQUEMA,
       tempoLimite: 20_000,
@@ -4039,6 +4113,14 @@ export async function atenderConversa(
   // Marcelo: "que o usuário entenda que é como se fosse um anexo do currículo")
   const botao = escolhido === LINKS.curriculo && vaiMandarOCurriculo(textos.join(" "), resposta) ? LINKS.enviarCurriculo : escolhido;
   const menuJaFoi = respostas.some((x) => x.texto.includes("[Botões:"));
+  // a resposta veio de uma pergunta da comunidade: o botão leva a ela, com a resposta de quem é da área (no lugar do
+  // da Ajuda; outro botão que a conversa pediu fica)
+  const daPergunta = plano.comunidade ? daComunidade[plano.comunidade - 1] : undefined;
+  if (daPergunta && (!botao || botao === LINKS.ajuda))
+    return saida(`${resposta}\n\nEssa dúvida já foi respondida na comunidade do Publike, por quem é da área.`, {
+      perfil,
+      botao: { titulo: "Ver na comunidade", caminho: `/comunidade/${daPergunta.id}` },
+    });
   return saida(resposta, {
     perfil,
     botao,

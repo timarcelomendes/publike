@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import type { ModoPainel } from "@/lib/modo-painel";
 import { abaDoCaminho } from "./barra-inferior-ativa";
 import { abasDoTopo, type AbaInferior, type NumerosDaBarra } from "./barra-inferior-base";
-import { useSeloDoDesafio } from "./desafio/no-menu";
+import { useSeloDaComunidade } from "./desafio/no-menu";
 import { useMensagensNovas } from "./numero-do-chat";
 
 /**
@@ -65,7 +65,7 @@ export function NavDaConta({
 }: {
   modo: ModoPainel;
   numeros: NumerosDaBarra;
-  /** a semana do desafio no ar (o ponto no Desafio, como na barra de baixo) */
+  /** a semana do desafio no ar (o ponto na Comunidade, como na barra de baixo) */
   desafioNoAr?: string | null;
 }) {
   const caminho = usePathname() ?? "";
@@ -73,7 +73,7 @@ export function NavDaConta({
   // o número das mensagens acompanha o Chat (chega mensagem, a pessoa lê)
   const mensagens = useMensagensNovas(numeros.mensagens ?? 0);
   const ativa = abaDoTopo(caminho, tipo, modo);
-  const selo = useSeloDoDesafio(desafioNoAr);
+  const selo = useSeloDaComunidade(desafioNoAr);
   return (
     <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">
       {abasDoTopo(modo, { ...numeros, mensagens }).map((a) => (

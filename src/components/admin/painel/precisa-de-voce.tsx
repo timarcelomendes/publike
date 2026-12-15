@@ -41,6 +41,34 @@ async function denunciasDasConversas(c: ClienteBanco): Promise<{ canal: string; 
   return Array.isArray(data) ? (data as { canal: string; criado_em: string }[]) : [];
 }
 
+type ComunidadeParaOlhar = { olhar: number; sugeridas: number; esperando: number };
+
+/**
+ * A comunidade (migração 20280114120000): o que a IA reteve ou não revisou, as sugeridas da equipe que esperam o OK e
+ * as perguntas sem resposta há mais de 48 horas (só a equipe responde onde não tem Referência).
+ */
+async function comunidadeParaOlhar(c: ClienteBanco, agora: number): Promise<ComunidadeParaOlhar | null> {
+  const { data, error } = await c.rpc("admin_comunidade");
+  if (error) {
+    if (error.code !== "PGRST202") console.error(`Publike: não deu para ler a comunidade: ${error.message}`);
+    return null;
+  }
+  type P = { estado: string; criada_em: string; respondida_em: string | null; respostas: { estado: string }[] };
+  const perguntas = ((data as { perguntas?: P[] } | null)?.perguntas ?? []) as P[];
+  const limite = agora - HORAS_ESPERA * 3600e3;
+  return {
+    olhar: perguntas.filter(
+      (p) =>
+        p.estado === "retida" ||
+        p.estado === "pendente" ||
+        p.respostas.some((r) => r.estado === "retida" || r.estado === "pendente"),
+    ).length,
+    sugeridas: perguntas.filter((p) => p.estado === "sugerida").length,
+    esperando: perguntas.filter((p) => p.estado === "no_ar" && !p.respondida_em && Date.parse(p.criada_em) < limite)
+      .length,
+  };
+}
+
 async function alertasDoSistema(c: ClienteBanco): Promise<AlertaDoSistema[]> {
   const { data, error } = await c.rpc("admin_alertas_do_sistema");
   if (error) {
@@ -52,18 +80,20 @@ async function alertasDoSistema(c: ClienteBanco): Promise<AlertaDoSistema[]> {
 
 export async function PrecisaDeVoce({ agora }: { agora: number }) {
   const c = criarClienteAdmin();
-  const [saude, respostas, chaves, config, n, esperando, paradas, alertas, selos, conversas] = await Promise.all([
-    saudeDoSite(c),
-    respostasNovasDaEquipe(c),
-    listarChavesServidor(c),
-    configDoSite(c),
-    resumoDoAdmin(),
-    empresasComGenteEsperando(c, agora).catch(() => null),
-    vagasParadas(c, agora).catch(() => null),
-    alertasDoSistema(c).catch(() => []),
-    selosNoAdmin(c).catch(() => null),
-    denunciasDasConversas(c).catch(() => []),
-  ]);
+  const [saude, respostas, chaves, config, n, esperando, paradas, alertas, selos, conversas, comunidade] =
+    await Promise.all([
+      saudeDoSite(c),
+      respostasNovasDaEquipe(c),
+      listarChavesServidor(c),
+      configDoSite(c),
+      resumoDoAdmin(),
+      empresasComGenteEsperando(c, agora).catch(() => null),
+      vagasParadas(c, agora).catch(() => null),
+      alertasDoSistema(c).catch(() => []),
+      selosNoAdmin(c).catch(() => null),
+      denunciasDasConversas(c).catch(() => []),
+      comunidadeParaOlhar(c, agora).catch(() => null),
+    ]);
 
   const itens: Item[] = [];
   const saudeItens = saude ? itensDaSaude(saude, agora) : [];
@@ -154,6 +184,23 @@ export async function PrecisaDeVoce({ agora }: { agora: number }) {
       titulo: `${plural(n.perfis.agencias_a_verificar, "agência espera", "agências esperam")} o CNPJ`,
       apoio: "Verificada, a agência pode ter mais vagas no ar",
       href: "/admin/usuarios?filtro=agencias_a_verificar",
+    });
+  }
+  // a comunidade (migração 20280114120000): um item só, com o que pede a equipe
+  if (comunidade && comunidade.olhar + comunidade.sugeridas + comunidade.esperando > 0) {
+    const partes = [
+      comunidade.olhar ? plural(comunidade.olhar, "retida ou sem revisão", "retidas ou sem revisão") : null,
+      comunidade.sugeridas ? plural(comunidade.sugeridas, "sugerida espera o OK", "sugeridas esperam o OK") : null,
+      comunidade.esperando
+        ? `${plural(comunidade.esperando, "pergunta", "perguntas")} sem resposta há mais de ${HORAS_ESPERA} h`
+        : null,
+    ].filter(Boolean);
+    itens.push({
+      chave: "comunidade",
+      numero: comunidade.olhar + comunidade.sugeridas + comunidade.esperando,
+      titulo: "Comunidade: perguntas para olhar",
+      apoio: partes.join("; "),
+      href: "/admin/comunidade",
     });
   }
   // as denúncias nas conversas, com os avisos automáticos de golpe no chat (migração 20271124120000)

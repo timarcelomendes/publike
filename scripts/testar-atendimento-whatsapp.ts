@@ -67,6 +67,8 @@ let cvPerguntasPedidas: any[] = [];
 let cvGuardados: any[] = [];
 let procuras: any[] = [];
 let preenchidasNoAr: string[] = [];
+// as perguntas respondidas na comunidade (14/12/2026, migração 20280114120000)
+let comunidadeNoAr: any[] = [];
 // o PDF que a pessoa mandou (25/11/2026: a Arlete): o tamanho que a Meta diz e os primeiros bytes do arquivo
 let pdfTamanho = 120_000;
 let pdfComeco = "%PDF-1.7\n";
@@ -475,6 +477,8 @@ async function main() {
       }
       // o teto do mês (migração 20270808120000)
       if (nome === "servidor_whatsapp_teto") return { data: teto, error: null };
+      // a comunidade (migração 20280114120000)
+      if (nome === "servidor_comunidade_respondidas") return { data: comunidadeNoAr, error: null };
       // as funções sem vaga (migração 20270822120000)
       if (nome === "servidor_procura_sem_vaga") {
         procuras.push(args);
@@ -4117,6 +4121,68 @@ async function main() {
     conferir(cw.perguntaDoEstagio(contabil, { escolaridade: "superior", curso: "Ciências Contábeis" }, "2026-12-02") === null, "candidatura: formado, nada (a empresa decide)");
     conferir(cw.perguntaDoEstagio(null, { escolaridade: "superior_incompleto" }, "2026-12-02") === null, "candidatura: fora do estágio, nada");
     conferir(cw.perguntaDoEstagio(contabil, null, "2026-12-02") === null, "candidatura: sem currículo, nada");
+  }
+
+  // --- A comunidade (14/12/2026; claude/plano-comunidade.md): a dúvida já respondida no site vai para a IA, e o botão
+  // leva à pergunta ------------------------------------------------------------------------------------------------
+  {
+    const golpe = {
+      id: "c0de0001-0000-4000-8000-000000000002",
+      area: "geral",
+      texto: "Pediram R$ 89 pelo curso do Jovem Aprendiz. É normal?",
+      resposta: "Não. No Jovem Aprendiz de verdade, o curso é de graça para o jovem. Se pedirem dinheiro, é golpe.",
+    };
+    const demissao = {
+      id: "c0de0001-0000-4000-8000-000000000001",
+      area: "geral",
+      texto: "Pedi demissão. Tenho direito ao seguro-desemprego?",
+      resposta: "Não. O seguro-desemprego é para quem foi demitido sem justa causa.",
+    };
+    const entrevista = {
+      id: "c0de0001-0000-4000-8000-000000000007",
+      area: "cozinha",
+      texto: "Como é a entrevista para auxiliar de cozinha?",
+      resposta: "Costuma ser rápida, no próprio restaurante, e muitas pedem um teste na hora.",
+    };
+    const lista = [demissao, golpe, entrevista];
+    const parecidas = (t: string) => a.perguntasParecidas(t, lista).map((p) => p.id);
+    conferir(parecidas("pediram 89 reais pelo curso do jovem aprendiz, é normal?")[0] === golpe.id, "comunidade: o curso pago acha o golpe");
+    conferir(parecidas("pedi demissao, tenho direito ao seguro desemprego?")[0] === demissao.id, "comunidade: a demissão acha o seguro");
+    conferir(parecidas("como é a entrevista de auxiliar de cozinha?")[0] === entrevista.id, "comunidade: a entrevista de cozinha");
+    conferir(parecidas("tem vaga de motorista no setor bueno?").length === 0, "comunidade: vaga de motorista não puxa pergunta");
+    conferir(parecidas("oi, tudo bem?").length === 0, "comunidade: o oi não puxa pergunta");
+
+    comunidadeNoAr = lista;
+    a.esquecerComunidade();
+    // o número é o da lista que foi para a IA (só as parecidas: aqui, a do golpe)
+    respostaIA = ia("Não é normal. No Jovem Aprendiz de verdade, o curso não é cobrado do jovem: não pague.", {
+      perfil: "trabalho",
+      comunidade: 1,
+    });
+    const pergunta = "pediram 89 reais pelo curso do jovem aprendiz, é normal?";
+    r = await rodar(pergunta, { perfil: "trabalho", historico: [...procurando, { de: "pessoa", texto: pergunta }] });
+    const pedido = JSON.stringify([...pedidosIA, ...pedidosClaude]);
+    conferir(
+      pedido.includes("1. Pergunta: Pediram R$ 89 pelo curso") && !pedido.includes("Pergunta: Pedi demissão"),
+      "comunidade: a pergunta parecida vai para a IA",
+    );
+    conferir(
+      botao(r.msgs[0]) === "Ver na comunidade" &&
+        String(r.msgs[0]?.interactive?.action?.parameters?.url ?? "").includes(`/comunidade/${golpe.id}`) &&
+        corpo(r.msgs[0]).endsWith("Essa dúvida já foi respondida na comunidade do Publike, por quem é da área."),
+      "comunidade: a resposta com o botão da pergunta",
+      r.msgs,
+    );
+    // a IA não usou a comunidade: a resposta normal, sem o botão
+    respostaIA = ia("Não é normal: não pague nada.", { perfil: "trabalho", comunidade: 0 });
+    r = await rodar(pergunta, { perfil: "trabalho", historico: [...procurando, { de: "pessoa", texto: pergunta }] });
+    conferir(botao(r.msgs[0]) !== "Ver na comunidade" && corpo(r.msgs[0]) === "Não é normal: não pague nada.", "comunidade: sem usar, sem botão", r.msgs);
+    // quem contrata não recebe as perguntas
+    respostaIA = ia("Certo.", { perfil: "contratar" });
+    r = await rodar(pergunta, { perfil: "contratar", historico: [{ de: "pessoa", texto: pergunta }] });
+    conferir(!JSON.stringify([...pedidosIA, ...pedidosClaude]).includes("1. Pergunta:"), "comunidade: quem contrata, sem as perguntas");
+    comunidadeNoAr = [];
+    a.esquecerComunidade();
   }
 
   console.log(falhas ? `\n${falhas} de ${total} conferências falharam.` : `${total} conferências, todas certas.`);

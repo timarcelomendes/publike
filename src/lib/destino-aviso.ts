@@ -54,6 +54,8 @@ export function destinoDoAviso(n: AvisoComDestino, usuarioId: string) {
   // o Desafio Publike (migração 20271214120000): o desafio da semana e o resultado do domingo
   if (n.tipo === "desafio_semana") return n.link ?? "/desafio";
   if (n.tipo === "desafio_resultado") return n.link ?? "/desafio/resultado";
+  // responderam a pergunta na comunidade (migração 20280114120000): a pergunta (o link vem do banco)
+  if (n.tipo === "comunidade_resposta") return n.link?.startsWith("/comunidade/") ? n.link : "/comunidade";
   // a vaga que combina com o currículo de quem está pronto (migração 20271104120000)
   if (n.tipo === "vaga_combina") return n.link ?? (n.anuncio_id ? `/anuncio/${n.anuncio_id}` : "/?tipo=vaga");
   // o mês no Publike (migração 20271019120000): as vagas, para marcar quem foi contratado

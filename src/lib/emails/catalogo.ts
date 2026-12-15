@@ -73,6 +73,8 @@ const QUEM: Record<string, QuemRecebe[]> = {
   // o Desafio Publike (migração 20271214120000)
   desafio_semana: ["procura"],
   desafio_resultado: ["procura"],
+  // a primeira resposta à pergunta na comunidade (migração 20280114120000)
+  comunidade_resposta: ["procura"],
   // a vaga que combina com quem está pronto (migração 20271104120000)
   vaga_combina: ["procura"],
   // deu match no contato direto e não chamou (migração 20271109120000)

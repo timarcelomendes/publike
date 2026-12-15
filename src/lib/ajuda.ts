@@ -157,6 +157,10 @@ export const TEMAS_AJUDA: TemaAjuda[] = [
         p: "Presto serviço (diarista, pedreiro, manicure…). Como apareço?",
         r: "Monte sua vitrine em “Meus serviços”: o que você faz, o preço, fotos dos trabalhos e onde atende. Quando alguém quiser contratar, chega um aviso. Aceitou, deu match. Os serviços ficam 90 dias no ar, e salvar de novo renova.",
       },
+      {
+        p: "O que é a Comunidade?",
+        r: "É onde ficam as dúvidas de trabalho respondidas por quem é da área: direitos, entrevista, escala, golpe, primeiro emprego e o dia a dia de cada função. Qualquer pessoa lê, mesmo sem conta. Para perguntar, entre e toque em “Fazer uma pergunta”: ela aparece sem o seu nome, e você recebe um aviso quando alguém responder. Quem responde são as Referências, que têm 2 anos ou mais na área pelo currículo, e a equipe do Publike. Tem 2 anos ou mais numa área? Conte no currículo e você também responde. O Desafio da semana fica lá dentro.",
+      },
     ],
   },
   {

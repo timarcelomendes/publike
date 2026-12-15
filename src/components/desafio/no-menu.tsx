@@ -51,3 +51,36 @@ export function MarcarDesafioVisto({ semana }: { semana: string | null }) {
   }, [semana]);
   return null;
 }
+
+// A Comunidade no menu (14/12/2026, claude/plano-comunidade.md): a aba entrou no lugar do Desafio, que fica dentro dela.
+// Quem nunca abriu a comunidade vê "Novo"; depois, o ponto do desafio da semana, como antes.
+const CHAVE_COMUNIDADE = "publike_comunidade_vista";
+
+function lerComunidadeVista(): string | null {
+  try {
+    return window.localStorage.getItem(CHAVE_COMUNIDADE);
+  } catch {
+    return ANTES;
+  }
+}
+
+/** "novo": nunca abriu a comunidade; "ponto": saiu um desafio depois da última visita ao Desafio (ou à comunidade). */
+export function useSeloDaComunidade(noAr: string | null): SeloDoMenu | null {
+  const vista = useSyncExternalStore(acompanhar, lerComunidadeVista, () => ANTES);
+  const desafio = useSeloDoDesafio(noAr);
+  if (vista === ANTES) return null;
+  if (vista === null) return "novo";
+  return desafio === "ponto" ? "ponto" : null;
+}
+
+/** Na comunidade: guarda que a pessoa abriu (o "Novo" some) e apaga o selo do menu. */
+export function MarcarComunidadeVista() {
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(CHAVE_COMUNIDADE) !== null) return;
+      window.localStorage.setItem(CHAVE_COMUNIDADE, "1");
+      window.dispatchEvent(new Event(MUDOU));
+    } catch {}
+  }, []);
+  return null;
+}

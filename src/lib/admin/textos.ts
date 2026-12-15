@@ -123,6 +123,7 @@ export const NOMES_MODELOS_EMAIL: Record<string, string> = {
   curriculo_semana: "O currículo na semana (toda semana)",
   desafio_semana: "Desafio Publike: saiu o desafio da semana (segunda, 12h)",
   desafio_resultado: "Desafio Publike: o resultado (domingo, 18h)",
+  comunidade_resposta: "Comunidade: responderam a sua pergunta (para quem perguntou, na primeira resposta)",
   vaga_combina: "Uma vaga combina com o seu currículo (para quem está pronto)",
   chamar_empresa: "Chame a empresa no WhatsApp (deu match no contato direto e não chamou)",
   vaga_parada: "Vaga parada: 48 horas sem candidato no sino, 60 horas por e-mail (o que falta e como divulgar)",

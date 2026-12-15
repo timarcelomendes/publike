@@ -96,6 +96,9 @@ export function Rodape() {
           <Link href="/seguro-desemprego" className={link}>
             Seguro-desemprego: tenho direito?
           </Link>
+          <Link href="/comunidade" className={link}>
+            Comunidade: dúvidas de trabalho
+          </Link>
           <Link href="/calculadora-rescisao" className={link}>
             Calculadora de rescisão
           </Link>

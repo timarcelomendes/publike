@@ -3627,6 +3627,55 @@ export type Database = {
         Args: { p_chave: string; p_dica: string; p_publicar: boolean; p_motivo: string };
         Returns: undefined;
       };
+      // a comunidade (migração 20280114120000)
+      comunidade_perguntas: {
+        Args: { p_area?: string | null; p_limite?: number };
+        Returns: {
+          id: string;
+          area: string;
+          tema: string | null;
+          texto: string;
+          respondida_em: string | null;
+          respostas: number;
+          quem: string;
+          da_equipe: boolean;
+          funcao: string | null;
+        }[];
+      };
+      comunidade_pergunta: { Args: { p_id: string }; Returns: Json };
+      comunidade_fazer_pergunta: { Args: { p_area: string; p_texto: string; p_tema?: string | null }; Returns: string };
+      comunidade_responder: { Args: { p_pergunta: string; p_texto: string }; Returns: string };
+      comunidade_ajudou: { Args: { p_resposta: string }; Returns: Json };
+      comunidade_minhas_perguntas: {
+        Args: Record<string, never>;
+        Returns: { id: string; area: string; texto: string; estado: string; criada_em: string; respostas: number }[];
+      };
+      comunidade_para_responder: {
+        Args: { p_limite?: number };
+        Returns: { id: string; area: string; tema: string | null; texto: string; criada_em: string; respostas: number }[];
+      };
+      servidor_comunidade_item: {
+        Args: { p_chave: string; p_tipo: string; p_id: string };
+        Returns: { texto: string; pergunta: string; area: string; estado: string }[];
+      };
+      servidor_comunidade_moderar: {
+        Args: { p_chave: string; p_tipo: string; p_id: string; p_publicar: boolean; p_motivo: string };
+        Returns: undefined;
+      };
+      servidor_comunidade_respondidas: {
+        Args: { p_chave: string; p_limite?: number };
+        Returns: { id: string; area: string; texto: string; resposta: string | null }[];
+      };
+      admin_comunidade: { Args: Record<string, never>; Returns: Json };
+      admin_comunidade_pergunta: {
+        Args: { p_id: string; p_estado: string; p_texto?: string | null; p_area?: string | null; p_tema?: string | null };
+        Returns: undefined;
+      };
+      admin_comunidade_responder: { Args: { p_pergunta: string; p_texto: string }; Returns: string };
+      admin_comunidade_resposta: {
+        Args: { p_id: string; p_estado: string; p_texto?: string | null };
+        Returns: undefined;
+      };
       desafio_minhas_dicas: {
         Args: Record<string, never>;
         Returns: { resposta_id: string; texto: string; funcao: string; meses: number | null; criada_em: string }[];

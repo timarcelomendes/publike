@@ -59,6 +59,7 @@ import { ContarImpulso } from "@/components/anuncio/contar-impulso";
 import { BotaoCompartilhar } from "@/components/anuncio/compartilhar";
 import { QuadroIndicar } from "@/components/anuncio/indicar";
 import { AtalhosDaVaga, SecaoComentarios } from "@/components/anuncio/secao-comentarios";
+import { DuvidasNaVaga } from "@/components/comunidade/na-vaga";
 import { IndicarNaJanela } from "@/components/anuncio/indicar-por-email";
 import { codigoDaPessoa } from "@/lib/indicacao";
 import { BotaoSeguir } from "@/components/social/botoes";
@@ -1070,6 +1071,12 @@ async function DetalheAnuncio({
           {vaga && (
             <Suspense fallback={null}>
               <SecaoComentarios anuncioId={anuncio.id} agora={agora} />
+            </Suspense>
+          )}
+          {/* as dúvidas da área na comunidade (claude/plano-comunidade.md): quem vai se candidatar lê o que é a função */}
+          {vaga && !proprio && (
+            <Suspense fallback={null}>
+              <DuvidasNaVaga titulo={anuncio.titulo} className="mt-8" />
             </Suspense>
           )}
 
