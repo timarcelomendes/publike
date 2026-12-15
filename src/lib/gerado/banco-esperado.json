@@ -517,7 +517,8 @@
   "20280111120000_desafio_aprovar_lotes",
   "20280112120000_whatsapp_rascunhos",
   "20280113120000_whatsapp_so_o_que_a_pessoa_espera",
-  "20280114120000_comunidade"
+  "20280114120000_comunidade",
+  "20280115120000_resposta_pelas_pessoas"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -4688,7 +4689,7 @@
   "f|public.responder_se_respondeu(p_anuncio uuid, p_resposta text)": "7a14460566",
   "f|public.responder_vencimento_pelo_link(p_token text, p_resposta text)": "90586bfe70",
   "f|public.responsaveis_das_contas(p_contas uuid[])": "299344ed3b",
-  "f|public.resposta_de_quem_publica(p_autores uuid[])": "8731b81c22",
+  "f|public.resposta_de_quem_publica(p_autores uuid[])": "e59460a764",
   "f|public.respostas_do_chat_da_vaga(p_anuncio uuid)": "7874617cc6",
   "f|public.respostas_recentes_das_vagas(p_ids uuid[])": "190b6e7b1d",
   "f|public.resumo_das_visitas()": "c8ee5295e1",

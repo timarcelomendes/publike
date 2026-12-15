@@ -3,7 +3,8 @@
 // respondidas e a mediana do tempo, só para quem tem 5 curtidas ou mais. Com a migração
 // 20270302120000, também a parte das respondidas sem ninguém clicar (automáticas) e, delas,
 // as do contato direto (aceita na hora): o texto deixa claro quando foi automático. Com a 20270415120000, só os últimos
-// 30 dias, e "parado" quando ninguém da conta abre o Publike há mais de 7 dias (aí o texto não promete o prazo).
+// 30 dias, e "parado" quando ninguém da conta abre o Publike há mais de 7 dias (aí o texto não promete o prazo). Com a
+// 20280115120000, o que as pessoas dizem em "A empresa te respondeu?" (pessoas), para o feed (pontosDeResposta).
 
 export type Resposta = {
   taxa: number;
@@ -14,6 +15,11 @@ export type Resposta = {
   diretas?: number | null;
   /** a conta (e a equipe) não abre o Publike há mais de 7 dias (migração 20270415120000) */
   parado?: boolean | null;
+  /**
+   * das respostas de "A empresa te respondeu?" (90 dias), a parte que disse sim (0 a 1); null: menos de 5 respostas,
+   * ou o banco ainda não diz (migração 20280115120000)
+   */
+  pessoas?: number | null;
 };
 
 /** Uma linha de resposta_de_quem_publica (sem a migração 20270302120000, sem as automáticas). */
@@ -23,6 +29,7 @@ export function lerResposta(r: {
   automaticas?: number | null;
   diretas?: number | null;
   parado?: boolean | null;
+  te_taxa?: number | null;
 }): Resposta {
   return {
     taxa: Number(r.taxa),
@@ -30,6 +37,7 @@ export function lerResposta(r: {
     automaticas: r.automaticas == null ? null : Number(r.automaticas),
     diretas: r.diretas == null ? null : Number(r.diretas),
     parado: r.parado ?? null,
+    pessoas: r.te_taxa == null ? null : Number(r.te_taxa),
   };
 }
 

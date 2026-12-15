@@ -129,6 +129,30 @@ async function main() {
       r.relevanciaParaVoce({ ...servico, selos: null }, r.SEM_SINAIS, null, AGORA),
     "serviço não ganha pontos de selo",
   );
+  // a resposta de quem publica (migração 20280115120000): o contato direto abre na hora e contava como resposta em 0
+  // hora; com metade ou mais das respostas automáticas, valem as pessoas ("A empresa te respondeu?")
+  const direto = { taxa: 1, horas: 0, automaticas: 1 };
+  conferir(r.pontosDeResposta({ ...direto, pessoas: null }) === 0, "contato direto sem 5 respostas das pessoas: nada");
+  conferir(r.pontosDeResposta({ ...direto, pessoas: 0.1 }) === -6, "contato direto e as pessoas sem resposta: desce");
+  conferir(
+    r.pontosDeResposta({ ...direto, pessoas: 0.5 }) === 0,
+    "contato direto e metade das pessoas com resposta: nada",
+  );
+  conferir(r.pontosDeResposta({ ...direto, pessoas: 0.8 }) === 6, "contato direto e as pessoas com resposta: sobe");
+  conferir(r.pontosDeResposta({ ...direto }) === 0, "contato direto, banco sem a migração: nada (não sobe mais)");
+  conferir(r.pontosDeResposta({ taxa: 1, horas: 5, automaticas: 0.2, pessoas: 0 }) === 6, "pelo painel, vale o painel");
+  conferir(
+    r.pontosDeResposta({ taxa: 0.2, horas: null }) === -6,
+    "pelo painel, sem as automáticas no banco: vale o painel",
+  );
+  const naoResponde = { ...semSelo, id: "nao", autor_id: "c", resposta: { ...direto, pessoas: 0.1 } };
+  const responde = { ...semSelo, id: "sim", autor_id: "d", resposta: { ...direto, pessoas: 0.9 } };
+  const ordemResposta = r.ordenarPorRelevancia([naoResponde, semSelo, responde], r.SEM_SINAIS, new Map(), AGORA);
+  conferir(
+    ordemResposta.map((a) => a.id).join() === "sim,sem,nao",
+    "no mesmo lugar, quem as pessoas dizem que responde vem antes, e quem não responde vem depois",
+    ordemResposta.map((a) => a.id),
+  );
 
   // --- 3. O painel: o que falta ------------------------------------------------------------------------------------
   const situacao = (x: any = {}) =>

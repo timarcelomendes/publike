@@ -67,6 +67,9 @@ let cvPerguntasPedidas: any[] = [];
 let cvGuardados: any[] = [];
 let procuras: any[] = [];
 let preenchidasNoAr: string[] = [];
+// quem não responde (15/12/2026): as contas das vagas de atendente e as que as pessoas dizem que não respondem
+let autoresDasAtendentes = false;
+let naoRespondem = new Set<string>();
 // as perguntas respondidas na comunidade (14/12/2026, migração 20280114120000)
 let comunidadeNoAr: any[] = [];
 // o PDF que a pessoa mandou (25/11/2026: a Arlete): o tamanho que a Meta diz e os primeiros bytes do arquivo
@@ -125,6 +128,13 @@ globalThis.fetch = (async (url: any, init: any) => {
   if (u.includes("/rpc/config_publica"))
     return json([{ ia_melhorar_texto: true, ia_modelo: modeloEscolhido, ia_modelos: {}, ia_apelido: null }]);
   if (u.includes("/rpc/ia_reserva")) return json(false);
+  // o contato direto (todas automáticas) e as pessoas dizendo que a empresa não respondeu: 1 sim em 10
+  if (u.includes("/rpc/resposta_de_quem_publica"))
+    return json(
+      ((corpo?.p_autores ?? []) as string[])
+        .filter((id) => naoRespondem.has(id))
+        .map((id) => ({ autor_id: id, taxa: 1, horas: 0, automaticas: 1, diretas: 1, parado: false, te_taxa: 0.1 })),
+    );
   if (u.includes("/rpc/buscar_anuncios")) {
     buscas.push(corpo);
     if (semVagaNenhuma) return json([]);
@@ -139,7 +149,11 @@ globalThis.fetch = (async (url: any, init: any) => {
     // TI (04/12/2026): a vaga de suporte técnico do currículo salvo
     if (t === "suporte técnico") return json([vaga("5e", "Suporte técnico em automação comercial")]);
     // atendimento ao público não está em título nenhum; atendente está
-    if (t === "atendente") return json([vaga("7", "Atendente de loja"), vaga("e", "Atendente de balcão")]);
+    if (t === "atendente")
+      return json([
+        vaga("7", "Atendente de loja", autoresDasAtendentes ? { autor_id: "loja" } : {}),
+        vaga("e", "Atendente de balcão", autoresDasAtendentes ? { autor_id: "balcao" } : {}),
+      ]);
     // garçom de freela: um anúncio de quem procura (fica fora) e uma vaga de verdade
     if (t === "garçom" && corpo.p_regime === "freelance")
       return json([vaga("5", "Sou garçom freelancer, responsável e pontual", { regime: "freelance" }), vaga("6", "Garçom para eventos", { regime: "freelance" })]);
@@ -1995,6 +2009,34 @@ async function main() {
       !a.funcoesEquivalentes("atendente de caixa").includes("atendente"),
     "atendente e atendimento ao público são o mesmo trabalho",
   );
+  // quem não responde vai para o fim da lista, sem sair dela (15/12/2026; a régua do "Para você", pontosDeResposta)
+  const antesDaResposta = corpo(r.msgs[0]);
+  autoresDasAtendentes = true;
+  naoRespondem = new Set(["loja"]);
+  r = await rodar("atendimento ao público, setor oeste", {
+    perfil: "trabalho",
+    historico: [...procurando, { de: "pessoa", texto: "atendimento ao público, setor oeste" }],
+  });
+  const comResposta = corpo(r.msgs[0]);
+  conferir(
+    antesDaResposta.indexOf("*Atendente de loja*") < antesDaResposta.indexOf("*Atendente de balcão*") &&
+      comResposta.indexOf("*Atendente de balcão*") >= 0 &&
+      comResposta.indexOf("*Atendente de balcão*") < comResposta.indexOf("*Atendente de loja*"),
+    "a vaga de quem não responde vai para o fim da lista, sem sair dela",
+    comResposta,
+  );
+  naoRespondem = new Set(["outra"]);
+  r = await rodar("atendimento ao público, setor oeste", {
+    perfil: "trabalho",
+    historico: [...procurando, { de: "pessoa", texto: "atendimento ao público, setor oeste" }],
+  });
+  conferir(
+    corpo(r.msgs[0]).indexOf("*Atendente de loja*") < corpo(r.msgs[0]).indexOf("*Atendente de balcão*"),
+    "quem responde (ou não tem as respostas) fica onde estava",
+    corpo(r.msgs[0]),
+  );
+  autoresDasAtendentes = false;
+  naoRespondem = new Set();
 
   // o link curto de quem veio do anúncio: a letra da campanha antes do código (21/11/2026: no fim, ficava estranho)
   conferir(

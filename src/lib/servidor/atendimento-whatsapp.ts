@@ -25,6 +25,8 @@ import { pareceVaga } from "@/lib/leitura-de-vagas";
 import { comOrigem } from "@/lib/origem";
 import { ONDE_FUNCIONA } from "@/lib/pracas";
 import { chaveBairro, chavesDaRegiao, criarLocal, pontoDoLocal, type Local } from "@/lib/regioes";
+import { pontosDeResposta } from "@/lib/relevancia";
+import { lerResposta } from "@/lib/resposta";
 import type { ClienteBanco } from "@/lib/supabase/admin";
 import { criarClientePublico } from "@/lib/supabase/servidor";
 import type { Json } from "@/lib/supabase/tipos-banco";
@@ -1251,9 +1253,15 @@ async function procurarVagas(
       : { p_raio_km: 60, p_ordem: "recentes" };
   // longe: as cidades em volta, da mais perto para a mais longe (sem lugar, em volta de Goiânia)
   const longe = { ...(centro ? { p_lat: centro.lat, p_lng: centro.lng } : {}), p_raio_km: 100, p_ordem: "perto", p_por_distancia: true };
-  type Anuncio = { id: string; titulo: string; bairro: string | null; cidade: string | null; distancia_km?: number | null } & Parameters<
-    typeof valorDoAnuncio
-  >[0];
+  type Anuncio = {
+    id: string;
+    titulo: string;
+    bairro: string | null;
+    cidade: string | null;
+    distancia_km?: number | null;
+    /** a vaga confidencial vem sem ele */
+    autor_id?: string | null;
+  } & Parameters<typeof valorDoAnuncio>[0];
   // o jeito pedido; sem vaga nenhuma desse jeito, a busca solta o jeito e diz isso (20/11/2026; Marcelo, com "auxiliar
   // de serviços gerais de diária" sem resposta e duas vagas de auxiliar de serviços gerais com carteira no ar)
   const jeitosPedidos = (busca.jeito ?? []).filter((j) => j !== "qualquer");
@@ -1282,6 +1290,22 @@ async function procurarVagas(
         .limit(1000);
       return new Set(error ? [] : (data ?? []).map((x) => x.id));
     })());
+  // quem não responde (a régua do "Para você", pontosDeResposta): as vagas dessa conta vão para o fim da lista, sem
+  // sair dela (15/12/2026, claude/plano-filtro-antes-do-whatsapp.md, Parte 3). Cada conta é lida uma vez por busca;
+  // na falha, ninguém desce
+  const naoResponde = new Map<string, boolean>();
+  const quemRespondePrimeiro = async <T extends { autor_id?: string | null }>(lista: T[]) => {
+    const faltam = [...new Set(lista.flatMap((a) => (a.autor_id && !naoResponde.has(a.autor_id) ? [a.autor_id] : [])))];
+    if (faltam.length) {
+      const { data, error } = await criarClientePublico().rpc("resposta_de_quem_publica", { p_autores: faltam });
+      const descem = new Set(
+        (error ? [] : (data ?? [])).filter((r) => pontosDeResposta(lerResposta(r)) < 0).map((r) => r.autor_id),
+      );
+      for (const id of faltam) naoResponde.set(id, descem.has(id));
+    }
+    const desce = (a: T) => Boolean(a.autor_id && naoResponde.get(a.autor_id));
+    return lista.some(desce) ? [...lista.filter((a) => !desce(a)), ...lista.filter(desce)] : lista;
+  };
   const tentar = async (
     texto: string | null,
     lugar: Record<string, unknown>,
@@ -1306,7 +1330,7 @@ async function procurarVagas(
     // quem não quer carteira assinada não recebe vaga CLT nem quando a busca solta o jeito (10/12/2026: "Não quero
     // assinar carteira" recebeu três vagas CLT)
     const filtro = semCarteira && !jeitos.includes("sem_carteira") ? [...jeitos, "sem_carteira" as const] : jeitos;
-    if (!filtro.length || !lista.length) return lista;
+    if (!filtro.length || !lista.length) return quemRespondePrimeiro(lista);
     // o que a busca não traz (a experiência, PCD, o modelo e a jornada), para o filtro do jeito
     const { data: mais } = await criarClientePublico()
       .from("anuncios")
@@ -1316,7 +1340,7 @@ async function procurarVagas(
         lista.map((a) => a.id),
       );
     const porId = new Map(((mais ?? []) as ({ id: string } & Vinda)[]).map((x) => [x.id, x]));
-    return lista.filter((a) => vagaDoJeito({ ...a, ...porId.get(a.id) }, filtro));
+    return quemRespondePrimeiro(lista.filter((a) => vagaDoJeito({ ...a, ...porId.get(a.id) }, filtro)));
   };
 
   /** `km`: das mais perto, de qualquer função (a distância vai na linha) */

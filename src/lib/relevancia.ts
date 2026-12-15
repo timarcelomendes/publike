@@ -1,6 +1,7 @@
 import { outraArea, type Aderencia } from "./aderencia";
 import { pontosDaArea, semAcento, type QuemProcura } from "./descobrir";
 import { chaveBairro } from "./regioes";
+import type { Resposta } from "./resposta";
 import { pontosDosSelos, type Selos } from "./selos";
 
 // "Relevantes para você", na linha do tempo: a ordem de cada pessoa, e não a mesma para todos. Conta o
@@ -67,7 +68,7 @@ export type AnuncioParaRelevancia = {
   /** as curtidas da vaga (o número e a hora da última), para os pontos "em alta" */
   emAlta?: { total: number; ultima: string } | null;
   /** como quem publicou responde as curtidas (`resposta_de_quem_publica`; só com 5 curtidas ou mais) */
-  resposta?: { taxa: number; horas: number | null } | null;
+  resposta?: Pick<Resposta, "taxa" | "horas" | "automaticas" | "pessoas"> | null;
   /** o Publike perguntou se a vaga continua aberta e ninguém respondeu em 3 dias (migração 20271003120000) */
   semResposta?: boolean;
   /** os selos de quem publicou (migração 20271004120000): sobe um pouco, sem passar o que está perto ou combina mais */
@@ -120,9 +121,18 @@ export function pontosEmAlta(c: { total: number; ultima: string } | null | undef
 /**
  * Quem responde (−6 a 6): a vaga de quem responde 7 de cada 10 curtidas em até 2 dias sobe (o mesmo selo de quem
  * responde rápido); a de quem quase não responde desce. Sem o número (menos de 5 curtidas), nada.
+ * Quando metade ou mais das respostas pelo painel é automática (o contato direto abre na hora e contava como resposta
+ * em 0 hora), valem as pessoas: 7 de cada 10 dizem sim em "A empresa te respondeu?", sobe; menos de 3, desce; menos de
+ * 5 respostas delas, nada (migração 20280115120000; 15/12/2026, 43 das 44 contas com os +6 eram assim).
  */
-export function pontosDeResposta(r: { taxa: number; horas: number | null } | null | undefined) {
+export function pontosDeResposta(r: Pick<Resposta, "taxa" | "horas" | "automaticas" | "pessoas"> | null | undefined) {
   if (!r) return 0;
+  // a resposta quase toda automática (o contato direto abre na hora): vale o que as pessoas dizem
+  if ((r.automaticas ?? 0) >= 0.5) {
+    if (r.pessoas == null) return 0;
+    if (r.pessoas >= 0.7) return 6;
+    return r.pessoas < 0.3 ? -6 : 0;
+  }
   if (r.taxa >= 0.7 && r.horas !== null && r.horas <= 48) return 6;
   return r.taxa < 0.3 ? -6 : 0;
 }
