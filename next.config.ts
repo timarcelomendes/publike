@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { APP_NA_PLAY, PAGINA_DO_APP } from "./src/lib/android";
 
 // Política de conteúdo (CSP): diz ao navegador de onde a página pode carregar scripts, estilos, imagens e conexões.
 // Duas partes (02/12/2026, claude/seguranca-o-que-melhorar.md, item 7):
@@ -100,6 +101,10 @@ const nextConfig: NextConfig = {
       // a Rota do currículo virou "Quem contrata perto" (16/11/2026): os links dos avisos, dos e-mails e das cópias
       { source: "/rota-do-curriculo", destination: "/quem-contrata-perto", permanent: true },
       { source: "/rota-do-curriculo/:id", destination: "/quem-contrata-perto/:id", permanent: true },
+      // o app no Google Play (15/12/2026): o endereço curto (o comunicado no sino só aceita caminho do site) e os
+      // convites do teste fechado, que acabou. O <Link> do sino também chega lá: o Next sai do site pelo navegador.
+      { source: PAGINA_DO_APP, destination: APP_NA_PLAY, permanent: false },
+      { source: "/testar-app", destination: PAGINA_DO_APP, permanent: true },
     ];
   },
   async headers() {

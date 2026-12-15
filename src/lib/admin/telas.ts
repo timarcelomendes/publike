@@ -35,7 +35,6 @@ export const GRUPOS_ADMIN: {
       { href: "/admin/convites", nome: "Convites" },
       { href: "/admin/receita", nome: "Base da Receita" },
       { href: "/admin/moderadores", nome: "Moderadores" },
-      { href: "/admin/testadores", nome: "Testadores do app" },
     ],
   },
   {

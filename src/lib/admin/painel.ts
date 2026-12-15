@@ -10,7 +10,6 @@ import {
   motivosDeEncerramento,
   numerosDeHoje,
   numerosDoPainel,
-  numerosDoTesteApp,
   origensDasContas,
   portasDeEntrada,
   presencaNoSite,
@@ -31,7 +30,6 @@ import type { Metas } from "@/lib/admin/indicadores";
 import { custoTotalDaIA, usoPorFuncionalidade } from "@/lib/admin/custo-ia";
 import type { Encerramento, NumerosDeHoje } from "@/components/admin/numeros-do-painel";
 import type { AbaDoPainel } from "@/components/admin/painel/abas";
-import { TESTE_FECHADO } from "@/lib/android";
 import { criarClienteAdmin, type ClienteBanco } from "@/lib/supabase/admin";
 
 // Os dados de cada aba do Painel do admin (claude/plano-indicadores-do-admin.md): cada aba lê só o que mostra.
@@ -249,7 +247,6 @@ export type DadosDoPainel = {
   /** por onde entraram as contas novas (migração 20270802120000), com o título das vagas */
   entradas?: (EntradaContas & { titulo?: string })[] | null;
   receita?: Receita | null;
-  testeApp?: Awaited<ReturnType<typeof numerosDoTesteApp>> | null;
 };
 
 /** O resumo do admin uma vez por pedido: o menu (no layout) e o Painel leem o mesmo. */
@@ -332,11 +329,7 @@ export async function dadosDaAba(aba: AbaDoPainel, agora: number, filtro: Filtro
       return { filtro, n, metricas, encerramentos, indicadores, oferta, hoje: await numerosDeHoje(c, n, agora) };
     }
     case "volta": {
-      const [metricas, testeApp] = await Promise.all([
-        metricasDeProduto(c),
-        TESTE_FECHADO ? numerosDoTesteApp(c) : Promise.resolve(null),
-      ]);
-      return { filtro, metricas, testeApp };
+      return { filtro, metricas: await metricasDeProduto(c) };
     }
     case "dinheiro": {
       const [receita, dinheiro, origens] = await Promise.all([

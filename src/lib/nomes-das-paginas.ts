@@ -90,7 +90,6 @@ const NOMES: Record<string, string> = {
   "/sugerir": "Sugestões e erros",
   "/talentos": "Talentos",
   "/talentos/[id]": "Página do talento",
-  "/testar-app": "Teste do app",
   "/testes": "Meus testes",
   "/testes/[id]": "Fazer um teste",
   "/vagas/[cidade]": "Vagas na cidade",

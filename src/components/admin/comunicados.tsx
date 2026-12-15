@@ -101,7 +101,7 @@ export function FormComunicado({
         nome="link"
         erro={erros.link}
         opcional
-        ajuda="Uma página do site, começando com / (ex.: /testar-app?de=sino). Com link, quem já recebeu um comunicado com o mesmo link não recebe de novo."
+        ajuda="Uma página do site, começando com / (ex.: /curriculo-simples). Com link, quem já recebeu um comunicado com o mesmo link não recebe de novo."
       >
         <input
           {...ligarCampo("link", erros.link, true)}
@@ -112,7 +112,7 @@ export function FormComunicado({
           }}
           autoComplete="off"
           spellCheck={false}
-          placeholder="/testar-app?de=sino"
+          placeholder="/curriculo-simples"
           className={classesEntrada}
         />
       </Campo>

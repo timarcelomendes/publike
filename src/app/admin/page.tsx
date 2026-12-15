@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { EsqueletoAdmin } from "@/components/admin/esqueleto";
-import { ContasNoApp } from "@/components/admin/numeros-teste-app";
+import { ContasNoApp } from "@/components/admin/contas-no-app";
 import { AbasDoPainel, abaDoPainel, type AbaDoPainel } from "@/components/admin/painel/abas";
 import { Periodo, paramsDoFiltro } from "@/components/admin/painel/periodo";
 import { ConteudoDaAba } from "@/components/admin/painel/conteudo";
@@ -12,7 +12,6 @@ import { Secao } from "@/components/admin/ui";
 import { configDoSite, registroDaEquipe, ultimoResumo } from "@/lib/admin/dados";
 import { dadosDaAba, filtroDoPainel, type FiltroDoPainel } from "@/lib/admin/painel";
 import { descreverAcao } from "@/lib/admin/textos";
-import { TESTE_FECHADO } from "@/lib/android";
 import { primeiro, tempoRelativo } from "@/lib/formato";
 import { telasNoSite } from "@/lib/servidor/telas-do-admin";
 import { criarClienteAdmin, ehAdminLocal } from "@/lib/supabase/admin";
@@ -79,7 +78,7 @@ async function Aba({ aba, agora, filtro }: { aba: AbaDoPainel; agora: number; fi
           <PrecisaDeVoce agora={agora} />
         </Suspense>
       )}
-      <ConteudoDaAba aba={aba} d={d} admin extra={aba === "volta" && TESTE_FECHADO ? <ContasNoApp c={c} /> : null} />
+      <ConteudoDaAba aba={aba} d={d} admin extra={aba === "volta" ? <ContasNoApp c={c} /> : null} />
       {aba === "visao" && <ResumoERegistro agora={agora} />}
     </div>
   );

@@ -24,7 +24,6 @@ import {
   SecaoPresenca,
   UltimosTrintaDias,
 } from "@/components/admin/numeros-do-painel";
-import { NumerosDoTesteApp } from "@/components/admin/numeros-teste-app";
 import { Secao } from "@/components/admin/ui";
 import type { DadosDoPainel, Indicadores, LinhaOferta, OfertaProcura } from "@/lib/admin/painel";
 import { formatarMoeda, formatarNumero, plural } from "@/lib/formato";
@@ -101,7 +100,6 @@ export function ConteudoDaAba({
       return (
         <>
           {d.metricas && <UsoDasContas m={d.metricas} />}
-          {d.testeApp && <NumerosDoTesteApp linhas={d.testeApp} />}
           {extra}
           <ComoContamos />
         </>

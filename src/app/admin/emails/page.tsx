@@ -822,7 +822,7 @@ function Catalogo({
   );
 }
 
-/** Os convites que saem por outras telas: o da empresa de fora (Admin › Convites) e o dos testadores. */
+/** O convite que sai por outra tela: o da empresa de fora (Admin › Convites). */
 function ForaDaFila({ catalogo, agora }: { catalogo: LinhaDoCatalogo[] | null; agora: number }) {
   const convite = catalogo?.find((l) => l.chave === "convite_convidado");
   return (
@@ -855,14 +855,6 @@ function ForaDaFila({ catalogo, agora }: { catalogo: LinhaDoCatalogo[] | null; a
             </Link>
           </p>
         </div>
-      </Secao>
-      <Secao
-        titulo="Convite dos testadores do app"
-        descricao="O convite do teste fechado na Play abre o WhatsApp ou o programa de e-mail do seu computador, com a mensagem pronta, e você envia. Por isso ele não passa pelo Publike nem entra nos números daqui."
-      >
-        <Link href="/admin/testadores" className="text-label underline underline-offset-2">
-          Abrir os testadores
-        </Link>
       </Secao>
     </>
   );

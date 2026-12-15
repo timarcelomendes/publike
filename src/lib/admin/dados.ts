@@ -990,14 +990,7 @@ export async function emailsPorDia(c: ClienteBanco, dias = 7) {
   return data ?? [];
 }
 
-/** Os números da página do teste do app (/testar-app), por passo e origem. null: banco sem a migração. */
-export async function numerosDoTesteApp(c: ClienteBanco, dias = 30) {
-  const { data, error } = await c.rpc("admin_numeros_teste_app", { p_dias: dias });
-  if (error) return null;
-  return data ?? [];
-}
-
-/** Quem já abriu o Publike pelo app Android (aceitou o teste e instalou). null: banco sem a migração 20270119120000. */
+/** Quem já abriu o Publike pelo app Android da Play. null: banco sem a migração 20270119120000. */
 export async function contasNoApp(c: ClienteBanco) {
   const { data, error } = await c.rpc("admin_contas_no_app");
   if (error) return null;

@@ -622,7 +622,7 @@ function erroDoComunicado(error: { code?: string; message: string }, publico: st
   return mensagemDeErro(error);
 }
 
-/** O link do comunicado: só caminho do site ("/testar-app?de=sino"), ou nenhum. undefined: inválido. */
+/** O link do comunicado: só caminho do site ("/curriculo-simples"), ou nenhum. undefined: inválido. */
 function linkDoComunicado(valor: string) {
   if (!valor) return null;
   return /^\/([^/\\]|$)/.test(valor) && !/\s/.test(valor) && valor.length <= 300 ? valor : undefined;
@@ -657,7 +657,7 @@ export async function enviarComunicado(_anterior: EstadoForm, formData: FormData
     return {
       ok: false,
       erro: "Confira o link.",
-      erros: { link: "Use um caminho do site, começando com / (ex.: /testar-app)." },
+      erros: { link: "Use um caminho do site, começando com / (ex.: /curriculo-simples)." },
     };
   }
   const { data: total, error } = await c.rpc("admin_enviar_comunicado", {

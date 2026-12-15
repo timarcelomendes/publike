@@ -6,16 +6,16 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { avisoDeCookiesFechado } from "./aviso-cookies";
 import { classesBotao } from "./ui/botao";
-import { PAGINA_DO_TESTE, TESTE_FECHADO } from "@/lib/android";
+import { APP_NA_PLAY } from "@/lib/android";
 import { EVENTO_PEDIDO } from "@/lib/instalar";
 
-// "Instale o app do Publike" (PWA).
-//   Android e computador (Chrome, Edge, Samsung): o navegador oferece instalar e o
-//   botão "Instalar" abre a janela dele, em um toque.
+// "Instale o app do Publike".
+//   Android: o app do Google Play (o próprio site em tela cheia); o "Instalar" abre a página dele na Play.
+//   Computador (Chrome, Edge): o navegador oferece instalar o site (PWA) e o botão "Instalar" abre a
+//   janela dele, em um toque.
 //   iPhone e iPad: a Apple não deixa o site instalar sozinho; mostramos o caminho
 //   (Compartilhar → Adicionar à Tela de Início).
 //   Safari no Mac: Arquivo → Adicionar ao Dock.
-//   Android durante o teste fechado da Play (TESTE_FECHADO): leva ao /testar-app, para instalar pela Play.
 // O convite aparece sozinho uma vez (depois de alguns segundos no site); quem toca
 // em "Agora não" só vê de novo em 30 dias. O "Instalar o app" do rodapé abre sempre.
 
@@ -59,7 +59,7 @@ export function ehAndroid() {
 
 function jeitoDeInstalar(): Jeito {
   if (emTelaCheia()) return "instalado";
-  if (TESTE_FECHADO && ehAndroid()) return "play";
+  if (ehAndroid()) return "play";
   lerPedidoAntecipado();
   if (pedido) return "botao";
   const ua = navigator.userAgent;
@@ -102,12 +102,9 @@ function lerPedidoAntecipado() {
   }
 }
 
-// o /testar-app conta de onde veio (src/lib/teste-app.ts)
-const TESTE_PELO_INSTALAR = `${PAGINA_DO_TESTE}?de=instalar`;
-
 async function instalarAgora() {
-  if (TESTE_FECHADO && ehAndroid()) {
-    window.location.assign(new URL(TESTE_PELO_INSTALAR, window.location.href));
+  if (ehAndroid()) {
+    window.location.assign(APP_NA_PLAY);
     return;
   }
   lerPedidoAntecipado();
@@ -225,7 +222,6 @@ export function ConviteInstalar() {
   useEffect(() => {
     if (aberto || dispensadoHaPouco()) return;
     if (SEM_CONVITE.some((c) => caminho.startsWith(c))) return;
-    if (caminho.startsWith(PAGINA_DO_TESTE)) return; // a própria página do teste
     // os dois ocupam o mesmo canto: primeiro o aviso de cookies
     if (!avisoDeCookiesFechado()) return;
     const espera = window.setTimeout(() => {
@@ -287,11 +283,12 @@ export function ConviteInstalar() {
             Agora não
           </button>
           <a
-            href={TESTE_PELO_INSTALAR}
+            href={APP_NA_PLAY}
             onClick={() => aberto === "auto" && dispensar()}
             className={classesBotao("primario", "sm")}
           >
-            Quero testar
+            <Download aria-hidden />
+            Instalar pela Play
           </a>
         </div>
       )}
@@ -324,7 +321,7 @@ function Explicacao({ jeito }: { jeito: Jeito }) {
     case "play":
       return (
         <p className="text-body-sm text-ink-muted">
-          O app está chegando ao Google Play. Entre no teste e instale pela Play: leva 2 minutos e é grátis.
+          O Publike está no Google Play. Abra as vagas direto da tela inicial, sem procurar o site. É grátis.
         </p>
       );
     case "botao":

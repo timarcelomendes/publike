@@ -28,7 +28,6 @@ import { HojeContratar } from "@/components/painel/hoje-contratar";
 import { CandidatosSimples } from "@/components/painel/simples/candidatos-simples";
 import { ICONES_DO_PAINEL } from "@/components/painel/icones-do-painel";
 import { ConviteNotificacoes } from "@/components/convite-notificacoes";
-import { ConviteTesteAndroid } from "@/components/convite-teste-android";
 import { SoComSupabase } from "@/components/so-com-supabase";
 import { Aviso } from "@/components/ui/basicos";
 import { BotaoLink } from "@/components/ui/botao";
@@ -176,7 +175,6 @@ async function Conteudo() {
         </Aviso>
       )}
       {/* o convite do teste fechado da Play (só no Android, fora do app instalado) */}
-      {!suspensa && <ConviteTesteAndroid />}
       {/* o convite das notificações no celular (só para quem ainda não ligou neste aparelho) */}
       {/* quem contrata: no computador, uma linha no fim do menu; no celular, depois do "Para fazer" (o painel novo) */}
       {!suspensa && modo !== "contratar" && (
