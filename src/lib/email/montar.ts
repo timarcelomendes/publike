@@ -1,3 +1,4 @@
+import { PAGINA_DO_APP } from "@/lib/android";
 import { PRACA_PADRAO } from "@/lib/pracas";
 // Monta o e-mail (assunto, HTML e texto) a partir do modelo editado no admin.
 // Sem dependências do servidor: o admin usa a mesma função na prévia.
@@ -231,6 +232,24 @@ export function opcoesDoEmail(dados: unknown, siteUrl: string): OpcaoDoEmail[] {
  * `logo`: endereço da imagem do topo (null = só o nome, em texto). Precisa ser
  * um endereço público: o e-mail é aberto no celular de quem recebe.
  */
+/**
+ * O app do Publike para Android (15/12/2026; Marcelo: "adicione o link do app às mensagens que enviamos, onde for
+ * possível"): uma linha no rodapé, acima do "parar de receber". Fica de fora dos e-mails da equipe, do teste, da
+ * mensagem da equipe e dos da conta, que vão limpos.
+ */
+function linhaDoApp(modelo: ModeloEmail, siteUrl: string): { texto: string; html: string } | null {
+  if (["equipe", "sistema"].includes(modelo.grupo) || modelo.modelo.startsWith("conta_")) return null;
+  if (modelo.modelo === "mensagem_equipe") return null;
+  const link = `${siteUrl.replace(/\/+$/, "")}${PAGINA_DO_APP}`;
+  return {
+    texto: `Baixe o app do Publike para Android, grátis no Google Play: ${link}`,
+    html:
+      `<span style="display:block;margin:0 0 8px;font-size:14px;color:${CORES.tinta};">📲 ` +
+      `<a href="${escaparHtml(link)}" style="color:${CORES.tinta};font-weight:600;text-decoration:underline;">` +
+      `${escaparHtml("Baixe o app do Publike")}</a>${escaparHtml(" para Android, grátis no Google Play.")}</span>`,
+  };
+}
+
 export function montarEmail(
   modelo: ModeloEmail,
   dados: unknown,
@@ -253,6 +272,7 @@ export function montarEmail(
     paraSair(dados),
     codigoIndicacao ? { codigo: codigoIndicacao, quem: valores.quem ?? "" } : null,
   );
+  const app = linhaDoApp(modelo, siteUrl);
 
   const links = extras.filter((x) => x.rotulo.trim() && /^https:\/\/[^\s"'<>\\]+$/.test(x.link));
   // as respostas de um toque, antes do botão (o botão abre a página com todas)
@@ -264,6 +284,7 @@ export function montarEmail(
     dicaDoAdmin,
     ...links.map((x) => `${x.rotulo}: ${x.link}`),
     "—",
+    app?.texto,
     textoRodape.texto,
   ]
     .filter(Boolean)
@@ -323,7 +344,7 @@ ${cabecalho}
 <tr><td style="background:${CORES.cartao};border:1px solid ${CORES.linha};border-radius:12px;padding:28px 24px;">
 ${htmlParagrafos}${htmlOpcoes}${htmlBotao}${htmlDica}${htmlExtras}
 </td></tr>
-<tr><td style="padding:16px 4px 0;font-size:13px;line-height:1.5;color:${CORES.apagado};">${textoRodape.html}</td></tr>
+<tr><td style="padding:16px 4px 0;font-size:13px;line-height:1.5;color:${CORES.apagado};">${app?.html ?? ""}${textoRodape.html}</td></tr>
 </table>
 </td></tr>
 </table>

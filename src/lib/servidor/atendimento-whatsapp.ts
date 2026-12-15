@@ -14,6 +14,7 @@ import {
   trilhaPeloTexto,
   type CursoGratis,
 } from "@/lib/cursos-gratis";
+import { PAGINA_DO_APP } from "@/lib/android";
 import { CANAL_DE_VAGAS_NO_WHATSAPP, LOGIN_CELULAR, REDES_DO_PUBLIKE, SITE_URL } from "@/lib/config";
 import { respostaAutomaticaDaEmpresa, semRespostasAutomaticas } from "@/lib/resposta-automatica";
 import { CATEGORIAS, CIDADES, LIMITES_CONTA, REGIMES, type Cidade } from "@/lib/constantes";
@@ -4337,29 +4338,44 @@ export const LEMBRETE_SEMPRE =
 const marca = (t: string) => t.slice(0, 24);
 
 /**
- * O convite do fim da primeira mensagem de vagas da conversa (14/12/2026; Marcelo: "poderia ir junto com as vagas, no
- * final"), e não sozinho, horas depois: o canal de vagas do Publike no WhatsApp, quando existe
- * (CANAL_DE_VAGAS_NO_WHATSAPP), ou o Instagram. Vai uma vez por conversa. Não vai depois de uma pergunta (a função que
- * falta) nem quando a mensagem passaria de 1.000 letras (a mensagem com botão vai até 1.024). Sem "?" no texto: a
- * mensagem das vagas não pode parecer uma pergunta.
+ * Os convites do fim das mensagens de vagas (14/12/2026; Marcelo: "poderia ir junto com as vagas, no final"), e não
+ * sozinhos, horas depois. Um por mensagem, cada um uma vez por conversa, nesta ordem:
+ *   1. o app do Publike para Android (15/12/2026; Marcelo: "adicione o link do app às mensagens que enviamos, onde for
+ *      possível"). No iPhone, o link abre a página da Play, por isso o texto diz Android;
+ *   2. o canal de vagas do Publike no WhatsApp, quando existe (CANAL_DE_VAGAS_NO_WHATSAPP), ou o Instagram.
+ * Só vai na mensagem que tem vaga (o link curto dela): nada na pergunta da função que falta, que antes levava o do
+ * Instagram. Também não vai depois de uma pergunta nem quando a mensagem passaria de 1.000 letras (a mensagem com
+ * botão vai até 1.024). Sem "?" no texto: a mensagem das vagas não pode parecer uma pergunta.
  */
+export const LINK_DO_APP = `${SITE_URL}${PAGINA_DO_APP}`;
+export const BAIXE_O_APP = `📲 Baixe o app do Publike no Android e veja as vagas perto de casa direto da tela inicial: ${LINK_DO_APP}`;
 export const SIGA_NO_INSTAGRAM =
   "📲 Siga o Publike no Instagram: vagas novas todo dia, dicas de entrevista e os golpes de vaga para fugir. " +
   REDES_DO_PUBLIKE.instagram;
 export const SIGA_O_CANAL = CANAL_DE_VAGAS_NO_WHATSAPP
   ? `📲 Siga o canal de vagas do Publike aqui no WhatsApp e veja as vagas novas de Goiânia todo dia: ${CANAL_DE_VAGAS_NO_WHATSAPP}`
   : null;
-export const CONVITE_DO_FIM = SIGA_O_CANAL ?? SIGA_NO_INSTAGRAM;
+export const SIGA_DEPOIS = SIGA_O_CANAL ?? SIGA_NO_INSTAGRAM;
+/** O convite da primeira mensagem de vagas da conversa. */
+export const CONVITE_DO_FIM = BAIXE_O_APP;
 
-export function comConvite(texto: string, historico: { de: string; texto: string }[]) {
-  const link = CANAL_DE_VAGAS_NO_WHATSAPP ?? REDES_DO_PUBLIKE.instagram;
-  const jaFoi = historico.some(
+/** O convite já foi nesta conversa: o link dele numa mensagem do Publike (o Instagram, também o convite de antes). */
+function conviteJaFoi(convite: string, historico: { de: string; texto: string }[]) {
+  const link = convite === BAIXE_O_APP ? LINK_DO_APP : (CANAL_DE_VAGAS_NO_WHATSAPP ?? REDES_DO_PUBLIKE.instagram);
+  return historico.some(
     (x) =>
       x.de !== "pessoa" &&
-      (x.texto.includes(link) || (!CANAL_DE_VAGAS_NO_WHATSAPP && x.texto.startsWith(marca(CONVITE_INSTAGRAM)))),
+      (x.texto.includes(link) ||
+        (convite === SIGA_NO_INSTAGRAM && x.texto.startsWith(marca(CONVITE_INSTAGRAM)))),
   );
-  const junto = `${texto}\n\n${CONVITE_DO_FIM}`;
-  return jaFoi || semBotoes(texto).trimEnd().endsWith("?") || junto.length > 1000 ? texto : junto;
+}
+
+export function comConvite(texto: string, historico: { de: string; texto: string }[]) {
+  const temVaga = MARCAS_DOS_LINKS_DAS_VAGAS.some((m) => texto.includes(m));
+  if (!temVaga || semBotoes(texto).trimEnd().endsWith("?")) return texto;
+  const convite = [BAIXE_O_APP, SIGA_DEPOIS].find((c) => !conviteJaFoi(c, historico));
+  const junto = convite ? `${texto}\n\n${convite}` : texto;
+  return junto.length > 1000 ? texto : junto;
 }
 
 /**

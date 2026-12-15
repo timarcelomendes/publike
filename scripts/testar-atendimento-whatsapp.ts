@@ -2391,18 +2391,34 @@ async function main() {
     // final"): o canal de vagas no WhatsApp, quando existe, ou o Instagram
     conferir(corpo(r.msgs[0]).endsWith(a.CONVITE_DO_FIM), "o convite no fim das primeiras vagas", corpo(r.msgs[0]));
     const vagasComConvite = { de: "robo", texto: corpo(r.msgs[0]) };
-    const comCanal = a.CONVITE_DO_FIM !== a.SIGA_NO_INSTAGRAM;
+    // um convite por mensagem de vagas, cada um uma vez por conversa: o app (15/12/2026), depois o canal ou o Instagram
+    const segundas = a.comConvite("Olha as vagas:\n\nhttps://publike.org/w/22222222", [vagasComConvite]);
+    const terceiras = a.comConvite("Mais vagas: https://publike.org/w/33333333", [
+      vagasComConvite,
+      { de: "robo", texto: segundas },
+    ]);
+    const comCanal = a.SIGA_DEPOIS !== a.SIGA_NO_INSTAGRAM;
     conferir(
-      a.comConvite("Olha as vagas:\n\nhttps://publike.org/w/22222222", [vagasComConvite]) === "Olha as vagas:\n\nhttps://publike.org/w/22222222" &&
-        (comCanal || a.comConvite("Olha:", [{ de: "robo", texto: `${a.CONVITE_INSTAGRAM}\n\n[Botão: Seguir no Instagram]` }]) === "Olha:"),
-      "o convite vai uma vez por conversa (o do Instagram, também depois do convite de antes)",
+      a.CONVITE_DO_FIM === a.BAIXE_O_APP &&
+        a.BAIXE_O_APP.includes(a.LINK_DO_APP) &&
+        segundas === `Olha as vagas:\n\nhttps://publike.org/w/22222222\n\n${a.SIGA_DEPOIS}` &&
+        terceiras === "Mais vagas: https://publike.org/w/33333333" &&
+        (comCanal ||
+          a.comConvite("Olha: https://publike.org/w/44444444", [
+            { de: "robo", texto: `${a.CONVITE_INSTAGRAM}\n\n[Botão: Seguir no Instagram]` },
+          ]) === `Olha: https://publike.org/w/44444444\n\n${a.BAIXE_O_APP}`),
+      "o app nas primeiras vagas, o canal ou o Instagram nas seguintes, e cada um uma vez (o Instagram, também depois do convite de antes)",
+      [segundas, terceiras],
     );
     conferir(
-      a.comConvite("Olha as vagas. Me conta o que você faz?", []) === "Olha as vagas. Me conta o que você faz?" &&
-        a.comConvite("x".repeat(900), []) === "x".repeat(900) &&
-        a.comConvite("Olha as vagas.", []).endsWith(a.CONVITE_DO_FIM) &&
-        !a.CONVITE_DO_FIM.includes("?"),
-      "o convite não vai depois de uma pergunta, não passa de 1.000 letras e não pergunta nada",
+      a.comConvite("Olha as vagas: /w/1. Me conta o que você faz?", []) ===
+        "Olha as vagas: /w/1. Me conta o que você faz?" &&
+        a.comConvite(`/w/1 ${"x".repeat(900)}`, []) === `/w/1 ${"x".repeat(900)}` &&
+        a.comConvite("Olha as vagas.", []) === "Olha as vagas." &&
+        a.comConvite("Olha as vagas: https://publike.org/w/1", []).endsWith(a.CONVITE_DO_FIM) &&
+        !a.CONVITE_DO_FIM.includes("?") &&
+        !a.SIGA_DEPOIS.includes("?"),
+      "o convite só vai com vaga, não vai depois de uma pergunta, não passa de 1.000 letras e não pergunta nada",
     );
 
     // a pergunta depois das vagas: o "Agora não", o "sim" escrito e o botão

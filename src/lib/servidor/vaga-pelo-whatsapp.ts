@@ -1,4 +1,5 @@
 import "server-only";
+import { PAGINA_DO_APP } from "@/lib/android";
 import { LOGIN_CELULAR } from "@/lib/config";
 import { SITE_URL } from "@/lib/config";
 import { modeloPara } from "@/lib/ia/funcionalidades";
@@ -724,9 +725,12 @@ export async function confirmarVagaPublicada(
     : "";
   // o lote publicado aqui (migração 20270916140000): um "estão no ar" só, com as vagas e o painel
   const lote = (opcoes.lote ?? []).length > 1 ? opcoes.lote! : null;
-  const texto = lote
+  const semApp = lote
     ? `Pronto! As ${lote.length} vagas estão no ar ✅\n${lote.map((x) => `• ${x}`).join("\n")}\n\nQuando alguém se candidatar, os currículos chegam no seu painel do Publike.${restantes}${conta}`
     : `${t("no_ar", { titulo: v.titulo })}${restantes}${conta}`;
+  // o app no fim, se couber na mensagem com botão (até 1.024 letras)
+  const comApp = `${semApp}\n\n${appParaQuemContrata(urlDosEmails() ?? SITE_URL)}`;
+  const texto = comApp.length <= 1024 ? comApp : semApp;
   const url = lote
     ? comOrigem(`${urlDosEmails() ?? SITE_URL}/painel`, "whatsapp", "publicar-pelo-whatsapp")
     : comOrigem(`${urlDosEmails() ?? SITE_URL}/anuncio/${v.anuncio_id}`, "whatsapp", "publicar-pelo-whatsapp");
@@ -747,6 +751,13 @@ export async function confirmarVagaPublicada(
   if (o.ok) await guardar(`${oferta}\n\n[Botões: Sim, quero receber · Agora não]`, o.wamid);
   else console.error("Publike: a oferta dos avisos pelo WhatsApp não saiu:", o.erro);
 }
+
+/**
+ * O app do Publike para Android no "está no ar" (15/12/2026; Marcelo: "adicione o link do app às mensagens que
+ * enviamos, onde for possível"): os candidatos também chegam no app.
+ */
+export const appParaQuemContrata = (site: string) =>
+  `📲 No Android, acompanhe os candidatos também pelo app do Publike: ${site.replace(/\/+$/, "")}${PAGINA_DO_APP}`;
 
 // --- O e-mail da conta que nasceu pelo WhatsApp (migração 20271012120000) --------------------------------------
 // 26/11/2026, Marcelo: "acho importante pedir um e-mail da empresa assim que fizer o primeiro acesso" / "da maneira
@@ -810,6 +821,7 @@ async function confirmarVagaDoConvite(
     avisos
       ? "Já deixei ligados os avisos: quando alguém se candidatar, eu aviso por aqui. Para parar, é só responder PARAR."
       : "Quando alguém se candidatar, os currículos chegam no seu painel do Publike.",
+    appParaQuemContrata(site),
   ].join("\n\n");
   const r = await enviarComLink(cfg, v.numero, texto, { titulo, url });
   if (!r.ok) {

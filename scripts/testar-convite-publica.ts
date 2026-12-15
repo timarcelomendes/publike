@@ -104,6 +104,12 @@ async function main() {
   const mf = pw.motivoDoAcerto({ tipo: "fora", token: "t", lugar: "Barueri, SP" });
   conferir(Boolean(mf?.startsWith("Uma vaga: é de Barueri, SP")), "motivo: fora da região, sem título", mf);
   conferir(pw.motivoDoAcerto({ tipo: "ja", anuncioId: null }) === null, "a que já está no ar não tem motivo");
+  // o app do Publike no "está no ar" (15/12/2026)
+  conferir(
+    v.appParaQuemContrata("https://publike.org/") ===
+      "📲 No Android, acompanhe os candidatos também pelo app do Publike: https://publike.org/app",
+    "o app no está no ar da vaga",
+  );
 
   console.log(falhas ? `\n${falhas} de ${total} conferências falharam.` : `${total} conferências, todas certas.`);
   process.exit(falhas ? 1 : 0);

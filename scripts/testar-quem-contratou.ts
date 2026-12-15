@@ -170,6 +170,21 @@ async function main() {
   // a prévia do admin tem as opções de exemplo
   const previa = m.montarEmail(modelo, { ...m.EXEMPLOS_EMAIL, opcoes: m.EXEMPLOS_OPCOES_EMAIL.quem_contratou }, "https://publike.org");
   conferir(previa.html.includes("Contratei Ana S.") && previa.html.includes("Ainda não contratei"), "a prévia do admin");
+  // o app do Publike no rodapé (15/12/2026), menos nos e-mails da equipe e da conta
+  conferir(
+    email.texto.includes("Baixe o app do Publike para Android, grátis no Google Play: https://publike.org/app") &&
+      email.html.includes('href="https://publike.org/app"') &&
+      email.html.indexOf("Baixe o app do Publike") < email.html.indexOf("Você recebeu este e-mail"),
+    "o app no rodapé, antes do porquê e do parar de receber",
+    email.texto,
+  );
+  const daEquipe = m.montarEmail(
+    { ...modelo, modelo: "aviso_equipe", grupo: "equipe" },
+    { nome: "Ana" },
+    "https://publike.org",
+  );
+  const daConta = m.montarEmail({ ...modelo, modelo: "conta_senha" }, { nome: "Ana" }, "https://publike.org");
+  conferir(!daEquipe.texto.includes("/app") && !daConta.texto.includes("/app"), "sem o app nos da equipe e da conta");
 
   // --- 2. O WhatsApp: o modelo com o link da página -------------------------------------------------------------
   const def = w.MODELOS.find((x) => x.nome === "publike_quem_contratou");
