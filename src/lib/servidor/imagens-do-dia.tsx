@@ -10,6 +10,7 @@ import { lerFontes, nomeDeArquivo } from "@/lib/servidor/kit-imagens";
 import { montarZip, type ArquivoDoZip } from "@/lib/servidor/zip";
 import type { Regime } from "@/lib/tipos";
 import { valorEmDuas } from "@/lib/valor-do-tiquete";
+import { WHATSAPP_OFICIAL } from "@/lib/whatsapp-oficial";
 import {
   emTrios,
   FORMATOS_DO_ANUNCIO,
@@ -66,17 +67,22 @@ function corCheia(a: Assinatura) {
 }
 const endereco = (a: Assinatura) => (a.tipo === "empresa" ? a.endereco : "publike.org");
 
-// a logo do Publike (pino e palavra em tinta, check branco), lida uma vez
-let logo: Promise<string> | null = null;
-function lerLogo() {
-  logo ??= readFile(join(process.cwd(), "public/logo/publike-logo.svg"))
-    .then((svg) => `data:image/svg+xml;base64,${svg.toString("base64")}`)
-    .catch((e) => {
-      logo = null;
-      throw e;
-    });
-  return logo;
+// a logo do Publike (pino e palavra em tinta, check branco) e o pino sozinho, cada um lido uma vez
+const lidas = new Map<string, Promise<string>>();
+function lerDaPastaDaLogo(arquivo: string) {
+  let lida = lidas.get(arquivo);
+  if (!lida) {
+    lida = readFile(join(process.cwd(), "public/logo", arquivo))
+      .then((svg) => `data:image/svg+xml;base64,${svg.toString("base64")}`)
+      .catch((e) => {
+        lidas.delete(arquivo);
+        throw e;
+      });
+    lidas.set(arquivo, lida);
+  }
+  return lida;
 }
+const lerLogo = () => lerDaPastaDaLogo("publike-logo.svg");
 /** A logo do Publike só na assinatura dele. */
 const logoDa = async (a: Assinatura) => (a.tipo === "publike" ? lerLogo() : "");
 /** A logo tem 659 × 217. */
@@ -95,6 +101,85 @@ const pino = (cor: string) =>
 const CONFERIDA = icone('<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>', COR.cerrado);
 const paraOLado = (cor: string) => icone('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>', cor);
 const paraBaixo = (cor: string) => icone('<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>', cor);
+const conversa = (cor: string) => icone('<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>', cor);
+
+/**
+ * O WhatsApp e o app do Publike nos stories do Vagas do dia (15/12/2026, Marcelo: "Dá pra falar aqui o WhatsApp e o
+ * endereço do app?" e "Precisa ficar bonito e atraente"): um cartão escuro com os dois lados, o WhatsApp num círculo
+ * verde e o app com o ícone dele, logo acima do "Toque no link". O pé fica livre para o adesivo de link e a resposta do
+ * Instagram. Só nos stories do Publike: os das empresas (o kit) não levam.
+ */
+async function contatosDoPublike(a: Assinatura) {
+  if (a.tipo !== "publike") return null;
+  const lado = (icone: React.ReactNode, rotulo: string, valor: string) => (
+    <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+      {icone}
+      <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+        <div style={{ display: "flex", fontSize: 28, color: "#d9cfbf" }}>{rotulo}</div>
+        <div style={{ display: "flex", fontSize: 38, fontWeight: 700, color: "#ffffff" }}>{valor}</div>
+      </div>
+    </div>
+  );
+  const quadro = { display: "flex", alignItems: "center", justifyContent: "center", width: 76, height: 76 } as const;
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 24,
+        background: COR.tinta,
+        borderRadius: 40,
+        padding: "26px 34px",
+        boxShadow: "0 18px 40px rgba(31, 26, 20, 0.18)",
+      }}
+    >
+      {lado(
+        <div style={{ ...quadro, borderRadius: 999, background: "#25d366" }}>
+          <img src={conversa("#ffffff")} alt="" width={42} height={42} />
+        </div>,
+        "Peça vagas no WhatsApp",
+        WHATSAPP_OFICIAL.exibicao,
+      )}
+      <div style={{ display: "flex", width: 2, height: 72, background: "rgba(255, 255, 255, 0.18)" }} />
+      {lado(
+        <div style={{ ...quadro, borderRadius: 22, background: "#ffffff" }}>
+          <img src={await lerDaPastaDaLogo("publike-simbolo.svg")} alt="" width={38} height={53} />
+        </div>,
+        "App para Android",
+        "publike.org/app",
+      )}
+    </div>
+  );
+}
+
+/**
+ * O pé dos stories que levam o adesivo de link: o "Toque no link", a seta e, embaixo, `lugar` livre para o adesivo.
+ * No Publike, o cartão do WhatsApp e do app vem em cima e a seta vai ao lado do texto, para tudo caber.
+ */
+async function peComLink(a: Assinatura, texto: string, lugar: number) {
+  const chamada = <div style={{ display: "flex", fontSize: 46, fontWeight: 700, color: destaque(a) }}>{texto}</div>;
+  const seta = <img src={paraBaixo(destaque(a))} alt="" width={64} height={64} />;
+  const contatos = await contatosDoPublike(a);
+  if (!contatos) {
+    // 137: o texto (55), o espaço (18) e a seta (64)
+    return (
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18, minHeight: 137 + lugar }}>
+        {chamada}
+        {seta}
+      </div>
+    );
+  }
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
+      {contatos}
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 12, paddingBottom: lugar }}>
+        {chamada}
+        {seta}
+      </div>
+    </div>
+  );
+}
 
 /** As palavras que não terminam um texto cortado ("Vendedora de loja de calçados no…" vira "…de calçados…"). */
 const LIGACAO_NO_FIM = /\s+(de|da|do|das|dos|e|em|no|na|nos|nas|com|para|por|a|o|as|os|ao|à|um|uma)$/i;
@@ -597,12 +682,7 @@ export async function storyDoDia(v: VagaDoDia, a: Assinatura = DO_PUBLIKE, arqui
       >
         <Vaga v={v} escala={1.08} a={a} />
       </div>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18, minHeight: 360 }}>
-        <div style={{ display: "flex", fontSize: 46, fontWeight: 700, color: destaque(a) }}>
-          Toque no link e candidate-se
-        </div>
-        <img src={paraBaixo(destaque(a))} alt="" width={64} height={64} />
-      </div>
+      {await peComLink(a, "Toque no link e candidate-se", 223)}
     </div>,
     STORY,
     arquivo,
@@ -754,12 +834,8 @@ export async function storyTrioDoDia(
           );
         })}
       </div>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18, minHeight: 300 }}>
-        <div style={{ display: "flex", fontSize: 46, fontWeight: 700, color: destaque(a) }}>
-          Toque no link e veja as vagas
-        </div>
-        <img src={paraBaixo(destaque(a))} alt="" width={64} height={64} />
-      </div>
+      {/* no Publike, com o cartão dos contatos, o lugar do adesivo encolhe para três títulos de duas linhas caberem */}
+      {await peComLink(a, "Toque no link e veja as vagas", publike ? 120 : 163)}
     </div>,
     STORY,
     arquivo,
@@ -769,7 +845,8 @@ export async function storyTrioDoDia(
 
 /**
  * A capa dos stories (1080 × 1920), antes do primeiro: "Vagas de hoje" (Publike) ou "Estamos contratando" (empresa),
- * quantas e as primeiras, com o "toque para ver" (no story, tocar passa para o próximo).
+ * quantas e as primeiras, com o "toque para ver" (no story, tocar passa para o próximo). No Publike, com o cartão do
+ * WhatsApp e do app em cima do "toque para ver" e, para caber, cinco vagas na lista em vez de seis.
  */
 export async function storyCapaDoDia(
   vagas: VagaDoDia[],
@@ -782,7 +859,7 @@ export async function storyCapaDoDia(
   const titulo = texto?.titulo ?? "Vagas de hoje";
   const onde = texto?.lugar ?? "Goiânia e região";
   const publike = a.tipo === "publike";
-  const mostradas = vagas.slice(0, 6);
+  const mostradas = vagas.slice(0, publike ? 5 : 6);
   const resto = vagas.length - mostradas.length;
   const quantas = vagas.length
     ? plural(vagas.length, publike ? "vaga" : "vaga aberta", publike ? "vagas" : "vagas abertas")
@@ -838,9 +915,14 @@ export async function storyCapaDoDia(
           </div>
         )}
       </div>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 18 }}>
-        <div style={{ display: "flex", fontSize: 48, fontWeight: 700, color: destaque(a) }}>Toque para ver cada uma</div>
-        <img src={paraOLado(destaque(a))} alt="" width={60} height={60} />
+      <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
+        {await contatosDoPublike(a)}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 18 }}>
+          <div style={{ display: "flex", fontSize: 48, fontWeight: 700, color: destaque(a) }}>
+            Toque para ver cada uma
+          </div>
+          <img src={paraOLado(destaque(a))} alt="" width={60} height={60} />
+        </div>
       </div>
     </div>,
     STORY,
@@ -896,12 +978,7 @@ export async function storyFimDoDia(a: Assinatura = DO_PUBLIKE, arquivo: string 
           Nunca pague para conseguir trabalho.
         </div>
       </div>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18, minHeight: 360 }}>
-        <div style={{ display: "flex", fontSize: 46, fontWeight: 700, color: destaque(a) }}>
-          {publike ? "Toque no link e veja todas" : "Toque no link"}
-        </div>
-        <img src={paraBaixo(destaque(a))} alt="" width={64} height={64} />
-      </div>
+      {await peComLink(a, publike ? "Toque no link e veja todas" : "Toque no link", 223)}
     </div>,
     STORY,
     arquivo,
