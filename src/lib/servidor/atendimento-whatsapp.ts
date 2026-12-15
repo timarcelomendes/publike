@@ -104,6 +104,7 @@ import {
   configVagasWhatsapp,
   confirmarVagaPublicada,
   COMBINADO_DO_LUGAR,
+  corrigirVagaPreparada,
   deveTentarVaga,
   lugarDoPontoRespondido,
   lugarRespondido,
@@ -2911,9 +2912,9 @@ export async function atenderConversa(
   // O link do site ("Conferir no site") também não muda o passo (03/12/2026, a MYSHOP: tocou em "Conferir no site" na
   // pergunta da cidade e escreveu "Goiania" em seguida; a resposta caiu na IA, que disse "Goiânia anotado!" sem gravar,
   // e o lembrete perguntou a cidade de novo)
-  const minhaUltima = semBotoes(
-    respostas.filter((x) => !mensagemDeLado(x.texto) && !x.texto.startsWith(COMECO_DO_LINK_DO_SITE)).at(-1)?.texto ?? "",
-  );
+  const daConversa = respostas.filter((x) => !mensagemDeLado(x.texto) && !x.texto.startsWith(COMECO_DO_LINK_DO_SITE));
+  const ultimaDoPublike = daConversa.at(-1)?.texto ?? "";
+  const minhaUltima = semBotoes(ultimaDoPublike);
   const novas = semResposta(e.historico);
   const textos = novas.length ? novas.map((x) => x.texto) : [m.texto];
   const midias = textos.map(midiaDaMensagem);
@@ -3712,38 +3713,47 @@ export async function atenderConversa(
     }
   }
 
-  // o que a pessoa conta depois da vaga preparada ("Setor Urias Magalhães", "de manhã", "1950") entra na vaga: o Publike
-  // lê de novo com tudo e manda o link novo (20/11/2026: a Gardenia completou a vaga e a IA só respondeu "Anotado", com o
-  // botão do publicar em branco). Só a vaga escrita (com foto, a leitura precisaria da foto de novo: segue a IA).
+  // o que a pessoa conta ou corrige depois da vaga preparada ("Setor Urias Magalhães", "a escala é 6x1", "essa parte
+  // aqui está errada"): o Publike lê de novo com a vaga como ficou, as fotos do anúncio e o que ela escreveu, e manda a
+  // vaga corrigida no lugar da outra (20/11/2026: a Gardenia completou a vaga escrita e a IA só respondeu "Anotado";
+  // 09 e 15/12/2026: a correção da vaga lida da foto foi lida sozinha, como anúncio novo, e ouviu "Não achei uma vaga
+  // nessa mensagem"). O que não muda a vaga segue para a IA, sem a leitura de anúncio novo.
+  let semAnuncioNovo = false;
   {
     const escrito = textos.join("\n").trim();
-    const textosDaVaga = textosDaVagaPreparada(e.historico.slice(0, e.historico.length - novas.length));
     if (
-      textosDaVaga &&
+      (naVaga || (e.perfil !== "trabalho" && BOTAO_DA_VAGA_PREPARADA.test(ultimaDoPublike))) &&
+      !m.payload &&
       escrito.length >= 3 &&
       !midias.some(Boolean) &&
       !escrito.endsWith("?") &&
-      !/^(ok|okay|obrigad|valeu|vlw|blz|beleza|certo|sim|t[aá]|top|show|perfeito|entendi)\b/i.test(escrito) &&
-      (await tentarVagaPeloWhatsapp({
+      respostaAOferta(escrito) === null &&
+      !textos.every((t) => soConfirmacao(t) || soAgradecimento(t) || soCumprimento(t) || soEmoji(t)) &&
+      !recusaAVaga(escrito)
+    ) {
+      // a vaga escrita: o anúncio como a pessoa escreveu vai junto
+      const anuncio = textosDaVagaPreparada(e.historico.slice(0, e.historico.length - novas.length));
+      const r = await corrigirVagaPreparada({
         cfg,
         banco,
         chave,
         conversa: e.chave,
         numero: m.numero,
         wamid: m.wamid,
-        perfil: "contratar",
-        textos: [`${textosDaVaga.texto} Mais informações: ${escrito}`],
+        correcao: escrito,
+        anuncio: anuncio?.texto ?? null,
+        jaDisse: anuncio?.jaDisse ?? [],
         saida,
-        montada: true,
-        jaDisse: textosDaVaga.jaDisse,
-      }))
-    )
-      return;
+      });
+      if (r === "respondeu") return;
+      semAnuncioNovo = r === "nao_e_correcao";
+    }
   }
 
   // a foto, o PDF ou o texto de uma vaga (Publicar pelo WhatsApp, migração 20270806120000): o Publike lê, prepara a
   // vaga e devolve o link para conferir e publicar
   if (
+    !semAnuncioNovo &&
     deveTentarVaga(textos, perfilDaLeitura) &&
     (await tentarVagaPeloWhatsapp({
       cfg,
@@ -3756,6 +3766,8 @@ export async function atenderConversa(
       textos,
       saida,
       comeco: ola,
+      // o texto no meio da vaga preparada que não é vaga vai para a conversa (a foto que não é vaga ouve o porquê)
+      naVaga: naVaga && !midias.some(Boolean),
       curriculo: curriculoDoArquivo,
       deFora: curriculoDeFora,
     }))

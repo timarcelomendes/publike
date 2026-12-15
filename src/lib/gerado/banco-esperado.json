@@ -519,7 +519,8 @@
   "20280113120000_whatsapp_so_o_que_a_pessoa_espera",
   "20280114120000_comunidade",
   "20280115120000_resposta_pelas_pessoas",
-  "20280116120000_vagas_substituidas"
+  "20280116120000_vagas_substituidas",
+  "20280117120000_corrigir_a_vaga_preparada"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -5080,6 +5081,7 @@
   "f|public.servidor_whatsapp_vagas_da_conta(p_chave text, p_conversa text)": "68808e5117",
   "f|public.servidor_whatsapp_vagas_da_conversa(p_chave text, p_conversa text)": "0beefddddd",
   "f|public.servidor_whatsapp_vagas_enviadas(p_chave text, p_conversa text)": "1d010d4345",
+  "f|public.servidor_whatsapp_vagas_para_corrigir(p_chave text, p_conversa text)": "c517b1911e",
   "f|public.servidor_whatsapp_vagas_substituidas(p_chave text, p_conversa text, p_lote uuid)": "368e907adc",
   "f|public.servidor_whatsapp_voltar_ao_automatico(p_chave text, p_conversa text)": "1840cc3541",
   "f|public.situacao_da_cobranca(p_id uuid)": "a40528fddb",

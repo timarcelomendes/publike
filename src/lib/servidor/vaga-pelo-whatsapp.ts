@@ -5,7 +5,7 @@ import { SITE_URL } from "@/lib/config";
 import { modeloPara } from "@/lib/ia/funcionalidades";
 import { lerVagas } from "@/lib/ia/ler-vagas";
 import { iaConfigurada } from "@/lib/ia/openai";
-import { pareceVaga, type LeituraDeVagas } from "@/lib/leitura-de-vagas";
+import { faltaNaVaga, pareceVaga, textoDasVagasPreparadas, type LeituraDeVagas } from "@/lib/leitura-de-vagas";
 import { comOrigem } from "@/lib/origem";
 import type { ClienteBanco } from "@/lib/supabase/admin";
 import { criarClientePublico } from "@/lib/supabase/servidor";
@@ -168,6 +168,8 @@ export async function tentarVagaPeloWhatsapp(p: {
   montada?: boolean;
   /** o que a pessoa já disse e a leitura não guarda ("o salário", quando é a combinar): sai do "Faltou dizer" */
   jaDisse?: string[];
+  /** no meio da vaga preparada: o que não é vaga segue para a conversa, sem o "Não achei uma vaga" */
+  naVaga?: boolean;
   /** era um currículo: lê como currículo e manda o "Conferir e salvar" (migração 20270920120000); false, o texto de antes */
   curriculo?: (a: { imagens: string[]; pdf: string | null }) => Promise<boolean>;
   /**
@@ -278,6 +280,7 @@ export async function tentarVagaPeloWhatsapp(p: {
 
   if (lida.tipo !== "vaga") {
     await registrar(lida.tipo, { empresa: lida.empresa.nome, motivo: lida.motivo, ms });
+    if (lida.tipo === "outro" && p.naVaga) return false;
     if (lida.tipo === "curriculo" && p.deFora && (imagens.length || arquivos.length) && (await p.deFora({ imagens, pdf: arquivos[0] ?? null, pdfs: arquivos.length })))
       return true;
     if (lida.tipo === "curriculo" && p.curriculo && (imagens.length || arquivos.length) && (await p.curriculo({ imagens, pdf: arquivos[0] ?? null })))
@@ -510,8 +513,32 @@ export const TEXTOS_DA_EQUIPE: Partial<Record<ChaveTextoVagas, string>> = {
 };
 
 /**
- * A mensagem das vagas montadas pela equipe: com o "Sim, publicar" (ou "Sim, publicar as N"), a pergunta do lugar
- * quando falta, ou, sem o cargo, o link do site. O salário e o horário que ficaram de fora a equipe já combinou com a
+ * A mensagem das vagas prontas (as montadas pela equipe, as corrigidas): com o "Sim, publicar" (ou "Sim, publicar as
+ * N"), a pergunta do lugar quando falta, ou, sem o cargo ou sem o publicar aqui, o link do site.
+ */
+function mensagemDasVagasProntas(
+  textos: Partial<Record<ChaveTextoVagas, string>>,
+  vagas: RascunhoConvite[],
+  tokens: string[],
+  jaDisse: string[],
+  publicarAqui = true,
+): MensagemDoLembrete {
+  const n = vagas.length;
+  const aqui = publicarAqui && vagas.every((v) => (v.titulo ?? "").trim().length >= 5);
+  if (aqui && vagas.every(podePublicarAqui)) {
+    const r = respostaDasVagas(textos, vagas, n, "", jaDisse, { publicarAqui: true });
+    return { texto: r.texto, botoes: n === 1 ? botoesDaVagaPreparada(tokens[0]) : botoesDoLotePreparado(tokens[0], n) };
+  }
+  if (aqui && vagas.some(semLugar)) {
+    const r = respostaDasVagas(textos, vagas, n, "", jaDisse, { perguntarLugar: true });
+    return { texto: r.texto, botoes: botoesDoLugar(tokens[0], n) };
+  }
+  const r = respostaDasVagas(textos, vagas, n, "", jaDisse);
+  return { texto: r.texto, botao: { titulo: r.botao, caminho: caminhoDaVagaDoWhatsapp(tokens[0], r.lote) } };
+}
+
+/**
+ * A mensagem das vagas montadas pela equipe. O salário e o horário que ficaram de fora a equipe já combinou com a
  * pessoa: não entram no "Faltou dizer".
  */
 export function mensagemDasVagasDaEquipe(
@@ -519,20 +546,7 @@ export function mensagemDasVagasDaEquipe(
   vagas: RascunhoConvite[],
   tokens: string[],
 ): MensagemDoLembrete {
-  const textos = { ...personalizados, ...TEXTOS_DA_EQUIPE };
-  const n = vagas.length;
-  const combinado = ["o salário", "o horário"];
-  const comCargo = vagas.every((v) => (v.titulo ?? "").trim().length >= 5);
-  if (comCargo && vagas.every(podePublicarAqui)) {
-    const r = respostaDasVagas(textos, vagas, n, "", combinado, { publicarAqui: true });
-    return { texto: r.texto, botoes: n === 1 ? botoesDaVagaPreparada(tokens[0]) : botoesDoLotePreparado(tokens[0], n) };
-  }
-  if (comCargo && vagas.some(semLugar)) {
-    const r = respostaDasVagas(textos, vagas, n, "", combinado, { perguntarLugar: true });
-    return { texto: r.texto, botoes: botoesDoLugar(tokens[0], n) };
-  }
-  const r = respostaDasVagas(textos, vagas, n, "", combinado);
-  return { texto: r.texto, botao: { titulo: r.botao, caminho: caminhoDaVagaDoWhatsapp(tokens[0], r.lote) } };
+  return mensagemDasVagasProntas({ ...personalizados, ...TEXTOS_DA_EQUIPE }, vagas, tokens, ["o salário", "o horário"]);
 }
 
 /**
@@ -599,6 +613,212 @@ export async function mandarVagasDaEquipe(p: {
     p_perfil: "contratar",
   });
   return { ok: true, n: vagas.length, texto: m.texto };
+}
+
+// --- A correção da vaga preparada (15/12/2026; migração 20280117120000) ---------------------------------------------
+// A Kesley (09/12) e a Maria Eduarda (15/12) mandaram a foto do anúncio, viram a vaga preparada com o horário errado e
+// escreveram a correção; o robô leu só a correção, como um anúncio novo, e respondeu "Não achei uma vaga nessa
+// mensagem". Agora o que a pessoa escreve depois da vaga preparada é lido de novo com a vaga como ficou e as fotos do
+// anúncio, e a vaga corrigida vai no lugar da outra.
+
+/** O começo da mensagem da vaga corrigida. */
+export const TEXTOS_DA_CORRECAO: Partial<Record<ChaveTextoVagas, string>> = {
+  intro: "Pronto! Corrigi a vaga:",
+  lote: "Pronto! Corrigi as {n} vagas:",
+};
+
+type VagasParaCorrigir = {
+  lote: string;
+  empresa: string | null;
+  vagas: { token: string; rascunho: RascunhoConvite }[];
+  midias: Midia[];
+};
+
+/** O que a correção pode mudar na vaga (a descrição e o "conferir" a leitura escreve de novo a cada vez). */
+const oQueMuda = (v: RascunhoConvite) =>
+  JSON.stringify([
+    v.titulo,
+    v.regime,
+    v.salario,
+    v.salario_ate,
+    v.unidade,
+    v.ganhos_extras ?? [],
+    [...v.beneficios, ...(v.beneficios_extras ?? [])].sort(),
+    v.escolaridade_minima ?? "",
+    v.experiencia ?? "",
+    v.cnh ?? "",
+    v.jornada ?? "",
+    v.modelo ?? "",
+    v.horario_detalhe ?? null,
+    v.bairro,
+    v.cidade,
+    v.quantidade,
+  ]);
+
+/**
+ * O que a pessoa escreveu depois da vaga preparada, lido de novo com a vaga como ficou (com o lugar e o tipo de
+ * contratação que ela já respondeu), as fotos ou os PDFs que a leitura leu e o anúncio escrito, quando foi escrito.
+ * "respondeu": mandou a vaga corrigida (no lugar da outra) ou, sem a correção, o caminho para mudar no site;
+ * "nao_e_correcao": a mensagem não muda a vaga (o atendimento segue, sem ler como anúncio novo); null: nenhuma vaga
+ * esperando (segue como antes).
+ */
+export async function corrigirVagaPreparada(p: {
+  cfg: ConfigMeta;
+  banco: ClienteBanco;
+  chave: string;
+  conversa: string;
+  numero: string;
+  wamid: string;
+  /** o que a pessoa escreveu agora */
+  correcao: string;
+  /** o anúncio escrito na conversa (a vaga de texto), quando há */
+  anuncio?: string | null;
+  /** o que a pessoa já disse e a leitura não guarda ("o salário", quando é a combinar): sai do "Faltou dizer" */
+  jaDisse?: string[];
+  saida: Saida;
+}): Promise<"respondeu" | "nao_e_correcao" | null> {
+  const config = await configVagasWhatsapp(p.banco, p.chave);
+  if (!config) return null;
+  const { data, error } = await p.banco.rpc("servidor_whatsapp_vagas_para_corrigir", {
+    p_chave: p.chave,
+    p_conversa: p.conversa,
+  });
+  if (error) {
+    if (error.code !== "PGRST202") console.error("Publike: a vaga para corrigir não veio:", error.message);
+    return null;
+  }
+  const antes = (data ?? null) as unknown as VagasParaCorrigir | null;
+  if (!antes?.lote || !antes.vagas?.length) return null;
+  const rascunhos = antes.vagas.map((v) => v.rascunho);
+  const tokens = antes.vagas.map((v) => v.token);
+  const varias = tokens.length > 1;
+  const titulo = textoDasVagas(config.textos, varias ? "botao_lote" : "botao");
+  // sem a correção (o limite do dia, a leitura que falhou, a vaga que ficou igual): o caminho para mudar no site
+  const noSite = async (comeco: string) => {
+    await p.saida(
+      `${comeco} toque em *${titulo}*: ${varias ? "as vagas já vão preenchidas" : "a vaga já vai preenchida"} no site, e você muda o que precisar antes de publicar.`,
+      { perfil: "contratar", botao: { titulo, caminho: caminhoDaVagaDoWhatsapp(tokens[0], varias) } },
+    );
+    return "respondeu" as const;
+  };
+
+  const midias = (antes.midias ?? []).filter((m) => (m.tipo === "imagem" ? config.fotos : config.pdf));
+  const legendas = midias.map((m) => m.legenda).filter((l): l is string => Boolean(l?.trim()));
+  const anuncio = [p.anuncio ?? "", ...legendas].join("\n").trim();
+  let fonte = midias.some((m) => m.tipo === "pdf") ? "pdf" : midias.length ? "foto" : "texto";
+  const registrar = (
+    resultado: string,
+    extra: { empresa?: string | null; motivo: string; ms?: number; vagas?: unknown[] },
+  ) =>
+    p.banco.rpc("servidor_whatsapp_leitura", {
+      p_chave: p.chave,
+      p_conversa: p.conversa,
+      p_numero: p.numero,
+      p_fonte: fonte,
+      p_resultado: resultado,
+      p_empresa: extra.empresa?.trim().slice(0, 120) || null,
+      p_motivo: extra.motivo.slice(0, 300),
+      p_ms: extra.ms ?? null,
+      p_vagas: (extra.vagas ?? []) as unknown as Json,
+      p_midias: [],
+    });
+
+  const { data: daVez } = await p.banco.rpc("servidor_whatsapp_midias_da_vez", {
+    p_chave: p.chave,
+    p_conversa: p.conversa,
+  });
+  const leiturasHoje = ((daVez ?? {}) as unknown as { leituras_hoje?: number }).leituras_hoje ?? 0;
+  if (leiturasHoje >= config.leituras_dia) {
+    await registrar("limite", { motivo: `correção: ${leiturasHoje} leituras nas últimas 24 horas` });
+    return noSite("Por hoje eu já li muitos anúncios deste número. Para corrigir,");
+  }
+  if (!iaConfigurada()) return noSite("Para corrigir,");
+
+  // as fotos e os PDFs que a leitura leu (a Meta guarda por um tempo; sem eles, lê com a vaga como ficou)
+  await marcarLidaDigitando(p.cfg, p.wamid).catch(() => undefined);
+  const imagens: string[] = [];
+  const arquivos: string[] = [];
+  for (const m of midias.slice(0, MAX_FOTOS + MAX_PDFS)) {
+    const r = await baixarFotoOuPdf(p.cfg, m.midia);
+    if (!r.ok) continue;
+    if (m.tipo === "pdf" || r.mime === "application/pdf") {
+      if (r.bytes.length <= 6 * 1024 * 1024 && arquivos.length < MAX_PDFS)
+        arquivos.push(`data:application/pdf;base64,${r.bytes.toString("base64")}`);
+      continue;
+    }
+    const foto = imagens.length < MAX_FOTOS ? await fotoParaLer(r.bytes, r.mime || m.mime || "") : null;
+    if (foto) imagens.push(foto);
+  }
+  fonte = arquivos.length ? "pdf" : imagens.length ? "foto" : "texto";
+
+  let lida: LeituraDeVagas;
+  const inicio = Date.now();
+  try {
+    await marcarLidaDigitando(p.cfg, p.wamid).catch(() => undefined);
+    lida = await lerVagas(
+      {
+        imagens,
+        pdfs: arquivos,
+        texto: anuncio || null,
+        correcao: { preparada: textoDasVagasPreparadas(rascunhos), pedido: p.correcao },
+      },
+      await modeloDaLeitura(),
+      { tempoLimite: TEMPO_DA_IA },
+    );
+  } catch (e) {
+    console.error("Publike: a leitura da vaga corrigida falhou:", e instanceof Error ? e.message : e);
+    await registrar("falhou", {
+      motivo: `correção: ${e instanceof Error ? e.message : "erro"}`,
+      ms: Date.now() - inicio,
+    });
+    return noSite("Não consegui ler a vaga de novo agora. Para corrigir,");
+  }
+  const ms = Date.now() - inicio;
+  if (lida.tipo !== "vaga") {
+    await registrar(lida.tipo, { empresa: lida.empresa.nome, motivo: `correção: ${lida.motivo}`, ms });
+    return "nao_e_correcao";
+  }
+
+  // as de fora de onde o Publike funciona ficam de fora (todas de fora: a explicação)
+  const lidas = lugarDoLote(lida.vagas.slice(0, config.por_mensagem));
+  const daqui = lidas.filter((v) => !foraDoRascunho(v));
+  const vagas = daqui.length ? daqui : lidas;
+  if (vagas.length === rascunhos.length && vagas.every((v, i) => oQueMuda(v) === oQueMuda(rascunhos[i]))) {
+    await registrar("outro", { empresa: lida.empresa.nome, motivo: "correção: a vaga ficou igual", ms });
+    return noSite(
+      "Li de novo com o que você escreveu, mas a vaga ficou igual. Me diga como fica o certo (por exemplo: _o salário é R$ 2.000_), ou",
+    );
+  }
+  const { data: gravada, error: erroGravar } = await registrar("vaga", {
+    empresa: lida.empresa.nome || antes.empresa,
+    motivo: "corrigida na conversa",
+    ms,
+    vagas,
+  });
+  const novo = (gravada ?? null) as unknown as { lote?: string; vagas?: { token: string }[] } | null;
+  const novos = (novo?.vagas ?? []).map((v) => v.token);
+  if (erroGravar || !novo?.lote || novos.length !== vagas.length) {
+    console.error("Publike: a vaga corrigida não ficou guardada:", erroGravar?.message);
+    return noSite("Não consegui guardar a vaga corrigida agora. Para corrigir,");
+  }
+  const fora = daqui.length ? null : foraDoRascunho(vagas[0]);
+  if (fora) {
+    await p.saida(textoForaDaRegiao(fora, `Com a correção, ${varias ? "as vagas são" : "a vaga é"} em`), {
+      perfil: "contratar",
+    });
+  } else {
+    // o "Faltou dizer" já saiu na vaga preparada: o que continua faltando não sai de novo
+    const jaDisse = [
+      ...(p.jaDisse ?? []),
+      ...rascunhos.flatMap(faltaNaVaga),
+      ...(/combin|negoci|definir/i.test(p.correcao) ? ["o salário"] : []),
+    ];
+    const textos = { ...config.textos, ...TEXTOS_DA_CORRECAO };
+    const m = mensagemDasVagasProntas(textos, vagas, novos, jaDisse, config.publicar_aqui);
+    await p.saida(m.texto, { perfil: "contratar", ...(m.botoes ? { botoes: m.botoes } : { botao: m.botao }) });
+  }
+  await substituirVagasDeAntes(p.banco, p.chave, p.conversa, novo.lote);
+  return "respondeu";
 }
 
 // --- O lembrete da vaga que não foi ao ar (migração 20270926120000) ------------------------------------------------

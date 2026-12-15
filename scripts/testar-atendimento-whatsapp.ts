@@ -91,6 +91,11 @@ globalThis.fetch = (async (url: any, init: any) => {
       : json({ url: "https://lookaside.fbsbx.com/arquivo-1", mime_type: "audio/ogg; codecs=opus", file_size: 9000 });
   if (u.includes("graph.facebook.com") && u.includes("midia-pdf"))
     return json({ url: "https://lookaside.fbsbx.com/pdf-1", mime_type: "application/pdf", file_size: pdfTamanho });
+  // a foto do anúncio da vaga preparada (a correção lê de novo); a velha a Meta não guarda mais
+  if (u.includes("graph.facebook.com") && u.includes("midia-foto"))
+    return json({ url: "https://lookaside.fbsbx.com/foto-1", mime_type: "image/jpeg", file_size: 9000 });
+  if (u.includes("graph.facebook.com") && u.includes("midia-velha"))
+    return json({ error: { message: "não achou", code: 100 } }, 404);
   if (u.includes("lookaside.fbsbx.com/pdf-1"))
     return new Response(new Blob([Buffer.concat([Buffer.from(pdfComeco), Buffer.alloc(4000)])], { type: "application/pdf" }));
   if (u.includes("lookaside.fbsbx.com")) return new Response(new Blob([new Uint8Array(9000)], { type: "audio/ogg" }));
@@ -257,6 +262,9 @@ async function main() {
   let candidaturas: any[] = [];
   let respondidas: any[] = [];
   let canceladas = 0;
+  // o Publicar pelo WhatsApp e a vaga preparada para corrigir (migração 20280117120000)
+  let vagasConfig: any = { ligado: false };
+  let paraCorrigir: any = null;
   // o arquivo da vez e as leituras (o currículo pelo arquivo; migração 20270806120000)
   let midiasDaVez: any[] = [];
   let leiturasHoje = 0;
@@ -345,8 +353,11 @@ async function main() {
           },
           error: null,
         };
-      // o Publicar pelo WhatsApp (migração 20270806120000) fica desligado nesta bateria: não é uma saída
-      if (nome === "servidor_whatsapp_vagas_config") return { data: { ligado: false }, error: null };
+      // o Publicar pelo WhatsApp (migração 20270806120000) fica desligado nesta bateria (menos na correção da vaga
+      // preparada): não é uma saída
+      if (nome === "servidor_whatsapp_vagas_config") return { data: vagasConfig, error: null };
+      // a correção da vaga preparada (migração 20280117120000)
+      if (nome === "servidor_whatsapp_vagas_para_corrigir") return { data: paraCorrigir, error: null };
       if (nome === "servidor_whatsapp_vaga_para_publicar")
         return { data: semTokenAchaNada && !args.p_token && paraPublicar?.ligado ? { ligado: true, achou: false } : paraPublicar, error: null };
       if (nome === "servidor_whatsapp_lugar_das_vagas") {
@@ -406,6 +417,11 @@ async function main() {
       }
       if (nome === "servidor_whatsapp_leitura") {
         leituras.push(args);
+        // a vaga lida ganha o lote e um link para cada uma
+        if (args.p_resultado === "vaga") {
+          const vagas = args.p_vagas.map((_: unknown, i: number) => ({ token: String(i + 1).repeat(64) }));
+          return { data: { leitura: 1, lote: "lote-novo", vagas }, error: null };
+        }
         return { data: null, error: null };
       }
       if (nome === "servidor_whatsapp_vaga_para_candidatar") {
@@ -878,6 +894,18 @@ async function main() {
   conferir(
     !saidas.some((s) => s.nome === "servidor_whatsapp_resposta_automatica"),
     "a primeira mensagem da conversa não é resposta automática",
+  );
+  // a empresa fechada, na voz dela, é resposta automática até como a primeira mensagem (15/12/2026): ela responde ao
+  // aviso do Publike (a curtida, "a vaga ainda está aberta?"), que vai fora da conversa
+  const fechada =
+    "Oie… Que bom ter você aqui 😊\nNesse momento estamos fora do horário de atendimento, mas deixe abaixo sua mensagem que te respondo no próximo dia útil 🩶";
+  r = await rodar(fechada, { historico: [{ de: "pessoa", texto: fechada }] });
+  conferir(
+    r.msgs.length === 0 &&
+      saidas.some((s) => s.nome === "servidor_whatsapp_resposta_automatica") &&
+      pedidosIA.length === 0,
+    "a empresa fechada na primeira mensagem: marcada, sem resposta e sem IA",
+    { msgs: r.msgs, saidas },
   );
   // a pessoa de verdade depois da resposta automática: o atendimento responde e não lê a automática
   respostaIA = ia("Oi! Sou o atendimento do Publike. Quer publicar a vaga?", { perfil: "contratar" });
@@ -4030,8 +4058,33 @@ async function main() {
       "Seja bem-vindo à Drogaria Saúde! Aguarde um momento que já vamos te atender.",
       // a da Rivyera (02/12/2026): "agradece ao seu contato", com duas palavras no meio
       "A Rivyera Pessoas & Processos, agradece ao seu contato.\nSe estiver enviado seu currículo, avaliaremos de acordo com o perfil das vagas disponíveis e caso tenha aderência com a vaga entraremos em contato.\nPara dúvidas ou informações sobre vagas ou em geral, pedimos que envie uma mensagem de texto, e um (a) de nossos (as) consultores (as) responderão assim que possível.\nSiga-nos em nosso Instagram e acompanhe a publicação de vagas: @rivyeraoficial.",
+      // o "obrigada pelo interesse" (07/12/2026)
+      "Obrigada pelo interesse. Estamos em processo de recrutamento. Envie seu currículo por aqui, vamos analisá-lo e se ele atender os requisitos da vaga, entraremos em contato com você. Até logo!",
+      "Agradecemos sua mensagem. Não estamos disponíveis no momento, mas responderemos assim que possível.",
     ];
-    for (const x of automaticas) conferir(ra.pareceRespostaAutomatica(x), `resposta automática: ${x.slice(0, 40)}`);
+    // as que valem até como a primeira mensagem da conversa (15/12/2026): o menu do robô da empresa e a empresa
+    // fechada, na voz dela, que respondem ao aviso do Publike (a curtida, "a vaga ainda está aberta?"), que vai fora
+    // da conversa
+    const certas = [
+      "Olá! Seja bem-vindo(a) à Peopleware RH!\n\nAgradecemos por entrar em contato conosco!\n\nPara facilitar seu atendimento, escolha uma das opções abaixo e continue sua conversa com nossa equipe.\n\n🚀 Quer ficar por dentro das oportunidades de emprego?\n\nParticipe do nosso grupo exclusivo de vagas no WhatsApp e receba novidades sobre novas oportunidades de trabalho em primeira mão!\n\n*1* - Sou candidato(a), e gostaria de ver as vagas que estão em aberto.\n*2* - Recrutamento\n*3* - Departamento Pessoal\n*4* - Sou empresa e quero abrir vagas",
+      "Olá! não recebemos currículos através do WhatsApp. Sobre nossas vagas, verifique nosso site e realize seu cadastro. Caso tenhamos vagas de acordo com seu perfil profissional, entraremos em contato.\n\n*Para agilizarmos o seu atendimento nos passe a sua vaga de interesse, após selecionar a opção 1*\n\n*1* - Informe sua vaga de interesse\n*2* - Falar com um atendente\n*3* - Encerrar o atendimento",
+      "Desculpe, no momento não estamos disponíveis, nosso horário de atendimento é de Segunda á Sexta das 08:30 ás 12h e das 13h ás 18h. Responderemos sua mensagem o mais breve possível. Não recebemos currículos pelo WhatsApp, verifique nossas vagas e faça seu cadastro em nosso site.",
+      "Oie… Que bom ter você aqui 😊\nNesse momento estamos fora do horário de atendimento, mas deixe abaixo sua mensagem que te respondo no próximo dia útil 🩶",
+      automaticas[4],
+    ];
+    for (const x of [...automaticas, ...certas])
+      conferir(ra.pareceRespostaAutomatica(x), `resposta automática: ${x.slice(0, 40)}`);
+    for (const x of certas) {
+      const primeira = [{ de: "pessoa", texto: x }];
+      conferir(ra.respostaAutomaticaDaEmpresa(x, primeira), `certa, até na primeira mensagem: ${x.slice(0, 40)}`);
+    }
+    const interesse = { de: "pessoa", texto: automaticas[8] };
+    const convite = { de: "robo", texto: "Oi! Vi que vocês estão contratando." };
+    conferir(
+      !ra.respostaAutomaticaDaEmpresa(interesse.texto, [interesse]) &&
+        ra.respostaAutomaticaDaEmpresa(interesse.texto, [convite, interesse]),
+      "o agradecimento só vale depois de uma mensagem do Publike",
+    );
     const deGente = [
       "oie, bom diua!",
       "Com quem eu falo?",
@@ -4041,6 +4094,14 @@ async function main() {
       "Bom dia! Em breve te mando a vaga certinha.",
       "Sim, pode publicar",
       "Estamos contratando vendedora para a loja do shopping, salário de R$ 2.000 mais comissão",
+      // quem pede desculpa pela hora, quem fala da resposta automática, quem quer gente
+      "Boa noite! Desculpe escrever fora do horário comercial, vocês têm vaga de vendedora?",
+      "Recebi uma mensagem automática de vocês, mas quero publicar uma vaga",
+      "Essa é uma resposta automática? Quero falar com alguém",
+      "Quero falar com um atendente, por favor",
+      "Obrigada pelo interesse! Vou ver com a gerente e te falo.",
+      // a vaga com a lista numerada e o horário da loja
+      "Vaga de recepcionista\n1 - Experiência com agenda\n2 - Ensino médio completo\nNosso horário de funcionamento é das 8h às 18h. Salário R$ 1.700, Setor Bueno. Interessadas falar com a Ana.",
     ];
     for (const x of deGente) conferir(!ra.pareceRespostaAutomatica(x), `não é resposta automática: ${x.slice(0, 40)}`);
     const conversa = [
@@ -4056,6 +4117,12 @@ async function main() {
       ra.semRespostasAutomaticas([{ de: "pessoa", texto: automaticas[2] }]).length === 1 &&
         ra.semRespostasAutomaticas([...conversa.slice(0, 1), { de: "pessoa", texto: automaticas[2] }]).length === 2,
       "a mensagem de agora e a primeira da conversa ficam",
+    );
+    const anuncio = { de: "pessoa", texto: "Oi, quero anunciar uma vaga" };
+    const semAFechada = ra.semRespostasAutomaticas([{ de: "pessoa", texto: certas[3] }, anuncio]);
+    conferir(
+      JSON.stringify(semAFechada) === JSON.stringify([anuncio]),
+      "a certa sai do que o atendimento lê, mesmo antes de uma mensagem do Publike",
     );
   }
 
@@ -4241,6 +4308,307 @@ async function main() {
     conferir(!JSON.stringify([...pedidosIA, ...pedidosClaude]).includes("1. Pergunta:"), "comunidade: quem contrata, sem as perguntas");
     comunidadeNoAr = [];
     a.esquecerComunidade();
+  }
+
+  // --- A correção da vaga preparada (15/12/2026; migração 20280117120000): a Kesley e a Maria Eduarda escreveram a
+  // correção da vaga lida da foto e ouviram "Não achei uma vaga nessa mensagem" ---------------------------------------
+  {
+    const lv = await import("../src/lib/ia/ler-vagas");
+    const vw = await import("../src/lib/vagas-pelo-whatsapp");
+    const ldv = await import("../src/lib/leitura-de-vagas");
+    vagasConfig = {
+      ligado: true,
+      fotos: true,
+      pdf: true,
+      texto: true,
+      por_mensagem: 10,
+      leituras_dia: 10,
+      publicar_aqui: true,
+      textos: {},
+    };
+    vagasDoLugar = [];
+    const tokenAntes = "d".repeat(64);
+    // o link da vaga nova (o banco de mentira dá "111…" à primeira vaga da leitura)
+    const novoToken = "1".repeat(64);
+    const vagaLida = (x: Record<string, unknown> = {}) => ({
+      titulo: "Auxiliar de saúde bucal (ASB)",
+      descricao: "Auxiliar o dentista no atendimento e cuidar da esterilização dos materiais.",
+      categoria: "",
+      oficio: "",
+      regime: "clt",
+      salario: null,
+      salario_ate: null,
+      unidade: "",
+      ganhos: [],
+      beneficios: [],
+      outros_beneficios: [],
+      escolaridade_minima: "",
+      estagio: { niveis: [], cursos: [], parecidos: false, unidade: "periodo", de: null, ate: null },
+      experiencia: "",
+      cnh: "",
+      jornada: "",
+      modelo: "",
+      pcd: "",
+      escala: "6x1",
+      dias: ["seg", "ter", "qua", "qui", "sex", "sab"],
+      turnos: [{ inicio: "08:00", fim: "17:30" }],
+      horario_obs: "Sábado das 8h às 12h",
+      comeca_ja: false,
+      cidade: "Goiânia",
+      bairro: "Vila Nova",
+      quantidade: 1,
+      contratante: "",
+      conferir: [],
+      ...x,
+    });
+    const leituraDa = (vagas: unknown[], x: Record<string, unknown> = {}) => ({
+      texto_lido: "",
+      tipo: "vaga",
+      motivo: "",
+      empresa: { nome: "Clínica Sorriso", tipo: "empresa", whatsapp: [], telefones: [], email: "" },
+      vagas,
+      alertas: [],
+      ...x,
+    });
+    const semana = ["seg", "ter", "qua", "qui", "sex"];
+    const doisMil = { escala: "5x2", dias: semana, horario_obs: "", salario: 2000, unidade: "mes" };
+    // a vaga preparada como ficou guardada: escala 5x2, R$ 2.000
+    const antiga = lv.limparLeitura(leituraDa([vagaLida(doisMil)])).vagas[0];
+    const dump = ldv.textoDasVagasPreparadas([antiga]);
+    conferir(
+      dump.startsWith("Auxiliar de saúde bucal (ASB)") &&
+        dump.includes("2.000 / mês") &&
+        dump.includes("Descrição:\nAuxiliar o dentista"),
+      "a vaga preparada em texto, para ler de novo",
+      dump,
+    );
+    const preparada = vw.respostaDasVagas({}, [antiga], 1, "", [], { publicarAqui: true });
+    const daFoto = [
+      { de: "pessoa", texto: "[a pessoa mandou uma foto]" },
+      { de: "robo", texto: `${preparada.texto}\n\n[Botões: Sim, publicar · Conferir no site · Procuro emprego]` },
+      { de: "pessoa", texto: "Conferir no site" },
+      {
+        de: "robo",
+        texto: "Aqui você confere tudo, muda o que precisar e publica. É grátis e leva um minuto.\n\n[Botão: Conferir e publicar]",
+      },
+    ];
+    const foto = (wamid: string, midia: string) => ({
+      wamid,
+      tipo: "imagem",
+      midia,
+      mime: "image/jpeg",
+      legenda: null,
+    });
+
+    // a Kesley (09/12/2026): a correção depois do "Conferir no site" volta com a vaga corrigida e o "Sim, publicar"
+    const kesley =
+      "Por favor, corrija a prévia antes de publicar: a escala é 6x1, segunda a sexta das 8h às 17h30, e sábado das 8h às 12h. Deixe a remuneração como a combinar, sem valor.";
+    paraCorrigir = {
+      lote: "lote-antes",
+      empresa: "Clínica Sorriso",
+      vagas: [{ token: tokenAntes, rascunho: antiga }],
+      midias: [foto("wf", "midia-foto")],
+    };
+    respostaIA = leituraDa([vagaLida()]);
+    leituras = [];
+    r = await rodar(kesley, { perfil: "contratar", historico: [...daFoto, { de: "pessoa", texto: kesley }] });
+    const pedido = JSON.stringify(pedidosIA[0] ?? {});
+    conferir(
+      r.msgs.length === 1 &&
+        corpo(r.msgs[0]).startsWith("Pronto! Corrigi a vaga:") &&
+        corpo(r.msgs[0]).includes("Escala 6x1") &&
+        corpo(r.msgs[0]).includes("Posso publicar assim?") &&
+        !corpo(r.msgs[0]).includes("Faltou dizer o salário") &&
+        (r.msgs[0]?.interactive?.action?.buttons ?? []).some((b: any) => b?.reply?.id === `a:publicar:${novoToken}`),
+      "a correção da vaga da foto: a vaga corrigida, com o Sim, publicar da vaga nova",
+      r.msgs.map(corpo),
+    );
+    conferir(
+      pedidosIA.length === 1 &&
+        pedido.includes("<correcao>") &&
+        pedido.includes("a escala é 6x1") &&
+        pedido.includes("<preparada>") &&
+        pedido.includes("2.000 / mês") &&
+        pedido.includes("data:image/jpeg"),
+      "a correção: a IA lê a foto, a vaga como ficou e o que a pessoa escreveu",
+      pedido.slice(0, 300),
+    );
+    conferir(
+      leituras.length === 1 &&
+        leituras[0].p_resultado === "vaga" &&
+        leituras[0].p_motivo === "corrigida na conversa" &&
+        leituras[0].p_fonte === "foto" &&
+        saidas.some((s) => s.nome === "servidor_whatsapp_vagas_substituidas" && s.p_lote === "lote-novo"),
+      "a correção: a leitura nova fica no lugar da de antes",
+      { leituras, saidas: saidas.map((s) => s.nome) },
+    );
+
+    // a Maria Eduarda (15/12/2026): a correção na pergunta do lugar volta com a vaga corrigida e a pergunta de novo; a
+    // foto que a Meta não guarda mais fica de fora
+    const tecnico = {
+      titulo: "Técnico(a) de análises clínicas",
+      bairro: "",
+      cidade: "",
+      escala: "",
+      dias: [],
+      turnos: [],
+    };
+    const lida = (x: Record<string, unknown>) => lv.limparLeitura(leituraDa([vagaLida({ ...tecnico, ...x })])).vagas[0];
+    const semLugar = lida({ horario_obs: "Seg a sáb, 7h às 17h" });
+    const comLugar = vw.respostaDasVagas({}, [semLugar], 1, "", [], { perguntarLugar: true });
+    const maria =
+      "essa parte aqui está errada Horário: Seg a sáb, 7h às 17h · 44 horas semanais: seg a sex das 07h às 17h, com 2h de intervalo; sáb das 07h às 11h, sem intervalo. 36 horas semanais:";
+    paraCorrigir = {
+      lote: "lote-antes",
+      empresa: null,
+      vagas: [{ token: tokenAntes, rascunho: semLugar }],
+      midias: [foto("w1", "midia-foto"), foto("w2", "midia-velha")],
+    };
+    const jornadas = "44h: seg a sex 7h–17h e sáb 7h–11h; 36h: seg a sex 7h–13h24 e sáb 7h–11h; 30h: seg a sex 7h–12h";
+    respostaIA = leituraDa([vagaLida({ ...tecnico, horario_obs: jornadas })]);
+    leituras = [];
+    r = await rodar(maria, {
+      perfil: "contratar",
+      historico: [
+        { de: "pessoa", texto: "[a pessoa mandou uma foto]" },
+        { de: "pessoa", texto: "[a pessoa mandou uma foto]" },
+        { de: "robo", texto: `${comLugar.texto}\n\n[Botões: Conferir no site · Procuro emprego]` },
+        { de: "pessoa", texto: maria },
+      ],
+    });
+    conferir(
+      r.msgs.length === 1 &&
+        corpo(r.msgs[0]).startsWith("Pronto! Corrigi a vaga:") &&
+        corpo(r.msgs[0]).includes("30h: seg a sex 7h–12h") &&
+        corpo(r.msgs[0]).includes("Para publicar aqui mesmo, só falta o lugar") &&
+        !corpo(r.msgs[0]).includes("Faltou dizer") &&
+        (r.msgs[0]?.interactive?.action?.buttons ?? []).some((b: any) => b?.reply?.title === "Conferir no site"),
+      "a correção na pergunta do lugar: a vaga corrigida e a pergunta do lugar de novo, sem o que já faltava",
+      r.msgs.map(corpo),
+    );
+    conferir(
+      JSON.stringify(pedidosIA[0] ?? {}).split("data:image/jpeg").length === 2,
+      "a foto que a Meta não guarda mais fica de fora",
+    );
+
+    // as 3 vagas montadas pela equipe: a correção volta com as 3 e o "Sim, publicar as 3", sem foto
+    const jornada = (j: string, bairro = "Setor Aeroporto") => ({
+      titulo: `${tecnico.titulo} (${j})`,
+      bairro,
+      cidade: "Goiânia",
+    });
+    const tres = ["44h", "36h", "30h"].map((j) => lida(jornada(j)));
+    const doLote = vw.respostaDasVagas({}, tres, 3, "", [], { publicarAqui: true });
+    paraCorrigir = {
+      lote: "lote-antes",
+      empresa: "IMD",
+      vagas: tres.map((v, i) => ({ token: String(i + 7).repeat(64), rascunho: v })),
+      midias: [],
+    };
+    const corrigidas = ["44h", "36h", "30h"].map((j) => jornada(j, j === "30h" ? "Setor Central" : undefined));
+    respostaIA = leituraDa(corrigidas.map((x) => vagaLida({ ...tecnico, ...x })));
+    leituras = [];
+    const central = "A de 30 horas é no Setor Central";
+    r = await rodar(central, {
+      perfil: "contratar",
+      historico: [
+        { de: "robo", texto: `${doLote.texto}\n\n[Botões: Sim, publicar as 3 · Conferir no site · Procuro emprego]` },
+        { de: "pessoa", texto: central },
+      ],
+    });
+    conferir(
+      corpo(r.msgs[0]).startsWith("Pronto! Corrigi as 3 vagas:") &&
+        corpo(r.msgs[0]).includes("Setor Central") &&
+        !corpo(r.msgs[0]).includes("faltou dizer") &&
+        (r.msgs[0]?.interactive?.action?.buttons ?? []).some((b: any) => b?.reply?.title === "Sim, publicar as 3") &&
+        leituras[0]?.p_fonte === "texto" &&
+        !JSON.stringify(pedidosIA[0] ?? {}).includes("data:image"),
+      "as vagas da equipe: a correção volta com as 3 e o Sim, publicar as 3",
+      r.msgs.map(corpo),
+    );
+
+    // depois da vaga preparada da foto, a pessoa escreve
+    const depoisDaFoto = (t: string) =>
+      rodar(t, { perfil: "contratar", historico: [...daFoto.slice(0, 2), { de: "pessoa", texto: t }] });
+
+    // a vaga ficou igual: o caminho para mudar no site, sem vaga nova
+    paraCorrigir = { lote: "lote-antes", empresa: null, vagas: [{ token: tokenAntes, rascunho: antiga }], midias: [] };
+    respostaIA = leituraDa([vagaLida(doisMil)]);
+    leituras = [];
+    const errado = "o horário está errado";
+    r = await depoisDaFoto(errado);
+    conferir(
+      corpo(r.msgs[0]).startsWith("Li de novo com o que você escreveu, mas a vaga ficou igual.") &&
+        botao(r.msgs[0]) === "Conferir e publicar" &&
+        String(r.msgs[0]?.interactive?.action?.parameters?.url ?? "").includes(tokenAntes) &&
+        leituras.length === 1 &&
+        leituras[0].p_resultado === "outro" &&
+        !saidas.some((s) => s.nome === "servidor_whatsapp_vagas_substituidas"),
+      "a vaga ficou igual: o site, sem vaga nova",
+      { msgs: r.msgs.map(corpo), leituras },
+    );
+
+    // o que não muda a vaga: a IA da conversa responde, sem ler como anúncio novo (sem o "Não achei uma vaga")
+    respostaIA = {
+      ...leituraDa([], { tipo: "outro", motivo: "avisa que vai publicar depois" }),
+      ...ia("Combinado! Quando quiser, é só tocar em Sim, publicar.", { perfil: "contratar" }),
+    };
+    leituras = [];
+    const depois = "Vou ver com a gerente e publico à tarde";
+    r = await depoisDaFoto(depois);
+    conferir(
+      pedidosIA.length === 2 &&
+        JSON.stringify(pedidosIA[0]).includes("<correcao>") &&
+        leituras.length === 1 &&
+        leituras[0].p_resultado === "outro" &&
+        corpo(r.msgs[0]).startsWith("Combinado!") &&
+        !r.msgs.some((x) => corpo(x).includes("Não achei uma vaga")) &&
+        !saidas.some((s) => s.nome === "servidor_whatsapp_vagas_substituidas"),
+      "o que não muda a vaga: a IA da conversa responde, sem anúncio novo",
+      { msgs: r.msgs.map(corpo), ia: pedidosIA.length, leituras },
+    );
+
+    // a pergunta e o "ok" não passam pela correção
+    respostaIA = ia("Pode sim! Toque em Conferir no site e mude o salário.", { perfil: "contratar" });
+    leituras = [];
+    for (const t of ["Pode mudar o salário para R$ 2.200?", "ok, obrigada"]) {
+      r = await depoisDaFoto(t);
+      conferir(!JSON.stringify(pedidosIA).includes("<correcao>") && leituras.length === 0, `sem a correção: ${t}`);
+    }
+    // o limite de leituras do dia: o site, sem ler
+    leiturasHoje = 10;
+    r = await depoisDaFoto(errado);
+    conferir(
+      corpo(r.msgs[0]).startsWith("Por hoje eu já li muitos anúncios deste número. Para corrigir, toque em *Conferir e publicar*") &&
+        pedidosIA.length === 0,
+      "a correção no limite do dia: o site, sem ler",
+      r.msgs.map(corpo),
+    );
+    leiturasHoje = 0;
+    // sem vaga esperando (publicada, ou de mais de 48 horas): como antes
+    paraCorrigir = null;
+    respostaIA = ia("Certo!", { perfil: "contratar" });
+    leituras = [];
+    r = await depoisDaFoto(errado);
+    conferir(
+      !JSON.stringify(pedidosIA).includes("<correcao>") && leituras.length === 0,
+      "sem vaga esperando: sem a correção",
+    );
+    // e o texto que parece vaga, lido como anúncio, não ouve o "Não achei uma vaga" no meio da vaga preparada
+    respostaIA = {
+      ...leituraDa([], { tipo: "outro", motivo: "pede para corrigir" }),
+      ...ia("Certo! Toque em Conferir no site.", { perfil: "contratar" }),
+    };
+    r = await rodar(kesley, { perfil: "contratar", historico: [...daFoto, { de: "pessoa", texto: kesley }] });
+    conferir(
+      leituras.length === 1 &&
+        leituras[0].p_resultado === "outro" &&
+        corpo(r.msgs[0]).startsWith("Certo!") &&
+        !r.msgs.some((x) => corpo(x).includes("Não achei uma vaga")),
+      "sem vaga esperando: o texto que não é vaga vai para a conversa, sem o Não achei uma vaga",
+      { msgs: r.msgs.map(corpo), leituras },
+    );
+    vagasConfig = { ligado: false };
   }
 
   console.log(falhas ? `\n${falhas} de ${total} conferências falharam.` : `${total} conferências, todas certas.`);

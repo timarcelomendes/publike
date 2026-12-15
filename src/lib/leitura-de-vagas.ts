@@ -267,6 +267,25 @@ export function resumoNumaLinha(v: RascunhoConvite) {
   return linha.length > 300 ? `${linha.slice(0, 297).trimEnd()}…` : linha;
 }
 
+/**
+ * As vagas preparadas em texto, para a leitura de novo com a correção da pessoa (15/12/2026): o resumo de cada uma, sem
+ * o negrito, com o que não cabe nele (a empresa que contrata e a descrição inteira).
+ */
+export function textoDasVagasPreparadas(vagas: RascunhoConvite[]) {
+  return vagas
+    .map((v, i) =>
+      [
+        vagas.length > 1 ? `Vaga ${i + 1}:` : "",
+        resumoDaVaga(v).replace(/\*/g, ""),
+        v.contratante ? `Empresa que contrata: ${v.contratante}` : "",
+        v.descricao?.trim() ? `Descrição:\n${v.descricao.trim()}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    )
+    .join("\n\n");
+}
+
 const BENEFICIO_CURTO: Record<string, string> = {
   vale_transporte: "vale-transporte",
   vale_refeicao: "vale-refeição",
