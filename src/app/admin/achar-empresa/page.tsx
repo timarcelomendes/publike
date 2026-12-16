@@ -227,7 +227,6 @@ const ENVIO: Record<string, string> = {
 
 const BLOQUEIO: Record<NonNullable<EmpresaAchada["emailBloqueio"]>, string> = {
   invalido: "endereço que não serve",
-  pessoal: "e-mail pessoal: o E-mail às empresas não manda",
   saiu: "pediu para não receber",
   ruim: "endereço que já voltou",
 };

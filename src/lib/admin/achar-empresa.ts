@@ -40,8 +40,8 @@ export type EmpresaAchada = {
   telefoneDe: number;
   email: string | null;
   emailDe: number;
-  /** por que o e-mail não sai pelo E-mail às empresas; null: pode sair */
-  emailBloqueio: "invalido" | "pessoal" | "saiu" | "ruim" | null;
+  /** por que o e-mail não sai pelo E-mail às empresas; null: pode sair (o do gmail e do hotmail também sai) */
+  emailBloqueio: "invalido" | "saiu" | "ruim" | null;
   /** o e-mail já foi para a fila do E-mail às empresas */
   emailEnvio: { situacao: string; em: string } | null;
   conta: { id: string; nome: string; noAr: number } | null;

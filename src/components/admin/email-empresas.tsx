@@ -235,7 +235,7 @@ export function FilaDoPublico({
 
 /**
  * Quem anunciou vaga em outro lugar (migração 20270814120000): uma empresa por vez, com a vaga e onde ela foi vista.
- * Só o endereço da empresa; o pessoal (gmail, hotmail...) fica de fora no banco.
+ * O e-mail do gmail e do hotmail também vale (migração 20280123120000): empresa pequena quase nunca tem domínio.
  */
 export function PorVagaEmailEmpresas() {
   const [nome, setNome] = useState("");
@@ -275,7 +275,11 @@ export function PorVagaEmailEmpresas() {
         <Campo rotulo="Empresa" nome="vaga-empresa">
           <input id="vaga-empresa" value={nome} maxLength={120} onChange={mudou(setNome)} className={classesEntrada} />
         </Campo>
-        <Campo rotulo="E-mail da empresa" nome="vaga-email" ajuda="O e-mail pessoal (gmail, hotmail...) fica de fora.">
+        <Campo
+          rotulo="E-mail da empresa"
+          nome="vaga-email"
+          ajuda="Pode ser do gmail ou do hotmail: empresa pequena quase nunca tem domínio próprio."
+        >
           <input
             id="vaga-email"
             type="email"

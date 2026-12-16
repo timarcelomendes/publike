@@ -358,7 +358,7 @@ async function Conteudo() {
       {vagas && (
         <Secao
           titulo="Quem anunciou vaga"
-          descricao="Empresas que anunciaram vaga em outro lugar, uma a uma. O e-mail cita a vaga e oferece publicar de graça, pelo WhatsApp ou pelo site. Só o endereço da empresa (o pessoal fica de fora), cada endereço uma vez só, e sai antes dos outros públicos, dentro do limite do dia. A vaga posta há mais de 30 dias sai da fila sozinha."
+          descricao="Empresas que anunciaram vaga em outro lugar, uma a uma. O e-mail cita a vaga e oferece publicar de graça, pelo WhatsApp ou pelo site. Vale também o e-mail do gmail ou do hotmail, cada endereço uma vez só, e sai antes dos outros públicos, dentro do limite do dia. A vaga posta há mais de 30 dias sai da fila sozinha."
         >
           <PorVagaEmailEmpresas />
           {vagas.lista.length > 0 && (
