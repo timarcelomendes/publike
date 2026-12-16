@@ -439,8 +439,9 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/proc
               conversa, publicada há até 3 dias. Dentro das 24 horas da última mensagem da pessoa, vai de graça, com o botão “Quero me
               candidatar”; fora delas, pelo modelo publike_vaga_que_procurou (marketing, {emDolares(TARIFA_MARKETING_USD)}{" "}
               cada), depois de a Meta aprovar. Quem responde PARAR não recebe mais; se muita gente pedir para parar, ou se a
-              nota do número cair, o aviso para sozinho (o freio). Ligar e desligar: Admin › WhatsApp › Parâmetros, com
-              os outros avisos.
+              nota do número cair, o aviso de fora das 24 horas para sozinho (o freio). O de dentro das 24 horas
+              continua saindo com a nota Alta ou Média; com a nota Baixa, nada sai. Ligar e desligar: Admin › WhatsApp
+              › Parâmetros, com os outros avisos.
             </>
           }
         >
@@ -468,6 +469,10 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/proc
                 <Aviso tipo="erro" titulo={`Parou sozinho em ${formatarDataHora(av.freio.freado_em)}`}>
                   <span className="flex flex-col gap-3">
                     <span>{av.freio.motivo ?? "O freio puxou."}</span>
+                    <span>
+                      Parou o aviso de fora das 24 horas. O de dentro das 24 horas da conversa continua saindo enquanto
+                      a nota do número estiver Alta ou Média.
+                    </span>
                     <form action={religarAvisosDeVaga}>
                       <BotaoSalvar variante="secundario" enviando="Religando…" feito={null}>
                         Religar o aviso
@@ -491,7 +496,8 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/proc
                   <p className="text-ink-muted">
                     Para sozinho quando {av.freio.pct}% ou mais das pessoas avisadas (com 20 avisadas ou mais, e pelo
                     menos 2 pessoas) respondem PARAR em até 3 dias ou recusam o marketing na Meta, ou quando a nota do
-                    número sai do verde. A equipe recebe o e-mail.
+                    número sai do verde. A equipe recebe o e-mail. Freado, continua saindo só o aviso de dentro das 24
+                    horas, e só com a nota Alta ou Média.
                   </p>
                   <p>
                     Desde {formatarDataHora(av.freio.desde)}:{" "}

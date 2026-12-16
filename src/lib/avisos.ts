@@ -1,7 +1,8 @@
 // Os grupos de Preferências › Avisos (/perfil/preferencias): para cada um, a conta escolhe se ele
-// chega no e-mail e no celular (o das notícias não tem e-mail). O sino mostra tudo. Os avisos da conta e da moderação não têm grupo e
+// chega no e-mail e no celular. O sino mostra tudo. Os avisos da conta e da moderação não têm grupo e
 // chegam sempre. O banco tem a mesma lista (privado.grupo_do_aviso, em
-// supabase/migrations/20261120120000_avisos_por_tipo.sql): mudar um, mudar o outro.
+// supabase/migrations/20261120120000_avisos_por_tipo.sql): mudar um, mudar o outro. As "Notícias do dia" ficam só no
+// sino desde 16/12/2026 (migração 20280118120000): o grupo delas saiu daqui, porque não há o que escolher.
 
 export const GRUPOS_DE_AVISO = [
   {
@@ -54,14 +55,6 @@ export const GRUPOS_DE_AVISO = [
     // só por e-mail
     celular: false,
     email: true,
-  },
-  {
-    valor: "noticias",
-    nome: "Notícias do Publike",
-    ajuda: "No fim do dia, um aviso com as notícias novas sobre trabalho e cursos na região.",
-    celular: true,
-    // só no sino e no celular
-    email: false,
   },
 ] as const;
 

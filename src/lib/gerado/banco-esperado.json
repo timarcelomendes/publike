@@ -520,7 +520,9 @@
   "20280114120000_comunidade",
   "20280115120000_resposta_pelas_pessoas",
   "20280116120000_vagas_substituidas",
-  "20280117120000_corrigir_a_vaga_preparada"
+  "20280117120000_corrigir_a_vaga_preparada",
+  "20280118120000_noticias_e_desafio_so_no_sino",
+  "20280119120000_aviso_dentro_das_24_horas"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -4772,7 +4774,7 @@
   "f|public.servidor_avisar_vencimentos(p_chave text, p_limite integer)": "85631ae88c",
   "f|public.servidor_aviso_de_vaga_mandado(p_chave text, p_conversa text, p_anuncio uuid, p_pelo_modelo boolean, p_wamid text, p_falhou text)": "53e26fcab4",
   "f|public.servidor_avisos_de_vaga_ligado(p_chave text, p_conversa text)": "d63c45759d",
-  "f|public.servidor_avisos_de_vaga_para_mandar(p_chave text, p_limite integer, p_agora boolean)": "e213d243da",
+  "f|public.servidor_avisos_de_vaga_para_mandar(p_chave text, p_limite integer, p_agora boolean)": "4c381d9132",
   "f|public.servidor_calcular_selos(p_chave text, p_agora boolean)": "b620e12c74",
   "f|public.servidor_campanha_criada(p_chave text, p_id uuid, p_ids jsonb)": "e87466988c",
   "f|public.servidor_campanha_encerrada(p_chave text, p_id uuid)": "54f286a48c",
@@ -6071,9 +6073,9 @@
   "t|public.mutiroes.mutiroes_com_endereco": "f3718fceb1",
   "t|public.mutiroes.mutiroes_zz_conferir_cpf": "99389e7a11",
   "t|public.noticias.noticias_atualizado": "0195a049d8",
-  "t|public.notificacoes.notificacoes_para_celular": "623b087c29",
+  "t|public.notificacoes.notificacoes_para_celular": "c98692e6f9",
   "t|public.notificacoes.notificacoes_para_whatsapp": "9c0e5ddd21",
-  "t|public.notificacoes.notificacoes_por_email": "b2a8f7024c",
+  "t|public.notificacoes.notificacoes_por_email": "e8d53d9d65",
   "t|public.perfis.perfis_antes_de_salvar": "aaacff786d",
   "t|public.perfis.perfis_avisar_equipe": "58aafb4723",
   "t|public.perfis.perfis_boas_vindas": "8e82dd5658",
