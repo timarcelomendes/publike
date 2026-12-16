@@ -4416,6 +4416,10 @@ export type Database = {
         Args: { p_conta: string; p_pessoas?: number };
         Returns: string;
       };
+      // Admin › Ainda contratando? (migração 20280120120000)
+      equipe_ainda_contratando: { Args: never; Returns: Json };
+      equipe_ainda_contratando_chamei: { Args: { p_conta: string }; Returns: string };
+      equipe_ainda_contratando_avisar: { Args: never; Returns: number };
       admin_whatsapp_modo_teste: { Args: never; Returns: Json };
       admin_whatsapp_mandar_de_novo: { Args: { p_vaga: string }; Returns: Json };
       servidor_whatsapp_reenvios: { Args: { p_chave: string }; Returns: Json };

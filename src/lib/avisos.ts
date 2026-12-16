@@ -51,7 +51,7 @@ export const GRUPOS_DE_AVISO = [
   {
     valor: "convites",
     nome: "Convites do Publike",
-    ajuda: "Quando o Publike convida para montar o currículo, a vitrine ou a página da empresa.",
+    ajuda: "Quando o Publike convida para montar o currículo, a vitrine, a página da empresa ou a próxima vaga.",
     // só por e-mail
     celular: false,
     email: true,

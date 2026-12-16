@@ -42,6 +42,8 @@ const QUEM: Record<string, QuemRecebe[]> = {
   // os clientes no lugar certo do mapa, uma vez (migração 20271007120000)
   clientes_da_agencia: ["contrata"],
   whatsapp_pedido: ["contrata"],
+  // "Ainda contratando?": quem publicou vaga e parou, uma vez (migração 20280120120000)
+  ainda_contratando: ["contrata"],
   // o aviso do grátis de cada mês (migração 20270801120000)
   gratis_do_mes: ["contrata"],
   liberacao: ["contrata"],
