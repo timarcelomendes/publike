@@ -125,6 +125,12 @@ async function main() {
   conferir(semNada.startsWith("Olá! Vi que vocês estão contratando. Sou o Marcelo"), "mensagem: sem vaga e sem onde");
   conferir(semNada.includes("/whatsapp?m=publicar"), "mensagem: sem onde leva o WhatsApp");
 
+  // o DDD de fora de Goiás (a sede ou o contador)
+  conferir(a.dddDeFora("(11) 3411-5000") === "11", "DDD de São Paulo");
+  conferir(a.dddDeFora("(62) 3212-0001") === null, "DDD de Goiânia");
+  conferir(a.dddDeFora("(61) 3333-0000") === null, "DDD do Entorno");
+  conferir(a.dddDeFora(null) === null && a.dddDeFora("3212-0001") === null, "sem telefone ou sem DDD");
+
   console.log(`${total - falhas} de ${total} conferências passaram.`);
   if (falhas) process.exit(1);
 }

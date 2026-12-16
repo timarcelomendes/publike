@@ -11,8 +11,21 @@ import type { ClienteBanco } from "@/lib/supabase/admin";
 /** A partir de quantas empresas o mesmo telefone ou e-mail é, quase sempre, o da contabilidade. */
 export const CONTATO_DE_VARIAS = 3;
 
+/** Os DDDs de Goiás (o 61 é o do DF e do Entorno). Telefone de outro DDD é, quase sempre, o da sede ou do contador. */
+const DDDS_DE_GOIAS = new Set(["61", "62", "64"]);
+
+/** O DDD do telefone da Receita ("(11) 3411-5000") quando é de fora de Goiás; null: de Goiás ou sem DDD. */
+export function dddDeFora(telefone: string | null) {
+  const ddd = telefone?.match(/^\((\d{2})\)/)?.[1];
+  return ddd && !DDDS_DE_GOIAS.has(ddd) ? ddd : null;
+}
+
 export type EmpresaAchada = {
   cnpj: string;
+  /** a raiz do CNPJ (os 8 primeiros): a mesma em todas as unidades da empresa */
+  raiz: string;
+  /** quantas unidades da mesma raiz há na base (na cidade escolhida), esta incluída */
+  unidades: number;
   nome: string;
   razaoSocial: string | null;
   matriz: boolean;
@@ -39,6 +52,8 @@ export type EmpresaAchada = {
 
 type Linha = {
   cnpj: string;
+  raiz: string;
+  unidades: number;
   nome: string;
   razao_social: string | null;
   matriz: boolean;
@@ -79,6 +94,8 @@ export async function acharEmpresas(
     curta: Boolean(r.curta),
     linhas: (r.linhas ?? []).map((l) => ({
       cnpj: l.cnpj,
+      raiz: l.raiz,
+      unidades: l.unidades,
       nome: l.nome,
       razaoSocial: l.razao_social,
       matriz: l.matriz,

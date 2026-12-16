@@ -13,6 +13,7 @@ import { Campo, classesEntrada } from "@/components/ui/campo";
 import {
   acharEmpresas,
   CONTATO_DE_VARIAS,
+  dddDeFora,
   type EmpresaAchada,
   mensagemAcharEmpresa,
 } from "@/lib/admin/achar-empresa";
@@ -151,8 +152,10 @@ async function Resultados({
   if (!busca.q) {
     return (
       <Vazio icone={Building2} titulo="Escreva o nome da empresa">
-        Do jeito que aparece no anúncio (como Assaí, Unimed ou Petz) ou o CNPJ. O MEI fica de fora. O telefone e o
-        e-mail da Receita muitas vezes são os da contabilidade: a busca mostra quando aparecem em várias empresas.
+        Do jeito que aparece no anúncio (como Assaí, Unimed ou Petz) ou o CNPJ, que fica no rodapé do site da empresa.
+        Rede grande pode estar com outro nome na Receita (o Assaí está como Sendas Distribuidora): a busca traz as
+        unidades da mesma empresa. O telefone e o e-mail da Receita muitas vezes são os da contabilidade ou da sede: a
+        busca avisa quando aparecem em várias empresas ou são de outro estado. O MEI fica de fora.
       </Vazio>
     );
   }
@@ -180,11 +183,15 @@ async function Resultados({
   if (r.linhas.length === 0) {
     return (
       <Vazio icone={Building2} titulo="Nenhuma empresa com esse nome">
-        Tente uma palavra só do nome (como Assaí), tire a cidade ou busque pelo CNPJ. O MEI fica de fora.
+        Tente uma palavra só do nome (como Assaí), tire a cidade ou busque pelo CNPJ, que fica no rodapé do site da
+        empresa. O MEI fica de fora.
       </Vazio>
     );
   }
   const agora = await agoraDaRequisicao();
+  // quantas unidades de cada raiz de CNPJ já estão na lista (o "Ver as unidades" só quando há mais)
+  const naLista = new Map<string, number>();
+  for (const e of r.linhas) naLista.set(e.raiz, (naLista.get(e.raiz) ?? 0) + 1);
   return (
     <div className="flex flex-col gap-3">
       <h3 className="text-label">
@@ -193,7 +200,14 @@ async function Resultados({
       </h3>
       <ul className="flex flex-col gap-4">
         {r.linhas.map((e) => (
-          <Empresa key={e.cnpj} e={e} busca={busca} mensagem={mensagem} agora={agora} />
+          <Empresa
+            key={e.cnpj}
+            e={e}
+            busca={busca}
+            mensagem={mensagem}
+            agora={agora}
+            listadas={naLista.get(e.raiz) ?? 1}
+          />
         ))}
       </ul>
     </div>
@@ -218,13 +232,34 @@ const BLOQUEIO: Record<NonNullable<EmpresaAchada["emailBloqueio"]>, string> = {
   ruim: "endereço que já voltou",
 };
 
-function Empresa({ e, busca, mensagem, agora }: { e: EmpresaAchada; busca: Busca; mensagem: string; agora: number }) {
+function Empresa({
+  e,
+  busca,
+  mensagem,
+  agora,
+  listadas,
+}: {
+  e: EmpresaAchada;
+  busca: Busca;
+  mensagem: string;
+  agora: number;
+  /** quantas unidades da mesma raiz já estão na lista */
+  listadas: number;
+}) {
   const zap = whatsappDaReceita(e.telefone);
   const lugar = [e.endereco, e.bairro, e.cidade].filter(Boolean).join(", ");
   const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     [e.nome, e.bairro, e.cidade].filter(Boolean).join(", "),
   )}`;
   const emailServe = e.email && !e.emailBloqueio && !e.emailEnvio ? e.email : null;
+  const ddd = dddDeFora(e.telefone);
+  // as unidades da mesma raiz de CNPJ, na cidade da busca: só quando há mais do que as da lista
+  const unidades =
+    e.unidades > listadas && busca.q.replace(/[^0-9A-Za-z]/g, "").toUpperCase() !== e.raiz
+      ? `${BASE}?${new URLSearchParams(
+          Object.entries({ q: e.raiz, cidade: busca.cidade, vaga: busca.vaga, onde: busca.onde }).filter(([, v]) => v),
+        )}`
+      : null;
   return (
     <li className="flex flex-col gap-3 rounded-lg border border-line bg-surface-100 p-4 sm:p-5">
       <div className="flex flex-col gap-1">
@@ -250,6 +285,13 @@ function Empresa({ e, busca, mensagem, agora }: { e: EmpresaAchada; busca: Busca
             Ver no Google Maps
           </a>
         </p>
+        {unidades && (
+          <p>
+            <Link href={unidades} className="underline underline-offset-2">
+              Ver as {formatarNumero(e.unidades)} unidades{busca.cidade ? ` em ${busca.cidade}` : ""}
+            </Link>
+          </p>
+        )}
         <p>
           {e.telefone ? (
             <>
@@ -263,6 +305,11 @@ function Empresa({ e, busca, mensagem, agora }: { e: EmpresaAchada; busca: Busca
               {e.telefoneDe >= CONTATO_DE_VARIAS && (
                 <span className="text-terra-text">
                   . Está em {formatarNumero(e.telefoneDe)} empresas: pode ser o da contabilidade.
+                </span>
+              )}
+              {ddd && (
+                <span className="text-terra-text">
+                  . DDD {ddd}, de outro estado: deve ser o da sede ou da contabilidade.
                 </span>
               )}
             </>
