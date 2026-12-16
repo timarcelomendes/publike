@@ -4420,6 +4420,8 @@ export type Database = {
       equipe_ainda_contratando: { Args: never; Returns: Json };
       equipe_ainda_contratando_chamei: { Args: { p_conta: string }; Returns: string };
       equipe_ainda_contratando_avisar: { Args: never; Returns: number };
+      equipe_achar_empresa: { Args: { p_texto: string; p_cidade?: string | null; p_limite?: number }; Returns: Json };
+      equipe_achar_empresa_chamei: { Args: { p_cnpj: string; p_vaga?: string | null }; Returns: string };
       admin_whatsapp_modo_teste: { Args: never; Returns: Json };
       admin_whatsapp_mandar_de_novo: { Args: { p_vaga: string }; Returns: Json };
       servidor_whatsapp_reenvios: { Args: { p_chave: string }; Returns: Json };

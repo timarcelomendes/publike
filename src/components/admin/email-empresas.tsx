@@ -34,8 +34,8 @@ function Mensagem({ r }: { r: { ok: boolean; texto: string } | null }) {
 }
 
 /**
- * O texto, o limite por dia, o horário e a chave do envio, com a prévia do e-mail como ele chega (o botão, a
- * assinatura e o "Não quero receber" entram sozinhos).
+ * O texto, o limite por dia, o horário e a chave do envio, com a prévia do e-mail como ele chega (a imagem, o botão,
+ * o WhatsApp, a assinatura com os links e o "Não quero receber" entram sozinhos).
  */
 export function ConfigEmailEmpresas({ inicial, caixaPronta }: { inicial: Config; caixaPronta: boolean }) {
   const [ligado, setLigado] = useState(inicial.ligado);
@@ -138,7 +138,7 @@ export function ConfigEmailEmpresas({ inicial, caixaPronta }: { inicial: Config;
       <Campo
         rotulo="Texto"
         nome="texto"
-        ajuda="Uma linha em branco separa os parágrafos. O botão “Sim, podem publicar”, a assinatura e o “Não quero receber” entram sozinhos no fim."
+        ajuda="Uma linha em branco separa os parágrafos. A imagem, o botão “Sim, podem publicar”, o WhatsApp, a assinatura com o Instagram e o app e o “Não quero receber” entram sozinhos no fim."
       >
         <textarea
           id="texto"
@@ -159,7 +159,7 @@ export function ConfigEmailEmpresas({ inicial, caixaPronta }: { inicial: Config;
           title="Prévia do e-mail"
           srcDoc={previa.html}
           sandbox=""
-          className="h-[30rem] w-full rounded-md border border-line bg-white"
+          className="h-[44rem] w-full rounded-md border border-line bg-white"
         />
       </div>
 
@@ -368,7 +368,7 @@ export function TextoVagasEmailEmpresas({
       <Campo
         rotulo="Texto"
         nome="vagas-texto"
-        ajuda="{onde} vira “no Instagram” (ou some, se ficar em branco). O botão “Sim, podem publicar”, a assinatura e o “Não quero receber” entram sozinhos no fim."
+        ajuda="{onde} vira “no Instagram” (ou some, se ficar em branco). A imagem, o botão “Sim, podem publicar”, o WhatsApp, a assinatura com o Instagram e o app e o “Não quero receber” entram sozinhos no fim."
       >
         <textarea
           id="vagas-texto"
@@ -391,7 +391,7 @@ export function TextoVagasEmailEmpresas({
           title="Prévia do e-mail de quem anunciou vaga"
           srcDoc={previa.html}
           sandbox=""
-          className="h-[36rem] w-full rounded-md border border-line bg-white"
+          className="h-[48rem] w-full rounded-md border border-line bg-white"
         />
       </div>
       <div className="flex flex-wrap items-center gap-3">

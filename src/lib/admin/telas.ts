@@ -35,6 +35,8 @@ export const GRUPOS_ADMIN: {
       { href: "/admin/convites", nome: "Convites" },
       // quem publicou vaga e parou: chamar pelo WhatsApp de quem olha (migração 20280120120000)
       { href: "/admin/ainda-contratando", nome: "Ainda contratando?" },
+      // o telefone e o e-mail de quem tem vaga, pelo nome na Base da Receita (migração 20280121120000)
+      { href: "/admin/achar-empresa", nome: "Achar a empresa" },
       { href: "/admin/receita", nome: "Base da Receita" },
       { href: "/admin/moderadores", nome: "Moderadores" },
     ],
@@ -143,6 +145,8 @@ export const TELAS_DO_SITE: {
   { href: "/admin/esperando", nome: "Esperando", precisa: "equipe" },
   // quem publicou vaga e parou, com a mensagem pronta (migração 20280120120000; só a equipe publike.org)
   { href: "/admin/ainda-contratando", nome: "Ainda contratando?", precisa: "equipe" },
+  // o telefone e o e-mail de quem tem vaga, pela Base da Receita (migração 20280121120000; só a equipe publike.org)
+  { href: "/admin/achar-empresa", nome: "Achar a empresa", precisa: "equipe" },
   // a entrevista marcada pelo WhatsApp: a agenda da vaga (migração 20271013120000; só a equipe publike.org)
   { href: "/admin/entrevistas", nome: "Entrevistas", precisa: "equipe" },
   // a base de empresas da Receita (migração 20270602120000; só a equipe publike.org)

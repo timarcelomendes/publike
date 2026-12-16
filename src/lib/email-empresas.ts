@@ -1,6 +1,15 @@
 // O e-mail às empresas (18/11/2026; migração 20270722120000): o texto que o Admin escreve vira um e-mail com cara de
 // e-mail de gente (sem layout de newsletter, que cai mais no spam), com o botão "Sim, podem publicar", a assinatura e
 // o "Não quero receber" no fim. Usado pelo robô e pela prévia do Admin (por isso fica fora do servidor).
+// Com imagem e links (16/12/2026; Marcelo: "melhore esse texto, coloque link do app, do instagram e do whatsapp", "com
+// imagem"; migração 20280121120000): uma imagem só, depois do texto, e o WhatsApp, o Instagram e o app no fim.
+
+import { PAGINA_DO_APP } from "@/lib/android";
+import { REDES_DO_PUBLIKE } from "@/lib/config";
+import { WHATSAPP_OFICIAL } from "@/lib/whatsapp-oficial";
+
+/** A imagem do e-mail (public/convites/email-empresas.jpg, 1200 × 744), mostrada com 560 de largura. */
+export const IMAGEM_EMAIL_EMPRESAS = "/convites/email-empresas.jpg";
 
 export const PUBLICOS_EMAIL_EMPRESAS = {
   publike: {
@@ -36,20 +45,25 @@ export const ONDE_VIU = [
   "no LinkedIn",
   "no InfoJobs",
   "na Catho",
+  "na Gupy",
   "no Instagram",
   "no Facebook",
   "num grupo de vagas",
   "no site de vocês",
 ] as const;
 
-// "AUXILIAR DE COZINHA" e "Auxiliar de cozinha" viram "auxiliar de cozinha"; "Analista de TI" fica "analista de TI"
-const minuscula = (t: string) => (t === t.toUpperCase() ? t.toLowerCase() : t.charAt(0).toLowerCase() + t.slice(1));
+/**
+ * O cargo no meio da frase: "AUXILIAR DE COZINHA" e "Auxiliar de cozinha" viram "auxiliar de cozinha"; "Analista de
+ * TI" fica "analista de TI".
+ */
+export const cargoNaFrase = (t: string) =>
+  t === t.toUpperCase() ? t.toLowerCase() : t.charAt(0).toLowerCase() + t.slice(1);
 
 /** O nome da empresa no lugar de {empresa}; a vaga no de {vaga} e onde ela foi vista no de {onde} (com o espaço). */
 export function comEmpresa(texto: string, empresa: string, vaga?: string | null, onde?: string | null) {
   return texto
     .replace(/\{empresa\}/g, empresa.trim() || "sua empresa")
-    .replace(/\{vaga\}/g, minuscula((vaga ?? "").trim()) || "vocês")
+    .replace(/\{vaga\}/g, cargoNaFrase((vaga ?? "").trim()) || "vocês")
     .replace(/\{onde\}/g, onde?.trim() ? ` ${onde.trim()}` : "");
 }
 
@@ -70,18 +84,35 @@ export function montarEmailEmpresas(
   // a assinatura: o primeiro nome do remetente ("Marcelo, do Publike" vira "Marcelo")
   const quem = remetenteNome.split(",")[0].trim() || "Equipe";
   const paragrafos = corpo.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+  const dominio = site.replace(/^https?:\/\//, "");
+  // o WhatsApp abre a conversa com "Quero publicar uma vaga no Publike" (src/app/whatsapp/route.ts)
+  const zap = `${site}/whatsapp?m=publicar`;
+  const app = `${site}${PAGINA_DO_APP}`;
+  const insta = REDES_DO_PUBLIKE.instagram;
+  const arroba = `@${insta.replace(/\/+$/, "").split("/").pop()}`;
+  const peloZap = `Se preferir, mande a foto ou o texto da vaga para o WhatsApp do Publike, ${WHATSAPP_OFICIAL.exibicao}: o Publike prepara tudo e manda o botão para vocês conferirem e publicarem.`;
+  const link = (href: string, texto: string, estilo = "") =>
+    `<a href="${href}" style="color:#1f1b16${estilo}">${texto}</a>`;
   const html = `<!doctype html><html lang="pt-BR"><body style="margin:0;padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1f1b16">
+<div style="max-width:560px">
 ${paragrafos.map((p) => `<p style="margin:0 0 14px">${escapar(p).replace(/\n/g, "<br>")}</p>`).join("\n")}
-<p style="margin:20px 0"><a href="${sim}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#1f1b16;color:#ffffff;text-decoration:none;font-weight:bold">Sim, podem publicar</a></p>
-<p style="margin:0 0 14px">${escapar(quem)}<br>Publike · <a href="${site}" style="color:#1f1b16">publike.org</a></p>
+<p style="margin:20px 0"><a href="${site}/empresas"><img src="${site}${IMAGEM_EMAIL_EMPRESAS}" width="560" alt="Publike: suas vagas na frente de quem mora perto. De graça, sem plano e sem limite de candidatos." style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:12px"></a></p>
+<p style="margin:20px 0 12px"><a href="${sim}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#1f1b16;color:#ffffff;text-decoration:none;font-weight:bold">Sim, podem publicar</a></p>
+<p style="margin:0 0 20px;font-size:14px">${escapar(peloZap).replace(WHATSAPP_OFICIAL.exibicao, link(zap, WHATSAPP_OFICIAL.exibicao, ";white-space:nowrap"))}</p>
+<p style="margin:0 0 14px">${escapar(quem)}<br>Publike · ${link(site, dominio)}<br>Instagram: ${link(insta, arroba)}<br>App para Android: ${link(app, `${dominio}${PAGINA_DO_APP}`)}</p>
 <p style="margin:24px 0 0;font-size:12px;color:#6b6259">Não quer receber? <a href="${sair}" style="color:#6b6259">Não quero receber</a>.</p>
+</div>
 </body></html>`;
   const textoPuro = `${corpo}
 
 Sim, podem publicar: ${sim}
 
+${peloZap} ${zap}
+
 ${quem}
-Publike · ${site.replace(/^https?:\/\//, "")}
+Publike · ${dominio}
+Instagram: ${insta}
+App para Android: ${app}
 
 Não quer receber? ${sair}`;
   return { assunto: comEmpresa(assunto, empresa, vaga, onde), texto: textoPuro, html };
