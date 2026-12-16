@@ -4,19 +4,19 @@ import Form from "next/form";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AcoesDaEmpresaAchada } from "@/components/admin/achar-empresa";
+import {
+  AcoesDaEmpresaAchada,
+  CamposDaVaga,
+  LinkDasUnidades,
+  MensagemDaBusca,
+  VagaDaBusca,
+} from "@/components/admin/achar-empresa";
 import { EsqueletoAdmin } from "@/components/admin/esqueleto";
 import { Secao } from "@/components/admin/ui";
 import { Aviso, Selo, Vazio } from "@/components/ui/basicos";
 import { classesBotao } from "@/components/ui/botao";
 import { Campo, classesEntrada } from "@/components/ui/campo";
-import {
-  acharEmpresas,
-  CONTATO_DE_VARIAS,
-  dddDeFora,
-  type EmpresaAchada,
-  mensagemAcharEmpresa,
-} from "@/lib/admin/achar-empresa";
+import { acharEmpresas, CONTATO_DE_VARIAS, dddDeFora, type EmpresaAchada } from "@/lib/admin/achar-empresa";
 import { CIDADES } from "@/lib/constantes";
 import { ONDE_VIU } from "@/lib/email-empresas";
 import { formatarData, formatarNumero, formatarTelefone, plural, primeiro, tempoRelativo } from "@/lib/formato";
@@ -64,91 +64,53 @@ async function Conteudo({ busca }: { busca: Busca }) {
   const acesso = await acessoDaEquipe(BASE);
   if (!acesso) notFound();
   const site = urlDosEmails() ?? "https://publike.org";
-  const mensagem = mensagemAcharEmpresa(busca, site);
 
   return (
-    <Secao
-      titulo="Achar a empresa"
-      descricao="Viu a vaga na Gupy, no Indeed ou no Instagram? Escreva o nome da empresa (ou o CNPJ): sai o telefone, o e-mail e o endereço da Base da Receita. Com a vaga e onde você viu, a mensagem do WhatsApp e o e-mail já citam a vaga."
-    >
-      <Form action={BASE} role="search" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
-        <Campo rotulo="Empresa" nome="q" className="sm:col-span-2">
-          <input
-            id="q"
-            name="q"
-            type="search"
-            defaultValue={busca.q}
-            maxLength={80}
-            placeholder="Nome ou CNPJ, como Assaí ou Unimed"
-            className={classesEntrada}
-          />
-        </Campo>
-        <Campo rotulo="Cidade" nome="cidade">
-          <select id="cidade" name="cidade" defaultValue={busca.cidade} className={classesEntrada}>
-            <option value="">Todas</option>
-            {CIDADES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        <Campo rotulo="Vaga" nome="vaga" opcional>
-          <input
-            id="vaga"
-            name="vaga"
-            defaultValue={busca.vaga}
-            maxLength={80}
-            placeholder="Como operador de caixa"
-            className={classesEntrada}
-          />
-        </Campo>
-        <Campo rotulo="Onde viu" nome="onde" opcional>
-          <select id="onde" name="onde" defaultValue={busca.onde} className={classesEntrada}>
-            <option value="">Não dizer</option>
-            {ONDE_VIU.map((o) => (
-              <option key={o} value={o}>
-                {o.charAt(0).toUpperCase() + o.slice(1)}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        <div className="flex items-end">
-          <button type="submit" className={classesBotao("primario", "md")}>
-            <Search aria-hidden />
-            Buscar
-          </button>
-        </div>
-      </Form>
+    <VagaDaBusca inicial={{ vaga: busca.vaga, onde: busca.onde }} site={site}>
+      <Secao
+        titulo="Achar a empresa"
+        descricao="Viu a vaga na Gupy, no Indeed ou no Instagram? Escreva o nome da empresa (ou o CNPJ): sai o telefone, o e-mail e o endereço da Base da Receita. Com a vaga e onde você viu, a mensagem do WhatsApp e o e-mail já citam a vaga."
+      >
+        <Form action={BASE} role="search" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+          <Campo rotulo="Empresa" nome="q" className="sm:col-span-2">
+            <input
+              id="q"
+              name="q"
+              type="search"
+              defaultValue={busca.q}
+              maxLength={80}
+              placeholder="Nome ou CNPJ, como Assaí ou Unimed"
+              className={classesEntrada}
+            />
+          </Campo>
+          <Campo rotulo="Cidade" nome="cidade">
+            <select id="cidade" name="cidade" defaultValue={busca.cidade} className={classesEntrada}>
+              <option value="">Todas</option>
+              {CIDADES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </Campo>
+          <CamposDaVaga />
+          <div className="flex items-end">
+            <button type="submit" className={classesBotao("primario", "md")}>
+              <Search aria-hidden />
+              Buscar
+            </button>
+          </div>
+        </Form>
 
-      <details className="rounded-lg border border-line bg-surface-100 p-4">
-        <summary className="cursor-pointer text-body-sm font-semibold underline-offset-2 hover:underline">
-          Ver a mensagem do WhatsApp
-        </summary>
-        <p className="mt-2 rounded-md border border-line bg-surface-200 p-3 text-body-sm whitespace-pre-wrap">
-          {mensagem}
-        </p>
-        <p className="mt-2 text-body-sm text-ink-muted">
-          {busca.onde === "na Gupy" || busca.onde === "no site de vocês"
-            ? "Com a candidatura no site da empresa, a mensagem pede o “sim” para publicar com o link dela: depois, puxe a vaga em Admin › Usuários › Publicar vaga."
-            : "A mensagem leva o link que abre a conversa com o WhatsApp do Publike: a empresa manda a vaga e o robô prepara tudo."}
-        </p>
-      </details>
+        <MensagemDaBusca />
 
-      <Resultados busca={busca} acesso={acesso} mensagem={mensagem} />
-    </Secao>
+        <Resultados busca={busca} acesso={acesso} />
+      </Secao>
+    </VagaDaBusca>
   );
 }
 
-async function Resultados({
-  busca,
-  acesso,
-  mensagem,
-}: {
-  busca: Busca;
-  acesso: AcessoEquipe;
-  mensagem: string;
-}) {
+async function Resultados({ busca, acesso }: { busca: Busca; acesso: AcessoEquipe }) {
   if (!busca.q) {
     return (
       <Vazio icone={Building2} titulo="Escreva o nome da empresa">
@@ -204,7 +166,6 @@ async function Resultados({
             key={e.cnpj}
             e={e}
             busca={busca}
-            mensagem={mensagem}
             agora={agora}
             listadas={naLista.get(e.raiz) ?? 1}
           />
@@ -234,13 +195,11 @@ const BLOQUEIO: Record<NonNullable<EmpresaAchada["emailBloqueio"]>, string> = {
 function Empresa({
   e,
   busca,
-  mensagem,
   agora,
   listadas,
 }: {
   e: EmpresaAchada;
   busca: Busca;
-  mensagem: string;
   agora: number;
   /** quantas unidades da mesma raiz já estão na lista */
   listadas: number;
@@ -253,12 +212,7 @@ function Empresa({
   const emailServe = e.email && !e.emailBloqueio && !e.emailEnvio ? e.email : null;
   const ddd = dddDeFora(e.telefone);
   // as unidades da mesma raiz de CNPJ, na cidade da busca: só quando há mais do que as da lista
-  const unidades =
-    e.unidades > listadas && busca.q.replace(/[^0-9A-Za-z]/g, "").toUpperCase() !== e.raiz
-      ? `${BASE}?${new URLSearchParams(
-          Object.entries({ q: e.raiz, cidade: busca.cidade, vaga: busca.vaga, onde: busca.onde }).filter(([, v]) => v),
-        )}`
-      : null;
+  const unidades = e.unidades > listadas && busca.q.replace(/[^0-9A-Za-z]/g, "").toUpperCase() !== e.raiz;
   return (
     <li className="flex flex-col gap-3 rounded-lg border border-line bg-surface-100 p-4 sm:p-5">
       <div className="flex flex-col gap-1">
@@ -286,9 +240,7 @@ function Empresa({
         </p>
         {unidades && (
           <p>
-            <Link href={unidades} className="underline underline-offset-2">
-              Ver as {formatarNumero(e.unidades)} unidades{busca.cidade ? ` em ${busca.cidade}` : ""}
-            </Link>
+            <LinkDasUnidades raiz={e.raiz} unidades={e.unidades} cidade={busca.cidade} />
           </p>
         )}
         <p>
@@ -359,9 +311,6 @@ function Empresa({
         cnpj={e.cnpj}
         nome={e.nome}
         telefone={e.telefone}
-        mensagem={mensagem}
-        vaga={busca.vaga}
-        onde={busca.onde}
         email={emailServe}
         chamada={Boolean(e.chamadoEm)}
       />

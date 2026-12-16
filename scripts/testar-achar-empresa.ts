@@ -27,6 +27,7 @@ function conferir(ok: boolean, nome: string, detalhe?: unknown) {
 async function main() {
   const e = await import("../src/lib/email-empresas");
   const a = await import("../src/lib/admin/achar-empresa");
+  const m = await import("../src/lib/achar-empresa-mensagem");
 
   // o e-mail
   const site = "https://publike.org";
@@ -99,8 +100,9 @@ async function main() {
   conferir(e.cargoNaFrase("Analista de TI") === "analista de TI", "cargo: a sigla fica");
   conferir(e.cargoNaFrase("OPERADOR DE CAIXA") === "operador de caixa", "cargo: tudo maiúsculo");
 
-  // a mensagem do WhatsApp da empresa achada
-  const gupy = a.mensagemAcharEmpresa({ vaga: "Operador de caixa", onde: "na Gupy" }, "https://publike.org/");
+  // a mensagem do WhatsApp da empresa achada (montada na tela, fora do servidor)
+  conferir(m.candidaturaNoSite("na Gupy") && !m.candidaturaNoSite("no Instagram"), "a candidatura no site");
+  const gupy = m.mensagemAcharEmpresa({ vaga: "Operador de caixa", onde: "na Gupy" }, "https://publike.org/");
   conferir(
     gupy ===
       "Olá! Vi a vaga de operador de caixa que vocês divulgaram na Gupy. Sou o Marcelo, do Publike, o site de vagas " +
@@ -110,7 +112,7 @@ async function main() {
     "mensagem: Gupy",
     gupy,
   );
-  const insta = a.mensagemAcharEmpresa({ vaga: "", onde: "no Instagram" }, "https://publike.org");
+  const insta = m.mensagemAcharEmpresa({ vaga: "", onde: "no Instagram" }, "https://publike.org");
   conferir(
     insta ===
       "Olá! Vi que vocês estão contratando no Instagram. Sou o Marcelo, do Publike, o site de vagas de Goiânia e " +
@@ -121,7 +123,7 @@ async function main() {
     "mensagem: Instagram, sem a vaga",
     insta,
   );
-  const semNada = a.mensagemAcharEmpresa({ vaga: "", onde: "" }, "https://publike.org");
+  const semNada = m.mensagemAcharEmpresa({ vaga: "", onde: "" }, "https://publike.org");
   conferir(semNada.startsWith("Olá! Vi que vocês estão contratando. Sou o Marcelo"), "mensagem: sem vaga e sem onde");
   conferir(semNada.includes("/whatsapp?m=publicar"), "mensagem: sem onde leva o WhatsApp");
 

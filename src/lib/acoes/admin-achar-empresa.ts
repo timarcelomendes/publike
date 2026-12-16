@@ -28,9 +28,9 @@ export async function marcarChamadaAcharEmpresa(
 }
 
 /**
- * O e-mail de quem anunciou vaga (o público "Quem anunciou vaga" do E-mail às empresas), com o nome, o e-mail, a vaga
- * e onde ela foi vista. O banco confere o resto: e-mail pessoal, quem pediu para não receber, endereço ruim e quem já
- * recebeu.
+ * O e-mail às empresas para a empresa achada, na fila de "Quem anunciou vaga": com a vaga, o texto que cita a vaga e
+ * onde ela foi vista; sem a vaga, o texto de sempre (migração 20280124120000). O banco confere o resto: o endereço que
+ * não serve, quem pediu para não receber, o endereço que voltou e quem já recebeu.
  */
 export async function mandarEmailAcharEmpresa(d: {
   nome: string;
@@ -40,11 +40,10 @@ export async function mandarEmailAcharEmpresa(d: {
 }): Promise<{ ok: true; mensagem: string } | { ok: false; erro: string }> {
   const acesso = await acessoDaEquipe([TELA, "/admin/email-empresas"]);
   if (!acesso) return { ok: false, erro: FORA };
-  if (!d.vaga.trim()) return { ok: false, erro: "Escreva a vaga no alto da página: o e-mail cita a vaga." };
   const { data, error } = await acesso.cliente.rpc("admin_email_empresas_vaga_por", {
     p_nome: d.nome,
     p_email: d.email,
-    p_vaga: d.vaga,
+    p_vaga: d.vaga.trim(),
     p_onde: d.onde.trim() || null,
     p_link: null,
   });

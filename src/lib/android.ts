@@ -55,3 +55,11 @@ export const APP_NA_PLAY = `https://play.google.com/store/apps/details?id=${PACO
  * comunicado no sino, que só aceita caminho do site.
  */
 export const PAGINA_DO_APP = "/app";
+
+/**
+ * O app do Publike para Android no "está no ar" (15/12/2026; Marcelo: "adicione o link do app às mensagens que
+ * enviamos, onde for possível"): os candidatos também chegam no app. Aqui, e não no servidor, desde o Achar a empresa
+ * (16/12/2026), que monta a mensagem na tela.
+ */
+export const appParaQuemContrata = (site: string) =>
+  `📲 No Android, acompanhe os candidatos também pelo app do Publike: ${site.replace(/\/+$/, "")}${PAGINA_DO_APP}`;

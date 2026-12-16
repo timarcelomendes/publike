@@ -106,7 +106,8 @@ type Vagas = {
     id: number;
     nome: string;
     email: string;
-    vaga: string;
+    /** sem a vaga (Achar a empresa, migração 20280124120000): o e-mail de sempre */
+    vaga: string | null;
     onde: string | null;
     link_vaga: string | null;
     situacao: string;
@@ -358,7 +359,7 @@ async function Conteudo() {
       {vagas && (
         <Secao
           titulo="Quem anunciou vaga"
-          descricao="Empresas que anunciaram vaga em outro lugar, uma a uma. O e-mail cita a vaga e oferece publicar de graça, pelo WhatsApp ou pelo site. Vale também o e-mail do gmail ou do hotmail, cada endereço uma vez só, e sai antes dos outros públicos, dentro do limite do dia. A vaga posta há mais de 30 dias sai da fila sozinha."
+          descricao="Empresas que anunciaram vaga em outro lugar, uma a uma. O e-mail cita a vaga e oferece publicar de graça, pelo WhatsApp ou pelo site; sem a vaga, vai o e-mail de sempre. Vale também o e-mail do gmail ou do hotmail, cada endereço uma vez só, e sai antes dos outros públicos, dentro do limite do dia. A vaga posta há mais de 30 dias sai da fila sozinha."
         >
           <PorVagaEmailEmpresas />
           {vagas.lista.length > 0 && (
@@ -373,7 +374,7 @@ async function Conteudo() {
                     <span className="flex min-w-0 flex-col">
                       <span className="text-label">{v.nome}</span>
                       <span className="text-ink-muted">
-                        {v.vaga}
+                        {v.vaga ?? "Sem a vaga: vai o e-mail de sempre"}
                         {v.onde ? `, vista ${v.onde}` : ""}
                       </span>
                       <span className="break-all text-ink-muted">{v.email}</span>

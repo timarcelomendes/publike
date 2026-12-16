@@ -1,6 +1,6 @@
 import "server-only";
 import { nomeCurtoDaConta } from "@/lib/formato";
-import { appParaQuemContrata } from "@/lib/servidor/vaga-pelo-whatsapp";
+import { appParaQuemContrata } from "@/lib/android";
 import type { ClienteBanco } from "@/lib/supabase/admin";
 
 // Admin › Ainda contratando? (16/12/2026; migração 20280120120000; claude/achado-vagas-novas-e-o-cpf.md): quem

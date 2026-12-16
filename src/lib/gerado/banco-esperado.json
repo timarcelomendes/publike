@@ -526,7 +526,8 @@
   "20280120120000_ainda_contratando",
   "20280121120000_achar_empresa_e_email_com_imagem",
   "20280122120000_achar_empresa_rede",
-  "20280123120000_email_de_provedor_gratis"
+  "20280123120000_email_de_provedor_gratis",
+  "20280124120000_email_sem_vaga"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -4009,7 +4010,7 @@
   "f|public.admin_email_empresas_por_na_fila(p_publico text, p_limite integer)": "736e1047c6",
   "f|public.admin_email_empresas_salvar(p_ligado boolean, p_por_dia integer, p_hora_inicio integer, p_hora_fim integer, p_remetente_nome text, p_assunto text, p_texto text)": "706f3e6e1f",
   "f|public.admin_email_empresas_tirar_da_fila(p_publico text)": "845f145fd9",
-  "f|public.admin_email_empresas_vaga_por(p_nome text, p_email text, p_vaga text, p_onde text, p_link text)": "9a6dbc2e10",
+  "f|public.admin_email_empresas_vaga_por(p_nome text, p_email text, p_vaga text, p_onde text, p_link text)": "c8ef0f6796",
   "f|public.admin_email_empresas_vagas()": "950a4ab1b4",
   "f|public.admin_email_empresas_vagas_salvar(p_assunto text, p_texto text)": "f92d39e058",
   "f|public.admin_email_ligado(p_modelo text)": "4c42e2fadb",
@@ -4421,7 +4422,7 @@
   "f|public.enviar_mensagem(p_anuncio uuid, p_perfil uuid, p_texto text)": "7063fb8f38",
   "f|public.enviar_mensagem_para(p_outro uuid, p_texto text)": "3f7729dbd8",
   "f|public.enviar_sugestao(p_tipo text, p_texto text, p_pagina text, p_email text)": "394a8e91f9",
-  "f|public.equipe_achar_empresa(p_texto text, p_cidade text, p_limite integer)": "997a8b06a8",
+  "f|public.equipe_achar_empresa(p_texto text, p_cidade text, p_limite integer)": "da1b737c72",
   "f|public.equipe_achar_empresa_chamei(p_cnpj text, p_vaga text)": "25e169e04b",
   "f|public.equipe_ainda_contratando()": "59b3203912",
   "f|public.equipe_ainda_contratando_avisar()": "7c15301df5",
@@ -4864,7 +4865,7 @@
   "f|public.servidor_email_empresas_invalido(p_chave text, p_id bigint, p_motivo text)": "10712829ac",
   "f|public.servidor_email_empresas_ler_devolvidos(p_chave text)": "2ce189a6fa",
   "f|public.servidor_email_empresas_marcar(p_chave text, p_id bigint, p_ok boolean, p_erro text)": "66663baa62",
-  "f|public.servidor_email_empresas_pegar(p_chave text)": "f49d68f02d",
+  "f|public.servidor_email_empresas_pegar(p_chave text)": "bc99800d20",
   "f|public.servidor_email_empresas_voltaram(p_chave text, p_itens jsonb)": "53f77daa31",
   "f|public.servidor_empresas_fim(p_chave text, p_mes date, p_resumo jsonb)": "a97e45b3cc",
   "f|public.servidor_empresas_lote(p_chave text, p_mes date, p_linhas jsonb)": "3cdb323a8b",

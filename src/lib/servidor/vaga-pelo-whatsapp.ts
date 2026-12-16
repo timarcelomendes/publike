@@ -1,5 +1,5 @@
 import "server-only";
-import { PAGINA_DO_APP } from "@/lib/android";
+import { appParaQuemContrata } from "@/lib/android";
 import { LOGIN_CELULAR } from "@/lib/config";
 import { SITE_URL } from "@/lib/config";
 import { modeloPara } from "@/lib/ia/funcionalidades";
@@ -1075,12 +1075,8 @@ export async function confirmarVagaPublicada(
   else console.error("Publike: a oferta dos avisos pelo WhatsApp não saiu:", o.erro);
 }
 
-/**
- * O app do Publike para Android no "está no ar" (15/12/2026; Marcelo: "adicione o link do app às mensagens que
- * enviamos, onde for possível"): os candidatos também chegam no app.
- */
-export const appParaQuemContrata = (site: string) =>
-  `📲 No Android, acompanhe os candidatos também pelo app do Publike: ${site.replace(/\/+$/, "")}${PAGINA_DO_APP}`;
+/** O app do Publike para Android no "está no ar" (src/lib/android.ts). */
+export { appParaQuemContrata };
 
 // --- O e-mail da conta que nasceu pelo WhatsApp (migração 20271012120000) --------------------------------------
 // 26/11/2026, Marcelo: "acho importante pedir um e-mail da empresa assim que fizer o primeiro acesso" / "da maneira
