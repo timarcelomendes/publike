@@ -226,6 +226,15 @@ function ipDe(request: NextRequest) {
   return (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "").trim();
 }
 
+// O país do endereço de internet (na Vercel, o cabeçalho x-vercel-ip-country). Quem abre o site de fora do Brasil sem
+// conta não conta como visitante: quase tudo é robô que se passa por navegador (15/12/2026: em 24 horas, 603 páginas
+// abertas do Brasil e quase 900 de fora, de data centers dos EUA, da França e de Singapura, que varreram o Desafio).
+// Sem o cabeçalho (fora da Vercel), conta.
+function deForaDoBrasil(request: NextRequest) {
+  const pais = request.headers.get("x-vercel-ip-country");
+  return Boolean(pais) && pais !== "BR";
+}
+
 export async function proxy(request: NextRequest, evento: NextFetchEvent) {
   if (buscaInexistente(request.nextUrl.pathname)) {
     return NextResponse.rewrite(new URL("/pagina-que-nao-existe", request.url), { status: 404 });
@@ -287,6 +296,8 @@ export async function proxy(request: NextRequest, evento: NextFetchEvent) {
   const contaJaContada = !marca || request.cookies.get(COOKIE_CONTA_DIA)?.value === marca;
   if (olhando) {
     // vendo como o dono: nada conta (o banco está em somente leitura)
+  } else if (!logado && deForaDoBrasil(request)) {
+    // sem conta, de fora do Brasil: nem visitante nem on-line
   } else if (ip && abriuPagina(request)) {
     // depois da resposta: a página não espera a conta (contar_acesso também marca quem está on-line)
     marcarCookieOnline(resposta);
