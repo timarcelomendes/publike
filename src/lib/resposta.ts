@@ -20,6 +20,11 @@ export type Resposta = {
    * ou o banco ainda não diz (migração 20280115120000)
    */
   pessoas?: number | null;
+  /**
+   * quantas respostas há por trás de `pessoas` (sim e "ainda não"); null: o banco ainda não diz (migração
+   * 20280126120000)
+   */
+  pessoasRespostas?: number | null;
 };
 
 /** Uma linha de resposta_de_quem_publica (sem a migração 20270302120000, sem as automáticas). */
@@ -30,6 +35,7 @@ export function lerResposta(r: {
   diretas?: number | null;
   parado?: boolean | null;
   te_taxa?: number | null;
+  te_respostas?: number | null;
 }): Resposta {
   return {
     taxa: Number(r.taxa),
@@ -38,6 +44,7 @@ export function lerResposta(r: {
     diretas: r.diretas == null ? null : Number(r.diretas),
     parado: r.parado ?? null,
     pessoas: r.te_taxa == null ? null : Number(r.te_taxa),
+    pessoasRespostas: r.te_respostas == null ? null : Number(r.te_respostas),
   };
 }
 

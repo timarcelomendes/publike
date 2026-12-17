@@ -527,7 +527,8 @@
   "20280121120000_achar_empresa_e_email_com_imagem",
   "20280122120000_achar_empresa_rede",
   "20280123120000_email_de_provedor_gratis",
-  "20280124120000_email_sem_vaga"
+  "20280124120000_email_sem_vaga",
+  "20280126120000_resposta_com_quantas_pessoas"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -4713,7 +4714,7 @@
   "f|public.responder_se_respondeu(p_anuncio uuid, p_resposta text)": "7a14460566",
   "f|public.responder_vencimento_pelo_link(p_token text, p_resposta text)": "90586bfe70",
   "f|public.responsaveis_das_contas(p_contas uuid[])": "299344ed3b",
-  "f|public.resposta_de_quem_publica(p_autores uuid[])": "e59460a764",
+  "f|public.resposta_de_quem_publica(p_autores uuid[])": "e595101bd4",
   "f|public.respostas_do_chat_da_vaga(p_anuncio uuid)": "7874617cc6",
   "f|public.respostas_recentes_das_vagas(p_ids uuid[])": "190b6e7b1d",
   "f|public.resumo_das_visitas()": "c8ee5295e1",

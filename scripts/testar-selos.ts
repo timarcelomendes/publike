@@ -139,6 +139,19 @@ async function main() {
     "contato direto e metade das pessoas com resposta: nada",
   );
   conferir(r.pontosDeResposta({ ...direto, pessoas: 0.8 }) === 6, "contato direto e as pessoas com resposta: sobe");
+  // descer, só com 20 respostas (migração 20280126120000; 17/12/2026, a Crescere: 3 sim e 9 "ainda não")
+  conferir(
+    r.pontosDeResposta({ ...direto, pessoas: 0.25, pessoasRespostas: 12 }) === 0,
+    "contato direto, 12 respostas e 25% de sim: não desce",
+  );
+  conferir(
+    r.pontosDeResposta({ ...direto, pessoas: 0.25, pessoasRespostas: 20 }) === -6,
+    "contato direto, 20 respostas e 25% de sim: desce",
+  );
+  conferir(
+    r.pontosDeResposta({ ...direto, pessoas: 0.8, pessoasRespostas: 6 }) === 6,
+    "contato direto, 6 respostas e 80% de sim: sobe",
+  );
   conferir(r.pontosDeResposta({ ...direto }) === 0, "contato direto, banco sem a migração: nada (não sobe mais)");
   conferir(r.pontosDeResposta({ taxa: 1, horas: 5, automaticas: 0.2, pessoas: 0 }) === 6, "pelo painel, vale o painel");
   conferir(

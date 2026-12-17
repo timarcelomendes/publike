@@ -123,14 +123,22 @@ export function pontosEmAlta(c: { total: number; ultima: string } | null | undef
  * responde rápido); a de quem quase não responde desce. Sem o número (menos de 5 curtidas), nada.
  * Quando metade ou mais das respostas pelo painel é automática (o contato direto abre na hora e contava como resposta
  * em 0 hora), valem as pessoas: 7 de cada 10 dizem sim em "A empresa te respondeu?", sobe; menos de 3, desce; menos de
- * 5 respostas delas, nada (migração 20280115120000; 15/12/2026, 43 das 44 contas com os +6 eram assim).
+ * 5 respostas delas, nada (migração 20280115120000; 15/12/2026, 43 das 44 contas com os +6 eram assim). Para descer,
+ * são PESSOAS_PARA_DESCER respostas (migração 20280126120000).
  */
-export function pontosDeResposta(r: Pick<Resposta, "taxa" | "horas" | "automaticas" | "pessoas"> | null | undefined) {
+export const PESSOAS_PARA_DESCER = 20;
+
+export function pontosDeResposta(
+  r: Pick<Resposta, "taxa" | "horas" | "automaticas" | "pessoas" | "pessoasRespostas"> | null | undefined,
+) {
   if (!r) return 0;
   // a resposta quase toda automática (o contato direto abre na hora): vale o que as pessoas dizem
   if ((r.automaticas ?? 0) >= 0.5) {
     if (r.pessoas == null) return 0;
     if (r.pessoas >= 0.7) return 6;
+    // descer, só com PESSOAS_PARA_DESCER respostas: no contato direto a conversa segue fora do Publike, e poucas
+    // respostas "ainda não" puxavam para o fim quem responde (17/12/2026, a Crescere: 3 sim e 9 "ainda não")
+    if (r.pessoasRespostas != null && r.pessoasRespostas < PESSOAS_PARA_DESCER) return 0;
     return r.pessoas < 0.3 ? -6 : 0;
   }
   if (r.taxa >= 0.7 && r.horas !== null && r.horas <= 48) return 6;

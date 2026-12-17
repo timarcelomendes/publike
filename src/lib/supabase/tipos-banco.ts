@@ -2514,6 +2514,7 @@ export type Database = {
           diretas?: number;
           parado?: boolean | null;
           te_taxa?: number | null;
+          te_respostas?: number | null;
         }[];
       };
       seguir_bairro: { Args: { p_cidade: string; p_bairro: string }; Returns: undefined };
