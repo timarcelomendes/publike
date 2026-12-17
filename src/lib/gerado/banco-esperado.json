@@ -529,7 +529,8 @@
   "20280123120000_email_de_provedor_gratis",
   "20280124120000_email_sem_vaga",
   "20280126120000_resposta_com_quantas_pessoas",
-  "20280127120000_rascunho_vaga_para_a_emy"
+  "20280127120000_rascunho_vaga_para_a_emy",
+  "20280128120000_aviso_pelo_modelo_com_travas"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -4796,7 +4797,7 @@
   "f|public.servidor_avisar_vencimentos(p_chave text, p_limite integer)": "85631ae88c",
   "f|public.servidor_aviso_de_vaga_mandado(p_chave text, p_conversa text, p_anuncio uuid, p_pelo_modelo boolean, p_wamid text, p_falhou text)": "53e26fcab4",
   "f|public.servidor_avisos_de_vaga_ligado(p_chave text, p_conversa text)": "d63c45759d",
-  "f|public.servidor_avisos_de_vaga_para_mandar(p_chave text, p_limite integer, p_agora boolean)": "4c381d9132",
+  "f|public.servidor_avisos_de_vaga_para_mandar(p_chave text, p_limite integer, p_agora boolean)": "79938de0ae",
   "f|public.servidor_calcular_selos(p_chave text, p_agora boolean)": "b620e12c74",
   "f|public.servidor_campanha_criada(p_chave text, p_id uuid, p_ids jsonb)": "e87466988c",
   "f|public.servidor_campanha_encerrada(p_chave text, p_id uuid)": "54f286a48c",

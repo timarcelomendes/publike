@@ -436,12 +436,13 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/proc
             <>
               Quem procurou uma função na conversa do WhatsApp nos últimos 30 dias recebe a vaga dessa função que entrar
               depois, perto dela (até 30 km, ou na mesma cidade): uma por dia, das 8h às 20h, a que ainda não foi para a
-              conversa, publicada há até 3 dias. Dentro das 24 horas da última mensagem da pessoa, vai de graça, com o botão “Quero me
-              candidatar”; fora delas, pelo modelo publike_vaga_que_procurou (marketing, {emDolares(TARIFA_MARKETING_USD)}{" "}
-              cada), depois de a Meta aprovar. Quem responde PARAR não recebe mais; se muita gente pedir para parar, ou se a
-              nota do número cair, o aviso de fora das 24 horas para sozinho (o freio). O de dentro das 24 horas
-              continua saindo com a nota Alta ou Média; com a nota Baixa, nada sai. Ligar e desligar: Admin › WhatsApp
-              › Parâmetros, com os outros avisos.
+              conversa, publicada há até 3 dias. Dentro das 24 horas da última mensagem da pessoa, vai de graça, com o
+              botão “Quero me candidatar”; fora delas, pelo modelo publike_vaga_que_procurou (marketing,{" "}
+              {emDolares(TARIFA_MARKETING_USD)} cada), depois de a Meta aprovar, e só com as travas: quem procurou nos
+              últimos 7 dias, a vaga a até 15 km, de conta que responde, e no máximo 50 por dia. Quem responde PARAR não
+              recebe mais; se muita gente pedir para parar, ou se a nota do número cair, o aviso de fora das 24 horas
+              para sozinho (o freio). O de dentro das 24 horas continua saindo com a nota Alta ou Média; com a nota
+              Baixa, nada sai. Ligar e desligar: Admin › WhatsApp › Parâmetros, com os outros avisos.
             </>
           }
         >
