@@ -1787,8 +1787,8 @@ export function FormAnuncio({
           >
             <span className="flex flex-col items-start gap-3">
               <span>
-                Falta confirmar o seu CPF, uma vez só. É o que mostra a quem se candidata que a vaga é de verdade, e
-                o número fica cifrado: ninguém vê. Com o CNPJ da empresa no perfil, não precisa do CPF.
+                Falta confirmar quem está contratando, uma vez só: quem se candidata vê que há uma pessoa real por
+                trás da vaga. É pelo CPF, que fica cifrado: ninguém vê. Com o CNPJ da empresa no perfil, não precisa.
               </span>
               <Botao type="button" variante="primario" tamanho="sm" onClick={() => setCpfFechado(null)}>
                 Confirmar o CPF

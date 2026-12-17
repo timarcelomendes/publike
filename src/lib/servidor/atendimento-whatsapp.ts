@@ -3466,11 +3466,13 @@ export async function atenderConversa(
           { perfil: "contratar" },
         );
       // quem publica sem CNPJ confirma o CPF antes (migração 20271029120000): no site, com a vaga já preenchida. O botão
-      // já entra com este WhatsApp, sem o código (01/12/2026: antes a pessoa parava no entrar do site, antes do CPF)
+      // já entra com este WhatsApp, sem o código (01/12/2026: antes a pessoa parava no entrar do site, antes do CPF). A
+      // mensagem não pede o CPF pelo nome (17/12/2026, Marcelo: "falar que precisa do CPF dá uma ideia de golpe"): fala
+      // em mostrar quem está contratando; o site explica o CPF
       if (r.tipo === "cpf") {
         const entrar = await caminhoDeEntrar(m.numero, caminhoDaVagaDoWhatsapp(r.token)).catch(() => null);
         return saida(
-          `Falta só um passo: confirmar o seu CPF, uma vez só. Com ele, a vaga mostra quem a publicou, e o candidato se candidata com mais confiança. O número fica cifrado: ninguém vê, nem quem se candidata. Toque em *Conferir e publicar*: ${entrar ? "você entra com este WhatsApp, sem código, confirma o CPF e a vaga vai ao ar, já preenchida." : "no site você confirma o CPF e a vaga vai ao ar, já preenchida."}`,
+          `Falta só um passo: mostrar quem está contratando de verdade. É rápido e uma vez só: quem se candidata vê que há uma pessoa real por trás da vaga. Os seus dados não aparecem para ninguém, nem para quem se candidata. Toque em *Conferir e publicar*: ${entrar ? "você entra com este WhatsApp, sem código, confirma quem você é e a vaga vai ao ar, já preenchida." : "no site você confirma quem você é e a vaga vai ao ar, já preenchida."}`,
           { perfil: "contratar", botao: { titulo: "Conferir e publicar", caminho: entrar ?? caminhoDaVagaDoWhatsapp(r.token) } },
         );
       }

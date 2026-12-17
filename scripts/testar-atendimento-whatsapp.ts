@@ -2784,7 +2784,7 @@ async function main() {
     publicados = [];
     r = await rodar("Sim, publicar", { perfil: "contratar", historico: [...antes, { de: "pessoa", texto: "Sim, publicar" }] }, { payload: `a:publicar:${token}` });
     conferir(
-      publicados.length === 1 && corpo(r.msgs[0]).includes("confirmar o seu CPF, uma vez só") && corpo(r.msgs[0]).includes("mostra quem a publicou") && botao(r.msgs[0]) === "Conferir e publicar",
+      publicados.length === 1 && corpo(r.msgs[0]).includes("mostrar quem está contratando de verdade") && !corpo(r.msgs[0]).includes("CPF") && botao(r.msgs[0]) === "Conferir e publicar",
       "sem o CPF conferido: o pedido do CPF, com o site",
       r.msgs.map(corpo),
     );
