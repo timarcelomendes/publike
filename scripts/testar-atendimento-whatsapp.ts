@@ -46,6 +46,8 @@ let semCarteiraNoAr = false;
 // sem vaga nenhuma no ar (para o "não achei"); e as mais novas, sem lugar
 let semVagaNenhuma = false;
 let recentes = false;
+// as mais novas, muitas (17/12/2026, a Emy): as 10 primeiras já foram; o "Outras" traz as seguintes
+let recentesVarias = false;
 const vagaCozinheira = {
   id: "11111111-1111-1111-1111-111111111111",
   titulo: "Cozinheira",
@@ -144,6 +146,16 @@ globalThis.fetch = (async (url: any, init: any) => {
     buscas.push(corpo);
     if (semVagaNenhuma) return json([]);
     if (recentes && !corpo.p_texto && corpo.p_ordem === "recentes") return json([vagaCozinheira]);
+    if (recentesVarias && !corpo.p_texto && corpo.p_ordem === "recentes")
+      return json(
+        [...Array.from({ length: 10 }, (_, i) => `Vaga ${i + 1}`), "Atendente de caixa", "Churrasqueiro"].map(
+          (titulo, i) => ({
+            ...vagaCozinheira,
+            id: (i + 1).toString(16).repeat(8) + vagaCozinheira.id.slice(8),
+            titulo,
+          }),
+        ),
+      );
     // os programas vão pelo regime (21/11/2026): estágio tem, jovem aprendiz não
     if (corpo.p_regime === "estagio")
       return json([{ ...vagaCozinheira, id: "e".repeat(8) + vagaCozinheira.id.slice(8), titulo: "Estágio em Direito", regime: "estagio" }]);
@@ -1858,6 +1870,39 @@ async function main() {
       corpo(r.msgs[0]).includes("*Cozinheira*") &&
       corpo(r.msgs[0]).includes(a.PEDIR_FUNCAO_E_BAIRRO_DEPOIS),
     "ok de quem procura, com vaga no ar: as mais novas, e o pedido da função e do bairro depois",
+    corpo(r.msgs[0]),
+  );
+
+  // "Outras", sem lugar (17/12/2026, a Emy): as 10 primeiras já foram; vêm as seguintes, e não "não achei vaga no ar"
+  recentesVarias = true;
+  // 9 das 12 do dia já foram: cabem 3, e as 3 primeiras da lista também já tinham ido
+  vagasJaEnviadas = 9;
+  const foram = Array.from(
+    { length: 10 },
+    (_, i) => `• *Vaga ${i + 1}*\nhttps://publike.org/anuncio/${(i + 1).toString(16).repeat(8)}${vagaCozinheira.id.slice(8)}`,
+  ).join("\n\n");
+  respostaIA = ia("Olha as vagas:", {
+    perfil: "trabalho",
+    acao: "buscar_vagas",
+    busca: { texto: "", funcoes: [], parecidas: [], categoria: "todas", cidade: "", bairro: "", fora: "" },
+  });
+  r = await rodar("Outras", {
+    perfil: "trabalho",
+    historico: [
+      ...comeco,
+      { de: "pessoa", texto: "Procuro trabalho" },
+      { de: "robo", texto: `Olha as vagas que entraram no ar agora há pouco, de todas as funções:\n\n${foram}` },
+      { de: "pessoa", texto: "Outras" },
+    ],
+  });
+  recentesVarias = false;
+  vagasJaEnviadas = 0;
+  conferir(
+    corpo(r.msgs[0]).includes("*Atendente de caixa*") &&
+      corpo(r.msgs[0]).includes("*Churrasqueiro*") &&
+      !corpo(r.msgs[0]).includes("*Vaga 1*") &&
+      !corpo(r.msgs[0]).includes("Agora não achei"),
+    "outras, sem lugar: as que já foram saem antes do corte, e vêm as seguintes",
     corpo(r.msgs[0]),
   );
 

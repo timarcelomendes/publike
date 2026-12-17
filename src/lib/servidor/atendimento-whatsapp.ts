@@ -1323,7 +1323,8 @@ async function procurarVagas(
       p_texto: texto,
       p_categoria: categoria,
       p_regime: regime,
-      p_limite: jeitos.length || semCarteira ? 60 : 20,
+      // as que já foram nesta conversa ocupam lugar na lista: ela cresce com elas, para o "Outras" achar as seguintes
+      p_limite: jeitos.length || semCarteira ? 60 : Math.min(60, 20 + jaMandadas.size),
     } as never);
     const fora = await foraDaLista;
     const lista = ((error ? [] : (data ?? [])) as unknown as (Anuncio & Vinda)[]).filter(
@@ -1394,7 +1395,10 @@ async function procurarVagas(
     const serve = (a: Anuncio & Vinda) => !semProgramas || !ehPrograma(a);
     const juntarPerto = async (cat: string | null) => {
       if (!centro) {
-        for (const a of (await tentar(null, perto, cat)).filter(serve).slice(0, max))
+        // as que já foram saem antes do corte: cortadas depois, com poucas vagas sobrando no dia, elas ocupavam os
+        // lugares, e cada "Outras" trazia menos, até o "não achei vaga no ar" com vagas no ar (17/12/2026, a Emy: as 4
+        // vagas novas do dia, de quem desce na lista, nunca chegaram)
+        for (const a of (await tentar(null, perto, cat)).filter(serve))
           if (!ids.has(codigoDaVaga(a.id)) && achadas.length < max) {
             ids.add(codigoDaVaga(a.id));
             achadas.push({ a, termo: "", parecida: false, longe: false });
