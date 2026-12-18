@@ -39,6 +39,23 @@ export async function renovarVagaVista(anuncioId: string): Promise<Resultado> {
   return { ok: true };
 }
 
+/** O nome da empresa da vaga vista (migração 20280202120000); vazio, a vaga volta a mostrar o @ da página. */
+export async function salvarEmpresaDaVagaVista(anuncioId: string, empresa: string): Promise<Resultado> {
+  const c = await clienteAdminOuNulo();
+  if (!c) return { ok: false, erro: FORA };
+  if (!UUID.test(anuncioId)) return { ok: false, erro: "Vaga não encontrada." };
+  const nome = String(empresa ?? "").trim();
+  if (nome.length > 120) return { ok: false, erro: "Use até 120 letras no nome da empresa." };
+  const { data, error } = await c.rpc("admin_vagas_vistas_empresa", { p_anuncio: anuncioId, p_empresa: nome });
+  if (error)
+    return { ok: false, erro: error.hint === "contato_no_texto" ? "Tire o telefone ou o link do nome." : error.message };
+  if (!data) return { ok: false, erro: "Vaga vista não encontrada." };
+  revalidatePath(TELA);
+  revalidatePath("/");
+  revalidatePath(`/anuncio/${anuncioId}`);
+  return { ok: true };
+}
+
 export async function tirarVagaVistaPeloAdmin(anuncioId: string): Promise<Resultado> {
   const c = await clienteAdminOuNulo();
   if (!c) return { ok: false, erro: FORA };

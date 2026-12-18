@@ -6,6 +6,7 @@ import { EsqueletoAdmin } from "@/components/admin/esqueleto";
 import { Secao } from "@/components/admin/ui";
 import {
   AtivarFonte,
+  EditarEmpresaDaVagaVista,
   LiberarNaoPublicar,
   NovaFonte,
   RenovarVagaVista,
@@ -175,9 +176,10 @@ async function Conteudo({ publicada }: { publicada: string | null }) {
                     {noArAgora ? ` · sai em ${formatarData(v.expira_em)}` : ""}
                   </p>
                   {(v.status === "ativo" || v.status === "expirado") && (
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-start gap-2">
                       <RenovarVagaVista id={v.id} />
                       {v.status === "ativo" && <TirarVagaVista id={v.id} />}
+                      <EditarEmpresaDaVagaVista key={v.contratante ?? ""} id={v.id} empresa={v.contratante} />
                     </div>
                   )}
                 </li>

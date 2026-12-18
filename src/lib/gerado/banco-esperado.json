@@ -534,7 +534,8 @@
   "20280129120000_aviso_de_cozinha_com_o_freio",
   "20280130120000_vagas_vistas",
   "20280131120000_visitas_na_linha",
-  "20280201120000_caixa_ate_pirenopolis_e_pontalina"
+  "20280201120000_caixa_ate_pirenopolis_e_pontalina",
+  "20280202120000_empresa_da_vaga_vista"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -4224,6 +4225,7 @@
   "f|public.admin_usuario(p_id uuid)": "c364350ade",
   "f|public.admin_vagas_para_impulso(p_busca text, p_tipo text, p_conta uuid)": "0196728f8a",
   "f|public.admin_vagas_vistas()": "7c9e99dfc0",
+  "f|public.admin_vagas_vistas_empresa(p_anuncio uuid, p_empresa text)": "b82c69a772",
   "f|public.admin_vagas_vistas_fonte(p_handle text, p_cidade text, p_ativa boolean)": "54b8912d7b",
   "f|public.admin_vagas_vistas_liberar(p_id bigint)": "d2c361c45e",
   "f|public.admin_vagas_vistas_renovar(p_anuncio uuid)": "383d5c76d1",

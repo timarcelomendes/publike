@@ -9,6 +9,7 @@ import {
   liberarNaoPublicar,
   renovarVagaVista,
   resolverPedidoDaVagaVista,
+  salvarEmpresaDaVagaVista,
   salvarFonteDeVagas,
   tirarVagaVistaPeloAdmin,
 } from "@/lib/acoes/admin-vagas-vistas";
@@ -67,6 +68,67 @@ export function RenovarVagaVista({ id }: { id: string }) {
 
 export function TirarVagaVista({ id }: { id: string }) {
   return <BotaoDaVagaVista acao={() => tirarVagaVistaPeloAdmin(id)} rotulo="Tirar do ar" variante="fantasma" />;
+}
+
+/** O nome da empresa da vaga já publicada: "Editar empresa" abre o campo; vazio, a vaga mostra o @ da página. */
+export function EditarEmpresaDaVagaVista({ id, empresa }: { id: string; empresa: string | null }) {
+  const router = useRouter();
+  const [aberto, setAberto] = useState(false);
+  const [nome, setNome] = useState(empresa ?? "");
+  const [erro, setErro] = useState<string | null>(null);
+  const [indo, iniciar] = useTransition();
+  const campo = useId();
+  if (!aberto)
+    return (
+      <button type="button" className={classesBotao("fantasma", "sm")} onClick={() => setAberto(true)}>
+        Editar empresa
+      </button>
+    );
+  return (
+    <form
+      className="flex w-full flex-col gap-2 sm:flex-row sm:items-end"
+      onSubmit={(e) => {
+        e.preventDefault();
+        iniciar(async () => {
+          setErro(null);
+          const r = await chamarAcao(() => salvarEmpresaDaVagaVista(id, nome));
+          if (r.ok) {
+            setAberto(false);
+            router.refresh();
+          } else setErro(r.erro);
+        });
+      }}
+    >
+      <Campo rotulo="Empresa" nome={campo} erro={erro ?? undefined}>
+        <input
+          id={campo}
+          value={nome}
+          onChange={(e) => setNome(e.target.value)}
+          maxLength={120}
+          autoFocus
+          placeholder="Vazio, a vaga mostra o @ da página"
+          className={`${classesEntrada} sm:min-w-72`}
+        />
+      </Campo>
+      <div className="flex gap-2">
+        <button type="submit" disabled={indo} className={classesBotao("primario", "sm")}>
+          Salvar
+        </button>
+        <button
+          type="button"
+          disabled={indo}
+          className={classesBotao("fantasma", "sm")}
+          onClick={() => {
+            setNome(empresa ?? "");
+            setErro(null);
+            setAberto(false);
+          }}
+        >
+          Cancelar
+        </button>
+      </div>
+    </form>
+  );
 }
 
 export function LiberarNaoPublicar({ id }: { id: number }) {

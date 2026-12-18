@@ -5201,6 +5201,8 @@ export type Database = {
       admin_vagas_vistas: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_vagas_vistas_fonte: { Args: { p_handle: string; p_cidade: string; p_ativa: boolean }; Returns: undefined };
       admin_vagas_vistas_renovar: { Args: { p_anuncio: string }; Returns: boolean };
+      // o nome da empresa da vaga vista (20280202120000_empresa_da_vaga_vista)
+      admin_vagas_vistas_empresa: { Args: { p_anuncio: string; p_empresa: string }; Returns: boolean };
       admin_vagas_vistas_tirar: { Args: { p_anuncio: string }; Returns: boolean };
       admin_vagas_vistas_liberar: { Args: { p_id: number }; Returns: undefined };
       admin_vagas_vistas_resolver: { Args: { p_id: number }; Returns: undefined };
