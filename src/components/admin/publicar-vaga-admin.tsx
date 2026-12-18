@@ -94,6 +94,7 @@ export function PublicarVagaAdmin({
   vagasDaConta,
   ia,
   linkGupyInicial = null,
+  aoLerVaga,
   ...form
 }: {
   contaId: string;
@@ -104,6 +105,8 @@ export function PublicarVagaAdmin({
   ia: boolean;
   /** a página de vagas da Gupy que veio do convite: o "Puxar do link" começa com ela e já busca a lista */
   linkGupyInicial?: string | null;
+  /** a vaga que a IA leu e foi para o formulário (a vaga vista usa o WhatsApp e a empresa do anúncio) */
+  aoLerVaga?: (vaga: VagaImportada) => void;
 } & Omit<ComponentProps<typeof FormAnuncio>, "inicial" | "ia">) {
   const agencia = Boolean(form.agencia);
   const chave = `publike_admin_importadas_${contaId}`;
@@ -199,6 +202,7 @@ export function PublicarVagaAdmin({
 
   function usar(i: number, lista: Importacao) {
     setValores(aplicarImportada(lista.vagas[i], inicial, agencia));
+    aoLerVaga?.(lista.vagas[i]);
     setVersao((n) => n + 1);
     setUsando(i);
     guardar(lista);

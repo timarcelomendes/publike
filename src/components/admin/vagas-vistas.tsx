@@ -13,6 +13,7 @@ import {
   tirarVagaVistaPeloAdmin,
 } from "@/lib/acoes/admin-vagas-vistas";
 import { lerHandle, lerLinkDoPost, lerWhatsappDoPost } from "@/lib/candidatura";
+import { formatarTelefone } from "@/lib/formato";
 import type { Resultado } from "@/lib/tipos";
 import { classesBotao } from "../ui/botao";
 import { Campo, classesEntrada } from "../ui/campo";
@@ -146,7 +147,7 @@ export function PublicarVagaVista({
   ...form
 }: {
   fontes: { handle: string; cidade: string }[];
-} & Omit<ComponentProps<typeof PublicarVagaAdmin>, "acaoSalvar" | "extras" | "emNomeDe">) {
+} & Omit<ComponentProps<typeof PublicarVagaAdmin>, "acaoSalvar" | "extras" | "emNomeDe" | "aoLerVaga">) {
   const [post, setPost] = useState<DadosDoPost>({
     handle: fontes[0]?.handle ?? "",
     link: "",
@@ -205,13 +206,22 @@ export function PublicarVagaVista({
           />
         </Campo>
         <p className="text-body-sm text-ink-muted sm:col-span-2">
-          A vaga sai pela conta oficial do Publike, fica 7 dias no ar e o botão abre este WhatsApp com a mensagem
-          pronta. Não copie a arte nem o texto do post: só os fatos (cargo, salário, bairro, horário).
+          Mande o print do post em “Importar com a IA”, logo abaixo: a IA preenche a vaga e, se estiverem vazios, o
+          WhatsApp e a empresa daqui. A vaga sai pela conta oficial do Publike, fica 7 dias no ar e o botão abre este
+          WhatsApp com a mensagem pronta. Só os fatos do post vão para a vaga, sem a arte nem o texto dele.
           {lerHandle(post.handle) ? null : " Ponha a página na lista antes de publicar."}
         </p>
       </fieldset>
       <PublicarVagaAdmin
         {...form}
+        // a foto do post lida pela IA: o WhatsApp e a empresa do anúncio vêm para o alto, se ainda estão vazios
+        aoLerVaga={(v) =>
+          setPost((p) => ({
+            ...p,
+            whatsapp: p.whatsapp || (v.whatsapp ? formatarTelefone(v.whatsapp) : ""),
+            empresa: p.empresa || (v.contratante ?? ""),
+          }))
+        }
         acaoSalvar={publicarVagaVista}
         extras={{
           fonte_handle: post.handle,
