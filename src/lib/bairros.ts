@@ -1077,6 +1077,82 @@ export const BAIRROS: Record<Cidade, readonly string[]> = {
     "Centro",
     "Ecovila Santa Branca",
   ],
+  // as cidades até 100 km de Goiânia (18/12/2026): por enquanto, só o Centro (a pessoa pode digitar o bairro)
+  "Americano do Brasil": [
+    "Centro",
+  ],
+  "Anicuns": [
+    "Centro",
+  ],
+  "Araçu": [
+    "Centro",
+  ],
+  "Avelinópolis": [
+    "Centro",
+  ],
+  "Campestre de Goiás": [
+    "Centro",
+  ],
+  "Cezarina": [
+    "Centro",
+  ],
+  "Cristianópolis": [
+    "Centro",
+  ],
+  "Cromínia": [
+    "Centro",
+  ],
+  "Edealina": [
+    "Centro",
+  ],
+  "Indiara": [
+    "Centro",
+  ],
+  "Itaberaí": [
+    "Centro",
+  ],
+  "Itauçu": [
+    "Centro",
+  ],
+  "Leopoldo de Bulhões": [
+    "Centro",
+  ],
+  "Mairipotaba": [
+    "Centro",
+  ],
+  "Nazário": [
+    "Centro",
+  ],
+  "Palmeiras de Goiás": [
+    "Centro",
+  ],
+  "Palminópolis": [
+    "Centro",
+  ],
+  "Piracanjuba": [
+    "Centro",
+  ],
+  "Professor Jamil": [
+    "Centro",
+  ],
+  "Santa Bárbara de Goiás": [
+    "Centro",
+  ],
+  "Silvânia": [
+    "Centro",
+  ],
+  "São Miguel do Passa Quatro": [
+    "Centro",
+  ],
+  "Turvânia": [
+    "Centro",
+  ],
+  "Varjão": [
+    "Centro",
+  ],
+  "Vianópolis": [
+    "Centro",
+  ],
   "Anápolis": [
     "Adriana Parque",
     "Alto da Bela Vista",
@@ -1363,6 +1439,26 @@ export const BAIRROS: Record<Cidade, readonly string[]> = {
     "Centro",
   ],
   "Petrolina de Goiás": [
+    "Centro",
+  ],  "Corumbá de Goiás": [
+    "Centro",
+  ],
+  "Gameleira de Goiás": [
+    "Centro",
+  ],
+  "Itaguari": [
+    "Centro",
+  ],
+  "Jesúpolis": [
+    "Centro",
+  ],
+  "Santa Rosa de Goiás": [
+    "Centro",
+  ],
+  "São Francisco de Goiás": [
+    "Centro",
+  ],
+  "Taquaral de Goiás": [
     "Centro",
   ],
 };

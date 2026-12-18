@@ -20,6 +20,14 @@ const CIDADES_DE_ANAPOLIS: readonly Cidade[] = [
   "Damolândia",
   "Ouro Verde de Goiás",
   "Petrolina de Goiás",
+  // até 100 km de Goiânia, ao norte e mais perto de Anápolis (18/12/2026)
+  "Corumbá de Goiás",
+  "Gameleira de Goiás",
+  "Itaguari",
+  "Jesúpolis",
+  "Santa Rosa de Goiás",
+  "São Francisco de Goiás",
+  "Taquaral de Goiás",
 ];
 export type Caixa = { latMin: number; latMax: number; lngMin: number; lngMax: number };
 

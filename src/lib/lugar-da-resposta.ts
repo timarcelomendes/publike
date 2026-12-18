@@ -58,6 +58,7 @@ const APELIDOS: { c: Cidade; p: string }[] = [
   { c: "Bela Vista de Goiás", p: padraoDaCidade("Bela Vista") },
   // "Petrolina - PE" já saiu antes, pela sigla
   { c: "Petrolina de Goiás", p: padraoDaCidade("Petrolina") },
+  { c: "Palmeiras de Goiás", p: padraoDaCidade("Palmeiras") },
 ];
 const UF = String.raw`(?:\s*[-/,(]?\s*(?:go|goi[aá]s)\)?)?`;
 const SEPARA = String.raw`[\s,;:/–-]`;
@@ -149,8 +150,16 @@ export function lugarDaResposta(
         break;
       }
     }
-  // "Vila Trindade": o bairro inteiro, sem cidade
-  if (cidade && SO_O_COMECO.test(limparBairro(resto))) {
+  // "Vila Trindade": o bairro inteiro, sem cidade. Também o bairro com o nome de uma cidade ("Esplanada do Anicuns",
+  // em Goiânia, desde que Anicuns entrou, 18/12/2026) e o nome sozinho que é um bairro da cidade da vaga ("Anicuns",
+  // na vaga de Goiânia)
+  const antes = limparBairro(resto);
+  if (
+    cidade &&
+    (SO_O_COMECO.test(antes) ||
+      /(^|\s)(do|da|dos|das)$/i.test(antes) ||
+      (!antes && cidade !== cidadeDaVaga && cidadesDoBairro(t).some((c) => c === cidadeDaVaga)))
+  ) {
     cidade = null;
     resto = t;
   }
