@@ -712,8 +712,12 @@ function Bloco({ s, atual, numero }: { s: Secao; atual: boolean; numero: ReactNo
 
 /** As iniciais da conta, no quadrado do alto do menu ("Panificadora Bom Gosto" → "PB"). */
 function iniciais(nome: string) {
-  const partes = nome.trim().split(/\s+/).filter((p) => p.length > 2 || /^[A-ZÀ-Ú]/.test(p));
-  const letras = (partes.length > 1 ? [partes[0], partes[partes.length - 1]] : [nome.trim()]).map((p) => p[0] ?? "");
+  // NFKC e a letra inteira: o nome com as letras "de enfeite" ("𝐑𝐚𝐲𝐚𝐧𝐧𝐞") dava meia letra (src/lib/formato.ts)
+  const limpo = nome.normalize("NFKC").trim();
+  const partes = limpo.split(/\s+/).filter((p) => p.length > 2 || /^[A-ZÀ-Ú]/.test(p));
+  const letras = (partes.length > 1 ? [partes[0], partes[partes.length - 1]] : [limpo]).map(
+    (p) => Array.from(p)[0] ?? "",
+  );
   return letras.join("").toUpperCase() || "?";
 }
 

@@ -209,9 +209,15 @@ export function nomeCurtoDaConta(nome: string, tipo: string | null | undefined) 
   return limpo.split(/\s+/)[0] || limpo;
 }
 
+/**
+ * As iniciais de um nome ("Ana Souza" → "AS"). O nome escrito com as letras "de enfeite" do Instagram ("𝐑𝐚𝐲𝐚𝐧𝐧𝐞")
+ * vira letra comum antes (NFKC), e a letra é tirada inteira: com `[0]`, saía meia letra, um quadrado com "?" no avatar
+ * (18/12/2026, a Rayanne).
+ */
 export function iniciais(nome: string) {
-  const partes = nome.trim().split(/\s+/).filter(Boolean);
-  const letras = (partes[0]?.[0] ?? "") + (partes.length > 1 ? partes[partes.length - 1][0] : "");
+  const partes = nome.normalize("NFKC").trim().split(/\s+/).filter(Boolean);
+  const primeira = (p: string | undefined) => (p ? (Array.from(p)[0] ?? "") : "");
+  const letras = primeira(partes[0]) + (partes.length > 1 ? primeira(partes[partes.length - 1]) : "");
   return letras.toUpperCase() || "?";
 }
 
