@@ -854,37 +854,43 @@ async function DetalheAnuncio({
             )}
           </div>
           <h1 className="mt-3 text-h2 sm:text-h1">{anuncio.titulo}</h1>
-          <p className="mt-2 flex flex-wrap items-center gap-1 text-body text-ink-muted">
-            {autorId ? (
-              <Link href={`/perfil/${autorId}`} className="font-semibold text-ink underline-offset-2 hover:underline">
-                {anuncio.autor_nome}
-              </Link>
-            ) : (
-              <span className="font-semibold text-ink">{anuncio.autor_nome}</span>
-            )}
-            {!confidencial && <> · {rotuloConta(anuncio.autor_tipo)}</>}
-            {anuncio.autor_verificado && !vista && (
-              <SeloVerificado agencia={agencia} />
-            )}
-            {/* vaga de empresa com a conta conferida: dito por extenso, contra o medo de golpe */}
-            {vaga && anuncio.autor_verificado && !agencia && anuncio.autor_tipo !== "pessoa" && !vista && (
-              <span className="text-body-sm font-semibold text-cerrado-text">Empresa conferida pelo Publike</span>
-            )}
-          </p>
-          {/* quem publicou, com o CPF conferido na Receita (migração 20271101120000): o nome curto, nunca o CPF */}
-          {/* a vaga vista: de onde veio, com o link do post (o crédito da página) */}
-          {vista && (
-            <p className="mt-1 flex items-start gap-1.5 text-body-sm text-ink-muted">
-              <Eye aria-hidden className="mt-0.5 size-4 shrink-0" />
-              <span>
-                Vista em <span className="font-semibold text-ink">@{vista.handle}</span>, no Instagram, e publicada
-                pelo Publike. A empresa não foi conferida.{" "}
-                <a href={vista.link} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-                  Ver o post original
+          {vista ? (
+            // a vaga vista no Instagram: a empresa do post no lugar de quem publicou, e de onde veio num cartão só
+            <div className="mt-3 flex flex-col gap-2">
+              {anuncio.contratante && <p className="text-body font-semibold text-ink">{anuncio.contratante}</p>}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <a
+                  href={vista.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-pill border border-line-strong bg-surface-100 px-3.5 text-label text-ink hover:bg-surface-300"
+                >
+                  <Eye aria-hidden className="size-4 shrink-0" />
+                  Vista em @{vista.handle}
+                  <ExternalLink aria-hidden className="size-3.5 shrink-0 text-ink-muted" />
+                  <span className="sr-only">(abre o post no Instagram)</span>
                 </a>
-              </span>
+                <span className="text-body-sm text-ink-muted">Publicada pelo Publike · empresa não conferida</span>
+              </div>
+            </div>
+          ) : (
+            <p className="mt-2 flex flex-wrap items-center gap-1 text-body text-ink-muted">
+              {autorId ? (
+                <Link href={`/perfil/${autorId}`} className="font-semibold text-ink underline-offset-2 hover:underline">
+                  {anuncio.autor_nome}
+                </Link>
+              ) : (
+                <span className="font-semibold text-ink">{anuncio.autor_nome}</span>
+              )}
+              {!confidencial && <> · {rotuloConta(anuncio.autor_tipo)}</>}
+              {anuncio.autor_verificado && <SeloVerificado agencia={agencia} />}
+              {/* vaga de empresa com a conta conferida: dito por extenso, contra o medo de golpe */}
+              {vaga && anuncio.autor_verificado && !agencia && anuncio.autor_tipo !== "pessoa" && (
+                <span className="text-body-sm font-semibold text-cerrado-text">Empresa conferida pelo Publike</span>
+              )}
             </p>
           )}
+          {/* quem publicou, com o CPF conferido na Receita (migração 20271101120000): o nome curto, nunca o CPF */}
           {responsavel && !vista && (
             <p className="mt-1 flex flex-wrap items-center gap-1 text-body-sm text-ink-muted">
               <ShieldCheck aria-hidden className="size-4 shrink-0 text-cerrado-text" />
