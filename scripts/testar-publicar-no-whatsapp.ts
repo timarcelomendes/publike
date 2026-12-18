@@ -112,6 +112,7 @@ async function main() {
     ["Centro, Palmeiras de Goiás", null, { bairro: "Centro", cidade: "Palmeiras de Goiás" }],
     ["Setor Central, Palmeiras", null, { bairro: "Setor Central", cidade: "Palmeiras de Goiás" }],
     ["Centro de Silvânia", null, { bairro: "Centro", cidade: "Silvânia" }],
+    ["Centro, Pirenópolis - GO", null, { bairro: "Centro", cidade: "Pirenópolis" }],
     ["Esplanada do Anicuns", null, { bairro: "Esplanada do Anicuns", cidade: "Goiânia" }],
     ["Anicuns", "Goiânia", { bairro: "Anicuns", cidade: "Goiânia" }],
     ["Vila Americano do Brasil", null, { bairro: "Vila Americano do Brasil", cidade: "Goiânia" }],

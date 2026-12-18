@@ -25,6 +25,7 @@ const CIDADES_DE_ANAPOLIS: readonly Cidade[] = [
   "Gameleira de Goiás",
   "Itaguari",
   "Jesúpolis",
+  "Pirenópolis",
   "Santa Rosa de Goiás",
   "São Francisco de Goiás",
   "Taquaral de Goiás",

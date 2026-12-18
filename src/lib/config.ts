@@ -49,15 +49,18 @@ export const TURNSTILE_SITE_KEY = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ??
 export const CENTRO_GOIANIA = { lat: -16.6806, lng: -49.2563 } as const;
 export const CENTRO_ANAPOLIS = { lat: -16.3286, lng: -48.9534 } as const;
 
-/** Caixa da região metropolitana (a mesma regra do banco). */
-export const REGIAO = { latMin: -17.5, latMax: -15.9, lngMin: -50.3, lngMax: -48.4 } as const;
+/**
+ * Caixa do Publike (a mesma regra do banco). Era de -17,5 a -15,9; em 18/12/2026, cresceu ao norte e ao sul para
+ * Pirenópolis e Pontalina (migração 20280201120000).
+ */
+export const REGIAO = { latMin: -17.6, latMax: -15.7, lngMin: -50.3, lngMax: -48.4 } as const;
 
 /**
  * Caixa de Anápolis e região (Abadiânia, Campo Limpo, Ouro Verde, Petrolina, Damolândia e, desde 18/12/2026, as
- * cidades ao norte até 100 km de Goiânia, mais perto de Anápolis: de Corumbá a Itaguari). Fica dentro da caixa do
- * banco (a de cima), então o banco não muda.
+ * cidades ao norte até 100 km de Goiânia, mais perto de Anápolis: de Corumbá a Itaguari, e Pirenópolis). Fica dentro
+ * da caixa do banco (a de cima).
  */
-export const REGIAO_ANAPOLIS = { latMin: -16.5, latMax: -15.9, lngMin: -49.65, lngMax: -48.55 } as const;
+export const REGIAO_ANAPOLIS = { latMin: -16.5, latMax: -15.7, lngMin: -49.65, lngMax: -48.55 } as const;
 
 export const MENSAGEM_DEMO =
   "Este é o modo demonstração: nada é salvo. Para publicar de verdade, conecte o Supabase (veja o README).";

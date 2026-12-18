@@ -1132,6 +1132,9 @@ export const BAIRROS: Record<Cidade, readonly string[]> = {
   "Piracanjuba": [
     "Centro",
   ],
+  "Pontalina": [
+    "Centro",
+  ],
   "Professor Jamil": [
     "Centro",
   ],
@@ -1450,6 +1453,9 @@ export const BAIRROS: Record<Cidade, readonly string[]> = {
     "Centro",
   ],
   "Jesúpolis": [
+    "Centro",
+  ],
+  "Pirenópolis": [
     "Centro",
   ],
   "Santa Rosa de Goiás": [
