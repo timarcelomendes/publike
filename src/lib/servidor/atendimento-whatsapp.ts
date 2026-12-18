@@ -100,6 +100,7 @@ import {
   vagasDaConta,
   type RespostaDoEncaminhado,
 } from "./curriculo-encaminhado";
+import { respostaDoPedidoDeAssumir } from "./assumir-vaga-vista";
 import { caminhoDeEntrar, ultimoDestinoDeEntrar } from "./entrar-pelo-whatsapp";
 import {
   configVagasWhatsapp,
@@ -3491,6 +3492,13 @@ export async function atenderConversa(
       // desligado no Admin: o botão leva ao site, como antes; a resposta do nome segue o atendimento normal
       if (publicar) return peloSite(publicar, `${COMECO_DO_LINK_DO_SITE} tudo e publica. É grátis e leva um minuto.`);
     }
+  }
+
+  // "Quero assumir a vaga <código>" (migração 20280130120000): a empresa da vaga vista no Instagram. Do mesmo número
+  // que está na vaga, o botão entra com este WhatsApp e passa a vaga para a conta dela
+  if (!m.payload && textos.length === 1) {
+    const assumir = await respostaDoPedidoDeAssumir(banco, chave, m.numero, textos[0]);
+    if (assumir) return saida(`${ola}${assumir.texto}`, { perfil: "contratar", botao: assumir.botao ?? null });
   }
 
   // "Quero ver meu convite <código>" (migração 20271024120000): a pessoa do currículo encaminhado pela empresa envia a

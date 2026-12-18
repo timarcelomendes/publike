@@ -536,6 +536,9 @@ export type Database = {
           candidatura?: string;
           /** no site da empresa: o link da vaga lá (só https) */
           link_candidatura?: string | null;
+          /** vaga vista no Instagram (migração 20280130120000): o @ da página e o link do post */
+          fonte_handle?: string | null;
+          fonte_link?: string | null;
           /** migração 20270112120000: a latitude e a longitude de `local`, geradas ao gravar */
           geo_lat: number | null;
           geo_lng: number | null;
@@ -603,6 +606,8 @@ export type Database = {
           prazo_dias?: number | null;
           candidatura?: string;
           link_candidatura?: string | null;
+          fonte_handle?: string | null;
+          fonte_link?: string | null;
           preenchida_em?: string | null;
           contratante?: string | null;
           contratante_confidencial?: boolean;
@@ -657,6 +662,8 @@ export type Database = {
           prazo_dias?: number | null;
           candidatura?: string;
           link_candidatura?: string | null;
+          fonte_handle?: string | null;
+          fonte_link?: string | null;
           preenchida_em?: string | null;
           contratante?: string | null;
           contratante_confidencial?: boolean;
@@ -5181,6 +5188,20 @@ export type Database = {
       servidor_impulsos_pegar_vez: { Args: { p_chave: string; p_vez: string }; Returns: boolean };
       /** a candidatura no site da empresa (migração 20270513120000) */
       registrar_ida_ao_site: { Args: { p_anuncio: string }; Returns: boolean };
+      /** a vaga vista no Instagram (migração 20280130120000): o @ da página, o post e o código para assumir */
+      fonte_da_vaga: {
+        Args: { p_anuncio: string };
+        Returns: { handle: string; link: string; codigo: string }[];
+      };
+      tirar_vaga_vista: { Args: { p_anuncio: string; p_motivo?: string | null }; Returns: boolean };
+      assumir_vaga_vista: { Args: { p_token: string }; Returns: Json };
+      servidor_vaga_vista_pedido: { Args: { p_chave: string; p_numero: string; p_codigo: string }; Returns: Json };
+      admin_vagas_vistas: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_vagas_vistas_fonte: { Args: { p_handle: string; p_cidade: string; p_ativa: boolean }; Returns: undefined };
+      admin_vagas_vistas_renovar: { Args: { p_anuncio: string }; Returns: boolean };
+      admin_vagas_vistas_tirar: { Args: { p_anuncio: string }; Returns: boolean };
+      admin_vagas_vistas_liberar: { Args: { p_id: number }; Returns: undefined };
+      admin_vagas_vistas_resolver: { Args: { p_id: number }; Returns: undefined };
       minhas_idas_ao_site: {
         Args: Record<PropertyKey, never>;
         Returns: { anuncio_id: string; titulo: string; empresa: string; status: string; link: string; em: string }[];

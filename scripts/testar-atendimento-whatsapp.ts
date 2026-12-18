@@ -297,6 +297,9 @@ async function main() {
   // o currículo encaminhado por quem contrata (migração 20271018120000)
   let conviteDeFora: any = null;
   let conviteDoCodigo: any = null;
+  // a vaga vista no Instagram: "Quero assumir a vaga <código>" (migração 20280130120000)
+  let vagaVistaPedido: any = null;
+  const pedidosDeAssumir: any[] = [];
   let pedidosDeFora: any[] = [];
   // a vaga da candidatura que acabou de sair (migração 20271026120000)
   let vagaDaCandidatura: any = null;
@@ -460,6 +463,10 @@ async function main() {
       if (nome === "servidor_whatsapp_candidatar") {
         candidaturas.push({ ...args, respostas: candidaturaDaVez?.respostas });
         return { data: resultadoCandidatar, error: null };
+      }
+      if (nome === "servidor_vaga_vista_pedido") {
+        pedidosDeAssumir.push(args);
+        return { data: vagaVistaPedido ?? { achou: false }, error: null };
       }
       if (nome === "servidor_whatsapp_convite_pelo_codigo") {
         return { data: args.p_codigo === "cccccccccc" ? conviteDoCodigo : null, error: null };
@@ -3836,6 +3843,27 @@ async function main() {
       "convite pelo WhatsApp: o pedido traz o convite com o botão, sem a IA",
       r.msgs.map((x: any) => JSON.stringify(x).slice(0, 300)),
     );
+    // a vaga vista no Instagram: do mesmo número, o botão que passa a vaga; de outro, a equipe confere
+    vagaVistaPedido = { achou: true, no_ar: true, titulo: "Auxiliar de cozinha", mesmo: true, token: "d".repeat(64), chamadas: 4 };
+    pedidosIA = [];
+    r = await rodar("Quero assumir a vaga BBBBBB", { perfil: null });
+    conferir(
+      pedidosIA.length === 0 && r.msgs.length === 1 && pedidosDeAssumir.at(-1)?.p_codigo === "BBBBBB" &&
+        /é de vocês! Até agora, 4 pessoas tocaram/.test(corpo(r.msgs[0])) &&
+        botao(r.msgs[0]) === "Assumir a vaga" && JSON.stringify(r.msgs[0]).includes(`vaga-vista/assumir`),
+      "vaga vista: do mesmo número, o botão Assumir a vaga, sem a IA",
+      r.msgs.map((x: any) => JSON.stringify(x).slice(0, 300)),
+    );
+    vagaVistaPedido = { achou: true, no_ar: true, titulo: "Auxiliar de cozinha", mesmo: false, token: null, chamadas: 0 };
+    r = await rodar("Quero assumir a vaga bbbbbb", { perfil: null });
+    conferir(
+      r.msgs.length === 1 && /número diferente do que está na vaga/.test(corpo(r.msgs[0])) && !botao(r.msgs[0]),
+      "vaga vista: de outro número, a equipe confere",
+      r.msgs.map(corpo),
+    );
+    vagaVistaPedido = null;
+    r = await rodar("Quero assumir a vaga 123abc", { perfil: null });
+    conferir(r.msgs.length === 1 && /Não achei a vaga com esse código/.test(corpo(r.msgs[0])), "vaga vista: código que não existe", r.msgs.map(corpo));
     r = await rodar("Quero ver meu convite 0123456789", { perfil: null });
     conferir(r.msgs.length === 1 && /Não achei esse convite/.test(corpo(r.msgs[0])), "convite pelo WhatsApp: código que não existe", r.msgs.map(corpo));
     conviteDoCodigo = null;

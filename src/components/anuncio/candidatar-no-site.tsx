@@ -1,6 +1,6 @@
 "use client";
 
-import { BellPlus, Check, ExternalLink } from "lucide-react";
+import { BellPlus, Check, ExternalLink, MessageCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type MouseEvent } from "react";
 import { registrarIdaAoSite } from "@/lib/acoes/candidatura";
@@ -41,6 +41,7 @@ export function QuadroNoSite({
   logado,
   idaEm,
   area,
+  whatsapp = null,
 }: {
   anuncioId: string;
   /** o link da vaga no site da empresa (o botão acrescenta a origem Publike) */
@@ -52,12 +53,18 @@ export function QuadroNoSite({
   idaEm: string | null;
   /** a área da vaga, para o convite ("vagas de Logística") */
   area: string;
+  /**
+   * a vaga vista no Instagram (migração 20280130120000): o WhatsApp do post, já com a mensagem pronta, e de quem é a
+   * vaga (a empresa ou o @ da página)
+   */
+  whatsapp?: { link: string; de: string } | null;
 }) {
   const router = useRouter();
   const [convite, setConvite] = useState(false);
   const [foi, setFoi] = useState(false);
-  const destino = linkComOrigem(link);
+  const destino = whatsapp ? whatsapp.link : linkComOrigem(link);
   const onde = site ? `na ${site}, o site de vagas da empresa` : "no site da empresa";
+  const Icone = whatsapp ? MessageCircle : ExternalLink;
 
   function ir() {
     void registrarIdaAoSite(anuncioId);
@@ -90,7 +97,9 @@ export function QuadroNoSite({
       <div>
         <p className="font-display text-h3">Quer se candidatar?</p>
         <p className="mt-2 text-body">
-          A candidatura desta vaga é feita {onde}. Toque no botão para abrir a página dela lá.
+          {whatsapp
+            ? `A candidatura é pelo WhatsApp que ${whatsapp.de} divulgou. Toque no botão: a mensagem já vai pronta.`
+            : `A candidatura desta vaga é feita ${onde}. Toque no botão para abrir a página dela lá.`}
         </p>
       </div>
 
@@ -117,8 +126,8 @@ export function QuadroNoSite({
               }}
               className="inline-flex min-h-11 items-center gap-1.5 text-label text-ink underline underline-offset-2 hover:text-terra-text"
             >
-              Agora não, ir para o site
-              <ExternalLink aria-hidden className="size-4" />
+              {whatsapp ? "Agora não, ir para o WhatsApp" : "Agora não, ir para o site"}
+              <Icone aria-hidden className="size-4" />
               <span className="sr-only">(abre em outra aba)</span>
             </a>
           </div>
@@ -132,8 +141,8 @@ export function QuadroNoSite({
           data-acao-principal
           className={classesBotao("primario", "md", "w-full")}
         >
-          Candidatar no site da empresa
-          <ExternalLink aria-hidden />
+          {whatsapp ? "Chamar a empresa no WhatsApp" : "Candidatar no site da empresa"}
+          <Icone aria-hidden />
           <span className="sr-only">(abre em outra aba)</span>
         </a>
       )}
@@ -142,17 +151,25 @@ export function QuadroNoSite({
         <p role="status" className="flex items-start gap-2 text-body-sm">
           <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-cerrado-text" />
           <span>
-            Abrimos a página da vaga em outra aba.
+            {whatsapp
+              ? "Abrimos o WhatsApp da empresa, com a mensagem pronta."
+              : "Abrimos a página da vaga em outra aba."}
             {logado && " Ela fica em Minhas curtidas, em “Fui para o site”, para você voltar quando quiser."}
           </span>
         </p>
       ) : idaEm ? (
         <p className="flex items-start gap-2 text-body-sm text-ink-muted">
           <Check aria-hidden className="mt-0.5 size-4 shrink-0" />
-          <span>Você abriu o site desta vaga em {dataCurta(idaEm)}.</span>
+          <span>
+            {whatsapp ? "Você chamou a empresa desta vaga" : "Você abriu o site desta vaga"} em {dataCurta(idaEm)}.
+          </span>
         </p>
       ) : (
-        <p className="text-body-sm text-ink-muted">Você sai do Publike, e a resposta vem da empresa, pelo site dela.</p>
+        <p className="text-body-sm text-ink-muted">
+          {whatsapp
+            ? "O Publike achou esta vaga no Instagram e não conferiu a empresa: confirme os detalhes com ela antes de ir."
+            : "Você sai do Publike, e a resposta vem da empresa, pelo site dela."}
+        </p>
       )}
       <NuncaPague />
     </div>

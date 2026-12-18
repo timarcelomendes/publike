@@ -1,0 +1,225 @@
+"use client";
+
+import { Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { type ComponentProps, useId, useState, useTransition } from "react";
+import { chamarAcao } from "@/lib/acao-segura";
+import { publicarVagaVista } from "@/lib/acoes/admin-contas";
+import {
+  liberarNaoPublicar,
+  renovarVagaVista,
+  resolverPedidoDaVagaVista,
+  salvarFonteDeVagas,
+  tirarVagaVistaPeloAdmin,
+} from "@/lib/acoes/admin-vagas-vistas";
+import { lerHandle, lerLinkDoPost, lerWhatsappDoPost } from "@/lib/candidatura";
+import type { Resultado } from "@/lib/tipos";
+import { classesBotao } from "../ui/botao";
+import { Campo, classesEntrada } from "../ui/campo";
+import { PublicarVagaAdmin } from "./publicar-vaga-admin";
+
+// Admin › Vagas vistas (migração 20280130120000; claude/plano-vagas-vistas-no-instagram.md): os botões da tela e o
+// formulário de publicar, com os dados do post no alto.
+
+/** Um botão que chama a ação, atualiza a tela e mostra o erro. */
+export function BotaoDaVagaVista({
+  acao,
+  rotulo,
+  variante = "secundario",
+}: {
+  acao: () => Promise<Resultado>;
+  rotulo: string;
+  variante?: "primario" | "secundario" | "fantasma";
+}) {
+  const router = useRouter();
+  const [erro, setErro] = useState<string | null>(null);
+  const [indo, iniciar] = useTransition();
+  return (
+    <span className="inline-flex flex-col items-start gap-1">
+      <button
+        type="button"
+        disabled={indo}
+        className={classesBotao(variante, "sm")}
+        onClick={() =>
+          iniciar(async () => {
+            setErro(null);
+            const r = await chamarAcao(acao);
+            if (r.ok) router.refresh();
+            else setErro(r.erro);
+          })
+        }
+      >
+        {rotulo}
+      </button>
+      {erro && (
+        <span role="alert" className="text-caption text-danger">
+          {erro}
+        </span>
+      )}
+    </span>
+  );
+}
+
+export function RenovarVagaVista({ id }: { id: string }) {
+  return <BotaoDaVagaVista acao={() => renovarVagaVista(id)} rotulo="Mais 7 dias" />;
+}
+
+export function TirarVagaVista({ id }: { id: string }) {
+  return <BotaoDaVagaVista acao={() => tirarVagaVistaPeloAdmin(id)} rotulo="Tirar do ar" variante="fantasma" />;
+}
+
+export function LiberarNaoPublicar({ id }: { id: number }) {
+  return <BotaoDaVagaVista acao={() => liberarNaoPublicar(id)} rotulo="Liberar" variante="fantasma" />;
+}
+
+export function ResolverPedido({ id }: { id: number }) {
+  return <BotaoDaVagaVista acao={() => resolverPedidoDaVagaVista(id)} rotulo="Visto" variante="fantasma" />;
+}
+
+export function AtivarFonte({ handle, cidade, ativa }: { handle: string; cidade: string; ativa: boolean }) {
+  return (
+    <BotaoDaVagaVista
+      acao={() => salvarFonteDeVagas(handle, cidade, !ativa)}
+      rotulo={ativa ? "Tirar da lista" : "Voltar à lista"}
+      variante="fantasma"
+    />
+  );
+}
+
+/** Uma página nova na lista das fontes: o @ e a cidade. */
+export function NovaFonte({ cidades }: { cidades: readonly string[] }) {
+  const router = useRouter();
+  const [handle, setHandle] = useState("");
+  const [cidade, setCidade] = useState(cidades[0] ?? "Goiânia");
+  const [erro, setErro] = useState<string | null>(null);
+  const [indo, iniciar] = useTransition();
+  return (
+    <form
+      className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setErro(null);
+        iniciar(async () => {
+          const r = await chamarAcao(() => salvarFonteDeVagas(handle, cidade, true));
+          if (r.ok) {
+            setHandle("");
+            router.refresh();
+          } else setErro(r.erro);
+        });
+      }}
+    >
+      <Campo rotulo="@ da página" nome="nova_fonte" erro={erro ?? undefined}>
+        <input
+          id="nova_fonte"
+          value={handle}
+          onChange={(e) => setHandle(e.target.value)}
+          placeholder="empregosgoiania"
+          className={classesEntrada}
+        />
+      </Campo>
+      <Campo rotulo="Cidade" nome="cidade_fonte">
+        <select id="cidade_fonte" value={cidade} onChange={(e) => setCidade(e.target.value)} className={classesEntrada}>
+          {cidades.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+      </Campo>
+      <button type="submit" disabled={indo || !handle.trim()} className={classesBotao("primario")}>
+        <Plus aria-hidden />
+        Pôr na lista
+      </button>
+    </form>
+  );
+}
+
+type DadosDoPost = { handle: string; link: string; whatsapp: string; empresa: string };
+
+/**
+ * Publicar a vaga vista: no alto, de onde veio (a página da lista, o link do post, o WhatsApp do post e a empresa,
+ * se o post diz); embaixo, o formulário do admin, com o "Ler da foto" e o "Colar o texto", que vão como os dados da
+ * vaga. A conta é a oficial do Publike.
+ */
+export function PublicarVagaVista({
+  fontes,
+  ...form
+}: {
+  fontes: { handle: string; cidade: string }[];
+} & Omit<ComponentProps<typeof PublicarVagaAdmin>, "acaoSalvar" | "extras" | "emNomeDe">) {
+  const [post, setPost] = useState<DadosDoPost>({
+    handle: fontes[0]?.handle ?? "",
+    link: "",
+    whatsapp: "",
+    empresa: "",
+  });
+  const id = useId();
+  const muda = (k: keyof DadosDoPost) => (e: { target: { value: string } }) =>
+    setPost((p) => ({ ...p, [k]: e.target.value }));
+  const avisos = {
+    link: post.link && !lerLinkDoPost(post.link) ? "Use o link do post: instagram.com/p/… ou /reel/…" : null,
+    whatsapp:
+      post.whatsapp && !lerWhatsappDoPost(post.whatsapp) ? "Escreva o celular com o DDD, como (62) 99999-1234." : null,
+  };
+  return (
+    <div className="flex flex-col gap-6">
+      <fieldset className="grid gap-3 rounded-lg border border-line bg-surface-100 p-4 sm:grid-cols-2">
+        <legend className="px-1 text-label">De onde veio a vaga</legend>
+        <Campo rotulo="Página" nome={`${id}-handle`}>
+          <select id={`${id}-handle`} value={post.handle} onChange={muda("handle")} className={classesEntrada}>
+            {fontes.map((f) => (
+              <option key={f.handle} value={f.handle}>
+                @{f.handle} ({f.cidade})
+              </option>
+            ))}
+          </select>
+        </Campo>
+        <Campo rotulo="Link do post" nome={`${id}-link`} erro={avisos.link ?? undefined}>
+          <input
+            id={`${id}-link`}
+            value={post.link}
+            onChange={muda("link")}
+            inputMode="url"
+            placeholder="https://www.instagram.com/p/…"
+            className={classesEntrada}
+          />
+        </Campo>
+        <Campo rotulo="WhatsApp do post" nome={`${id}-whatsapp`} erro={avisos.whatsapp ?? undefined}>
+          <input
+            id={`${id}-whatsapp`}
+            value={post.whatsapp}
+            onChange={muda("whatsapp")}
+            inputMode="tel"
+            placeholder="(62) 99999-1234"
+            className={classesEntrada}
+          />
+        </Campo>
+        <Campo rotulo="Empresa (se o post diz)" nome={`${id}-empresa`}>
+          <input
+            id={`${id}-empresa`}
+            value={post.empresa}
+            onChange={muda("empresa")}
+            maxLength={120}
+            placeholder="Sem o nome, a vaga mostra o @ da página"
+            className={classesEntrada}
+          />
+        </Campo>
+        <p className="text-body-sm text-ink-muted sm:col-span-2">
+          A vaga sai pela conta oficial do Publike, fica 7 dias no ar e o botão abre este WhatsApp com a mensagem
+          pronta. Não copie a arte nem o texto do post: só os fatos (cargo, salário, bairro, horário).
+          {lerHandle(post.handle) ? null : " Ponha a página na lista antes de publicar."}
+        </p>
+      </fieldset>
+      <PublicarVagaAdmin
+        {...form}
+        acaoSalvar={publicarVagaVista}
+        extras={{
+          fonte_handle: post.handle,
+          fonte_link: post.link,
+          fonte_whatsapp: post.whatsapp,
+          fonte_empresa: post.empresa,
+        }}
+      />
+    </div>
+  );
+}

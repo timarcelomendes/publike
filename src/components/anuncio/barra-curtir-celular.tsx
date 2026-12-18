@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Heart, Lock, PartyPopper } from "lucide-react";
+import { ExternalLink, Heart, Lock, MessageCircle, PartyPopper } from "lucide-react";
 import { useEffect, useState } from "react";
 
 /**
@@ -16,6 +16,7 @@ export function BarraCurtirCelular({
   status,
   servico,
   noSite = false,
+  whatsapp = false,
   interesse = false,
   soEstudantes = null,
 }: {
@@ -33,6 +34,8 @@ export function BarraCurtirCelular({
   servico: boolean;
   /** a candidatura é no site da empresa: o botão leva ao quadro com o "Candidatar no site da empresa" */
   noSite?: boolean;
+  /** a vaga vista no Instagram (migração 20280130120000): a candidatura é o WhatsApp do post */
+  whatsapp?: boolean;
   /** demonstrou interesse sem currículo: ainda não é candidatura (migração 20271212120000) */
   interesse?: boolean;
 }) {
@@ -134,8 +137,12 @@ export function BarraCurtirCelular({
             onClick={irAoQuadro}
             className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-pill bg-terra px-5 text-label text-on-terra hover:bg-terra-hover"
           >
-            Candidatar no site
-            <ExternalLink aria-hidden className="size-4" />
+            {whatsapp ? "Chamar no WhatsApp" : "Candidatar no site"}
+            {whatsapp ? (
+              <MessageCircle aria-hidden className="size-4" />
+            ) : (
+              <ExternalLink aria-hidden className="size-4" />
+            )}
           </button>
         ) : (
           <button

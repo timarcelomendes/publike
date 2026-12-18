@@ -46,6 +46,8 @@ export const GRUPOS_ADMIN: {
     icone: BriefcaseBusiness,
     secoes: [
       { href: "/admin/anuncios", nome: "Anúncios" },
+      // a vaga vista numa página conhecida do Instagram, pela conta oficial (migração 20280130120000)
+      { href: "/admin/vagas-vistas", nome: "Vagas vistas" },
       { href: "/admin/curtidas", nome: "Curtidas" },
       { href: "/admin/matches", nome: "Matches" },
       { href: "/admin/esperando", nome: "Esperando" },

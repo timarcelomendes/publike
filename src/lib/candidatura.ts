@@ -109,6 +109,8 @@ export function lerLinkDeCandidatura(valor: string | null | undefined, { equipe 
 
 /** O link que sai do Publike: com a origem, para a empresa ver de onde veio o candidato (sem trocar a que já vem). */
 export function linkComOrigem(link: string): string {
+  // o WhatsApp da vaga vista leva a mensagem pronta, que já diz de onde veio
+  if (ehVagaVista(link)) return link;
   try {
     const u = new URL(link);
     if (!u.searchParams.has("utm_source")) {
@@ -121,5 +123,53 @@ export function linkComOrigem(link: string): string {
   }
 }
 
-/** A vaga recebe os candidatos no site da empresa (sem o campo, antes da migração: pelo Publike). */
-export const candidaturaNoSite = (a: { candidatura?: string | null } | null | undefined) => a?.candidatura === "site";
+/**
+ * A vaga recebe os candidatos fora do Publike: no site da empresa ou, na vaga vista no Instagram, no WhatsApp do post
+ * (a busca diz "whatsapp"; migração 20280130120000). Sem o campo, antes da migração: pelo Publike.
+ */
+export const candidaturaNoSite = (a: { candidatura?: string | null } | null | undefined) =>
+  a?.candidatura === "site" || a?.candidatura === "whatsapp";
+
+// A vaga vista no Instagram (claude/plano-vagas-vistas-no-instagram.md; migração 20280130120000): a equipe viu a vaga
+// numa página conhecida do Instagram e publicou pela conta oficial do Publike. A candidatura é o WhatsApp do post
+// (https://wa.me/55...), com a mensagem pronta que diz que a pessoa viu no Publike.
+
+/** O link da candidatura é o WhatsApp do post: a vaga é vista no Instagram. */
+export const ehVagaVista = (link: string | null | undefined) => /^https:\/\/wa\.me\/55\d{10,11}$/.test(link ?? "");
+
+/** O WhatsApp do post com a mensagem pronta do candidato. */
+export function whatsappDaVagaVista(link: string, funcao: string, urlDaVaga: string): string {
+  const texto = `Oi! Vi a vaga de ${funcao} no Publike (${urlDaVaga}). Ela ainda está aberta?`;
+  return `${link}?text=${encodeURIComponent(texto)}`;
+}
+
+/** O WhatsApp do post, do jeito que a equipe colou: com o 55 e o DDD, só os números (null: não é celular do Brasil). */
+export function lerWhatsappDoPost(valor: string | null | undefined): string | null {
+  let d = (valor ?? "").replace(/\D/g, "");
+  if (d.length === 10 || d.length === 11) d = `55${d}`;
+  if (!/^55[1-9]\d{9,10}$/.test(d)) return null;
+  return d;
+}
+
+/** O @ da página, sem o @, em letra minúscula (null: não parece um @ do Instagram). */
+export function lerHandle(valor: string | null | undefined): string | null {
+  const h = (valor ?? "")
+    .trim()
+    .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
+    .replace(/^@/, "")
+    .replace(/\/.*$/, "")
+    .toLowerCase();
+  return /^[a-z0-9_.]{1,30}$/.test(h) ? h : null;
+}
+
+/** O link do post no Instagram, limpo (null: não é um post ou reel do Instagram). */
+export function lerLinkDoPost(valor: string | null | undefined): string | null {
+  try {
+    const u = new URL((valor ?? "").trim());
+    if (u.protocol !== "https:" || !/^(www\.)?instagram\.com$/i.test(u.hostname)) return null;
+    if (!/^\/(p|reel|reels|tv)\/[A-Za-z0-9_-]+\/?$/.test(u.pathname)) return null;
+    return `https://www.instagram.com${u.pathname.endsWith("/") ? u.pathname : `${u.pathname}/`}`;
+  } catch {
+    return null;
+  }
+}

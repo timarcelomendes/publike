@@ -1,0 +1,98 @@
+"use client";
+
+import { Check, MessageCircle } from "lucide-react";
+import { useId, useState, useTransition } from "react";
+import { tirarVagaVista } from "@/lib/acoes/vagas-vistas";
+import { WHATSAPP_OFICIAL } from "@/lib/whatsapp-oficial";
+import { classesBotao } from "../ui/botao";
+import { classesEntrada } from "../ui/campo";
+
+// "Esta vaga é sua?" na vaga vista no Instagram (claude/plano-vagas-vistas-no-instagram.md; migração 20280130120000):
+// a empresa assume pelo WhatsApp do Publike, do mesmo número que está na vaga, ou qualquer pessoa tira do ar na hora.
+
+export function EstaVagaESua({ anuncioId, codigo }: { anuncioId: string; codigo: string }) {
+  const [tirando, setTirando] = useState(false);
+  const [motivo, setMotivo] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+  const [tirada, setTirada] = useState(false);
+  const [enviando, iniciar] = useTransition();
+  const idMotivo = useId();
+  const assumir = `https://wa.me/${WHATSAPP_OFICIAL.numero}?text=${encodeURIComponent(
+    `Quero assumir a vaga ${codigo}`,
+  )}`;
+
+  function tirar() {
+    setErro(null);
+    iniciar(async () => {
+      const r = await tirarVagaVista(anuncioId, motivo);
+      if (r.ok) setTirada(true);
+      else setErro(r.erro ?? "Não deu para tirar agora.");
+    });
+  }
+
+  if (tirada) {
+    return (
+      <p role="status" className="flex items-start gap-2 rounded-lg border border-line bg-surface-100 p-4 text-body-sm">
+        <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-cerrado-text" />
+        <span>Pronto: a vaga saiu do ar, e as vagas deste WhatsApp não aparecem mais no Publike.</span>
+      </p>
+    );
+  }
+
+  return (
+    <section aria-label="Esta vaga é sua?" className="flex flex-col gap-3 rounded-lg border border-line bg-surface-100 p-4">
+      <p className="text-label">Esta vaga é sua?</p>
+      <p className="text-body-sm text-ink-muted">
+        Mande a mensagem pronta do mesmo WhatsApp que está na vaga: ela passa para a conta de vocês, com quem chamou
+        pelo Publike. Grátis.
+      </p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <a href={assumir} target="_blank" rel="noopener noreferrer" className={classesBotao("secundario")}>
+          <MessageCircle aria-hidden />
+          Assumir a vaga
+        </a>
+        {!tirando && (
+          <button
+            type="button"
+            onClick={() => setTirando(true)}
+            className="inline-flex min-h-11 items-center text-label text-ink-muted underline underline-offset-2 hover:text-ink"
+          >
+            Tirar do ar
+          </button>
+        )}
+      </div>
+      {tirando && (
+        <div className="flex flex-col gap-2">
+          <label htmlFor={idMotivo} className="text-body-sm">
+            Por quê? (se quiser contar)
+          </label>
+          <input
+            id={idMotivo}
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+            maxLength={300}
+            placeholder="Por exemplo: a vaga já fechou"
+            className={classesEntrada}
+          />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <button type="button" onClick={tirar} disabled={enviando} className={classesBotao("primario")}>
+              {enviando ? "Tirando…" : "Tirar do ar agora"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTirando(false)}
+              className="inline-flex min-h-11 items-center text-label text-ink-muted hover:text-ink"
+            >
+              Cancelar
+            </button>
+          </div>
+          {erro && (
+            <p role="alert" className="text-body-sm text-danger">
+              {erro}
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

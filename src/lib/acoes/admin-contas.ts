@@ -13,6 +13,7 @@ import { mandarEmailDeAcesso } from "@/lib/servidor/email-acesso";
 import { enviarEmailsPendentes, enviarPushPendentes, processarFilas } from "@/lib/servidor/filas";
 import { clienteAdminOuNulo, type ClienteBanco } from "@/lib/supabase/admin";
 import { telefoneDoLogin } from "@/lib/telefone-login";
+import { lerHandle, lerLinkDoPost, lerWhatsappDoPost } from "@/lib/candidatura";
 import type { EstadoForm, Resultado } from "@/lib/tipos";
 import { errosPorCampo, lerAnuncio, lerPerfil, lerServicos, registroDoAnuncio, UUID } from "@/lib/validacao";
 import { ajustarErros, completarAnuncio } from "@/lib/servidor/completar-anuncio";
@@ -193,6 +194,8 @@ async function gravarEmNomeDe(
   c: ClienteBanco,
   usuarioId: string,
   formData: FormData,
+  /** o que vai junto na vaga, além do formulário (a vaga vista: a fonte e quem contrata) */
+  extra: { fonte_handle?: string; fonte_link?: string; contratante?: string | null } = {},
 ): Promise<
   | { ok: true; id: string }
   | { ok: false; erro: string; erros?: Record<string, string>; exigencias?: EstadoForm["exigencias"] }
@@ -221,7 +224,7 @@ async function gravarEmNomeDe(
   const { data, error } = await gravarVaga({ ...registroDoAnuncio(d), ...(diaADia ? { dia_a_dia: diaADia } : {}) }, (r) =>
     c
       .from("anuncios")
-      .insert({ ...r, tipo: d.tipo, autor_id: usuarioId })
+      .insert({ ...r, ...extra, tipo: d.tipo, autor_id: usuarioId })
       .select("id")
       .single(),
   );
@@ -234,6 +237,42 @@ async function gravarEmNomeDe(
   }
   await salvarTriagem(c, data.id, d.triagem);
   return { ok: true, id: data.id };
+}
+
+/**
+ * Admin › Vagas vistas › Publicar (migração 20280130120000; claude/plano-vagas-vistas-no-instagram.md): a vaga que a
+ * equipe viu numa página conhecida do Instagram sai pela conta oficial do Publike, com o WhatsApp do post na
+ * candidatura e a empresa do post como quem contrata. O banco confere a página na lista, a conta e quem pediu para
+ * não aparecer, e deixa a vaga 7 dias no ar.
+ */
+export async function publicarVagaVista(_anterior: EstadoForm, formData: FormData): Promise<EstadoForm> {
+  const c = await clienteAdminOuNulo();
+  if (!c) return { ok: false, erro: FORA };
+  const { data: painel, error } = await c.rpc("admin_vagas_vistas");
+  if (error) return { ok: false, erro: "Falta a migração 20280130120000_vagas_vistas.sql neste banco." };
+  const conta = (painel as { conta?: { id?: string } | null } | null)?.conta?.id;
+  if (!conta) return { ok: false, erro: "Falta a conta oficial do Publike (privado.config_vagas_vistas)." };
+  const handle = lerHandle(String(formData.get("fonte_handle") ?? ""));
+  const link = lerLinkDoPost(String(formData.get("fonte_link") ?? ""));
+  const zap = lerWhatsappDoPost(String(formData.get("fonte_whatsapp") ?? ""));
+  const faltam = [
+    handle ? null : "escolha a página de onde veio a vaga",
+    link ? null : "cole o link do post (instagram.com/p/...)",
+    zap ? null : "escreva o WhatsApp do post, com o DDD",
+  ].filter(Boolean);
+  if (!handle || !link || !zap) return { ok: false, erro: `No alto, ${faltam.join("; ")}.` };
+  const empresa =
+    String(formData.get("fonte_empresa") ?? "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 120) || null;
+  formData.set("candidatura", "site");
+  formData.set("link_candidatura", `https://wa.me/${zap}`);
+  const r = await gravarEmNomeDe(c, conta, formData, { fonte_handle: handle, fonte_link: link, contratante: empresa });
+  if (!r.ok) return r;
+  after(processarFilas);
+  revalidatePath("/");
+  redirect(`/admin/vagas-vistas?publicada=${r.id}`);
 }
 
 export async function publicarEmNomeDe(

@@ -15,6 +15,7 @@ import {
   ClipboardCheck,
   Clock,
   ExternalLink,
+  Eye,
   FileText,
   Flag,
   Gift,
@@ -74,8 +75,10 @@ import { desafioDaVaga } from "@/lib/servidor/desafio-dados";
 import { SituacaoDaContinua } from "@/components/anuncio/vaga-continua";
 import { SelosDeReputacao } from "@/components/selos-de-reputacao";
 import { QuadroNoSite } from "@/components/anuncio/candidatar-no-site";
-import { candidaturaNoSite, nomeDoSiteDeCandidatura } from "@/lib/candidatura";
+import { candidaturaNoSite, ehVagaVista, nomeDoSiteDeCandidatura, whatsappDaVagaVista } from "@/lib/candidatura";
 import { idasAoSiteDasVagas, minhaIdaAoSite } from "@/lib/servidor/idas-ao-site";
+import { fonteDaVaga } from "@/lib/servidor/vaga-vista";
+import { EstaVagaESua } from "@/components/anuncio/esta-vaga-e-sua";
 import { ListaAvaliacoes, NotaDoProfissional } from "@/components/avaliacoes";
 import { MapaArea } from "@/components/mapa/mapa-area";
 import { MatchDaVaga, SeloMatch } from "@/components/match-vaga";
@@ -181,8 +184,12 @@ export async function generateMetadata({ params }: PageProps<"/anuncio/[id]">): 
     description: descricao,
     alternates: { canonical: `/anuncio/${id}` },
     openGraph: { title: titulo, description: descricao, type: "article" },
-    // fora do ar ou preenchida: sai da busca, mas os links (as vagas parecidas) continuam valendo
-    robots: anuncio.status === "ativo" && !anuncio.preenchida_em ? undefined : { index: false, follow: true },
+    // fora do ar ou preenchida: sai da busca, mas os links (as vagas parecidas) continuam valendo. A vaga vista no
+    // Instagram (migração 20280130120000) fica fora do Google: a empresa não publicou no Publike
+    robots:
+      anuncio.status === "ativo" && !anuncio.preenchida_em && !ehVagaVista(anuncio.link_candidatura)
+        ? undefined
+        : { index: false, follow: true },
   };
 }
 
@@ -527,11 +534,23 @@ async function DetalheAnuncio({
       : null;
   const caixaDeVideo = meuVideo ? <AvisoVideoPedido anuncioId={anuncio.id} e={meuVideo} /> : null;
   // a empresa usa a Triagem com IA: quem vê a vaga (e se candidata) fica sabendo (migração 20261226120000)
-  const avisoTriagem = vaga && !proprio && (await vagaUsaTriagem(anuncio.id)) ? <AvisoTriagem /> : null;
+  // (fora a vaga que recebe no site da empresa ou no WhatsApp do post: lá não há curtida para a IA comparar)
+  const avisoTriagem =
+    vaga && !proprio && !candidaturaNoSite(anuncio) && (await vagaUsaTriagem(anuncio.id)) ? <AvisoTriagem /> : null;
   // a candidatura no site da empresa (migração 20270513120000): no lugar do Curtir, o botão para o site dela
   const linkNoSite = vaga && candidaturaNoSite(anuncio) ? (anuncio.link_candidatura ?? null) : null;
   const idaEm = linkNoSite && usuario && !proprio ? await minhaIdaAoSite(anuncio.id) : null;
   const idas = linkNoSite && proprio ? ((await idasAoSiteDasVagas([anuncio.id])).get(anuncio.id) ?? null) : null;
+  // a vaga vista no Instagram (migração 20280130120000): o @ da página, o post e o WhatsApp com a mensagem pronta
+  const fonte = linkNoSite && ehVagaVista(linkNoSite) ? await fonteDaVaga(anuncio.id) : null;
+  const vista =
+    linkNoSite && fonte
+      ? {
+          ...fonte,
+          de: anuncio.contratante ?? `@${fonte.handle}`,
+          whatsapp: whatsappDaVagaVista(linkNoSite, anuncio.titulo, `${SITE_URL}/anuncio/${anuncio.id}`),
+        }
+      : null;
 
   const quadroAcao = (sufixo: string) =>
     proprio && linkNoSite ? (
@@ -630,14 +649,18 @@ async function DetalheAnuncio({
         </a>
       </div>
     ) : linkNoSite ? (
-      <QuadroNoSite
-        anuncioId={anuncio.id}
-        link={linkNoSite}
-        site={nomeDoSiteDeCandidatura(linkNoSite)}
-        logado={usuario !== null}
-        idaEm={idaEm}
-        area={categoria(anuncio.categoria).nome}
-      />
+      <div className="flex flex-col gap-4">
+        <QuadroNoSite
+          anuncioId={anuncio.id}
+          link={linkNoSite}
+          site={nomeDoSiteDeCandidatura(linkNoSite)}
+          logado={usuario !== null}
+          idaEm={idaEm}
+          area={categoria(anuncio.categoria).nome}
+          whatsapp={vista ? { link: vista.whatsapp, de: vista.de } : null}
+        />
+        {vista && anuncio.status === "ativo" && <EstaVagaESua anuncioId={anuncio.id} codigo={vista.codigo} />}
+      </div>
     ) : (
       <PainelCurtir
         idCampo={`mensagem-curtida-${sufixo}`}
@@ -681,7 +704,7 @@ async function DetalheAnuncio({
       {anuncio.tipo === "vaga" && <ContarImpulso anuncioId={anuncio.id} />}
       {/* vaga preenchida sai do Google para Vagas (o Google pede para tirar as vagas fechadas), e o anúncio de quem se
           oferece não entra (a regra do Google Vagas é só vaga de verdade) */}
-      {vaga && anuncio.status === "ativo" && !anuncio.preenchida_em && !seOferece && (
+      {vaga && anuncio.status === "ativo" && !anuncio.preenchida_em && !seOferece && !vista && (
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(dadosVaga(anuncio)).replace(/</g, "\\u003c") }}
@@ -816,11 +839,18 @@ async function DetalheAnuncio({
                 Contato direto
               </Selo>
             )}
-            {linkNoSite && (
+            {vista ? (
               <Selo variante="contorno">
-                <ExternalLink aria-hidden />
-                Candidatura no site da empresa
+                <Eye aria-hidden />
+                Vista no Instagram
               </Selo>
+            ) : (
+              linkNoSite && (
+                <Selo variante="contorno">
+                  <ExternalLink aria-hidden />
+                  Candidatura no site da empresa
+                </Selo>
+              )
             )}
           </div>
           <h1 className="mt-3 text-h2 sm:text-h1">{anuncio.titulo}</h1>
@@ -833,16 +863,29 @@ async function DetalheAnuncio({
               <span className="font-semibold text-ink">{anuncio.autor_nome}</span>
             )}
             {!confidencial && <> · {rotuloConta(anuncio.autor_tipo)}</>}
-            {anuncio.autor_verificado && (
+            {anuncio.autor_verificado && !vista && (
               <SeloVerificado agencia={agencia} />
             )}
             {/* vaga de empresa com a conta conferida: dito por extenso, contra o medo de golpe */}
-            {vaga && anuncio.autor_verificado && !agencia && anuncio.autor_tipo !== "pessoa" && (
+            {vaga && anuncio.autor_verificado && !agencia && anuncio.autor_tipo !== "pessoa" && !vista && (
               <span className="text-body-sm font-semibold text-cerrado-text">Empresa conferida pelo Publike</span>
             )}
           </p>
           {/* quem publicou, com o CPF conferido na Receita (migração 20271101120000): o nome curto, nunca o CPF */}
-          {responsavel && (
+          {/* a vaga vista: de onde veio, com o link do post (o crédito da página) */}
+          {vista && (
+            <p className="mt-1 flex items-start gap-1.5 text-body-sm text-ink-muted">
+              <Eye aria-hidden className="mt-0.5 size-4 shrink-0" />
+              <span>
+                Vista em <span className="font-semibold text-ink">@{vista.handle}</span>, no Instagram, e publicada
+                pelo Publike. A empresa não foi conferida.{" "}
+                <a href={vista.link} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+                  Ver o post original
+                </a>
+              </span>
+            </p>
+          )}
+          {responsavel && !vista && (
             <p className="mt-1 flex flex-wrap items-center gap-1 text-body-sm text-ink-muted">
               <ShieldCheck aria-hidden className="size-4 shrink-0 text-cerrado-text" />
               <span>
@@ -913,11 +956,13 @@ async function DetalheAnuncio({
               <Fato icone={Building2} rotulo="Empresa contratante">
                 {anuncio.contratante ?? "Confidencial"}
                 <span className="block text-body-sm font-normal text-ink-muted">
-                  {anuncio.contratante
-                    ? `seleção feita por ${anuncio.autor_nome}; no match, você fala com a agência`
-                    : agencia
-                      ? "a agência conta o nome no processo seletivo"
-                      : "a empresa conta o nome quando aceitar você"}
+                  {vista
+                    ? "quem divulgou a vaga no Instagram; você fala direto com a empresa, no WhatsApp"
+                    : anuncio.contratante
+                      ? `seleção feita por ${anuncio.autor_nome}; no match, você fala com a agência`
+                      : agencia
+                        ? "a agência conta o nome no processo seletivo"
+                        : "a empresa conta o nome quando aceitar você"}
                 </span>
               </Fato>
             )}
@@ -1026,6 +1071,7 @@ async function DetalheAnuncio({
               status={anuncio.minha_curtida}
               servico={!vaga}
               noSite={Boolean(linkNoSite)}
+              whatsapp={Boolean(vista)}
               interesse={interesse}
               soEstudantes={naoEstuda ? "aviso-do-estudo" : null}
             />
@@ -1033,10 +1079,12 @@ async function DetalheAnuncio({
 
           {vaga && !proprio && primeiro(sp.indicado) === "1" && anuncio.minha_curtida == null && (
             <Aviso tipo="sucesso" titulo="Você chegou por uma indicação" className="mt-6">
-              {linkNoSite
-                ? "Se a vaga combinar com você, toque em “Candidatar no site da empresa” para se candidatar lá."
-                : "Se a vaga combinar com você, toque em Quero esta vaga para se candidatar. " +
-                  "A empresa vê que foi indicação."}
+              {vista
+                ? "Se a vaga combinar com você, toque em “Chamar a empresa no WhatsApp”."
+                : linkNoSite
+                  ? "Se a vaga combinar com você, toque em “Candidatar no site da empresa” para se candidatar lá."
+                  : "Se a vaga combinar com você, toque em Quero esta vaga para se candidatar. " +
+                    "A empresa vê que foi indicação."}
             </Aviso>
           )}
 

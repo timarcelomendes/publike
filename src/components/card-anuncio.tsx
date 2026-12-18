@@ -1,4 +1,14 @@
-import { CalendarClock, ExternalLink, Heart, MapPin, MessageCircleReply, UserCheck, Users, Zap } from "lucide-react";
+import {
+  CalendarClock,
+  ExternalLink,
+  Eye,
+  Heart,
+  MapPin,
+  MessageCircleReply,
+  UserCheck,
+  Users,
+  Zap,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -250,8 +260,18 @@ export function CardAnuncio({
   if (noSite && !preenchida)
     etiquetas.push(
       <Etiqueta key="site" className="text-ink-muted ring-1 ring-line-strong ring-inset">
-        <ExternalLink aria-hidden className="mr-1 size-3.5" />
-        Candidatura no site da empresa
+        {/* a vaga vista no Instagram (migração 20280130120000): a busca diz "whatsapp" */}
+        {anuncio.candidatura === "whatsapp" ? (
+          <>
+            <Eye aria-hidden className="mr-1 size-3.5" />
+            Vista no Instagram
+          </>
+        ) : (
+          <>
+            <ExternalLink aria-hidden className="mr-1 size-3.5" />
+            Candidatura no site da empresa
+          </>
+        )}
       </Etiqueta>,
     );
   if (extras?.comecaJa && !preenchida)
