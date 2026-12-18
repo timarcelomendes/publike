@@ -441,8 +441,9 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/proc
               {emDolares(TARIFA_MARKETING_USD)} cada), depois de a Meta aprovar, e só com as travas: quem procurou nos
               últimos 7 dias, a vaga a até 15 km, de conta que responde, e no máximo 50 por dia. Quem responde PARAR não
               recebe mais; se muita gente pedir para parar, ou se a nota do número cair, o aviso de fora das 24 horas
-              para sozinho (o freio). O de dentro das 24 horas continua saindo com a nota Alta ou Média; com a nota
-              Baixa, nada sai. Ligar e desligar: Admin › WhatsApp › Parâmetros, com os outros avisos.
+              para sozinho (o freio), menos a vaga de cozinha com até 10 candidatos, que sai com a nota Alta até 19/12.
+              O de dentro das 24 horas continua saindo com a nota Alta ou Média; com a nota Baixa, nada sai. Ligar e
+              desligar: Admin › WhatsApp › Parâmetros, com os outros avisos.
             </>
           }
         >
