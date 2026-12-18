@@ -2540,6 +2540,28 @@ async function main() {
     const depoisDoCartao = { de: "robo", texto: cv.TEXTOS_DO_CURRICULO.cartao };
     r = await rodar("pdf", { perfil: "trabalho", historico: [...historicoAte3, pv, { de: "pessoa", texto: "cartão" }, depoisDoCartao, { de: "pessoa", texto: "pdf" }] });
     conferir(r.msgs[0]?.type === "document", "depois do cartão, o PDF também");
+    // a IA fala do "Conferir e salvar" (18/12/2026, a Emilly: "Eu enviei meu currículo ontem"): vai o botão do
+    // currículo esperando, e não o "Entrar no Publike" em branco nem nenhum
+    for (const link of ["entrar", "nenhum"]) {
+      respostaIA = ia("Achei o seu currículo! Toque em *Conferir e salvar* aqui embaixo para salvar.", {
+        perfil: "trabalho",
+        acao: "responder",
+        link,
+      });
+      r = await rodar("Eu enviei meu currículo ontem", {
+        perfil: "trabalho",
+        historico: [
+          ...comeco,
+          { de: "robo", texto: "Li o seu currículo! 📄 Olha o que eu entendi: *Jovem aprendiz* Toque em *Conferir e salvar*." },
+          { de: "pessoa", texto: "Eu enviei meu currículo ontem" },
+        ],
+      });
+      conferir(
+        botao(r.msgs[0]) === cv.TITULO_CONFERIR_E_SALVAR,
+        `o currículo esperando: o botão "Conferir e salvar" (a IA escolheu ${link})`,
+        r.msgs[0],
+      );
+    }
     cvTemUltimo = false;
     r = await rodar("cartão", { perfil: "trabalho", historico: [...historicoAte3, pv, { de: "pessoa", texto: "cartão" }] });
     conferir(corpo(r.msgs[0]) === cv.TEXTOS_DO_CURRICULO.semArquivo, "sem currículo montado em 7 dias: monta de novo", corpo(r.msgs[0]));

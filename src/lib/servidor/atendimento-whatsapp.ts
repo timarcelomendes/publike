@@ -78,6 +78,7 @@ import {
   querParar,
   saiDoCurriculo,
   TEXTOS_DO_CURRICULO,
+  TITULO_CONFERIR_E_SALVAR,
   type ArquivoNaoLidoNaConversa,
 } from "@/lib/curriculo-pelo-whatsapp";
 import { curriculoPeloWhatsappLigado, seguirCurriculoPeloWhatsapp } from "./curriculo-pelo-whatsapp";
@@ -4154,7 +4155,11 @@ export async function atenderConversa(
   const escolhido = plano.link && plano.link !== "nenhum" && plano.link in LINKS ? LINKS[plano.link] : null;
   // quem já tem o currículo pronto manda o arquivo: "Fazer meu currículo" dá a ideia de criar de novo (27/11/2026;
   // Marcelo: "que o usuário entenda que é como se fosse um anexo do currículo")
-  const botao = escolhido === LINKS.curriculo && vaiMandarOCurriculo(textos.join(" "), resposta) ? LINKS.enviarCurriculo : escolhido;
+  const botao =
+    (await conferirESalvar(banco, chave, e.chave, m.numero, resposta, escolhido)) ??
+    (escolhido === LINKS.curriculo && vaiMandarOCurriculo(textos.join(" "), resposta)
+      ? LINKS.enviarCurriculo
+      : escolhido);
   const menuJaFoi = respostas.some((x) => x.texto.includes("[Botões:"));
   // a resposta veio de uma pergunta da comunidade: o botão leva a ela, com a resposta de quem é da área (no lugar do
   // da Ajuda; outro botão que a conversa pediu fica)
@@ -4169,6 +4174,37 @@ export async function atenderConversa(
     botao,
     menu: !botao && !perfil && semPerfil && !menuJaFoi,
   });
+}
+
+/**
+ * O currículo lido ou montado na conversa, ainda esperando o "Conferir e salvar" (até 7 dias): quando a resposta fala
+ * dele, o botão é o dele, com o link de entrar com um toque, e não o "Entrar no Publike" em branco (18/12/2026, a
+ * Emilly: "Eu enviei meu currículo ontem" e a IA mandou tocar em *Conferir e salvar* aqui embaixo, com o botão do
+ * entrar; na véspera, a mesma frase saiu sem botão nenhum. Marcelo: "deveria mostrar os botoes pra ela para
+ * confirmar").
+ */
+async function conferirESalvar(
+  banco: ClienteBanco,
+  chave: string,
+  conversa: string,
+  numero: string,
+  resposta: string,
+  escolhido: (typeof LINKS)[NomeDoLink] | null,
+) {
+  const falaDele =
+    resposta.includes(TITULO_CONFERIR_E_SALVAR) ||
+    escolhido === LINKS.curriculo ||
+    escolhido === LINKS.enviarCurriculo ||
+    (escolhido === LINKS.entrar && /curr[ií]culo/i.test(resposta));
+  if (!falaDele) return null;
+  const { data: token } = await banco.rpc("servidor_ultimo_curriculo_preparado", {
+    p_chave: chave,
+    p_conversa: conversa,
+  });
+  if (typeof token !== "string" || !token) return null;
+  const destino = `/perfil/curriculo?preparado=${token}`;
+  const entrar = LOGIN_CELULAR ? await caminhoDeEntrar(numero, destino).catch(() => null) : null;
+  return { titulo: TITULO_CONFERIR_E_SALVAR, caminho: entrar ?? destino };
 }
 
 // --- Procurar de novo (19/11/2026; Marcelo: "revisite as conversas e veja se há possibilidade de enviar pra conversas
