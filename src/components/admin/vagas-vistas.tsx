@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { MessageCircle, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ComponentProps, useId, useState, useTransition } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
@@ -157,6 +157,7 @@ export function PublicarVagaVista({
   const id = useId();
   const muda = (k: keyof DadosDoPost) => (e: { target: { value: string } }) =>
     setPost((p) => ({ ...p, [k]: e.target.value }));
+  const numero = lerWhatsappDoPost(post.whatsapp);
   const avisos = {
     link: post.link && !lerLinkDoPost(post.link) ? "Use o link do post: instagram.com/p/… ou /reel/…" : null,
     whatsapp:
@@ -186,14 +187,30 @@ export function PublicarVagaVista({
           />
         </Campo>
         <Campo rotulo="WhatsApp do post" nome={`${id}-whatsapp`} erro={avisos.whatsapp ?? undefined}>
-          <input
-            id={`${id}-whatsapp`}
-            value={post.whatsapp}
-            onChange={muda("whatsapp")}
-            inputMode="tel"
-            placeholder="(62) 99999-1234"
-            className={classesEntrada}
-          />
+          {/* o Abrir confere, antes de publicar, que o número está no WhatsApp (o post pode trazer um fixo ou
+              um número errado) */}
+          <div className="flex gap-2">
+            <input
+              id={`${id}-whatsapp`}
+              value={post.whatsapp}
+              onChange={muda("whatsapp")}
+              inputMode="tel"
+              placeholder="(62) 99999-1234"
+              className={`${classesEntrada} min-w-0 flex-1`}
+            />
+            {numero ? (
+              <a
+                href={`https://wa.me/${numero}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Abrir esta conversa no WhatsApp, para conferir o número"
+                className={classesBotao("secundario", "md", "shrink-0")}
+              >
+                <MessageCircle aria-hidden />
+                Abrir
+              </a>
+            ) : null}
+          </div>
         </Campo>
         <Campo rotulo="Empresa (se o post diz)" nome={`${id}-empresa`}>
           <input
