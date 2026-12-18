@@ -84,13 +84,13 @@ export default function VagasVistas({ searchParams }: PageProps<"/admin/vagas-vi
   return (
     <Suspense fallback={<EsqueletoAdmin />}>
       {searchParams.then((sp) => (
-        <Conteudo publicada={primeiro(sp.publicada) ?? null} />
+        <Conteudo publicada={primeiro(sp.publicada) ?? null} publicadas={Number(primeiro(sp.publicadas)) || 0} />
       ))}
     </Suspense>
   );
 }
 
-async function Conteudo({ publicada }: { publicada: string | null }) {
+async function Conteudo({ publicada, publicadas }: { publicada: string | null; publicadas: number }) {
   const c = await exigirAdminLocal();
   const [{ data, error }, agora] = await Promise.all([c.rpc("admin_vagas_vistas"), agoraDaRequisicao()]);
   if (error || !data) {
@@ -110,6 +110,11 @@ async function Conteudo({ publicada }: { publicada: string | null }) {
 
   return (
     <div className="flex flex-col gap-8">
+      {publicadas > 1 && (
+        <Aviso tipo="sucesso" titulo={`${publicadas} vagas vistas publicadas.`}>
+          Elas ficam 7 dias no ar e aparecem na lista abaixo.
+        </Aviso>
+      )}
       {publicada && (
         <Aviso tipo="sucesso" titulo="Vaga vista publicada.">
           Ela fica 7 dias no ar.{" "}

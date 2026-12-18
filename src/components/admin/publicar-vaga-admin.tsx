@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition, type ComponentProps } from "react";
 import { FormAnuncio, type ValoresAnuncio } from "@/components/form-anuncio";
-import { publicarVariasEmNomeDe } from "@/lib/acoes/admin-contas";
+import { publicarVariasEmNomeDe, type OutraVaga, type ResultadoVarias } from "@/lib/acoes/admin-contas";
 import {
   importarVagasDaGupyEmNomeDe,
   listarVagasDaGupyDaConta,
@@ -95,6 +95,8 @@ export function PublicarVagaAdmin({
   ia,
   linkGupyInicial = null,
   aoLerVaga,
+  publicarVarias = (dados, outras) => publicarVariasEmNomeDe(contaId, dados, outras),
+  depoisDeTodas = (n) => `/admin/usuarios/${contaId}?publicadas=${n}`,
   ...form
 }: {
   contaId: string;
@@ -107,6 +109,9 @@ export function PublicarVagaAdmin({
   linkGupyInicial?: string | null;
   /** a vaga que a IA leu e foi para o formulário (a vaga vista usa o WhatsApp e a empresa do anúncio) */
   aoLerVaga?: (vaga: VagaImportada) => void;
+  /** o "Publicar todas de uma vez" (a vaga vista publica todas com a fonte do alto) e para onde vai depois */
+  publicarVarias?: (dados: FormData, outras: OutraVaga[]) => Promise<ResultadoVarias>;
+  depoisDeTodas?: (publicadas: number) => string;
 } & Omit<ComponentProps<typeof FormAnuncio>, "inicial" | "ia">) {
   const agencia = Boolean(form.agencia);
   const chave = `publike_admin_importadas_${contaId}`;
@@ -245,8 +250,7 @@ export function PublicarVagaAdmin({
     setResultadoTodas(null);
     const dados = new FormData(form);
     iniciarTodas(async () => {
-      const r = await publicarVariasEmNomeDe(
-        contaId,
+      const r = await publicarVarias(
         dados,
         faltam.map(({ v }) => ({ titulo: v.titulo, descricao: v.descricao, categoria: v.categoria, vagas: v.vagas })),
       );
@@ -272,7 +276,7 @@ export function PublicarVagaAdmin({
         return;
       }
       guardar(null);
-      router.push(`/admin/usuarios/${contaId}?publicadas=${r.publicadas}`);
+      router.push(depoisDeTodas(r.publicadas));
     });
   }
 

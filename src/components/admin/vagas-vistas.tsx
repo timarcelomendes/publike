@@ -4,7 +4,7 @@ import { MessageCircle, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ComponentProps, useId, useState, useTransition } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
-import { publicarVagaVista } from "@/lib/acoes/admin-contas";
+import { publicarVagaVista, publicarVariasVagasVistas } from "@/lib/acoes/admin-contas";
 import {
   liberarNaoPublicar,
   renovarVagaVista,
@@ -302,6 +302,8 @@ export function PublicarVagaVista({
           }))
         }
         acaoSalvar={publicarVagaVista}
+        publicarVarias={publicarVariasVagasVistas}
+        depoisDeTodas={(n) => `/admin/vagas-vistas?publicadas=${n}`}
         extras={{
           fonte_handle: post.handle,
           fonte_link: post.link,

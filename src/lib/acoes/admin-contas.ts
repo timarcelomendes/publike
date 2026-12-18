@@ -248,6 +248,37 @@ async function gravarEmNomeDe(
 export async function publicarVagaVista(_anterior: EstadoForm, formData: FormData): Promise<EstadoForm> {
   const c = await clienteAdminOuNulo();
   if (!c) return { ok: false, erro: FORA };
+  const v = await dadosDaVagaVista(c, formData);
+  if (!v.ok) return v;
+  const r = await gravarEmNomeDe(c, v.conta, formData, v.extra);
+  if (!r.ok) return r;
+  after(processarFilas);
+  revalidatePath("/");
+  redirect(`/admin/vagas-vistas?publicada=${r.id}`);
+}
+
+/**
+ * Várias vagas do mesmo post (18/12/2026: o "Publicar todas de uma vez" saía como vaga comum da conta do Publike, sem a
+ * fonte): todas com a página, o post, o WhatsApp e a empresa do alto.
+ */
+export async function publicarVariasVagasVistas(formData: FormData, outras: OutraVaga[]): Promise<ResultadoVarias> {
+  const c = await clienteAdminOuNulo();
+  if (!c) return { ok: false, erro: FORA };
+  const v = await dadosDaVagaVista(c, formData);
+  if (!v.ok) return v;
+  const r = await gravarVarias(c, v.conta, formData, outras, v.extra);
+  if (r.ok) revalidatePath("/admin/vagas-vistas");
+  return r;
+}
+
+/** A conta oficial e o que vai na vaga vista (a página, o post e a empresa); o formulário leva o WhatsApp do post. */
+async function dadosDaVagaVista(
+  c: ClienteBanco,
+  formData: FormData,
+): Promise<
+  | { ok: true; conta: string; extra: { fonte_handle: string; fonte_link: string; contratante: string | null } }
+  | { ok: false; erro: string }
+> {
   const { data: painel, error } = await c.rpc("admin_vagas_vistas");
   if (error) return { ok: false, erro: "Falta a migração 20280130120000_vagas_vistas.sql neste banco." };
   const conta = (painel as { conta?: { id?: string } | null } | null)?.conta?.id;
@@ -268,11 +299,7 @@ export async function publicarVagaVista(_anterior: EstadoForm, formData: FormDat
       .slice(0, 120) || null;
   formData.set("candidatura", "site");
   formData.set("link_candidatura", `https://wa.me/${zap}`);
-  const r = await gravarEmNomeDe(c, conta, formData, { fonte_handle: handle, fonte_link: link, contratante: empresa });
-  if (!r.ok) return r;
-  after(processarFilas);
-  revalidatePath("/");
-  redirect(`/admin/vagas-vistas?publicada=${r.id}`);
+  return { ok: true, conta, extra: { fonte_handle: handle, fonte_link: link, contratante: empresa } };
 }
 
 export async function publicarEmNomeDe(
@@ -309,7 +336,6 @@ export async function publicarVariasEmNomeDe(
 ): Promise<ResultadoVarias> {
   const c = await clienteAdminOuNulo();
   if (!c) return { ok: false, erro: FORA };
-  if (!Array.isArray(outras) || outras.length > 12) return { ok: false, erro: "Vagas demais de uma vez (até 12)." };
   // no site da empresa, cada vaga tem o próprio link: uma por vez
   if (outras.length && formData.get("candidatura") === "site")
     return {
@@ -317,9 +343,24 @@ export async function publicarVariasEmNomeDe(
       erro: "Com a candidatura no site da empresa, publique uma vaga por vez: cada uma tem o próprio link.",
       campos: ["link_candidatura"],
     };
+  return gravarVarias(c, usuarioId, formData, outras);
+}
+
+/**
+ * As vagas do mesmo anúncio, de uma vez: a do formulário e as outras da lista, com os campos do formulário (e o
+ * `extra` da vaga vista, a fonte e quem contrata, em todas).
+ */
+async function gravarVarias(
+  c: ClienteBanco,
+  usuarioId: string,
+  formData: FormData,
+  outras: OutraVaga[],
+  extra: Parameters<typeof gravarEmNomeDe>[3] = {},
+): Promise<ResultadoVarias> {
+  if (!Array.isArray(outras) || outras.length > 12) return { ok: false, erro: "Vagas demais de uma vez (até 12)." };
   // a primeira (a do formulário) precisa passar: os campos que valem para todas estão nela. Depois dela, o
   // formulário já vem completo (o ponto do mapa do bairro, por exemplo) e serve de base para as outras
-  const primeira = await gravarEmNomeDe(c, usuarioId, formData);
+  const primeira = await gravarEmNomeDe(c, usuarioId, formData, extra);
   if (!primeira.ok) return { ok: false, erro: primeira.erro, campos: Object.keys(primeira.erros ?? {}) };
   const base = formData;
   let publicadas = 1;
@@ -333,7 +374,7 @@ export async function publicarVariasEmNomeDe(
     else dados.delete("descricao");
     dados.set("categoria", String(o.categoria ?? ""));
     dados.set("vagas", String(Number.isInteger(o.vagas) && o.vagas > 0 && o.vagas <= 99 ? o.vagas : 1));
-    const r = await gravarEmNomeDe(c, usuarioId, dados);
+    const r = await gravarEmNomeDe(c, usuarioId, dados, extra);
     if (r.ok) publicadas++;
     else {
       const campos = Object.values(r.erros ?? {}).join(" ");
