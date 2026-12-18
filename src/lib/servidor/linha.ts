@@ -51,6 +51,7 @@ import { agoraDaRequisicao } from "@/lib/tempo";
 import type { AnuncioResumo, Match, MeuPerfil } from "@/lib/tipos";
 import type { Resposta } from "@/lib/resposta";
 import { semResposta } from "@/lib/vaga-continua";
+import { candidaturaNoSite } from "@/lib/candidatura";
 import { temSelos } from "@/lib/selos";
 import type { OrigemMapa, PontoMapa } from "@/components/mapa/mapa-anuncios";
 import { deslocamentoProvavel } from "@/lib/deslocamento";
@@ -161,6 +162,8 @@ export type AnuncioNaLinha = {
   resumo: string | null;
   /** quantas pessoas curtiram a vaga e quantas viraram match (só os números; quem curtiu nunca aparece) */
   curtidas?: { total: number; matches: number; ultima: string } | null;
+  /** quantas vezes a vaga sem curtir (no site da empresa, vista no Instagram) foi aberta: a prova de que é vista */
+  visitas?: number | null;
   /** quantos comentários no ar a vaga tem e o último (o feed mostra e abre a conversa ali mesmo) */
   comentarios?: ResumoComentarios;
 };
@@ -181,6 +184,23 @@ export async function curtidasDasVagas(ids: string[]): Promise<Map<string, Curti
   return new Map(
     (data ?? []).map((l) => [l.anuncio_id, { total: l.curtidas, matches: l.matches ?? 0, ultima: l.ultima }]),
   );
+}
+
+/** Abaixo disso, o número não ajuda ("3 visualizações" afasta mais do que convence): a faixa não aparece. */
+const VISITAS_PARA_MOSTRAR = 10;
+
+/**
+ * Quantas vezes as vagas foram abertas (migração 20280131120000; sem ela, nada). Só as que passam de
+ * VISITAS_PARA_MOSTRAR.
+ */
+export async function visitasDasVagas(ids: string[]): Promise<Map<string, number>> {
+  if (!ids.length) return new Map();
+  const { data, error } = await (await criarClienteServidor()).rpc("visitas_das_vagas", { p_ids: ids.slice(0, 200) });
+  if (error) {
+    if (error.code !== "PGRST202") console.error(`Publike: falha ao contar as visitas das vagas: ${error.message}`);
+    return new Map();
+  }
+  return new Map((data ?? []).filter((l) => l.visitas >= VISITAS_PARA_MOSTRAR).map((l) => [l.anuncio_id, l.visitas]));
 }
 
 /** As respostas de quem publicou, uma por vaga, dos últimos 7 dias (migração 20270324120000; sem ela, nada). */
@@ -477,7 +497,9 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
   const deOutros = anuncios.filter((a) => a.tipo === "vaga" && (usuarioId === null || a.autor_id !== usuarioId));
   const vagasDaLinha = anuncios.filter((a) => a.tipo === "vaga").map((a) => a.id);
   // o que os cartões mostram, mais as curtidas (em Recentes) e as respostas aos comentários: numa ida só (eram três)
-  const [resposta, salvas, logos, textosDosServicos, comentarios, curtidasDosCartoes, respostasNoFeed] =
+  // as vagas sem curtir (no site da empresa, vistas no Instagram): quantas vezes foram abertas, no lugar das curtidas
+  const vagasSemCurtir = anuncios.filter((a) => a.tipo === "vaga" && candidaturaNoSite(a)).map((a) => a.id);
+  const [resposta, salvas, logos, textosDosServicos, comentarios, curtidasDosCartoes, respostasNoFeed, visitas] =
     await Promise.all([
       respostaDaOrdem
         ? Promise.resolve(respostaDaOrdem)
@@ -495,6 +517,7 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
       aba === "tudo"
         ? respostasDasVagas(vagasDaLinha).catch(() => [] as RespostaNoFeed[])
         : Promise.resolve([] as RespostaNoFeed[]),
+      visitasDasVagas(vagasSemCurtir).catch(() => new Map<string, number>()),
     ]);
 
   const itens: ItemDaLinha<DadoDaLinha>[] = anuncios.map((a) => ({
@@ -511,6 +534,7 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
         salva: a.tipo === "vaga" && salvas && a.autor_id !== usuarioId ? salvas.has(a.id) : null,
         resumo: resumoDe(a.tipo === "servico" ? textosDosServicos.get(a.id) : requisitos?.get(a.id)?.descricao),
         comentarios: comentarios.get(a.id) ?? SEM_COMENTARIOS,
+        visitas: visitas.get(a.id) ?? null,
       },
     },
   }));

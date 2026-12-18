@@ -1506,6 +1506,8 @@ export type Database = {
         Args: { p_ids: string[] };
         Returns: { anuncio_id: string; curtidas: number | null; matches?: number | null; ultima: string }[];
       };
+      // as visitas das vagas sem curtir, no cartão da linha (20280131120000_visitas_na_linha)
+      visitas_das_vagas: { Args: { p_ids: string[] }; Returns: { anuncio_id: string; visitas: number }[] };
       meus_modos: {
         Args: Record<PropertyKey, never>;
         Returns: string[] | null;

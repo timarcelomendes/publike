@@ -4,6 +4,7 @@ import {
   CircleCheck,
   CircleHelp,
   ExternalLink,
+  Eye,
   Footprints,
   Handshake,
   Heart,
@@ -168,11 +169,19 @@ export function TicketDaVaga({
   if (modalidade) etiquetas.push(<li key="m">{modalidade}</li>);
   if (noSite && !preenchida)
     etiquetas.push(
-      // curto: o tíquete é estreito (no cartão e na página da vaga, "Candidatura no site da empresa")
-      <li key="s" className="inline-flex items-center gap-1" title="A candidatura é no site da empresa">
-        <ExternalLink aria-hidden className="size-3.5" />
-        No site da empresa
-      </li>,
+      // curto: o tíquete é estreito (no cartão e na página da vaga, "Candidatura no site da empresa"). A vista no
+      // Instagram (migração 20280130120000) é pelo WhatsApp do post, não por um site
+      a.candidatura === "whatsapp" ? (
+        <li key="s" className="inline-flex items-center gap-1" title="Vaga vista num post do Instagram">
+          <Eye aria-hidden className="size-3.5" />
+          Vista no Instagram
+        </li>
+      ) : (
+        <li key="s" className="inline-flex items-center gap-1" title="A candidatura é no site da empresa">
+          <ExternalLink aria-hidden className="size-3.5" />
+          No site da empresa
+        </li>
+      ),
     );
   // precisa de alguém para começar logo: antes do contato direto (é o que mais muda a decisão)
   if (comecaJa)
@@ -529,6 +538,21 @@ export function FaixaDeCurtidas({ item, usuarioId }: { item: AnuncioNaLinha; usu
           <span className="text-ink-muted">Curta também, se ela combina com você.</span>
         </span>
       )}
+    </p>
+  );
+}
+
+/**
+ * Em cima da vaga sem curtir (no site da empresa, vista no Instagram): quantas vezes ela foi aberta, a prova
+ * de que as pessoas estão olhando (o lugar das curtidas). Só a partir de 10 (linha.ts).
+ */
+export function FaixaDeVisitas({ visitas }: { visitas: number }) {
+  return (
+    <p className="flex items-start gap-1.5 px-1 text-body-sm text-ink">
+      <Eye aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-muted" />
+      <span className="min-w-0">
+        <b className="font-semibold tabular-nums">{visitas.toLocaleString("pt-BR")} visualizações</b> desta vaga
+      </span>
     </p>
   );
 }
