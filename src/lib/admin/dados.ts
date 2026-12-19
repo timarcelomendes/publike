@@ -1184,7 +1184,7 @@ export type CurtidaAdmin = {
   /** quem respondeu (migração 20270215120000): empresa, pessoa, direto, automacao, regra ou publike; null: não se sabe */
   respondida_por: string | null;
   /** pendente; aceita (o aceite saiu, falta o currículo); match; dispensada; desfeito */
-  situacao: "pendente" | "aceita" | "match" | "dispensada" | "desfeito" | "reserva";
+  situacao: "pendente" | "aceita" | "match" | "dispensada" | "desfeito" | "reserva" | "vista";
   /**
    * `criado_em`: quando a conta entrou no Publike; `acesso`: o último acesso; `loginWhatsapp`: sem acesso no site, a
    * conta entra só pelo WhatsApp (migração 20271002120000)
@@ -1235,7 +1235,42 @@ export type CurtidaAdmin = {
   chat?: ChatDoMatch | null;
   /** os avisos do WhatsApp desta curtida, para quem publicou e para quem curtiu (migração 20270719120000) */
   whatsapp?: WhatsappDaCurtida[];
+  /**
+   * situação "vista": não é curtida, é quem chamou a empresa de uma vaga vista no Instagram pelo WhatsApp (migração
+   * 20280204120000; `curtiu` null: sem conta). `de`: a empresa do post ou o @; o currículo, se foi junto
+   */
+  vista?: {
+    de: string;
+    handle: string;
+    curriculo: { enviado_em: string; aberturas: number; aberta_em: string | null } | null;
+  };
 };
+
+/** Quem chamou a empresa de uma vaga vista pelo WhatsApp, no jeito das curtidas (sem a migração: nenhuma). */
+export async function vistasNasCurtidas(c: ClienteBanco, desde: string | null): Promise<CurtidaAdmin[]> {
+  const { data, error } = await c.rpc("moderacao_idas_as_vagas_vistas", { p_desde: desde });
+  if (error) {
+    if (error.code === "PGRST202") return [];
+    falha("o WhatsApp das vagas vistas", error);
+  }
+  type Linha = {
+    criado_em: string;
+    curtiu: NonNullable<CurtidaAdmin["curtiu"]> | null;
+    anuncio: (NonNullable<CurtidaAdmin["anuncio"]> & { de: string; handle: string }) | null;
+    curriculo: NonNullable<CurtidaAdmin["vista"]>["curriculo"];
+  };
+  return ((Array.isArray(data) ? data : []) as unknown as Linha[]).map((l) => ({
+    quando: l.criado_em,
+    respondida_em: null,
+    respondida_por: null,
+    situacao: "vista",
+    curtiu: l.curtiu,
+    anuncio: l.anuncio,
+    publicou: null,
+    contatos: { empresa: null, pessoa: null },
+    vista: { de: l.anuncio?.de ?? "Empresa do post", handle: l.anuncio?.handle ?? "", curriculo: l.curriculo },
+  }));
+}
 
 /**
  * Um aviso do WhatsApp de uma curtida (admin_whatsapp_das_curtidas): `lado` empresa é quem publicou, pessoa é quem

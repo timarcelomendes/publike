@@ -10,6 +10,7 @@ import {
   curtidasDaModeracao,
   curtidasRecentes,
   inicioDeHoje,
+  vistasNasCurtidas,
   type CurtidaAdmin,
   type WhatsappDaCurtida,
 } from "@/lib/admin/dados";
@@ -57,6 +58,8 @@ const SITUACOES: Record<
   desfeito: { nome: "Match desfeito" },
   // a vaga sempre aberta (migração 20271017120000): quem se candidata fica na fila, e a empresa chama quando precisa
   reserva: { nome: "Na reserva" },
+  // não é curtida: quem chamou a empresa de uma vaga vista no Instagram pelo WhatsApp (migração 20280204120000)
+  vista: { nome: "WhatsApp da vaga vista" },
 };
 /** Quem respondeu (migração 20270215120000; as antigas são uma estimativa pelo que ficou registrado). Humano: alguém
  * clicou; automático: ninguém clicou (a IA não responde curtidas). */
@@ -79,6 +82,7 @@ const COR: Record<CurtidaAdmin["situacao"], string> = {
   dispensada: "bg-line-strong",
   desfeito: "bg-line-strong",
   reserva: "bg-ipe",
+  vista: "bg-cerrado",
 };
 // Os filtros (08/11/2026): cada linha com o nome dela; o número de cada opção já conta os outros filtros escolhidos
 // (o que aparece ao clicar); opção com 0 some; a linha "Depois do match" só aparece quando faz sentido; busca por
@@ -247,9 +251,11 @@ async function Conteudo({
       : periodo === "hoje"
         ? inicioDeHoje(agora)
         : new Date(agora - Number(periodo) * DIA).toISOString();
-  const lidas = admin
-    ? await curtidasRecentes(criarClienteAdmin(), desde)
-    : await curtidasDaModeracao(await criarClienteServidor(), desde);
+  const banco = admin ? criarClienteAdmin() : await criarClienteServidor();
+  const [lidas, vistas] = await Promise.all([
+    admin ? curtidasRecentes(banco, desde) : curtidasDaModeracao(banco, desde),
+    vistasNasCurtidas(banco, desde).catch(() => [] as CurtidaAdmin[]),
+  ]);
   if (!lidas) {
     return (
       <Aviso tipo="alerta" titulo="Falta a migração das curtidas para a moderação">
@@ -257,8 +263,11 @@ async function Conteudo({
       </Aviso>
     );
   }
+  // os números do alto contam só as curtidas; a lista e os filtros, também quem chamou no WhatsApp da vaga vista
   const todas = lidas;
-  const lista = todas.filter((x) => passa(x, escolha));
+  const comVistas = [...lidas, ...vistas].sort((a, b) => ms(b.quando) - ms(a.quando));
+  const lista = comVistas.filter((x) => passa(x, escolha));
+  const vistasComCurriculo = vistas.filter((x) => x.vista?.curriculo).length;
 
   // o link com uma mudança (os padrões não vão para o endereço)
   const PADRAO: Record<string, string> = { periodo: "7", situacao: "todas", chat: "todos", resposta: "todas", tipo: "todos", q: "" };
@@ -275,7 +284,7 @@ async function Conteudo({
   /** As opções de um filtro com o número de cada uma (contando os outros filtros); a com 0 some, menos a escolhida. */
   const opcoes = (chave: keyof Escolha, todasAsOpcoes: { valor: string; nome: string }[], padrao: string) =>
     todasAsOpcoes
-      .map((o) => ({ ...o, numero: todas.filter((x) => passa(x, { ...escolha, [chave]: o.valor })).length }))
+      .map((o) => ({ ...o, numero: comVistas.filter((x) => passa(x, { ...escolha, [chave]: o.valor })).length }))
       .filter((o) => o.valor === padrao || o.numero > 0 || o.valor === escolha[chave]);
   const filtrando =
     escolha.situacao !== "todas" ||
@@ -380,7 +389,7 @@ async function Conteudo({
           {filtrando && (
             <p className="flex flex-wrap items-baseline gap-x-3 pt-1.5 text-body-sm">
               <span className="font-semibold">
-                Mostrando {formatarNumero(lista.length)} de {plural(todas.length, "curtida", "curtidas")}
+                Mostrando {formatarNumero(lista.length)} de {formatarNumero(comVistas.length)}
               </span>
               <Link href={so({})} scroll={false} className="underline underline-offset-2 hover:text-terra-text">
                 Limpar filtros
@@ -442,6 +451,16 @@ async function Conteudo({
               ` Em ${formatarNumero(comContato)} ${comContato === 1 ? "match" : "dos matches"}, alguém tocou no WhatsApp, no telefone ou no e-mail.`}
             {matches.length > 0 &&
               ` No chat (só mensagem escrita por gente): quem publicou escreveu em ${formatarNumero(empresaEscreveu)} e a pessoa respondeu em ${formatarNumero(pessoaRespondeu)}.`}
+          </p>
+        )}
+        {vistas.length > 0 && (
+          <p className="text-body-sm text-ink-muted">
+            E {plural(vistas.length, "pessoa chamou", "pessoas chamaram")} a empresa de uma vaga vista no WhatsApp
+            {noPeriodo} ({formatarNumero(vistasComCurriculo)} com o currículo junto):{" "}
+            <Link href={so({ situacao: "vista" })} scroll={false} className="underline underline-offset-2">
+              ver só essas
+            </Link>
+            .
           </p>
         )}
         {lista.length === 0 ? (
@@ -540,7 +559,7 @@ function Tabela({ linhas, agora, admin }: { linhas: CurtidaAdmin[]; agora: numbe
         <tbody className="divide-y divide-line">
           {linhas.map((m, i) => (
             <tr
-              key={`${m.anuncio?.id ?? "x"}-${m.curtiu?.id ?? i}`}
+              key={`${m.situacao === "vista" ? "v" : "c"}-${m.anuncio?.id ?? "x"}-${m.curtiu?.id ?? i}`}
               className="align-top"
             >
               <td
@@ -550,7 +569,16 @@ function Tabela({ linhas, agora, admin }: { linhas: CurtidaAdmin[]; agora: numbe
                 {tempoRelativo(m.quando, agora)}
               </td>
               <td className="py-2 pr-3">
-                <Conta c={m.curtiu} agora={agora} admin={admin} />
+                {m.vista && !m.curtiu ? (
+                  <span className="text-ink-muted">Alguém sem conta</span>
+                ) : (
+                  <Conta c={m.curtiu} agora={agora} admin={admin} />
+                )}
+                {m.vista && (
+                  <span className="mt-1 inline-flex items-center rounded-pill bg-cerrado/10 px-2 py-0.5 text-caption font-semibold text-cerrado-text">
+                    WhatsApp da vaga vista
+                  </span>
+                )}
               </td>
               <td className="py-2 pr-3">
                 {m.anuncio ? (
@@ -562,8 +590,9 @@ function Tabela({ linhas, agora, admin }: { linhas: CurtidaAdmin[]; agora: numbe
                       {m.anuncio.titulo}
                     </Link>
                     <span className="text-caption text-ink-muted">
-                      {m.anuncio.tipo === "servico" ? "Serviço" : "Vaga"} ·{" "}
-                      {plural(m.anuncio.curtidas, "curtida", "curtidas")} no total
+                      {m.vista
+                        ? `Vaga vista · ${plural(m.anuncio.curtidas, "toque", "toques")} no WhatsApp no total`
+                        : `${m.anuncio.tipo === "servico" ? "Serviço" : "Vaga"} · ${plural(m.anuncio.curtidas, "curtida", "curtidas")} no total`}
                     </span>
                   </span>
                 ) : (
@@ -571,7 +600,16 @@ function Tabela({ linhas, agora, admin }: { linhas: CurtidaAdmin[]; agora: numbe
                 )}
               </td>
               <td className="py-2 pr-3">
-                <Conta c={m.publicou} agora={agora} admin={admin} />
+                {m.vista ? (
+                  <span className="flex flex-col">
+                    <span className="font-medium">{m.vista.de}</span>
+                    <span className="text-caption text-ink-muted">
+                      vista em @{m.vista.handle} · publicada pelo Publike
+                    </span>
+                  </span>
+                ) : (
+                  <Conta c={m.publicou} agora={agora} admin={admin} />
+                )}
                 {/* o mesmo indicador do cartão da vaga */}
                 {m.publicou?.resposta && (
                   <span
@@ -700,6 +738,7 @@ function passoDoWhatsapp(w: WhatsappDaCurtida, curtiuEm: string, agora: number):
  * vem antes da curtida). Os passos com data vão na ordem em que aconteceram; depois, o que ainda falta.
  */
 function LinhaDoTempo({ m, agora }: { m: CurtidaAdmin; agora: number }) {
+  if (m.vista) return <LinhaDaVista m={m} vista={m.vista} agora={agora} />;
   const datados: PassoDatado[] = [{ cor: "bg-like", titulo: "Curtiu", em: m.quando, ordem: 0 }];
   const abertos: Passo[] = [];
 
@@ -787,6 +826,11 @@ function LinhaDoTempo({ m, agora }: { m: CurtidaAdmin; agora: number }) {
     });
   }
 
+  return <Passos passos={passos} />;
+}
+
+/** A linha do tempo desenhada: as bolinhas e o fio (tracejado quando o passo ainda está aberto). */
+function Passos({ passos }: { passos: Passo[] }) {
   return (
     <ol className="flex w-[15rem] flex-col xl:w-[18rem]">
       {passos.map((p, i) => (
@@ -812,4 +856,52 @@ function LinhaDoTempo({ m, agora }: { m: CurtidaAdmin; agora: number }) {
       ))}
     </ol>
   );
+}
+
+/** A vaga vista: chamou no WhatsApp do post, o currículo junto (ou não) e se a empresa abriu. */
+function LinhaDaVista({
+  m,
+  vista,
+  agora,
+}: {
+  m: CurtidaAdmin;
+  vista: NonNullable<CurtidaAdmin["vista"]>;
+  agora: number;
+}) {
+  // a ida é a mais nova (chamar de novo conta outra vez); o currículo vai na primeira: na ordem em que aconteceu
+  const datados: PassoDatado[] = [{ cor: COR.vista, titulo: "Chamou a empresa no WhatsApp", em: m.quando, ordem: 1 }];
+  const passos: Passo[] = [];
+  const cv = vista.curriculo;
+  if (cv) {
+    datados.push({ cor: COR.vista, titulo: "Mandou o currículo junto", em: cv.enviado_em, ordem: 0 });
+    if (cv.aberta_em)
+      datados.push({
+        cor: COR.vista,
+        titulo: "A empresa abriu o currículo",
+        em: cv.aberta_em,
+        ordem: 2,
+        depois: `${duracao(Math.max(0, entre(cv.enviado_em, cv.aberta_em)))} depois do envio`,
+        detalhe: cv.aberturas > 1 ? `${cv.aberturas} aberturas` : null,
+      });
+    else passos.push({ cor: COR.pendente, titulo: "A empresa ainda não abriu o currículo", aberto: true });
+  } else {
+    passos.push({
+      cor: "bg-line-strong",
+      titulo: "Sem o currículo",
+      detalhe: m.curtiu ? "sem currículo no Publike ou desmarcou" : "sem conta no Publike",
+      aberto: true,
+    });
+  }
+  datados.sort((a, b) => ms(a.em) - ms(b.em) || a.ordem - b.ordem);
+  passos.unshift(...datados);
+  if (m.anuncio) {
+    const fim = fimDoAnuncio(m.anuncio, agora);
+    passos.push({
+      cor: fim.fechou ? "bg-ink-muted" : "bg-line-strong",
+      titulo: fim.texto,
+      em: fim.em,
+      aberto: !fim.fechou,
+    });
+  }
+  return <Passos passos={passos} />;
 }

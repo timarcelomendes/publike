@@ -2088,6 +2088,8 @@ export type Database = {
         Returns: boolean;
       };
       abrir_copia_curriculo: { Args: { p_codigo: string; p_contar?: boolean }; Returns: Json };
+      // Admin › Curtidas: o WhatsApp das vagas vistas (20280204120000_vistas_nas_curtidas)
+      moderacao_idas_as_vagas_vistas: { Args: { p_desde?: string | null }; Returns: Json };
       // a cópia do currículo para a vaga vista (20280203120000_curriculo_na_vaga_vista)
       curriculo_para_a_vaga: { Args: { p_anuncio: string; p_curriculo: Json }; Returns: string };
       admin_lista_receita: {
