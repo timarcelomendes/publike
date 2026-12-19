@@ -130,8 +130,8 @@ export function QuadroNoSite({
     const proximo = `/anuncio/${anuncioId}`;
     const abriu = pedirEntrar({
       proximo,
-      titulo: "Entre para mandar o currículo junto",
-      texto: "Depois de entrar, você volta para esta vaga e a mensagem do WhatsApp já leva o link do seu currículo.",
+      titulo: "Entre para mandar o seu currículo",
+      texto: "Depois de entrar, você volta para esta vaga. É só tocar em “Chamar a empresa no WhatsApp”: o currículo vai junto.",
     });
     if (!abriu) router.push(`/entrar?next=${encodeURIComponent(proximo)}`);
   }
@@ -224,20 +224,16 @@ export function QuadroNoSite({
             </label>
           )}
           {whatsapp && !logado && (
-            <p className="flex items-start gap-2 text-body-sm text-ink-muted">
-              <FileText aria-hidden className="mt-0.5 size-4 shrink-0" />
-              <span>
-                Tem currículo no Publike?{" "}
-                <button
-                  type="button"
-                  onClick={entrarParaMandar}
-                  className="font-semibold text-ink underline underline-offset-2"
-                >
-                  Entre para mandar junto
-                </button>
-                : a mensagem leva o link do seu currículo.
-              </span>
-            </p>
+            <div className="flex flex-col gap-2 rounded-md border border-line bg-surface-100 p-3">
+              <p className="text-body-sm">
+                <strong className="font-semibold">Quer mandar o seu currículo junto?</strong> A empresa vê o seu
+                currículo na hora. Não tem currículo? Fazemos com você, grátis.
+              </p>
+              <button type="button" onClick={entrarParaMandar} className={classesBotao("secundario", "md", "w-full")}>
+                <FileText aria-hidden />
+                Mandar com o meu currículo
+              </button>
+            </div>
           )}
           {whatsapp && logado && temCurriculo === false && (
             <p className="flex items-start gap-2 text-body-sm text-ink-muted">
