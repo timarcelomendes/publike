@@ -30,9 +30,11 @@ export async function empresasContratando(
   quantas: number,
   visita: CidadeDaVisita,
 ): Promise<EmpresaContratando[]> {
-  // a vaga confidencial vem sem quem publicou (migração 20271230120000): não entra em nenhuma empresa
+  // a vaga confidencial vem sem quem publicou (migração 20271230120000): não entra em nenhuma empresa. A vista no
+  // Instagram (migração 20280130120000) é da conta do Publike, com o nome da empresa do post: também não (19/12/2026:
+  // as vistas juntas viravam "Pit Bull Jeans, 7 vagas", com a logo e o Seguir do Publike)
   const vagas = (await anunciosNoAr("vaga", visita.cidade)).flatMap((v) =>
-    v.autor_tipo !== "pessoa" && v.autor_id ? [{ ...v, autor_id: v.autor_id }] : [],
+    v.autor_tipo !== "pessoa" && v.autor_id && v.candidatura !== "whatsapp" ? [{ ...v, autor_id: v.autor_id }] : [],
   );
   // a casa (CEP), o meio do bairro escolhido ou o centro da cidade da pessoa: as mais perto primeiro
   const ponto = local?.ponto ?? local?.centro ?? (visita.fonte === "internet" ? centroDaCidade(visita.cidade) : null);

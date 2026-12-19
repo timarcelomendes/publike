@@ -529,7 +529,9 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
         anuncio: a,
         foto: a.autor_id ? (logos[a.autor_id] ?? null) : null,
         match: matches.get(a.id) ?? null,
-        resposta: a.tipo === "vaga" && a.autor_id ? (resposta.get(a.autor_id) ?? null) : null,
+        // a vista no Instagram é da conta do Publike: o "responde em" seria o do Publike, não o da empresa do post
+        resposta:
+          a.tipo === "vaga" && a.autor_id && a.candidatura !== "whatsapp" ? (resposta.get(a.autor_id) ?? null) : null,
         requisitos: requisitos?.get(a.id) ?? null,
         salva: a.tipo === "vaga" && salvas && a.autor_id !== usuarioId ? salvas.has(a.id) : null,
         resumo: resumoDe(a.tipo === "servico" ? textosDosServicos.get(a.id) : requisitos?.get(a.id)?.descricao),

@@ -108,6 +108,14 @@ async function PortaDeQuemContrata() {
   );
 }
 
+/**
+ * Uma por empresa: a vaga confidencial vem sem quem publicou e conta sozinha; a vista no Instagram é da conta do
+ * Publike e conta pela empresa do post.
+ */
+function quemPublicou(v: AnuncioNoAr) {
+  return v.candidatura === "whatsapp" ? `vista:${v.autor_nome}` : (v.autor_id ?? v.id);
+}
+
 /** As 3 vagas mais novas, de quem publicou cada uma (uma por empresa), para dar vida à faixa. */
 function escolherDestaques(vagas: AnuncioNoAr[]) {
   const vistos = new Set<string>();
@@ -117,8 +125,8 @@ function escolherDestaques(vagas: AnuncioNoAr[]) {
     for (const v of vagas) {
       if (escolhidas.length === 3) break;
       // a vaga confidencial vem sem quem publicou: conta sozinha
-      if (vistos.has(v.autor_id ?? v.id) || (v.pagamento_valor != null) !== comValor) continue;
-      vistos.add(v.autor_id ?? v.id);
+      if (vistos.has(quemPublicou(v)) || (v.pagamento_valor != null) !== comValor) continue;
+      vistos.add(quemPublicou(v));
       escolhidas.push(v);
     }
   }
@@ -244,8 +252,8 @@ function escolherNovas(vagas: AnuncioNoAr[], quantas: number) {
   const escolhidas: AnuncioNoAr[] = [];
   for (const v of vagas) {
     if (escolhidas.length === quantas) break;
-    if (vistos.has(v.autor_id ?? v.id)) continue;
-    vistos.add(v.autor_id ?? v.id);
+    if (vistos.has(quemPublicou(v))) continue;
+    vistos.add(quemPublicou(v));
     escolhidas.push(v);
   }
   // poucas empresas: completa com as outras vagas mais novas
