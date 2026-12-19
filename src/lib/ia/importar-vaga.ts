@@ -273,20 +273,25 @@ function limpar(b: Bruta): VagaImportada | null {
   };
 }
 
-/** Lê as vagas de uma imagem (data: URL) ou de um texto colado. */
+/** Lê as vagas das imagens do mesmo anúncio (data: URL; o carrossel do post) e/ou de um texto colado. */
 export async function lerVagasImportadas(
-  { imagem, textoColado }: { imagem?: string | null; textoColado?: string | null },
+  { imagens = [], textoColado }: { imagens?: string[]; textoColado?: string | null },
   modelo: string,
 ): Promise<VagaImportada[]> {
   const temTexto = Boolean(textoColado?.trim());
+  const varias = imagens.length > 1;
+  const juntas = varias
+    ? `Estas ${imagens.length} imagens são do mesmo anúncio (as partes de um post): leia juntas, junte o que cada ` +
+      "uma diz da mesma vaga e não repita a vaga.\n"
+    : "";
   const { texto: resposta, parada } = await chamarIA({
     uso: "importar_vagas",
     modelo,
     sistema: SISTEMA,
     mensagem: temTexto
-      ? `${imagem ? "Veja a imagem e também o texto abaixo.\n" : ""}<anuncio>\n${textoColado!.trim().slice(0, 6000)}\n</anuncio>`
-      : "Leia as vagas desta imagem.",
-    imagens: imagem ? [imagem] : undefined,
+      ? `${juntas}${imagens.length ? `Veja ${varias ? "as imagens" : "a imagem"} e também o texto abaixo.\n` : ""}<anuncio>\n${textoColado!.trim().slice(0, 6000)}\n</anuncio>`
+      : `${juntas}Leia as vagas ${varias ? "destas imagens" : "desta imagem"}.`,
+    imagens: imagens.length ? imagens : undefined,
     // letra miúda de cartaz e de print: precisa do detalhe alto
     detalhe: "high",
     maxTokens: 6000,
@@ -294,7 +299,7 @@ export async function lerVagasImportadas(
     tempoLimite: 90_000,
   });
   if (parada === "recusa") throw new ErroIA("A IA não quis ler este material.");
-  if (parada === "limite") throw new ErroIA("Vagas demais de uma vez. Corte a imagem ou cole menos texto.");
+  if (parada === "limite") throw new ErroIA("Vagas demais de uma vez. Mande menos imagens ou cole menos texto.");
   const r = lerJson<{ vagas?: unknown }>(resposta);
   const brutas = Array.isArray(r.vagas) ? (r.vagas as Bruta[]) : [];
   return brutas

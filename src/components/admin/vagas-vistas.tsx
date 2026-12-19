@@ -312,10 +312,10 @@ export function PublicarVagaVista({
           />
         </Campo>
         <p className="text-body-sm text-ink-muted sm:col-span-2">
-          Mande o print do post em “Importar com a IA”, logo abaixo: a IA preenche a vaga e, se estiverem vazios, o
-          WhatsApp, o link e a empresa daqui. A vaga sai pela conta oficial do Publike, fica 7 dias no ar e o botão abre
-          este WhatsApp com a mensagem pronta (sem WhatsApp, leva para o link da vaga). Só os fatos do post vão para a
-          vaga, sem a arte nem o texto dele.
+          Mande os prints do post (até 4) em “Importar com a IA”, logo abaixo: a IA preenche a vaga e, se estiverem
+          vazios, o WhatsApp, o link e a empresa daqui. A vaga sai pela conta oficial do Publike, fica 7 dias no ar e o
+          botão abre este WhatsApp com a mensagem pronta (sem WhatsApp, leva para o link da vaga). Só os fatos do post
+          vão para a vaga, sem a arte nem o texto dele.
           {lerHandle(post.handle) ? null : " Ponha a página na lista antes de publicar."}
         </p>
       </fieldset>

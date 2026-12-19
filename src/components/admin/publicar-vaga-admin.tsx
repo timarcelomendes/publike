@@ -34,19 +34,24 @@ type Importacao = { vagas: VagaImportada[]; usadas: number[] };
 
 const LADO_MAXIMO = 1800;
 const BYTES_MAXIMOS = 900 * 1024;
+/** as fotos do mesmo anúncio (o carrossel do post, 19/12/2026), lidas juntas como uma vaga só */
+const FOTOS_MAXIMAS = 4;
 
-/** Diminui a foto no navegador (o servidor aceita até ~1 MB por envio) e manda em JPEG. */
-async function encolher(arquivo: File): Promise<File> {
+/**
+ * Diminui a foto no navegador e manda em JPEG. O servidor aceita até ~1 MB por envio: com várias fotos, cada uma fica
+ * com a sua parte.
+ */
+async function encolher(arquivo: File, bytesMaximos = BYTES_MAXIMOS): Promise<File> {
   const bitmap = await createImageBitmap(arquivo);
   let lado = LADO_MAXIMO;
-  for (let tentativa = 0; tentativa < 4; tentativa++) {
+  for (let tentativa = 0; tentativa < 6; tentativa++) {
     const escala = Math.min(1, lado / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(bitmap.width * escala);
     canvas.height = Math.round(bitmap.height * escala);
     canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/jpeg", 0.85));
-    if (blob && (blob.size <= BYTES_MAXIMOS || tentativa === 3)) {
+    if (blob && (blob.size <= bytesMaximos || tentativa === 5)) {
       return new File([blob], "anuncio.jpg", { type: "image/jpeg" });
     }
     lado = Math.round(lado * 0.75);
@@ -121,8 +126,7 @@ export function PublicarVagaAdmin({
   const [usando, setUsando] = useState<number | null>(null);
   const [lendo, iniciar] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
-  const [foto, setFoto] = useState<File | null>(null);
-  const [previa, setPrevia] = useState<string | null>(null);
+  const [fotos, setFotos] = useState<{ arquivo: File; previa: string }[]>([]);
   const [texto, setTexto] = useState("");
   const campoFoto = useRef<HTMLInputElement>(null);
   const idTexto = useId();
@@ -195,13 +199,22 @@ export function PublicarVagaAdmin({
     }
   }
 
-  function escolherFoto(arquivo: File | null | undefined) {
-    if (!arquivo || !arquivo.type.startsWith("image/")) return;
+  function escolherFotos(arquivos: (File | null | undefined)[]) {
+    const novas = arquivos.filter((a): a is File => Boolean(a?.type.startsWith("image/")));
+    if (!novas.length) return;
     setErro(null);
-    setFoto(arquivo);
-    setPrevia((antiga) => {
-      if (antiga) URL.revokeObjectURL(antiga);
-      return URL.createObjectURL(arquivo);
+    setFotos((antigas) => {
+      const cabem = novas.slice(0, Math.max(0, FOTOS_MAXIMAS - antigas.length));
+      if (cabem.length < novas.length) setErro(`Até ${FOTOS_MAXIMAS} fotos do mesmo anúncio.`);
+      return [...antigas, ...cabem.map((arquivo) => ({ arquivo, previa: URL.createObjectURL(arquivo) }))];
+    });
+    if (campoFoto.current) campoFoto.current.value = "";
+  }
+
+  function tirarFoto(i: number) {
+    setFotos((antigas) => {
+      URL.revokeObjectURL(antigas[i].previa);
+      return antigas.filter((_, j) => j !== i);
     });
   }
 
@@ -218,7 +231,7 @@ export function PublicarVagaAdmin({
     setErro(null);
     iniciar(async () => {
       const dados = new FormData();
-      if (foto) dados.set("imagem", await encolher(foto));
+      for (const f of fotos) dados.append("imagem", await encolher(f.arquivo, BYTES_MAXIMOS / fotos.length));
       dados.set("texto", texto);
       const r = await importarVagas(dados);
       if (!r.ok) {
@@ -289,10 +302,10 @@ export function PublicarVagaAdmin({
             className="flex flex-col gap-3 rounded-lg border border-line bg-surface-200 p-4"
             // colar um print (Ctrl+V) em qualquer lugar do quadro
             onPaste={(e) => {
-              const item = [...e.clipboardData.items].find((x) => x.type.startsWith("image/"));
-              if (item) {
+              const itens = [...e.clipboardData.items].filter((x) => x.type.startsWith("image/"));
+              if (itens.length) {
                 e.preventDefault();
-                escolherFoto(item.getAsFile());
+                escolherFotos(itens.map((x) => x.getAsFile()));
               }
             }}
           >
@@ -301,46 +314,44 @@ export function PublicarVagaAdmin({
               Importar com a IA
             </h3>
             <p className="text-body-sm text-ink-muted">
-              Foto do cartaz, post do Instagram ou print do WhatsApp (ou cole o texto). A IA preenche o formulário; você
-              confere e publica.
+              Foto do cartaz, post do Instagram ou print do WhatsApp (ou cole o texto). Com o anúncio em mais de uma
+              imagem, mande até {FOTOS_MAXIMAS}: a IA lê juntas. Ela preenche o formulário; você confere e publica.
             </p>
             <input
               ref={campoFoto}
               type="file"
               accept="image/jpeg,image/png,image/webp"
               className="sr-only"
-              aria-label="Foto do anúncio"
-              onChange={(e) => escolherFoto(e.target.files?.[0])}
+              aria-label="Fotos do anúncio"
+              multiple
+              onChange={(e) => escolherFotos([...(e.target.files ?? [])])}
             />
-            {previa ? (
-              <div className="flex items-start gap-3">
-                {/* eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:) */}
-                <img
-                  src={previa}
-                  alt="Foto escolhida"
-                  className="max-h-40 rounded-md border border-line object-contain"
-                />
-                <Botao
-                  tamanho="sm"
-                  variante="fantasma"
-                  onClick={() => {
-                    setFoto(null);
-                    setPrevia(null);
-                    if (campoFoto.current) campoFoto.current.value = "";
-                  }}
-                >
-                  <X aria-hidden />
-                  Tirar a foto
-                </Botao>
-              </div>
-            ) : (
+            {fotos.length > 0 && (
+              <ul className="flex flex-wrap items-start gap-3" aria-label="Fotos escolhidas">
+                {fotos.map((f, i) => (
+                  <li key={f.previa} className="flex flex-col items-start gap-1">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:) */}
+                    <img
+                      src={f.previa}
+                      alt={`Foto ${i + 1} escolhida`}
+                      className="max-h-40 rounded-md border border-line object-contain"
+                    />
+                    <Botao tamanho="sm" variante="fantasma" onClick={() => tirarFoto(i)}>
+                      <X aria-hidden />
+                      Tirar
+                    </Botao>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {fotos.length < FOTOS_MAXIMAS && (
               <button
                 type="button"
                 onClick={() => campoFoto.current?.click()}
-                className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-line-strong px-4 text-label text-ink-muted hover:border-ink hover:text-ink"
+                className={`flex ${fotos.length ? "min-h-14" : "min-h-24"} flex-col items-center justify-center gap-1 rounded-md border border-dashed border-line-strong px-4 text-label text-ink-muted hover:border-ink hover:text-ink`}
               >
                 <ImageUp aria-hidden className="size-6" />
-                Escolher a foto
+                {fotos.length ? "Pôr mais uma foto do mesmo anúncio" : "Escolher as fotos"}
                 <span className="text-body-sm font-normal">ou cole um print aqui (Ctrl+V)</span>
               </button>
             )}
@@ -358,7 +369,7 @@ export function PublicarVagaAdmin({
               className={classesEntrada}
             />
             <div className="flex flex-wrap items-center gap-3">
-              <Botao variante="primario" onClick={ler} disabled={lendo || (!foto && texto.trim().length < 20)}>
+              <Botao variante="primario" onClick={ler} disabled={lendo || (!fotos.length && texto.trim().length < 20)}>
                 <Sparkles aria-hidden />
                 {lendo ? "Lendo… (até 1 minuto)" : "Ler com a IA"}
               </Botao>
