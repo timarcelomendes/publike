@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import type { CurriculoMontado } from "@/lib/curriculo-pelo-whatsapp";
+import { montadoDoCurriculo } from "@/lib/curriculo-pelo-whatsapp";
 import { listarCurriculosDosInteressados } from "@/lib/dados";
 import { pdfDoCurriculo } from "@/lib/servidor/arquivos-do-curriculo";
 import { nomeDoPdf } from "@/lib/servidor/curriculo-pelo-whatsapp";
@@ -71,25 +71,7 @@ export async function GET(
 
   // o currículo preenchido no site
   const hoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 7);
-  const montado: CurriculoMontado = {
-    titulo: cv.titulo ?? "",
-    resumo: cv.resumo ?? "",
-    habilidades: cv.habilidades ?? [],
-    escolaridade: cv.escolaridade ?? "",
-    curso: cv.curso ?? "",
-    estudos: cv.estudos ?? [],
-    experiencias: cv.experiencias.map((x) => ({
-      cargo: x.cargo,
-      onde: [x.onde, x.unidade].filter(Boolean).join(", "),
-      inicio: x.inicio ?? "",
-      fim: x.fim ?? "",
-      atual: Boolean(x.atual),
-      descricao: x.descricao ?? "",
-    })),
-    cursos: cv.cursos ?? [],
-    cnh: cv.cnh ?? "",
-    disponibilidade: cv.disponibilidade ?? [],
-  };
+  const montado = montadoDoCurriculo(cv);
   const pdf = await pdfDoCurriculo(montado, nome, null, hoje);
   return new Response(new Uint8Array(pdf), { headers: cabecalhos });
 }

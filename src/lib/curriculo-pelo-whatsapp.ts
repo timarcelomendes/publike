@@ -438,3 +438,48 @@ export function conversaDoCurriculo(historico: { de: "pessoa" | "robo" | "equipe
 export function relatoDoPasso1(agora: string[]) {
   return agora.join("\n").replace(/^🎤\s*/gm, "").trim().slice(0, 3000);
 }
+
+/**
+ * O currículo do site no jeito do PDF de uma página (o mesmo do currículo pelo WhatsApp): o "Baixar currículo em PDF"
+ * do painel e a cópia mandada para a vaga vista (migração 20280203120000).
+ */
+export function montadoDoCurriculo(cv: {
+  titulo?: string | null;
+  resumo?: string | null;
+  habilidades?: string[];
+  escolaridade: string | null;
+  curso: string | null;
+  estudos?: { nivel: string; curso: string }[];
+  experiencias: {
+    cargo: string;
+    onde: string;
+    unidade?: string;
+    inicio: string;
+    fim: string | null;
+    atual?: boolean;
+    descricao: string;
+  }[];
+  cursos: string[];
+  cnh: string | null;
+  disponibilidade: string[];
+}): CurriculoMontado {
+  return {
+    titulo: cv.titulo ?? "",
+    resumo: cv.resumo ?? "",
+    habilidades: cv.habilidades ?? [],
+    escolaridade: cv.escolaridade ?? "",
+    curso: cv.curso ?? "",
+    estudos: cv.estudos ?? [],
+    experiencias: cv.experiencias.map((x) => ({
+      cargo: x.cargo,
+      onde: [x.onde, x.unidade].filter(Boolean).join(", "),
+      inicio: x.inicio ?? "",
+      fim: x.fim ?? "",
+      atual: Boolean(x.atual),
+      descricao: x.descricao ?? "",
+    })),
+    cursos: cv.cursos ?? [],
+    cnh: cv.cnh ?? "",
+    disponibilidade: cv.disponibilidade ?? [],
+  };
+}

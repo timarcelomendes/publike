@@ -2,6 +2,7 @@
 
 import { MODO_DEMO, SITE_URL } from "@/lib/config";
 import { obterMeuCurriculo, obterMeuPerfil, obterUsuario } from "@/lib/dados";
+import { montadoDoCurriculo } from "@/lib/curriculo-pelo-whatsapp";
 import { curriculoImpresso } from "@/lib/rota-curriculo";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { UUID } from "@/lib/validacao";
@@ -37,9 +38,24 @@ export async function linkDoCurriculoParaAVaga(
   const [perfil, curriculo] = await Promise.all([obterMeuPerfil(), obterMeuCurriculo()]);
   if (!perfil || !curriculo) return { ok: false, erro: "Faça o seu currículo antes de mandar." };
   const supabase = await criarClienteServidor();
+  // o "Baixar o currículo (PDF)" da página: o PDF que a pessoa anexou (link de 30 dias) ou o de uma página, montado
+  const { data: assinado } = curriculo.arquivo
+    ? await supabase.storage.from("curriculos").createSignedUrl(curriculo.arquivo, 30 * 24 * 3600)
+    : { data: null };
+  const impresso = curriculoImpresso(perfil, curriculo, String(funcao ?? "").slice(0, 90));
+  const montado = montadoDoCurriculo(curriculo);
+  const pdf = {
+    arquivo: assinado?.signedUrl ?? null,
+    telefone: impresso.whatsapp,
+    montado: {
+      ...montado,
+      resumo: montado.resumo.slice(0, 600),
+      experiencias: montado.experiencias.slice(0, 8).map((x) => ({ ...x, descricao: x.descricao.slice(0, 400) })),
+    },
+  };
   const { data, error } = await supabase.rpc("curriculo_para_a_vaga", {
     p_anuncio: anuncioId,
-    p_curriculo: curriculoImpresso(perfil, curriculo, String(funcao ?? "").slice(0, 90)),
+    p_curriculo: { ...impresso, pdf },
   });
   if (error || !data) {
     if (error?.code === "54000" || error?.code === "22023") return { ok: false, erro: error.message };

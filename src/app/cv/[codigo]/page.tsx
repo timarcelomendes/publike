@@ -1,4 +1,4 @@
-import { Megaphone, MessageCircle } from "lucide-react";
+import { Download, Megaphone, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -42,7 +42,7 @@ async function Conteudo({ params }: { params: PageProps<"/cv/[codigo]">["params"
     origem?: "vaga";
     para?: string;
     cnpj?: string;
-    curriculo?: CurriculoImpresso;
+    curriculo?: CurriculoImpresso & { pdf?: unknown };
     funcao?: string;
   };
   const daVaga = copia.origem === "vaga";
@@ -65,22 +65,31 @@ async function Conteudo({ params }: { params: PageProps<"/cv/[codigo]">["params"
         </p>
         <h1 className="text-h2">{cv.nome}</h1>
       </div>
-      {whatsapp.length >= 10 && (
-        <a
-          href={linkWhatsApp(
-            `55${whatsapp}`,
-            daVaga
-              ? `Oi, ${cv.nome.split(" ")[0]}! Vi o seu currículo para a vaga de ${copia.funcao}.`
-              : `Oi, ${cv.nome.split(" ")[0]}! Vi o seu currículo que você deixou aqui no ${copia.para}.`,
-          )}
-          className={`${classesBotao("primario")} self-start`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <MessageCircle aria-hidden />
-          Chamar no WhatsApp
-        </a>
-      )}
+      <div className="flex flex-wrap gap-3">
+        {whatsapp.length >= 10 && (
+          <a
+            href={linkWhatsApp(
+              `55${whatsapp}`,
+              daVaga
+                ? `Oi, ${cv.nome.split(" ")[0]}! Vi o seu currículo para a vaga de ${copia.funcao}.`
+                : `Oi, ${cv.nome.split(" ")[0]}! Vi o seu currículo que você deixou aqui no ${copia.para}.`,
+            )}
+            className={classesBotao("primario")}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <MessageCircle aria-hidden />
+            Chamar no WhatsApp
+          </a>
+        )}
+        {/* a cópia mandada para a vaga vista (migração 20280203120000): o PDF na hora, sem conta */}
+        {daVaga && cv.pdf ? (
+          <a href={`/cv/${codigo}/pdf`} download className={classesBotao("secundario")}>
+            <Download aria-hidden />
+            Baixar o currículo (PDF)
+          </a>
+        ) : null}
+      </div>
       <div className="overflow-hidden rounded-lg border border-line shadow-raised">
         <FolhaCurriculo cv={cv} para={copia.para ?? ""} />
       </div>
