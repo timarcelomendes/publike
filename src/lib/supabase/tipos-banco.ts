@@ -2088,6 +2088,8 @@ export type Database = {
         Returns: boolean;
       };
       abrir_copia_curriculo: { Args: { p_codigo: string; p_contar?: boolean }; Returns: Json };
+      // a cópia do currículo para a vaga vista (20280203120000_curriculo_na_vaga_vista)
+      curriculo_para_a_vaga: { Args: { p_anuncio: string; p_curriculo: Json }; Returns: string };
       admin_lista_receita: {
         Args: {
           p_lista: string;

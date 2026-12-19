@@ -36,7 +36,16 @@ async function Conteudo({ params }: { params: PageProps<"/cv/[codigo]">["params"
   const banco = await criarClienteServidor();
   const { data } = await banco.rpc("abrir_copia_curriculo", { p_codigo: codigo, p_contar: !ROBO.test(agente) });
   if (!data) notFound();
-  const copia = data as unknown as { desligada: boolean; para?: string; cnpj?: string; curriculo?: CurriculoImpresso; funcao?: string };
+  // origem "vaga": a cópia mandada pelo WhatsApp de uma vaga vista no Instagram (migração 20280203120000)
+  const copia = data as unknown as {
+    desligada: boolean;
+    origem?: "vaga";
+    para?: string;
+    cnpj?: string;
+    curriculo?: CurriculoImpresso;
+    funcao?: string;
+  };
+  const daVaga = copia.origem === "vaga";
   if (copia.desligada || !copia.curriculo) {
     return (
       <div className="flex flex-col gap-3">
@@ -51,12 +60,19 @@ async function Conteudo({ params }: { params: PageProps<"/cv/[codigo]">["params"
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <p className="text-body-sm text-ink-muted">Currículo deixado em {copia.para}</p>
+        <p className="text-body-sm text-ink-muted">
+          {daVaga ? `Currículo para a vaga de ${copia.funcao}` : `Currículo deixado em ${copia.para}`}
+        </p>
         <h1 className="text-h2">{cv.nome}</h1>
       </div>
       {whatsapp.length >= 10 && (
         <a
-          href={linkWhatsApp(`55${whatsapp}`, `Oi, ${cv.nome.split(" ")[0]}! Vi o seu currículo que você deixou aqui no ${copia.para}.`)}
+          href={linkWhatsApp(
+            `55${whatsapp}`,
+            daVaga
+              ? `Oi, ${cv.nome.split(" ")[0]}! Vi o seu currículo para a vaga de ${copia.funcao}.`
+              : `Oi, ${cv.nome.split(" ")[0]}! Vi o seu currículo que você deixou aqui no ${copia.para}.`,
+          )}
           className={`${classesBotao("primario")} self-start`}
           target="_blank"
           rel="noopener noreferrer"

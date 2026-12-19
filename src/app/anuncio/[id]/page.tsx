@@ -657,7 +657,8 @@ async function DetalheAnuncio({
           logado={usuario !== null}
           idaEm={idaEm}
           area={categoria(anuncio.categoria).nome}
-          whatsapp={vista ? { link: vista.whatsapp, de: vista.de } : null}
+          whatsapp={vista ? { link: vista.whatsapp, de: vista.de, funcao: anuncio.titulo } : null}
+          temCurriculo={temCurriculo}
         />
         {vista && anuncio.status === "ativo" && <EstaVagaESua anuncioId={anuncio.id} codigo={vista.codigo} />}
       </div>

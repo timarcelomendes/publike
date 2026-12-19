@@ -1,9 +1,10 @@
 "use client";
 
-import { BellPlus, Check, ExternalLink, MessageCircle } from "lucide-react";
+import { BellPlus, Check, ExternalLink, FileText, MessageCircle } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type MouseEvent } from "react";
-import { registrarIdaAoSite } from "@/lib/acoes/candidatura";
+import { useId, useState, type MouseEvent } from "react";
+import { linkDoCurriculoParaAVaga, registrarIdaAoSite } from "@/lib/acoes/candidatura";
 import { linkComOrigem } from "@/lib/candidatura";
 import { pedirEntrar } from "../folha-de-entrar";
 import { classesBotao } from "../ui/botao";
@@ -42,6 +43,7 @@ export function QuadroNoSite({
   idaEm,
   area,
   whatsapp = null,
+  temCurriculo = null,
 }: {
   anuncioId: string;
   /** o link da vaga no site da empresa (o botão acrescenta a origem Publike) */
@@ -57,11 +59,19 @@ export function QuadroNoSite({
    * a vaga vista no Instagram (migração 20280130120000): o WhatsApp do post, já com a mensagem pronta, e de quem é a
    * vaga (a empresa ou o @ da página)
    */
-  whatsapp?: { link: string; de: string } | null;
+  whatsapp?: { link: string; de: string; funcao: string } | null;
+  /** quem procura trabalho: se tem currículo no Publike (null: não procura, ou está sem conta) */
+  temCurriculo?: boolean | null;
 }) {
   const router = useRouter();
   const [convite, setConvite] = useState(false);
   const [foi, setFoi] = useState(false);
+  // a vaga vista: o currículo junto na mensagem, pelo link da cópia (migração 20280203120000)
+  const [comCurriculo, setComCurriculo] = useState(true);
+  const [preparando, setPreparando] = useState(false);
+  const [erroCurriculo, setErroCurriculo] = useState<string | null>(null);
+  const idCurriculo = useId();
+  const mandaCurriculo = Boolean(whatsapp && logado && temCurriculo && comCurriculo);
   const destino = whatsapp ? whatsapp.link : linkComOrigem(link);
   const onde = site ? `na ${site}, o site de vagas da empresa` : "no site da empresa";
   const Icone = whatsapp ? MessageCircle : ExternalLink;
@@ -73,12 +83,45 @@ export function QuadroNoSite({
   }
 
   function aoTocar(e: MouseEvent<HTMLAnchorElement>) {
+    if (preparando) {
+      e.preventDefault();
+      return;
+    }
     // sem conta: antes de sair, o convite (uma vez por semana neste aparelho)
     if (!logado && !conviteAdiado()) {
       e.preventDefault();
       setConvite(true);
       return;
     }
+    if (mandaCurriculo && whatsapp) {
+      e.preventDefault();
+      void comOCurriculo(whatsapp);
+      return;
+    }
+    ir();
+  }
+
+  /**
+   * A mensagem com o link do currículo: a aba abre na hora do toque (o navegador do celular barra a que abre depois de
+   * esperar) e vai para o WhatsApp quando o link fica pronto. Sem o link, vai a mensagem de sempre.
+   */
+  async function comOCurriculo(w: { link: string; funcao: string }) {
+    const aba = window.open("", "_blank");
+    setPreparando(true);
+    setErroCurriculo(null);
+    const r = await linkDoCurriculoParaAVaga(anuncioId, w.funcao).catch(() => null);
+    setPreparando(false);
+    let destinoFinal = w.link;
+    if (r?.ok) {
+      const texto = `Oi! Vi a vaga de ${w.funcao} no Publike e quero me candidatar. Meu currículo: ${r.link}`;
+      destinoFinal = `${w.link.split("?")[0]}?text=${encodeURIComponent(texto)}`;
+    } else {
+      setErroCurriculo(
+        `${r?.erro ?? "Não deu para preparar o link do currículo agora."} Abrimos o WhatsApp com a mensagem sem ele.`,
+      );
+    }
+    if (aba) aba.location.href = destinoFinal;
+    else window.open(destinoFinal, "_self");
     ir();
   }
 
@@ -133,18 +176,63 @@ export function QuadroNoSite({
           </div>
         </div>
       ) : (
-        <a
-          href={destino}
-          target="_blank"
-          rel="noopener noreferrer nofollow"
-          onClick={aoTocar}
-          data-acao-principal
-          className={classesBotao("primario", "md", "w-full")}
-        >
-          {whatsapp ? "Chamar a empresa no WhatsApp" : "Candidatar no site da empresa"}
-          <Icone aria-hidden />
-          <span className="sr-only">(abre em outra aba)</span>
-        </a>
+        <div className="flex flex-col gap-3">
+          <a
+            href={destino}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            onClick={aoTocar}
+            aria-disabled={preparando || undefined}
+            data-acao-principal
+            className={classesBotao("primario", "md", "w-full")}
+          >
+            {preparando
+              ? "Preparando o currículo…"
+              : whatsapp
+                ? "Chamar a empresa no WhatsApp"
+                : "Candidatar no site da empresa"}
+            <Icone aria-hidden />
+            <span className="sr-only">(abre em outra aba)</span>
+          </a>
+          {whatsapp && logado && temCurriculo && (
+            <label htmlFor={idCurriculo} className="flex cursor-pointer items-start gap-2.5 text-body-sm">
+              <input
+                id={idCurriculo}
+                type="checkbox"
+                checked={comCurriculo}
+                onChange={(e) => setComCurriculo(e.target.checked)}
+                className="mt-0.5 size-5 shrink-0 accent-terra"
+              />
+              <span>
+                <strong className="font-semibold">Mandar o meu currículo junto.</strong>{" "}
+                <span className="text-ink-muted">
+                  Vai um link na mensagem: a empresa abre o seu currículo do Publike, e você fica sabendo quando ela
+                  abrir.
+                </span>
+              </span>
+            </label>
+          )}
+          {whatsapp && logado && temCurriculo === false && (
+            <p className="flex items-start gap-2 text-body-sm text-ink-muted">
+              <FileText aria-hidden className="mt-0.5 size-4 shrink-0" />
+              <span>
+                Quer mandar o currículo junto?{" "}
+                <Link
+                  href={`/perfil/curriculo?next=${encodeURIComponent(`/anuncio/${anuncioId}`)}`}
+                  className="font-semibold text-ink underline underline-offset-2"
+                >
+                  Faça o seu grátis
+                </Link>{" "}
+                e volte para esta vaga.
+              </span>
+            </p>
+          )}
+          {erroCurriculo && (
+            <p role="alert" className="text-body-sm text-danger">
+              {erroCurriculo}
+            </p>
+          )}
+        </div>
       )}
 
       {foi ? (
@@ -152,7 +240,9 @@ export function QuadroNoSite({
           <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-cerrado-text" />
           <span>
             {whatsapp
-              ? "Abrimos o WhatsApp da empresa, com a mensagem pronta."
+              ? mandaCurriculo && !erroCurriculo
+                ? "Abrimos o WhatsApp da empresa, com a mensagem pronta e o link do seu currículo."
+                : "Abrimos o WhatsApp da empresa, com a mensagem pronta."
               : "Abrimos a página da vaga em outra aba."}
             {logado && " Ela fica em Minhas curtidas, em “Fui para o site”, para você voltar quando quiser."}
           </span>
