@@ -544,7 +544,7 @@ export function FaixaDeCurtidas({ item, usuarioId }: { item: AnuncioNaLinha; usu
 
 /**
  * Em cima da vaga sem curtir (no site da empresa, vista no Instagram): quantas vezes ela foi aberta, a prova
- * de que as pessoas estão olhando (o lugar das curtidas). Só a partir de 10 (linha.ts).
+ * de que as pessoas estão olhando (o lugar das curtidas). Só a partir de 5 (linha.ts).
  */
 export function FaixaDeVisitas({ visitas }: { visitas: number }) {
   return (

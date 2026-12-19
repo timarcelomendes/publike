@@ -186,8 +186,8 @@ export async function curtidasDasVagas(ids: string[]): Promise<Map<string, Curti
   );
 }
 
-/** Abaixo disso, o número não ajuda ("3 visualizações" afasta mais do que convence): a faixa não aparece. */
-const VISITAS_PARA_MOSTRAR = 10;
+/** Abaixo disso, o número não ajuda ("2 visualizações" afasta mais do que convence): a faixa não aparece (era 10). */
+const VISITAS_PARA_MOSTRAR = 5;
 
 /**
  * Quantas vezes as vagas foram abertas (migração 20280131120000; sem ela, nada). Só as que passam de
