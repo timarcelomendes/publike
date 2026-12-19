@@ -50,7 +50,7 @@ export async function respostaDoPedidoDeAssumir(
     };
   if (!r.mesmo || !r.token)
     return {
-      texto: `Recebi o pedido para assumir a vaga *${r.titulo}*. Esta mensagem veio de um número diferente do que está na vaga: a equipe do Publike confere e responde por aqui.`,
+      texto: `Recebi o pedido para assumir a vaga *${r.titulo}*. Esta mensagem não veio do WhatsApp que está na vaga: a equipe do Publike confere e responde por aqui.`,
     };
   const destino = `/vaga-vista/assumir?t=${r.token}`;
   const entrar = LOGIN_CELULAR ? await caminhoDeEntrar(numero, destino).catch(() => null) : null;

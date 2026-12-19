@@ -3866,7 +3866,7 @@ async function main() {
     vagaVistaPedido = { achou: true, no_ar: true, titulo: "Auxiliar de cozinha", mesmo: false, token: null, chamadas: 0 };
     r = await rodar("Quero assumir a vaga bbbbbb", { perfil: null });
     conferir(
-      r.msgs.length === 1 && /número diferente do que está na vaga/.test(corpo(r.msgs[0])) && !botao(r.msgs[0]),
+      r.msgs.length === 1 && /não veio do WhatsApp que está na vaga/.test(corpo(r.msgs[0])) && !botao(r.msgs[0]),
       "vaga vista: de outro número, a equipe confere",
       r.msgs.map(corpo),
     );

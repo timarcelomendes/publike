@@ -540,7 +540,8 @@
   "20280203120000_curriculo_na_vaga_vista",
   "20280204120000_vistas_nas_curtidas",
   "20280204130000_vista_pelo_robo",
-  "20280205120000_lembrete_do_curriculo_para_quem_procura"
+  "20280205120000_lembrete_do_curriculo_para_quem_procura",
+  "20280205130000_vaga_vista_com_link"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -5097,7 +5098,7 @@
   "f|public.servidor_vaga_indicada(p_chave text, p_conversa text, p_empresa jsonb, p_vagas jsonb)": "6a54ee94ad",
   "f|public.servidor_vaga_lembrada(p_chave text, p_conversa text)": "c5cd08828c",
   "f|public.servidor_vaga_parada_avisar(p_chave text, p_anuncio uuid, p_texto text, p_etapa text)": "8b19eadb2b",
-  "f|public.servidor_vaga_vista_pedido(p_chave text, p_numero text, p_codigo text)": "492a37d4ac",
+  "f|public.servidor_vaga_vista_pedido(p_chave text, p_numero text, p_codigo text)": "fba12b0ed8",
   "f|public.servidor_vagas_do_mercado(p_chave text, p_dias integer)": "d6ae96f436",
   "f|public.servidor_vagas_para_o_google(p_chave text, p_limite integer)": "f88ca98b70",
   "f|public.servidor_vagas_paradas(p_chave text, p_limite integer)": "0c1ab0eb09",
@@ -5158,7 +5159,7 @@
   "f|public.servidor_whatsapp_teto(p_chave text, p_conversa text)": "f140cc2418",
   "f|public.servidor_whatsapp_tokens_do_lote(p_chave text, p_conversa text, p_token text)": "2b22650440",
   "f|public.servidor_whatsapp_vaga_da_candidatura(p_chave text, p_conversa text)": "2651d85a47",
-  "f|public.servidor_whatsapp_vaga_para_candidatar(p_chave text, p_conversa text, p_anuncio uuid)": "86d946c5a0",
+  "f|public.servidor_whatsapp_vaga_para_candidatar(p_chave text, p_conversa text, p_anuncio uuid)": "a8a7374604",
   "f|public.servidor_whatsapp_vaga_para_publicar(p_chave text, p_conversa text, p_token text)": "2302775611",
   "f|public.servidor_whatsapp_vaga_publicada(p_chave text, p_token text)": "b67c91fc4b",
   "f|public.servidor_whatsapp_vagas_config(p_chave text)": "ac74ee91ea",
@@ -5182,7 +5183,7 @@
   "f|public.tirar_da_equipe(p_membro uuid)": "d54ab4f536",
   "f|public.tirar_finalista(p_anuncio uuid, p_perfil uuid)": "0b2d089261",
   "f|public.tirar_funcao_indicada(p_cbo text)": "6392e44317",
-  "f|public.tirar_vaga_vista(p_anuncio uuid, p_motivo text)": "ce4ecac218",
+  "f|public.tirar_vaga_vista(p_anuncio uuid, p_motivo text)": "db29bc8f79",
   "f|public.trilha_da_vaga(p_anuncio uuid)": "46b1955547",
   "f|public.usar_automacoes_nas_novas(p_anuncio uuid, p_usar boolean)": "ed1684ed1b",
   "f|public.usar_ia_indicacoes()": "65c77ae6b8",

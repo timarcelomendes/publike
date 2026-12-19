@@ -173,3 +173,23 @@ export function lerLinkDoPost(valor: string | null | undefined): string | null {
     return null;
   }
 }
+
+/**
+ * O link da vaga do post sem WhatsApp (migração 20280205130000; "vrmobilidade.rhgestor.com.br"): com o https:// na
+ * frente, um endereço de site de verdade, que não é o do Instagram nem o do WhatsApp (null: não serve).
+ */
+export function lerLinkDaVagaDoPost(valor: string | null | undefined): string | null {
+  let v = (valor ?? "").trim().replace(/[).,;]+$/, "");
+  if (!v) return null;
+  if (!/^https?:\/\//i.test(v)) v = `https://${v}`;
+  v = v.replace(/^http:\/\//i, "https://");
+  if (v.length > 500 || /\s/.test(v)) return null;
+  try {
+    const u = new URL(v);
+    if (!/\.[a-z]{2,}$/i.test(u.hostname)) return null;
+    if (/(^|\.)(instagram\.com|wa\.me|whatsapp\.com)$/i.test(u.hostname)) return null;
+    return u.toString();
+  } catch {
+    return null;
+  }
+}

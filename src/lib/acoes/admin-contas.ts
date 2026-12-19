@@ -13,7 +13,7 @@ import { mandarEmailDeAcesso } from "@/lib/servidor/email-acesso";
 import { enviarEmailsPendentes, enviarPushPendentes, processarFilas } from "@/lib/servidor/filas";
 import { clienteAdminOuNulo, type ClienteBanco } from "@/lib/supabase/admin";
 import { telefoneDoLogin } from "@/lib/telefone-login";
-import { lerHandle, lerLinkDoPost, lerWhatsappDoPost } from "@/lib/candidatura";
+import { lerHandle, lerLinkDaVagaDoPost, lerLinkDoPost, lerWhatsappDoPost } from "@/lib/candidatura";
 import type { EstadoForm, Resultado } from "@/lib/tipos";
 import { errosPorCampo, lerAnuncio, lerPerfil, lerServicos, registroDoAnuncio, UUID } from "@/lib/validacao";
 import { ajustarErros, completarAnuncio } from "@/lib/servidor/completar-anuncio";
@@ -286,19 +286,21 @@ async function dadosDaVagaVista(
   const handle = lerHandle(String(formData.get("fonte_handle") ?? ""));
   const link = lerLinkDoPost(String(formData.get("fonte_link") ?? ""));
   const zap = lerWhatsappDoPost(String(formData.get("fonte_whatsapp") ?? ""));
+  // o post sem WhatsApp (migração 20280205130000): o link da vaga no site que o post dá
+  const site = zap ? null : lerLinkDaVagaDoPost(String(formData.get("fonte_site") ?? ""));
   const faltam = [
     handle ? null : "escolha a página de onde veio a vaga",
     link ? null : "cole o link do post (instagram.com/p/...)",
-    zap ? null : "escreva o WhatsApp do post, com o DDD",
+    zap || site ? null : "escreva o WhatsApp do post, com o DDD, ou o link da vaga que o post dá",
   ].filter(Boolean);
-  if (!handle || !link || !zap) return { ok: false, erro: `No alto, ${faltam.join("; ")}.` };
+  if (!handle || !link || !(zap || site)) return { ok: false, erro: `No alto, ${faltam.join("; ")}.` };
   const empresa =
     String(formData.get("fonte_empresa") ?? "")
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 120) || null;
   formData.set("candidatura", "site");
-  formData.set("link_candidatura", `https://wa.me/${zap}`);
+  formData.set("link_candidatura", zap ? `https://wa.me/${zap}` : (site as string));
   return { ok: true, conta, extra: { fonte_handle: handle, fonte_link: link, contratante: empresa } };
 }
 

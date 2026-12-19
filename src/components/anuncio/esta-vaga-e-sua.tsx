@@ -9,8 +9,17 @@ import { classesEntrada } from "../ui/campo";
 
 // "Esta vaga é sua?" na vaga vista no Instagram (claude/plano-vagas-vistas-no-instagram.md; migração 20280130120000):
 // a empresa assume pelo WhatsApp do Publike, do mesmo número que está na vaga, ou qualquer pessoa tira do ar na hora.
+// A vaga com o link do site no lugar do WhatsApp (peloSite; migração 20280205130000): a equipe confere quem pede.
 
-export function EstaVagaESua({ anuncioId, codigo }: { anuncioId: string; codigo: string }) {
+export function EstaVagaESua({
+  anuncioId,
+  codigo,
+  peloSite = false,
+}: {
+  anuncioId: string;
+  codigo: string;
+  peloSite?: boolean;
+}) {
   const [tirando, setTirando] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [erro, setErro] = useState<string | null>(null);
@@ -34,7 +43,11 @@ export function EstaVagaESua({ anuncioId, codigo }: { anuncioId: string; codigo:
     return (
       <p role="status" className="flex items-start gap-2 rounded-lg border border-line bg-surface-100 p-4 text-body-sm">
         <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-cerrado-text" />
-        <span>Pronto: a vaga saiu do ar, e as vagas deste WhatsApp não aparecem mais no Publike.</span>
+        <span>
+          {peloSite
+            ? "Pronto: a vaga saiu do ar."
+            : "Pronto: a vaga saiu do ar, e as vagas deste WhatsApp não aparecem mais no Publike."}
+        </span>
       </p>
     );
   }
@@ -43,8 +56,11 @@ export function EstaVagaESua({ anuncioId, codigo }: { anuncioId: string; codigo:
     <section aria-label="Esta vaga é sua?" className="flex flex-col gap-3 rounded-lg border border-line bg-surface-100 p-4">
       <p className="text-label">Esta vaga é sua?</p>
       <p className="text-body-sm text-ink-muted">
-        Mande a mensagem pronta do mesmo WhatsApp que está na vaga: ela passa para a conta de vocês, com quem chamou
-        pelo Publike. Grátis.
+        {peloSite
+          ? "Mande a mensagem pronta para o WhatsApp do Publike: a equipe confere e passa a vaga para a conta de vocês. " +
+            "Grátis."
+          : "Mande a mensagem pronta do mesmo WhatsApp que está na vaga: ela passa para a conta de vocês, com quem " +
+            "chamou pelo Publike. Grátis."}
       </p>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <a href={assumir} target="_blank" rel="noopener noreferrer" className={classesBotao("secundario")}>

@@ -13,7 +13,7 @@ import {
   salvarFonteDeVagas,
   tirarVagaVistaPeloAdmin,
 } from "@/lib/acoes/admin-vagas-vistas";
-import { lerHandle, lerLinkDoPost, lerWhatsappDoPost } from "@/lib/candidatura";
+import { lerHandle, lerLinkDaVagaDoPost, lerLinkDoPost, lerWhatsappDoPost } from "@/lib/candidatura";
 import { formatarTelefone } from "@/lib/formato";
 import type { Resultado } from "@/lib/tipos";
 import { classesBotao } from "../ui/botao";
@@ -197,7 +197,7 @@ export function NovaFonte({ cidades }: { cidades: readonly string[] }) {
   );
 }
 
-type DadosDoPost = { handle: string; link: string; whatsapp: string; empresa: string };
+type DadosDoPost = { handle: string; link: string; whatsapp: string; site: string; empresa: string };
 
 /**
  * Publicar a vaga vista: no alto, de onde veio (a página da lista, o link do post, o WhatsApp do post e a empresa,
@@ -214,6 +214,7 @@ export function PublicarVagaVista({
     handle: fontes[0]?.handle ?? "",
     link: "",
     whatsapp: "",
+    site: "",
     empresa: "",
   });
   const id = useId();
@@ -224,7 +225,9 @@ export function PublicarVagaVista({
     link: post.link && !lerLinkDoPost(post.link) ? "Use o link do post: instagram.com/p/… ou /reel/…" : null,
     whatsapp:
       post.whatsapp && !lerWhatsappDoPost(post.whatsapp) ? "Escreva o celular com o DDD, como (62) 99999-1234." : null,
+    site: post.site && !lerLinkDaVagaDoPost(post.site) ? "Use o endereço do site, como empresa.com.br/vagas." : null,
   };
+  const site = numero ? null : lerLinkDaVagaDoPost(post.site);
   return (
     <div className="flex flex-col gap-6">
       <fieldset className="grid gap-3 rounded-lg border border-line bg-surface-100 p-4 sm:grid-cols-2">
@@ -274,6 +277,30 @@ export function PublicarVagaVista({
             ) : null}
           </div>
         </Campo>
+        <Campo rotulo="Link da vaga (se o post não tem WhatsApp)" nome={`${id}-site`} erro={avisos.site ?? undefined}>
+          {/* o post que manda se candidatar num site: o botão da vaga leva para lá */}
+          <div className="flex gap-2">
+            <input
+              id={`${id}-site`}
+              value={post.site}
+              onChange={muda("site")}
+              inputMode="url"
+              placeholder="empresa.com.br/vagas"
+              className={`${classesEntrada} min-w-0 flex-1`}
+            />
+            {site ? (
+              <a
+                href={site}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Abrir o site, para conferir o link"
+                className={classesBotao("secundario", "md", "shrink-0")}
+              >
+                Abrir
+              </a>
+            ) : null}
+          </div>
+        </Campo>
         <Campo rotulo="Empresa (se o post diz)" nome={`${id}-empresa`}>
           <input
             id={`${id}-empresa`}
@@ -286,8 +313,9 @@ export function PublicarVagaVista({
         </Campo>
         <p className="text-body-sm text-ink-muted sm:col-span-2">
           Mande o print do post em “Importar com a IA”, logo abaixo: a IA preenche a vaga e, se estiverem vazios, o
-          WhatsApp e a empresa daqui. A vaga sai pela conta oficial do Publike, fica 7 dias no ar e o botão abre este
-          WhatsApp com a mensagem pronta. Só os fatos do post vão para a vaga, sem a arte nem o texto dele.
+          WhatsApp, o link e a empresa daqui. A vaga sai pela conta oficial do Publike, fica 7 dias no ar e o botão abre
+          este WhatsApp com a mensagem pronta (sem WhatsApp, leva para o link da vaga). Só os fatos do post vão para a
+          vaga, sem a arte nem o texto dele.
           {lerHandle(post.handle) ? null : " Ponha a página na lista antes de publicar."}
         </p>
       </fieldset>
@@ -298,6 +326,7 @@ export function PublicarVagaVista({
           setPost((p) => ({
             ...p,
             whatsapp: p.whatsapp || (v.whatsapp ? formatarTelefone(v.whatsapp) : ""),
+            site: p.site || (v.site ?? ""),
             empresa: p.empresa || (v.contratante ?? ""),
           }))
         }
@@ -308,6 +337,7 @@ export function PublicarVagaVista({
           fonte_handle: post.handle,
           fonte_link: post.link,
           fonte_whatsapp: post.whatsapp,
+          fonte_site: post.site,
           fonte_empresa: post.empresa,
         }}
       />

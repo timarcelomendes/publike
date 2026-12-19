@@ -185,9 +185,13 @@ export async function generateMetadata({ params }: PageProps<"/anuncio/[id]">): 
     alternates: { canonical: `/anuncio/${id}` },
     openGraph: { title: titulo, description: descricao, type: "article" },
     // fora do ar ou preenchida: sai da busca, mas os links (as vagas parecidas) continuam valendo. A vaga vista no
-    // Instagram (migração 20280130120000) fica fora do Google: a empresa não publicou no Publike
+    // Instagram (migração 20280130120000) fica fora do Google: a empresa não publicou no Publike (com o WhatsApp do
+    // post ou, sem ele, o link da vaga; migração 20280205130000)
     robots:
-      anuncio.status === "ativo" && !anuncio.preenchida_em && !ehVagaVista(anuncio.link_candidatura)
+      anuncio.status === "ativo" &&
+      !anuncio.preenchida_em &&
+      !ehVagaVista(anuncio.link_candidatura) &&
+      !(anuncio.candidatura === "site" && (await fonteDaVaga(anuncio.id)))
         ? undefined
         : { index: false, follow: true },
   };
@@ -541,14 +545,17 @@ async function DetalheAnuncio({
   const linkNoSite = vaga && candidaturaNoSite(anuncio) ? (anuncio.link_candidatura ?? null) : null;
   const idaEm = linkNoSite && usuario && !proprio ? await minhaIdaAoSite(anuncio.id) : null;
   const idas = linkNoSite && proprio ? ((await idasAoSiteDasVagas([anuncio.id])).get(anuncio.id) ?? null) : null;
-  // a vaga vista no Instagram (migração 20280130120000): o @ da página, o post e o WhatsApp com a mensagem pronta
-  const fonte = linkNoSite && ehVagaVista(linkNoSite) ? await fonteDaVaga(anuncio.id) : null;
+  // a vaga vista no Instagram (migração 20280130120000): o @ da página, o post e o WhatsApp com a mensagem pronta. O
+  // post sem WhatsApp (migração 20280205130000) leva para o link da vaga, como a candidatura no site da empresa
+  const fonte = linkNoSite ? await fonteDaVaga(anuncio.id) : null;
   const vista =
     linkNoSite && fonte
       ? {
           ...fonte,
           de: anuncio.contratante ?? `@${fonte.handle}`,
-          whatsapp: whatsappDaVagaVista(linkNoSite, anuncio.titulo, `${SITE_URL}/anuncio/${anuncio.id}`),
+          whatsapp: ehVagaVista(linkNoSite)
+            ? whatsappDaVagaVista(linkNoSite, anuncio.titulo, `${SITE_URL}/anuncio/${anuncio.id}`)
+            : null,
         }
       : null;
 
@@ -657,10 +664,12 @@ async function DetalheAnuncio({
           logado={usuario !== null}
           idaEm={idaEm}
           area={categoria(anuncio.categoria).nome}
-          whatsapp={vista ? { link: vista.whatsapp, de: vista.de, funcao: anuncio.titulo } : null}
+          whatsapp={vista?.whatsapp ? { link: vista.whatsapp, de: vista.de, funcao: anuncio.titulo } : null}
           temCurriculo={temCurriculo}
         />
-        {vista && anuncio.status === "ativo" && <EstaVagaESua anuncioId={anuncio.id} codigo={vista.codigo} />}
+        {vista && anuncio.status === "ativo" && (
+          <EstaVagaESua anuncioId={anuncio.id} codigo={vista.codigo} peloSite={!vista.whatsapp} />
+        )}
       </div>
     ) : (
       <PainelCurtir
@@ -964,7 +973,9 @@ async function DetalheAnuncio({
                 {anuncio.contratante ?? "Confidencial"}
                 <span className="block text-body-sm font-normal text-ink-muted">
                   {vista
-                    ? "quem divulgou a vaga no Instagram; você fala direto com a empresa, no WhatsApp"
+                    ? vista.whatsapp
+                      ? "quem divulgou a vaga no Instagram; você fala direto com a empresa, no WhatsApp"
+                      : "quem divulgou a vaga no Instagram; você se candidata no site da empresa"
                     : anuncio.contratante
                       ? `seleção feita por ${anuncio.autor_nome}; no match, você fala com a agência`
                       : agencia
@@ -1078,7 +1089,7 @@ async function DetalheAnuncio({
               status={anuncio.minha_curtida}
               servico={!vaga}
               noSite={Boolean(linkNoSite)}
-              whatsapp={Boolean(vista)}
+              whatsapp={Boolean(vista?.whatsapp)}
               interesse={interesse}
               soEstudantes={naoEstuda ? "aviso-do-estudo" : null}
             />
@@ -1086,7 +1097,7 @@ async function DetalheAnuncio({
 
           {vaga && !proprio && primeiro(sp.indicado) === "1" && anuncio.minha_curtida == null && (
             <Aviso tipo="sucesso" titulo="Você chegou por uma indicação" className="mt-6">
-              {vista
+              {vista?.whatsapp
                 ? "Se a vaga combinar com você, toque em “Chamar a empresa no WhatsApp”."
                 : linkNoSite
                   ? "Se a vaga combinar com você, toque em “Candidatar no site da empresa” para se candidatar lá."

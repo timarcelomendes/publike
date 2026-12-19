@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { MODO_DEMO } from "@/lib/config";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { UUID } from "@/lib/validacao";
@@ -9,7 +10,7 @@ import { UUID } from "@/lib/validacao";
 export type FonteDaVaga = { handle: string; link: string; codigo: string };
 
 /** O @ da página, o link do post e o código que a empresa manda para assumir a vaga. */
-export async function fonteDaVaga(anuncioId: string): Promise<FonteDaVaga | null> {
+export const fonteDaVaga = cache(async (anuncioId: string): Promise<FonteDaVaga | null> => {
   if (MODO_DEMO || !UUID.test(anuncioId)) return null;
   try {
     const { data, error } = await (await criarClienteServidor())
@@ -24,4 +25,4 @@ export async function fonteDaVaga(anuncioId: string): Promise<FonteDaVaga | null
     console.error("Publike: a fonte da vaga não veio:", e);
     return null;
   }
-}
+});
