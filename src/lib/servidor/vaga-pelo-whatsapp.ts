@@ -1169,7 +1169,16 @@ export const botoesDoEmailCorrigido = (certo: string, escrito: string) => [
 export const PAYLOAD_EMAIL = /^a:email:(.{3,200})$/;
 
 /** O e-mail escrito na conversa: o link de confirmar vai para ele (servidor_whatsapp_email_da_conta). */
-export async function registrarEmailDaConta(banco: ClienteBanco, chave: string, conversa: string, email: string) {
+export async function registrarEmailDaConta(
+  banco: ClienteBanco,
+  chave: string,
+  conversa: string,
+  email: string,
+  /** quem procura trabalho (o lembrete do currículo pede o e-mail, migração 20280205120000): o texto fala das vagas */
+  procura = false,
+) {
+  const avisos = procura ? "as vagas que combinam com você" : "os avisos dos candidatos";
+  const exemplo = procura ? "maria@gmail.com" : "contato@suaempresa.com.br";
   const { data, error } = await banco.rpc("servidor_whatsapp_email_da_conta", {
     p_chave: chave,
     p_conversa: conversa,
@@ -1183,17 +1192,19 @@ export async function registrarEmailDaConta(banco: ClienteBanco, chave: string, 
   const em = `*${r.email ?? email}*`;
   switch (r.situacao) {
     case "mandado":
-      return `Mandei um link para ${em}. Abra o e-mail e toque em *Confirmar e-mail*: a partir daí, os avisos dos candidatos chegam também por lá. Se não chegar em alguns minutos, olhe o spam ou a pasta Promoções.`;
+      return `Mandei um link para ${em}. Abra o e-mail e toque em *Confirmar e-mail*: a partir daí, ${avisos} chegam também por lá. Se não chegar em alguns minutos, olhe o spam ou a pasta Promoções.`;
     case "ja_tem":
-      return `Sua conta já tem o e-mail ${em}: os avisos dos candidatos já chegam por lá. Para trocar, é em Meu perfil › E-mail de login.`;
+      return `Sua conta já tem o e-mail ${em}: ${avisos} já chegam por lá. Para trocar, é em Meu perfil › E-mail de login.`;
     case "de_outra":
       return `O e-mail ${em} já é de outra conta no Publike. Se é seu, entre com ele no site. Se preferir, é só ${MARCA_DO_EMAIL} com outro e-mail.`;
     case "limite":
       return "Já mandei alguns links hoje. Confira a caixa de entrada (e o spam) ou tente de novo amanhã.";
     case "sem_conta":
-      return "Ainda não achei uma conta do Publike com este WhatsApp. Quando você publicar uma vaga por aqui, eu crio a conta e guardo o e-mail.";
+      return procura
+        ? "Ainda não achei uma conta do Publike com este WhatsApp. Quando você fizer o seu currículo, eu crio a conta e você coloca o e-mail nela."
+        : "Ainda não achei uma conta do Publike com este WhatsApp. Quando você publicar uma vaga por aqui, eu crio a conta e guardo o e-mail.";
     default:
-      return `Esse e-mail não parece certo. Pode ${MARCA_DO_EMAIL} de novo? Por exemplo, contato@suaempresa.com.br.`;
+      return `Esse e-mail não parece certo. Pode ${MARCA_DO_EMAIL} de novo? Por exemplo, ${exemplo}.`;
   }
 }
 

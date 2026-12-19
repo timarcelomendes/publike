@@ -13,6 +13,7 @@ import { VagasQueCombinamAgora } from "@/components/home/combinam";
 import { AvisarBusca } from "@/components/explorar/avisar-busca";
 import { FormCurriculo } from "@/components/form-curriculo";
 import { AceiteWhatsapp } from "@/components/whatsapp/aceite-whatsapp";
+import { TrocarEmail } from "@/components/trocar-email";
 import { meuWhatsapp } from "@/lib/acoes/whatsapp";
 import { Aviso, Container, Esqueleto } from "@/components/ui/basicos";
 import { MENSAGEM_DEMO, MODO_DEMO } from "@/lib/config";
@@ -430,6 +431,10 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/perfil/cur
             esconderSeAceito
           />
         </div>
+      )}
+      {/* quem entrou pelo celular e não tem e-mail: o currículo pede (19/12/2026), para as vagas chegarem por lá */}
+      {curriculo && !usuario.email && usuario.papel === "dono" && (
+        <TrocarEmail atual={null} pendente={null} confirmado={false} noCurriculo />
       )}
       {primeiro(sp.apagado) === "1" && (
         <Aviso tipo="info" titulo="Currículo apagado">

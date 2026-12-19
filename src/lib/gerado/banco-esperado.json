@@ -539,7 +539,8 @@
   "20280203110000_combinam_com_a_empresa_da_vista",
   "20280203120000_curriculo_na_vaga_vista",
   "20280204120000_vistas_nas_curtidas",
-  "20280204130000_vista_pelo_robo"
+  "20280204130000_vista_pelo_robo",
+  "20280205120000_lembrete_do_curriculo_para_quem_procura"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -1875,6 +1876,7 @@
   "c|privado.lembretes_de_curriculo.criado_em": "0d502ae88a",
   "c|privado.lembretes_de_curriculo.falhou": "00bdf2fb04",
   "c|privado.lembretes_de_curriculo.mandado_em": "de599dc94b",
+  "c|privado.lembretes_de_curriculo.procurou": "8966ae6046",
   "c|privado.liberacoes_avisadas.avisado_em": "0d502ae88a",
   "c|privado.liberacoes_avisadas.conta_id": "80d056fc62",
   "c|privado.liberacoes_avisadas.funcionalidade": "0d83f26402",
@@ -4988,7 +4990,7 @@
   "f|public.servidor_lembrar_respostas(p_chave text)": "bdeacbebc3",
   "f|public.servidor_lembrete_de_curriculo_mandado(p_chave text, p_conversa text, p_falhou text)": "ae50c0729a",
   "f|public.servidor_lembrete_documentos(p_chave text)": "cf00eb46cb",
-  "f|public.servidor_lembretes_de_curriculo(p_chave text, p_limite integer, p_agora boolean)": "e754c31c89",
+  "f|public.servidor_lembretes_de_curriculo(p_chave text, p_limite integer, p_agora boolean)": "34dfc10687",
   "f|public.servidor_lembretes_entrevista(p_chave text, p_agora timestamp with time zone)": "8e28648a0c",
   "f|public.servidor_liberar_contatos_parados(p_chave text)": "9f372e3a70",
   "f|public.servidor_limpar_avaliacoes(p_chave text)": "dbf18c4898",

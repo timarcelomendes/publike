@@ -94,6 +94,24 @@ async function main() {
   conferir(v.PAYLOAD_EMAIL.exec(bt[0].id)?.[1] === "ana@gmail.com", "o botão leva o e-mail certo");
   conferir(v.pedidoDoEmail().includes(v.MARCA_DO_EMAIL) && v.pedidoDoEmail(false).includes(v.MARCA_DO_EMAIL), "o pedido tem a marca");
   conferir(!v.pedidoDoEmail(false).includes("por aqui"), "sem os avisos pelo WhatsApp, não promete por aqui");
+  // quem procura trabalho (o lembrete do currículo pede o e-mail, migração 20280205120000): os textos falam das vagas
+  const bancoDoEmail = (r: unknown) => ({ rpc: async () => ({ data: r, error: null }) }) as never;
+  const comEmail = (r: unknown, email: string, procura?: boolean) =>
+    v.registrarEmailDaConta(bancoDoEmail(r), "k", "c", email, procura);
+  const mandado = await comEmail({ situacao: "mandado", email: "ana@gmail.com" }, "ana@gmail.com", true);
+  conferir(
+    mandado.includes("as vagas que combinam com você") && !mandado.includes("candidatos"),
+    "procura: o link fala das vagas",
+    mandado,
+  );
+  const daEmpresa = await comEmail({ situacao: "mandado", email: "a@b.com" }, "a@b.com");
+  conferir(daEmpresa.includes("os avisos dos candidatos"), "quem contrata: os candidatos, como antes", daEmpresa);
+  const semConta = await comEmail({ situacao: "sem_conta" }, "ana@gmail.com", true);
+  conferir(
+    semConta.includes("currículo") && !semConta.includes("publicar uma vaga"),
+    "procura sem conta: o currículo",
+    semConta,
+  );
 
   // o motivo da vaga do lote que não saiu (26/11/2026: "nesses casos, o ideal é informar o motivo")
   const pw = await import("../src/lib/servidor/publicar-no-whatsapp");

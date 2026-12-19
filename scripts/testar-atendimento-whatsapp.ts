@@ -4147,6 +4147,22 @@ async function main() {
       "lembrete do currículo: sem nome, sem vaga e sem os botões",
       sem,
     );
+    // quem só procurou vagas, sem candidatura, e a conta sem e-mail (migração 20280205120000)
+    const procurou = a.textoDoLembreteDeCurriculo("Ana Paula Souza", null, true, false, {
+      candidatou: false,
+      pedirEmail: true,
+    });
+    conferir(
+      procurou.startsWith("Oi, Ana! 😊 Para as empresas te chamarem, falta o seu currículo") &&
+        !procurou.includes("candidatura") &&
+        procurou.includes("*Fazer meu currículo*") &&
+        procurou.includes("escrever seu e-mail aqui") &&
+        procurou.length < 1024,
+      "lembrete de quem só procurou: o currículo e o pedido do e-mail",
+      procurou,
+    );
+    const comEmail = a.textoDoLembreteDeCurriculo("Ana", "Auxiliar fiscal", true, false, { candidatou: true });
+    conferir(!comEmail.includes("e-mail"), "a conta com e-mail: sem o pedido", comEmail);
   }
 
   // a resposta automática da empresa (migração 20271119120000): o texto

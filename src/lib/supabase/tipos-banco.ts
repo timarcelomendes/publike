@@ -3405,7 +3405,15 @@ export type Database = {
       };
       servidor_lembretes_de_curriculo: {
         Args: { p_chave: string; p_limite?: number; p_agora?: boolean };
-        Returns: { conversa: string; numero: string; nome: string | null; anuncio_id: string | null; titulo: string | null }[];
+        Returns: {
+          conversa: string;
+          numero: string;
+          nome: string | null;
+          anuncio_id: string | null;
+          titulo: string | null;
+          candidatou: boolean;
+          sem_email: boolean;
+        }[];
       };
       servidor_lembrete_de_curriculo_mandado: {
         Args: { p_chave: string; p_conversa: string; p_falhou: string | null };

@@ -3094,15 +3094,19 @@ export async function atenderConversa(
       .slice(-3)
       .some((x) => x.texto.includes(MARCA_DO_EMAIL));
     const escrito = !m.payload && pediu && !midias.some(Boolean) ? emailEscrito(textos.join(" ")) : null;
-    if (doBotao) return saida(await registrarEmailDaConta(banco, chave, e.chave, doBotao), { perfil: "contratar" });
+    // quem procura trabalho (o lembrete do currículo pede o e-mail, migração 20280205120000) continua no perfil dela
+    const procura = e.perfil === "trabalho";
+    const perfilDoEmail = procura ? "trabalho" : "contratar";
+    if (doBotao)
+      return saida(await registrarEmailDaConta(banco, chave, e.chave, doBotao, procura), { perfil: perfilDoEmail });
     if (escrito) {
       const certo = emailCorrigido(escrito);
       if (certo && certo !== escrito)
         return saida(`Confere: o e-mail é *${certo}*? Você escreveu *${escrito}*.`, {
-          perfil: "contratar",
+          perfil: perfilDoEmail,
           botoes: botoesDoEmailCorrigido(certo, escrito),
         });
-      return saida(await registrarEmailDaConta(banco, chave, e.chave, escrito), { perfil: "contratar" });
+      return saida(await registrarEmailDaConta(banco, chave, e.chave, escrito, procura), { perfil: perfilDoEmail });
     }
   }
   const semPerfil = !e.perfil;
@@ -5360,16 +5364,31 @@ export async function aceitePelaConversa(
  * candidato fica bem ciente de que a candidatura dele não será válida sem o currículo?". Em 30 dias, 172 candidaturas
  * aceitas esperavam o currículo, e nenhuma pessoa mandou; o lembrete dizia "já está com a empresa").
  */
-export function textoDoLembreteDeCurriculo(nome: string | null, vaga: string | null, comBotoes: boolean, pede = false) {
+export function textoDoLembreteDeCurriculo(
+  nome: string | null,
+  vaga: string | null,
+  comBotoes: boolean,
+  pede = false,
+  /**
+   * migração 20280205120000: `candidatou` false é quem só procurou vagas (sem candidatura); `pedirEmail`, a conta sem
+   * e-mail (a pergunta vai no fim, com o "escrever seu e-mail aqui" que o atendimento reconhece)
+   */
+  extra: { candidatou?: boolean; pedirEmail?: boolean } = {},
+) {
   const oi = primeiroNome(nome) ? `Oi, ${primeiroNome(nome)}! 😊` : "Oi! 😊";
   const qual = vaga ? ` para *${vaga}*` : "";
   const como = comBotoes
     ? DOIS_CAMINHOS_DO_CURRICULO
     : "Já tem o seu pronto? Mande aqui o PDF ou uma foto de cada página. Ainda não tem? Toque em *Enviar meu currículo* para fazer pelo site, em poucos minutos.";
+  const email = extra.pedirEmail
+    ? `\n\n📧 E quer receber as vagas também por e-mail? É só ${MARCA_DO_EMAIL} (por exemplo, maria@gmail.com).`
+    : "";
+  if (extra.candidatou === false)
+    return `${oi} Para as empresas te chamarem, falta o seu currículo: com ele, elas veem o que você já fez, e você se candidata às vagas com um toque.\n\n${comBotoes ? como : `📄 ${como}`}${email}`;
   if (pede)
     // o interesse sem currículo (04/12/2026, migração 20271212120000): ainda não é candidatura
-    return `${oi} O seu interesse${vaga ? ` na vaga de *${vaga}*` : ""} *ainda não é candidatura*: essa vaga pede currículo. A empresa pode te chamar, mas com o currículo vira candidatura na hora.\n\n${comBotoes ? como : `📄 ${como}`}`;
-  return `${oi} A sua candidatura${qual} já está com a empresa.\n\n*A empresa escolhe pelo currículo:* sem ele, ela vê só o seu nome, e quem mostra que já fez o trabalho é chamado primeiro.\n\n${comBotoes ? como : `📄 ${como}`}`;
+    return `${oi} O seu interesse${vaga ? ` na vaga de *${vaga}*` : ""} *ainda não é candidatura*: essa vaga pede currículo. A empresa pode te chamar, mas com o currículo vira candidatura na hora.\n\n${comBotoes ? como : `📄 ${como}`}${email}`;
+  return `${oi} A sua candidatura${qual} já está com a empresa.\n\n*A empresa escolhe pelo currículo:* sem ele, ela vê só o seu nome, e quem mostra que já fez o trabalho é chamado primeiro.\n\n${comBotoes ? como : `📄 ${como}`}${email}`;
 }
 
 export type LembretesDeCurriculo = { enviados: number; falhas: number; motivo?: string };
@@ -5393,6 +5412,9 @@ export async function enviarLembretesDeCurriculo(limite = 20): Promise<Lembretes
     nome: string | null;
     anuncio_id: string | null;
     titulo: string | null;
+    /** migração 20280205120000 (sem ela, não vem: a candidatura de sempre, sem o e-mail) */
+    candidatou?: boolean;
+    sem_email?: boolean;
   }[];
   // as vagas que pedem currículo: o lembrete diz que a candidatura está parada
   const ids = [...new Set(lembretes.map((l) => l.anuncio_id).filter((x): x is string => Boolean(x)))];
@@ -5409,7 +5431,10 @@ export async function enviarLembretesDeCurriculo(limite = 20): Promise<Lembretes
       chave,
       l.conversa,
       l.numero,
-      textoDoLembreteDeCurriculo(l.nome, l.titulo, comBotoes, Boolean(l.anuncio_id && pedem.has(l.anuncio_id))),
+      textoDoLembreteDeCurriculo(l.nome, l.titulo, comBotoes, Boolean(l.anuncio_id && pedem.has(l.anuncio_id)), {
+        candidatou: l.candidatou !== false,
+        pedirEmail: l.sem_email === true,
+      }),
       comBotoes ? null : LINKS.enviarCurriculo,
       comBotoes ? BOTOES_DO_CURRICULO : undefined,
     );
