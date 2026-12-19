@@ -3470,6 +3470,15 @@ async function main() {
     paraCandidatar = { ligado: true, ok: false, erro: "site", titulo: "Cozinheira" };
     r = await rodar("Cozinheira", { perfil: "trabalho", historico: [] }, { payload: `c:quero:${id}` });
     conferir(botao(r.msgs[0]) === "Ver a vaga" && corpo(r.msgs[0]).includes("site da empresa"), "a vaga do site da empresa", r.msgs[0]);
+    // a vaga vista no Instagram (migração 20280204130000): pelo WhatsApp da empresa, com o currículo junto
+    paraCandidatar = { ligado: true, ok: false, erro: "vista", titulo: "Cozinheira" };
+    r = await rodar("Cozinheira", { perfil: "trabalho", historico: [] }, { payload: `c:quero:${id}` });
+    conferir(
+      botao(r.msgs[0]) === "Ver a vaga" && corpo(r.msgs[0]).includes("Chamar a empresa no WhatsApp") &&
+        !corpo(r.msgs[0]).includes("site da empresa"),
+      "a vaga vista no Instagram",
+      r.msgs[0],
+    );
     // a recusa do banco (o limite do dia): a mensagem dele
     paraCandidatar = { ligado: true, ok: true, titulo: "Cozinheira", perguntas: [], conta: { existe: true, tipo: "pessoa" } };
     resultadoCandidatar = { ok: false, erro: "limite", mensagem: "Você curtiu bastante coisa hoje. Tente de novo amanhã." };

@@ -537,7 +537,9 @@
   "20280201120000_caixa_ate_pirenopolis_e_pontalina",
   "20280202120000_empresa_da_vaga_vista",
   "20280203110000_combinam_com_a_empresa_da_vista",
-  "20280203120000_curriculo_na_vaga_vista"
+  "20280203120000_curriculo_na_vaga_vista",
+  "20280204120000_vistas_nas_curtidas",
+  "20280204130000_vista_pelo_robo"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -4643,6 +4645,7 @@
   "f|public.modelos_dos_recados(p_ids uuid[])": "24e8e7a1d3",
   "f|public.moderacao_curtidas(p_desde timestamp with time zone)": "7dd8ed645e",
   "f|public.moderacao_historico(p_dias integer, p_limite integer)": "0512d001a8",
+  "f|public.moderacao_idas_as_vagas_vistas(p_desde timestamp with time zone)": "0cd0b2b347",
   "f|public.moderar_anuncio(p_anuncio uuid, p_decisao text, p_nota text)": "f62c3ec882",
   "f|public.moderar_avaliacao(p_avaliacao bigint, p_parte text, p_decisao text)": "862ec2514f",
   "f|public.moderar_comentario(p_comentario uuid, p_decisao text, p_nota text)": "a3cd72a767",
@@ -5153,7 +5156,7 @@
   "f|public.servidor_whatsapp_teto(p_chave text, p_conversa text)": "f140cc2418",
   "f|public.servidor_whatsapp_tokens_do_lote(p_chave text, p_conversa text, p_token text)": "2b22650440",
   "f|public.servidor_whatsapp_vaga_da_candidatura(p_chave text, p_conversa text)": "2651d85a47",
-  "f|public.servidor_whatsapp_vaga_para_candidatar(p_chave text, p_conversa text, p_anuncio uuid)": "6410164b19",
+  "f|public.servidor_whatsapp_vaga_para_candidatar(p_chave text, p_conversa text, p_anuncio uuid)": "86d946c5a0",
   "f|public.servidor_whatsapp_vaga_para_publicar(p_chave text, p_conversa text, p_token text)": "2302775611",
   "f|public.servidor_whatsapp_vaga_publicada(p_chave text, p_token text)": "b67c91fc4b",
   "f|public.servidor_whatsapp_vagas_config(p_chave text)": "ac74ee91ea",

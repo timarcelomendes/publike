@@ -306,6 +306,12 @@ function respostaDoErro(erro: string | undefined, titulo: string | undefined, an
       return { texto: `A vaga de ${vaga} já foi preenchida. 😕 ${OUTRAS_VAGAS}` };
     case "site":
       return { texto: `A vaga de ${vaga} recebe os candidatos no site da empresa. Toque em *Ver a vaga* para se candidatar por lá.`, botao: verAVaga };
+    // a vaga vista no Instagram (migração 20280204130000): pelo WhatsApp da empresa, com o currículo junto pela vaga
+    case "vista":
+      return {
+        texto: `A vaga de ${vaga} é de uma empresa que divulgou no Instagram: você fala direto com ela, no WhatsApp dela. Toque em *Ver a vaga* e depois em *Chamar a empresa no WhatsApp*. A mensagem já vai pronta, e dá para mandar o seu currículo junto.`,
+        botao: verAVaga,
+      };
     case "propria":
       return { texto: "Essa vaga é sua. 😊 Para ver quem se candidatou, entre no Publike." };
     case "tipo":
