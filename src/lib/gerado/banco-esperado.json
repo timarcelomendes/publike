@@ -541,7 +541,8 @@
   "20280204120000_vistas_nas_curtidas",
   "20280204130000_vista_pelo_robo",
   "20280205120000_lembrete_do_curriculo_para_quem_procura",
-  "20280205130000_vaga_vista_com_link"
+  "20280205130000_vaga_vista_com_link",
+  "20280206120000_vagas_vistas_com_o_site"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -4243,7 +4244,7 @@
   "f|public.admin_uso_recursos_pagos(p_dias integer)": "a4e4d423ec",
   "f|public.admin_usuario(p_id uuid)": "c364350ade",
   "f|public.admin_vagas_para_impulso(p_busca text, p_tipo text, p_conta uuid)": "0196728f8a",
-  "f|public.admin_vagas_vistas()": "7c9e99dfc0",
+  "f|public.admin_vagas_vistas()": "a44797fcc8",
   "f|public.admin_vagas_vistas_empresa(p_anuncio uuid, p_empresa text)": "b82c69a772",
   "f|public.admin_vagas_vistas_fonte(p_handle text, p_cidade text, p_ativa boolean)": "54b8912d7b",
   "f|public.admin_vagas_vistas_liberar(p_id bigint)": "d2c361c45e",
