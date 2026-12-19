@@ -125,6 +125,17 @@ export function QuadroNoSite({
     ir();
   }
 
+  /** Sem conta, na vaga vista: entrar e voltar para a mesma vaga, com o "Mandar o meu currículo junto" já marcado. */
+  function entrarParaMandar() {
+    const proximo = `/anuncio/${anuncioId}`;
+    const abriu = pedirEntrar({
+      proximo,
+      titulo: "Entre para mandar o currículo junto",
+      texto: "Depois de entrar, você volta para esta vaga e a mensagem do WhatsApp já leva o link do seu currículo.",
+    });
+    if (!abriu) router.push(`/entrar?next=${encodeURIComponent(proximo)}`);
+  }
+
   function entrar() {
     const proximo = `/anuncio/${anuncioId}?avisar_area=1`;
     const abriu = pedirEntrar({
@@ -211,6 +222,22 @@ export function QuadroNoSite({
                 </span>
               </span>
             </label>
+          )}
+          {whatsapp && !logado && (
+            <p className="flex items-start gap-2 text-body-sm text-ink-muted">
+              <FileText aria-hidden className="mt-0.5 size-4 shrink-0" />
+              <span>
+                Tem currículo no Publike?{" "}
+                <button
+                  type="button"
+                  onClick={entrarParaMandar}
+                  className="font-semibold text-ink underline underline-offset-2"
+                >
+                  Entre para mandar junto
+                </button>
+                : a mensagem leva o link do seu currículo.
+              </span>
+            </p>
           )}
           {whatsapp && logado && temCurriculo === false && (
             <p className="flex items-start gap-2 text-body-sm text-ink-muted">
