@@ -152,7 +152,7 @@ function Item({
           <div className="flex min-w-0 flex-col gap-1.5">
             {dados.anuncio.curtidas && <FaixaDeCurtidas item={dados.anuncio} usuarioId={d.usuarioId} />}
             {!dados.anuncio.curtidas && dados.anuncio.visitas ? (
-              <FaixaDeVisitas visitas={dados.anuncio.visitas} />
+              <FaixaDeVisitas visitas={dados.anuncio.visitas} agora={d.agora} />
             ) : null}
             <TicketDaVaga
               item={dados.anuncio}

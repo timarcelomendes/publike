@@ -542,7 +542,8 @@
   "20280204130000_vista_pelo_robo",
   "20280205120000_lembrete_do_curriculo_para_quem_procura",
   "20280205130000_vaga_vista_com_link",
-  "20280206120000_vagas_vistas_com_o_site"
+  "20280206120000_vagas_vistas_com_o_site",
+  "20280206130000_visitas_e_chamadas_na_linha"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -5216,7 +5217,7 @@
   "f|public.video_vencidos(p_limite integer)": "7bac983dbe",
   "f|public.video_ver_pergunta(p_id uuid, p_pergunta text)": "10c4e8a701",
   "f|public.vincular_email_do_link(p_token text, p_email text)": "027aea9462",
-  "f|public.visitas_das_vagas(p_ids uuid[])": "ce756a54ef",
+  "f|public.visitas_das_vagas(p_ids uuid[])": "3f3e694d9e",
   "f|public.whatsapp_da_conta()": "78727f19c2",
   "f|public.whatsapp_pedido_aceitar(p_token text)": "6b167d60c6",
   "f|public.whatsapp_pedido_ver(p_token text)": "8c0dc45396",

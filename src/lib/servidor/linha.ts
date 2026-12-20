@@ -163,7 +163,7 @@ export type AnuncioNaLinha = {
   /** quantas pessoas curtiram a vaga e quantas viraram match (só os números; quem curtiu nunca aparece) */
   curtidas?: { total: number; matches: number; ultima: string } | null;
   /** quantas vezes a vaga sem curtir (no site da empresa, vista no Instagram) foi aberta: a prova de que é vista */
-  visitas?: number | null;
+  visitas?: VisitasDaVaga | null;
   /** quantos comentários no ar a vaga tem e o último (o feed mostra e abre a conversa ali mesmo) */
   comentarios?: ResumoComentarios;
 };
@@ -190,17 +190,35 @@ export async function curtidasDasVagas(ids: string[]): Promise<Map<string, Curti
 const VISITAS_PARA_MOSTRAR = 5;
 
 /**
- * Quantas vezes as vagas foram abertas (migração 20280131120000; sem ela, nada). Só as que passam de
- * VISITAS_PARA_MOSTRAR.
+ * Quantas vezes a vaga foi aberta, quando foi a última, e quantas pessoas tocaram em chamar a empresa (o WhatsApp da
+ * vaga vista ou o site; migração 20280206130000).
  */
-export async function visitasDasVagas(ids: string[]): Promise<Map<string, number>> {
+export type VisitasDaVaga = { total: number; ultimaEm: string | null; chamaram: number; peloWhatsapp: boolean };
+
+/**
+ * As visitas das vagas (migração 20280131120000; sem ela, nada). Só as que passam de VISITAS_PARA_MOSTRAR.
+ */
+export async function visitasDasVagas(ids: string[]): Promise<Map<string, VisitasDaVaga>> {
   if (!ids.length) return new Map();
   const { data, error } = await (await criarClienteServidor()).rpc("visitas_das_vagas", { p_ids: ids.slice(0, 200) });
   if (error) {
     if (error.code !== "PGRST202") console.error(`Publike: falha ao contar as visitas das vagas: ${error.message}`);
     return new Map();
   }
-  return new Map((data ?? []).filter((l) => l.visitas >= VISITAS_PARA_MOSTRAR).map((l) => [l.anuncio_id, l.visitas]));
+  return new Map(
+    (data ?? [])
+      .filter((l) => l.visitas >= VISITAS_PARA_MOSTRAR)
+      .map((l) => [
+        l.anuncio_id,
+        // antes da migração 20280206130000, só o número
+        {
+          total: l.visitas,
+          ultimaEm: l.ultima_em ?? null,
+          chamaram: l.chamaram ?? 0,
+          peloWhatsapp: Boolean(l.pelo_whatsapp),
+        },
+      ]),
+  );
 }
 
 /** As respostas de quem publicou, uma por vaga, dos últimos 7 dias (migração 20270324120000; sem ela, nada). */
@@ -517,7 +535,7 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
       aba === "tudo"
         ? respostasDasVagas(vagasDaLinha).catch(() => [] as RespostaNoFeed[])
         : Promise.resolve([] as RespostaNoFeed[]),
-      visitasDasVagas(vagasSemCurtir).catch(() => new Map<string, number>()),
+      visitasDasVagas(vagasSemCurtir).catch(() => new Map<string, VisitasDaVaga>()),
     ]);
 
   const itens: ItemDaLinha<DadoDaLinha>[] = anuncios.map((a) => ({

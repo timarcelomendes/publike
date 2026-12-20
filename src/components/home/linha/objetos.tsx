@@ -21,13 +21,21 @@ import { candidaturaNoSite } from "@/lib/candidatura";
 import { nomeBeneficio } from "@/lib/constantes";
 import { caminhoConversa } from "@/lib/conversas";
 import { deslocamentoCurto } from "@/lib/deslocamento";
-import { formatarDistancia, formatarLugar, formatarNumero, linkWhatsApp, rotuloModalidade, urlDaFotoTrabalho } from "@/lib/formato";
+import {
+  formatarDistancia,
+  formatarLugar,
+  formatarNumero,
+  linkWhatsApp,
+  rotuloModalidade,
+  tempoRelativo,
+  urlDaFotoTrabalho,
+} from "@/lib/formato";
 import { linkDoMatch, mensagemComLink } from "@/lib/link-do-match";
 import { BENEFICIO_CURTO, valorEmDuas } from "@/lib/valor-do-tiquete";
 import { SEM_COMENTARIOS, type RespostaNoFeed } from "@/lib/comentarios";
 import { selosVisiveis } from "@/lib/selos";
 import type { Conquista } from "@/lib/conquistas";
-import type { AnuncioNaLinha } from "@/lib/servidor/linha";
+import type { AnuncioNaLinha, VisitasDaVaga } from "@/lib/servidor/linha";
 import type { Match } from "@/lib/tipos";
 import { NotaDoProfissional } from "../../avaliacoes";
 import { ComentariosNaJanela, ComentariosNoFeed } from "../../anuncio/comentarios-no-feed";
@@ -544,14 +552,33 @@ export function FaixaDeCurtidas({ item, usuarioId }: { item: AnuncioNaLinha; usu
 
 /**
  * Em cima da vaga sem curtir (no site da empresa, vista no Instagram): quantas vezes ela foi aberta, a prova
- * de que as pessoas estão olhando (o lugar das curtidas). Só a partir de 5 (linha.ts).
+ * de que as pessoas estão olhando (o lugar das curtidas), quando foi a última e quantas pessoas já chamaram a empresa
+ * (19/12/2026). Só a partir de 5 visualizações (linha.ts).
  */
-export function FaixaDeVisitas({ visitas }: { visitas: number }) {
+export function FaixaDeVisitas({ visitas, agora }: { visitas: VisitasDaVaga; agora: number }) {
   return (
     <p className="flex items-start gap-1.5 px-1 text-body-sm text-ink">
       <Eye aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-muted" />
       <span className="min-w-0">
-        <b className="font-semibold tabular-nums">{visitas.toLocaleString("pt-BR")} visualizações</b> desta vaga
+        <b className="font-semibold tabular-nums">{visitas.total.toLocaleString("pt-BR")} visualizações</b> desta vaga
+        {visitas.ultimaEm ? (
+          <span className="text-ink-muted">, vista por último {tempoRelativo(visitas.ultimaEm, agora)}</span>
+        ) : null}
+        {visitas.chamaram > 0 ? (
+          <>
+            {" · "}
+            <b className="font-semibold tabular-nums">
+              {visitas.chamaram === 1 ? "1 pessoa" : `${visitas.chamaram.toLocaleString("pt-BR")} pessoas`}
+            </b>{" "}
+            {visitas.peloWhatsapp
+              ? visitas.chamaram === 1
+                ? "chamou no WhatsApp"
+                : "chamaram no WhatsApp"
+              : visitas.chamaram === 1
+                ? "foi ao site da empresa"
+                : "foram ao site da empresa"}
+          </>
+        ) : null}
       </span>
     </p>
   );
