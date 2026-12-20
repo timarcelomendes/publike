@@ -11,7 +11,7 @@ import {
   resolverPedidoDaVagaVista,
   salvarEmpresaDaVagaVista,
   salvarFonteDeVagas,
-  salvarSiteDaVagaVista,
+  salvarContatoDaVagaVista,
   tirarVagaVistaPeloAdmin,
 } from "@/lib/acoes/admin-vagas-vistas";
 import { lerHandle, lerLinkDaVagaDoPost, lerLinkDoPost, lerWhatsappDoPost } from "@/lib/candidatura";
@@ -132,28 +132,43 @@ export function EditarEmpresaDaVagaVista({ id, empresa }: { id: string; empresa:
   );
 }
 
-/** O link da vaga no site da empresa, na vaga vista com WhatsApp (o post que dá os dois; migração 20280207120000). */
-export function EditarSiteDaVagaVista({ id, site }: { id: string; site: string | null }) {
+/** O WhatsApp e o link da vaga de uma vaga vista já publicada (o post que dá os dois; migração 20280207130000). */
+export function EditarContatoDaVagaVista({
+  id,
+  whatsapp,
+  site,
+}: {
+  id: string;
+  whatsapp: string | null;
+  site: string | null;
+}) {
   const router = useRouter();
   const [aberto, setAberto] = useState(false);
-  const [nome, setNome] = useState(site ?? "");
+  const [zap, setZap] = useState(whatsapp ? formatarTelefone(whatsapp) : "");
+  const [link, setLink] = useState(site ?? "");
   const [erro, setErro] = useState<string | null>(null);
   const [indo, iniciar] = useTransition();
   const campo = useId();
+  const voltar = () => {
+    setZap(whatsapp ? formatarTelefone(whatsapp) : "");
+    setLink(site ?? "");
+    setErro(null);
+    setAberto(false);
+  };
   if (!aberto)
     return (
       <button type="button" className={classesBotao("fantasma", "sm")} onClick={() => setAberto(true)}>
-        {site ? "Editar link do site" : "Pôr link do site"}
+        Editar WhatsApp e link
       </button>
     );
   return (
     <form
-      className="flex w-full flex-col gap-2 sm:flex-row sm:items-end"
+      className="flex w-full flex-col gap-2"
       onSubmit={(e) => {
         e.preventDefault();
         iniciar(async () => {
           setErro(null);
-          const r = await chamarAcao(() => salvarSiteDaVagaVista(id, nome));
+          const r = await chamarAcao(() => salvarContatoDaVagaVista(id, zap, link));
           if (r.ok) {
             setAberto(false);
             router.refresh();
@@ -161,32 +176,43 @@ export function EditarSiteDaVagaVista({ id, site }: { id: string; site: string |
         });
       }}
     >
-      <Campo rotulo="Link da vaga no site da empresa" nome={campo} erro={erro ?? undefined}>
-        <input
-          id={campo}
-          value={nome}
-          onChange={(e) => setNome(e.target.value)}
-          maxLength={500}
-          inputMode="url"
-          autoFocus
-          placeholder="empresa.com.br/vagas (vazio tira)"
-          className={`${classesEntrada} sm:min-w-72`}
-        />
-      </Campo>
+      <p className="text-body-sm text-ink-muted">
+        Se o post dá os dois, preencha os dois: a vaga mostra o botão do WhatsApp e o do site.
+      </p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Campo rotulo="WhatsApp do post" nome={`${campo}-zap`}>
+          <input
+            id={`${campo}-zap`}
+            value={zap}
+            onChange={(e) => setZap(e.target.value)}
+            inputMode="tel"
+            autoFocus
+            placeholder="(62) 99999-1234"
+            className={classesEntrada}
+          />
+        </Campo>
+        <Campo rotulo="Link da vaga no site da empresa" nome={`${campo}-site`}>
+          <input
+            id={`${campo}-site`}
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            maxLength={500}
+            inputMode="url"
+            placeholder="empresa.com.br/vagas"
+            className={classesEntrada}
+          />
+        </Campo>
+      </div>
+      {erro && (
+        <p role="alert" className="text-body-sm text-danger">
+          {erro}
+        </p>
+      )}
       <div className="flex gap-2">
         <button type="submit" disabled={indo} className={classesBotao("primario", "sm")}>
           Salvar
         </button>
-        <button
-          type="button"
-          disabled={indo}
-          className={classesBotao("fantasma", "sm")}
-          onClick={() => {
-            setNome(site ?? "");
-            setErro(null);
-            setAberto(false);
-          }}
-        >
+        <button type="button" disabled={indo} className={classesBotao("fantasma", "sm")} onClick={voltar}>
           Cancelar
         </button>
       </div>
@@ -340,7 +366,7 @@ export function PublicarVagaVista({
             ) : null}
           </div>
         </Campo>
-        <Campo rotulo="Link da vaga no site (se o post dá)" nome={`${id}-site`} erro={avisos.site ?? undefined}>
+        <Campo rotulo="Link da vaga no site da empresa (se o post dá)" nome={`${id}-site`} erro={avisos.site ?? undefined}>
           {/* o post que manda se candidatar num site: sem WhatsApp, o botão leva para lá; com ele, mostra os dois */}
           <div className="flex gap-2">
             <input

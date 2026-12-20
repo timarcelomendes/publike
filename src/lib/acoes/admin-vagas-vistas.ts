@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { lerHandle, lerLinkDaVagaDoPost } from "@/lib/candidatura";
+import { lerHandle, lerLinkDaVagaDoPost, lerWhatsappDoPost } from "@/lib/candidatura";
 import { clienteAdminOuNulo } from "@/lib/supabase/admin";
 import type { Resultado } from "@/lib/tipos";
 import { UUID } from "@/lib/validacao";
@@ -56,18 +56,30 @@ export async function salvarEmpresaDaVagaVista(anuncioId: string, empresa: strin
   return { ok: true };
 }
 
-/** O link da vaga no site da empresa, na vaga vista com WhatsApp (migração 20280207120000). Vazio tira. */
-export async function salvarSiteDaVagaVista(anuncioId: string, site: string): Promise<Resultado> {
+/**
+ * O WhatsApp e o link da vaga de uma vaga vista já publicada (migração 20280207130000): com WhatsApp, ele é o botão e o
+ * link aparece também; sem, o link é o botão. Um dos dois é preciso.
+ */
+export async function salvarContatoDaVagaVista(anuncioId: string, whatsapp: string, site: string): Promise<Resultado> {
   const c = await clienteAdminOuNulo();
   if (!c) return { ok: false, erro: FORA };
   if (!UUID.test(anuncioId)) return { ok: false, erro: "Vaga não encontrada." };
-  const escrito = String(site ?? "").trim();
-  const link = escrito ? lerLinkDaVagaDoPost(escrito) : "";
+  const zapEscrito = String(whatsapp ?? "").trim();
+  const zap = zapEscrito ? lerWhatsappDoPost(zapEscrito) : "";
+  if (zap === null) return { ok: false, erro: "Escreva o WhatsApp com o DDD, como (62) 99999-1234." };
+  const siteEscrito = String(site ?? "").trim();
+  const link = siteEscrito ? lerLinkDaVagaDoPost(siteEscrito) : "";
   if (link === null) return { ok: false, erro: "Use o endereço do site, como empresa.com.br/vagas." };
-  const { data, error } = await c.rpc("admin_vagas_vistas_site", { p_anuncio: anuncioId, p_site: link });
+  if (!zap && !link) return { ok: false, erro: "Escreva o WhatsApp do post ou o link da vaga." };
+  const { data, error } = await c.rpc("admin_vagas_vistas_contato", {
+    p_anuncio: anuncioId,
+    p_whatsapp: zap,
+    p_site: link,
+  });
   if (error) return { ok: false, erro: error.message };
-  if (!data) return { ok: false, erro: "Só a vaga vista com WhatsApp guarda o link à parte." };
+  if (!data) return { ok: false, erro: "Vaga vista não encontrada." };
   revalidatePath(TELA);
+  revalidatePath("/");
   revalidatePath(`/anuncio/${anuncioId}`);
   return { ok: true };
 }

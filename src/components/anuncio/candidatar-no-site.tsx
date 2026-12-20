@@ -259,21 +259,20 @@ export function QuadroNoSite({
         </div>
       )}
 
+      {/* o post que dá os dois (migração 20280207120000): o site da empresa também, num botão à vista */}
       {whatsapp?.site && (
-        <p className="flex items-start gap-2 text-body-sm">
-          <ExternalLink aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-muted" />
-          <span>
-            Prefere o site?{" "}
-            <a
-              href={linkComOrigem(whatsapp.site)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold text-ink underline underline-offset-2"
-            >
-              Candidatar no site da empresa
-            </a>
-          </span>
-        </p>
+        <div className="flex flex-col gap-1.5">
+          <p className="text-body-sm text-ink-muted">A empresa também recebe candidaturas no site dela:</p>
+          <a
+            href={linkComOrigem(whatsapp.site)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={classesBotao("secundario", "md", "w-full")}
+          >
+            Candidatar no site da empresa
+            <ExternalLink aria-hidden />
+          </a>
+        </div>
       )}
 
       {foi ? (

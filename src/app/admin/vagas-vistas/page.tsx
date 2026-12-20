@@ -8,7 +8,7 @@ import { Secao } from "@/components/admin/ui";
 import {
   AtivarFonte,
   EditarEmpresaDaVagaVista,
-  EditarSiteDaVagaVista,
+  EditarContatoDaVagaVista,
   LiberarNaoPublicar,
   NovaFonte,
   RenovarVagaVista,
@@ -356,7 +356,12 @@ function ListaDeVagas({ vagas, agora }: { vagas: Vaga[]; agora: number }) {
                 <RenovarVagaVista id={v.id} />
                 {v.status === "ativo" && <TirarVagaVista id={v.id} />}
                 <EditarEmpresaDaVagaVista key={v.contratante ?? ""} id={v.id} empresa={v.contratante} />
-                {v.whatsapp && <EditarSiteDaVagaVista key={`site-${v.site ?? ""}`} id={v.id} site={v.site ?? null} />}
+                <EditarContatoDaVagaVista
+                  key={`${v.whatsapp ?? ""}-${v.site ?? ""}`}
+                  id={v.id}
+                  whatsapp={v.whatsapp}
+                  site={v.site ?? null}
+                />
               </div>
             )}
           </li>
