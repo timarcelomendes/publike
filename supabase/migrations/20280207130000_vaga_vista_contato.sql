@@ -40,6 +40,12 @@ update public.anuncios
  where id = '7b9635d1-bee5-4228-a15f-85569a8e641e'
    and link_candidatura = 'https://candidatura.bluetechfilms.com.br/vagas/analista-de-departamento-pessoal-goiania-go';
 
+-- e o nome da empresa, que o post dá (Marcelo, 20/12 16h51)
+update public.anuncios
+   set contratante = 'BlueTech Films'
+ where id = '7b9635d1-bee5-4228-a15f-85569a8e641e'
+   and contratante is null;
+
 notify pgrst, 'reload schema';
 
 select privado.migracao_aplicada('20280207130000_vaga_vista_contato');
