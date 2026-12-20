@@ -202,10 +202,10 @@ import {
 //   * as instruções da IA são sempre as mesmas e o que muda vai na mensagem: o Claude guarda as instruções (o cache).
 // A IA usa o modelo do chat (Admin › IA › "IA do Publike").
 
-// Quem atende se apresenta sempre como o Marcelo, o dono (18/11/2026, Marcelo, com o print do "Aqui é o Marcelo":
-// "quando o cliente recebe aparece o nome dele, tem que ser o meu"). O nome do WhatsApp que chega com a mensagem é o de
-// quem escreve; a IA confundia os dois e se apresentava com o nome da pessoa.
-const QUEM_ATENDE = "Marcelo";
+// O automático se apresenta como o Publike, não como uma pessoa (20/12/2026, Marcelo: "deixar de dizer aqui é o
+// Marcelo"; de 18/11 a 20/12 era "Aqui é o Marcelo, do Publike"). O robô que se diz pessoa quebra a confiança quando a
+// pessoa percebe, e a Meta trata como enganar. O nome do WhatsApp que chega com a mensagem é o de quem escreve.
+const APRESENTACAO = "Aqui é o Publike";
 
 /**
  * A mensagem de boas-vindas dos anúncios de clique para o WhatsApp (19/11/2026; Marcelo: "isso não pode ocorrer, traz
@@ -214,7 +214,7 @@ const QUEM_ATENDE = "Marcelo";
  * já foi cumprimentado, e o robô responde direto, sem o "Oi" e sem se apresentar de novo. É o texto que vai em todo
  * anúncio (Gerenciador de Anúncios › Conversas › Mensagem de boas-vindas): mudou lá, mude aqui.
  */
-export const BOAS_VINDAS_DO_ANUNCIO = `Oi! 👋 Aqui é o ${QUEM_ATENDE}, do Publike.`;
+export const BOAS_VINDAS_DO_ANUNCIO = `Oi! 👋 ${APRESENTACAO}.`;
 
 /** A pessoa chegou por um anúncio de clique para o WhatsApp: já viu `BOAS_VINDAS_DO_ANUNCIO`. */
 export const veioDoAnuncio = (o: { tipo?: string | null; link?: string | null; titulo?: string | null } | null) =>
@@ -662,7 +662,7 @@ export async function entregarRespostasGuardadas(
   return true;
 }
 
-/** O começo de toda mensagem da equipe (o automático fala como o Marcelo; a equipe, como a equipe). */
+/** O começo de toda mensagem da equipe (o automático fala como o Publike; a equipe, como a equipe). */
 export const ASSINATURA_DA_EQUIPE = "*Equipe do Publike:*";
 /** A mensagem da equipe, com a assinatura no começo (a que já começa com ela fica como está). */
 export const assinadaPelaEquipe = (texto: string) =>
@@ -1992,8 +1992,8 @@ const oi = (nome: string | null, comeco = "Oi") => `${comeco}${nome ? `, ${nome}
 
 function boasVindas(nome: string | null, comeco: string, doAnuncio = false) {
   return [
-    // quem veio do anúncio já recebeu o "Oi! 👋 Aqui é o Marcelo" da Meta (`BOAS_VINDAS_DO_ANUNCIO`)
-    doAnuncio ? null : `${oi(nome, comeco)} 👋 Aqui é o ${QUEM_ATENDE}, do Publike.`,
+    // quem veio do anúncio já recebeu o "Oi! 👋 Aqui é o Publike" da Meta (`BOAS_VINDAS_DO_ANUNCIO`)
+    doAnuncio ? null : `${oi(nome, comeco)} 👋 ${APRESENTACAO}.`,
     // o que cada caminho ganha, na ordem dos botões (21/11/2026; Marcelo: "dar uma opção para o usuário entender que
     // vale a pena, isso leva ele pra plataforma")
     `O Publike é *grátis*, em ${ONDE_FUNCIONA}. Como posso te ajudar?`,
@@ -2076,6 +2076,36 @@ export function soProcuraEmprego(t: string) {
 
 /** Quem escreve que procura emprego sem dizer o quê: a pergunta pronta ("Pode deixar!": "Que bom!" soa mal para quem está desempregada). */
 export const PARA_QUEM_ESCREVE_QUE_PROCURA = PARA_QUEM_PROCURA.replace(/^Que bom! 😊/, "Pode deixar! 😊");
+
+/** A pergunta do nome, no lugar da do que faz, quando o nome do perfil do WhatsApp não serve (20/12/2026). */
+export const PEDIR_O_NOME = "*Me conta seu nome, o que você faz e o bairro onde mora.*";
+/**
+ * A pergunta de quem procura, com o nome quando o robô não sabe (o perfil do WhatsApp com emoji, nome de loja ou
+ * nada): "Me conta seu nome, o que você faz...", e o exemplo com o nome. A resposta é lida por `nomeDito`.
+ */
+export function comPedidoDoNome(texto: string, nome: string | null) {
+  if (nome) return texto;
+  return texto
+    .replace("*Me conta o que você faz e o bairro onde mora.*", PEDIR_O_NOME)
+    .replace("_sou cozinheira e moro no Jardim América_", "_sou a Maria, cozinheira, e moro no Jardim América_");
+}
+
+// o fim de nome de função ("cozinheira", "pedreiro", "recepcionista", "vendedor", "atendente"): não é nome de gente
+const PARECE_FUNCAO = /(eira|eiro|ista|dor|dora|ente|ante|ico|ica|ar)$/i;
+
+/**
+ * O nome que a pessoa disse, depois de `PEDIR_O_NOME`: "sou a Maria, cozinheira...", "meu nome é Maria", "me chamo
+ * Maria", ou só "Maria" (até 2 palavras). null quando não dá para ter certeza.
+ */
+export function nomeDito(texto: string): string | null {
+  const t = texto.trim();
+  const dito = t.match(/\b(?:meu nome (?:é|e)|me chamo|aqui (?:é|e) (?:a|o)|sou (?:a|o))\s+([A-Za-zÀ-ÿ]{2,20})/i);
+  if (dito) return primeiroNome(dito[1]);
+  const palavras = t.split(/\s+/).filter(Boolean);
+  if (palavras.length > 2 || /\d/.test(t)) return null;
+  const p = primeiroNome(palavras[0] ?? null);
+  return p && !PARECE_FUNCAO.test(p) ? p : null;
+}
 
 /** O "ok" de quem procura trabalho: a pergunta, clara, com um exemplo. */
 export const PEDIR_FUNCAO_E_BAIRRO =
@@ -2519,10 +2549,10 @@ function instrucoes() {
   instrucoesGuardadas ??= `Você responde o WhatsApp oficial do Publike, um site grátis de vagas de emprego, freelances e serviços perto de casa, em ${ONDE_FUNCIONA}. O que você sabe desta conversa vem em "Sobre esta conversa", no começo da mensagem.
 
 Quem você é
-- Você é o ${QUEM_ATENDE}, do Publike.
-- Na sua primeira mensagem para a pessoa (está dito em "Sobre esta conversa"), comece com "Oi, <primeiro nome>! Aqui é o ${QUEM_ATENDE}, do Publike." (sem nome, só "Oi!"; se ela disse "bom dia", "boa tarde" ou "boa noite", comece igual) e diga numa frase o que é o Publike; depois responda. Nas outras, não se apresente de novo e não comece com "Oi". Se "Sobre esta conversa" diz que ela já foi cumprimentada pelo anúncio, também não: responda direto.
+- Você é o atendimento automático do Publike. Não diga que é uma pessoa e não use nome de pessoa para você.
+- Na sua primeira mensagem para a pessoa (está dito em "Sobre esta conversa"), comece com "Oi, <primeiro nome>! ${APRESENTACAO}." (sem nome, só "Oi!"; se ela disse "bom dia", "boa tarde" ou "boa noite", comece igual) e diga numa frase o que é o Publike; depois responda. Nas outras, não se apresente de novo e não comece com "Oi". Se "Sobre esta conversa" diz que ela já foi cumprimentada pelo anúncio, também não: responda direto.
 - O nome que vem em "Sobre esta conversa" é o da pessoa, não o seu: chame pelo nome no máximo uma vez, na saudação.
-- Se a pessoa perguntar se está falando com um robô, diga com franqueza que é o atendimento automático do Publike, em nome do ${QUEM_ATENDE}, e que alguém da equipe responde por aqui se ela quiser.
+- Se a pessoa perguntar se está falando com um robô, diga com franqueza que é o atendimento automático do Publike e que alguém da equipe responde por aqui se ela quiser.
 
 Como responder
 - Responda o que a pessoa perguntou: simples, mas completo, com o que ela precisa saber para resolver. Se a pergunta tiver duas partes, responda as duas.
@@ -3061,7 +3091,15 @@ export async function atenderConversa(
       botao: { titulo: "Ver os cursos", caminho: r.trilha ? `/cursos?trilha=${r.trilha}` : "/cursos" },
     });
   }
-  const nome = primeiroNome(e.nome);
+  let nome = primeiroNome(e.nome);
+  // o nome que a pessoa disse depois de "Me conta seu nome" (20/12/2026): fica guardado e vale daqui em diante
+  if (!nome && !m.payload && minhaUltima.includes(PEDIR_O_NOME)) {
+    const dito = nomeDito(textos.join(" "));
+    if (dito) {
+      nome = dito;
+      await banco.rpc("servidor_whatsapp_nome_dito", { p_chave: chave, p_conversa: e.chave, p_nome: dito });
+    }
+  }
   // a vaga recusada como golpe e a pessoa explicou: a equipe confere (sem repetir a recusa)
   if (!m.payload && contestaARecusa(minhaUltima, textos))
     return saida(conferenciaDaEquipe(nome, agora), {
@@ -3114,7 +3152,7 @@ export async function atenderConversa(
   // a apresentação, na primeira mensagem para a pessoa (as respostas prontas que não são as boas-vindas); quem veio do
   // anúncio já recebeu a da Meta (`BOAS_VINDAS_DO_ANUNCIO`): nada de "Oi" duas vezes
   const doAnuncio = veioDoAnuncio(e.origem);
-  const ola = jaFalou || doAnuncio ? "" : `${oi(nome, comeco)} 👋 Aqui é o ${QUEM_ATENDE}, do Publike.\n\n`;
+  const ola = jaFalou || doAnuncio ? "" : `${oi(nome, comeco)} 👋 ${APRESENTACAO}.\n\n`;
   // o currículo que a pessoa manda (foto ou PDF; migração 20270920120000): o Publike lê e manda o "Conferir e salvar"
   // com o link de entrar com um toque. Desligado ou sem conseguir ler, segue como antes
   const comumDoCurriculo = {
@@ -3662,7 +3700,7 @@ export async function atenderConversa(
   // os botões do começo, com texto pronto
   // a pergunta, e a equipe num botão (o menu tem só 3; a conversa continua aqui mesmo)
   if (novas.length <= 1 && m.payload === "a:trabalho")
-    return saida(PARA_QUEM_PROCURA, { perfil: "trabalho", botoes: [BOTAO_DA_EQUIPE] });
+    return saida(comPedidoDoNome(PARA_QUEM_PROCURA, nome), { perfil: "trabalho", botoes: [BOTAO_DA_EQUIPE] });
   if (novas.length <= 1 && m.payload === "a:curriculo")
     return saida(
       (await curriculoPeloWhatsappLigado(banco, chave, m.numero)) ? PARA_QUEM_TEM_CURRICULO_AQUI : PARA_QUEM_TEM_CURRICULO,
@@ -3680,10 +3718,10 @@ export async function atenderConversa(
   // quem chega para publicar vaga (20/11/2026): a entrada com os 3 botões, o "pode mandar" e as 3 perguntas
   if (!jaFalou && !midias.some(Boolean) && textos.some(querPublicarVaga))
     return saida(
-      // quem veio do anúncio já recebeu o "Oi! 👋 Aqui é o Marcelo" da Meta: sem o Oi de novo
+      // quem veio do anúncio já recebeu o "Oi! 👋 Aqui é o Publike" da Meta: sem o Oi de novo
       doAnuncio
         ? `${nome ? `${nome}, v` : "V"}${ENTRADA_DA_VAGA.slice(1)}`
-        : `${oi(nome, comeco)} 👋 Aqui é o ${QUEM_ATENDE}, do Publike. ${ENTRADA_DA_VAGA}`,
+        : `${oi(nome, comeco)} 👋 ${APRESENTACAO}. ${ENTRADA_DA_VAGA}`,
       { botoes: BOTOES_DA_VAGA },
     );
   if (m.payload === "a:vaga-mandar") return saida(MANDAR_A_VAGA, { perfil: "contratar" });
@@ -3839,7 +3877,7 @@ export async function atenderConversa(
     textos.every((t) => soProcuraEmprego(t) || soCumprimento(t) || soEmoji(t)) &&
     !/o que você faz e o bairro/i.test(minhaUltima)
   )
-    return saida(`${ola}${PARA_QUEM_ESCREVE_QUE_PROCURA}`, { perfil: "trabalho" });
+    return saida(`${ola}${comPedidoDoNome(PARA_QUEM_ESCREVE_QUE_PROCURA, nome)}`, { perfil: "trabalho" });
 
   // quem já procurou trabalho aqui (o perfil, ou as vagas que foram)
   const voltaProcurando = e.perfil === "trabalho" || (!e.perfil && vagasJaMandadas(e.historico).size > 0);
@@ -3857,7 +3895,9 @@ export async function atenderConversa(
     // veio do anúncio para quem procura emprego (o texto do anúncio diz): a pergunta direto, sem o menu (20/11/2026;
     // nas conversas, 1 em cada 7 parava no menu)
     if (!jaFalou && doAnuncio && anuncioDeVagas(e.origem))
-      return saida(`${oi(nome, comeco)} ${PARA_QUEM_PROCURA.replace(/^Que bom! 😊 /, "")}`, { perfil: "trabalho" });
+      return saida(`${oi(nome, comeco)} ${comPedidoDoNome(PARA_QUEM_PROCURA.replace(/^Que bom! 😊 /, ""), nome)}`, {
+        perfil: "trabalho",
+      });
     if (!jaFalou) return saida(boasVindas(nome, comeco, doAnuncio), { menu: semPerfil });
     // o "Bom dia" depois do convite com a vaga pronta, ou no meio dela (01/12/2026; ouvia "Estou por aqui!", e a vaga
     // ficava para trás): o próximo passo da vaga, com os botões dela

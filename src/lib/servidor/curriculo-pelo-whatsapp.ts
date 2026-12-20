@@ -116,7 +116,7 @@ export async function seguirCurriculoPeloWhatsapp(p: {
   modelo: () => Promise<string | null>;
   saida: Saida;
   enviarArquivo: EnviarArquivo;
-  /** o "Oi, Fulana! 👋 Aqui é o Marcelo, do Publike." da primeira mensagem */
+  /** o "Oi, Fulana! 👋 Aqui é o Publike." da primeira mensagem */
   ola: string;
   agora: Date;
   /** o currículo pronto que chegou no meio da conversa (foto ou PDF): lê e, se der, manda a prévia */

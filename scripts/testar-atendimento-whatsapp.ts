@@ -226,6 +226,19 @@ async function main() {
   conferir(a.codigoDaMeta("79680 é seu código do Instagram. Não compartilhe."), "o código da Meta");
   conferir(a.primeiroNome("~Raphael") === "Raphael", "~Raphael vira Raphael");
   conferir(a.primeiroNome("Loja do Zé") === null, "Loja do Zé não é nome de gente");
+  // o nome dito, depois de "Me conta seu nome" (20/12/2026)
+  conferir(a.nomeDito("sou a Maria, cozinheira, e moro no Jardim América") === "Maria", "“sou a Maria, cozinheira” dá Maria");
+  conferir(a.nomeDito("Meu nome é joana e sou diarista") === "Joana", "“meu nome é joana” dá Joana");
+  conferir(a.nomeDito("Carlos") === "Carlos", "só “Carlos” dá Carlos");
+  conferir(a.nomeDito("cozinheira") === null, "“cozinheira” não é nome");
+  conferir(a.nomeDito("sou cozinheira e moro no Setor Bueno") === null, "“sou cozinheira” não dá nome");
+  conferir(a.nomeDito("Vendedor, Vila Nova") === null, "“Vendedor, Vila Nova” não dá nome");
+  conferir(
+    a.comPedidoDoNome("Oi! *Me conta o que você faz e o bairro onde mora.*", null).includes(a.PEDIR_O_NOME) &&
+      a.comPedidoDoNome("Oi! *Me conta o que você faz e o bairro onde mora.*", "Ana").includes("o que você faz e"),
+    "sem nome, a pergunta pede o nome; com nome, não",
+  );
+  conferir(a.BOAS_VINDAS_DO_ANUNCIO === "Oi! 👋 Aqui é o Publike.", "o anúncio se apresenta como o Publike");
   const bueno = a.lugarDaBusca("", "Setor Bueno");
   conferir(bueno?.cidade === "Goiânia" && bueno.regiao === "Sul", "Setor Bueno fica na Região Sul de Goiânia", bueno);
   conferir(a.lugarDaBusca("Anápolis", "Jundiaí")?.cidade === "Anápolis", "a cidade dita vale");
@@ -586,7 +599,7 @@ async function main() {
   const comBotoes = (t: string) => `${t}\n\n[Botões: Procuro emprego · Tenho currículo · Quero contratar]`;
   const comeco = [
     { de: "pessoa", texto: "Olá" },
-    { de: "robo", texto: comBotoes("Oi, Raphael! 👋 Aqui é o Marcelo, do Publike.") },
+    { de: "robo", texto: comBotoes("Oi, Raphael! 👋 Aqui é o Publike.") },
   ];
   const procurando = [
     ...comeco,
@@ -601,7 +614,7 @@ async function main() {
   conferir(r.msgs[0]?.interactive?.action?.buttons?.length === 3, "boas-vindas com os 3 botões", r.msgs);
   conferir(pedidosIA.length === 0, "boas-vindas sem IA");
   conferir(
-    corpo(r.msgs[0]).startsWith("Oi, Raphael! 👋 Aqui é o Marcelo, do Publike."),
+    corpo(r.msgs[0]).startsWith("Oi, Raphael! 👋 Aqui é o Publike."),
     "chama pelo nome e é o Marcelo",
   );
   conferir(
@@ -609,7 +622,7 @@ async function main() {
     "guarda os botões",
   );
 
-  // 1b. quem veio do anúncio já recebeu a boas-vindas da Meta ("Oi! 👋 Aqui é o Marcelo, do Publike."): o robô não
+  // 1b. quem veio do anúncio já recebeu a boas-vindas da Meta ("Oi! 👋 Aqui é o Publike."): o robô não
   // cumprimenta nem se apresenta de novo (19/11/2026; Marcelo: "isso não pode ocorrer, traz desconfiança")
   const doAnuncio = { tipo: "ad", link: "https://www.instagram.com/reel/x", titulo: "Contratando?", texto: null };
   r = await rodar("Olá! Posso ter mais informações sobre isso?", {
@@ -617,7 +630,7 @@ async function main() {
     historico: [{ de: "pessoa", texto: "Olá! Posso ter mais informações sobre isso?" }],
   });
   conferir(
-    r.msgs.length === 1 && !corpo(r.msgs[0]).includes("Aqui é o Marcelo") && corpo(r.msgs[0]).startsWith("O Publike é"),
+    r.msgs.length === 1 && !corpo(r.msgs[0]).includes("Aqui é o Publike") && corpo(r.msgs[0]).startsWith("O Publike é"),
     "do anúncio: as boas-vindas sem o Oi de novo",
     r.msgs,
   );
@@ -641,7 +654,7 @@ async function main() {
     historico: [{ de: "pessoa", texto: "Olá! Quero publicar uma vaga pelo WhatsApp." }],
   });
   conferir(
-    corpo(r.msgs[0]).startsWith("Oi, Raphael! 👋 Aqui é o Marcelo, do Publike. Vamos colocar sua vaga no ar"),
+    corpo(r.msgs[0]).startsWith("Oi, Raphael! 👋 Aqui é o Publike. Vamos colocar sua vaga no ar"),
     "publicar vaga: sem anúncio, com o Oi e a apresentação",
     corpo(r.msgs[0]),
   );
@@ -744,7 +757,7 @@ async function main() {
       { de: "pessoa", texto: "Oi" },
     ],
   });
-  conferir(r.msgs.length === 1 && corpo(r.msgs[0]).includes("Aqui é o Marcelo"), "dois Oi: uma resposta");
+  conferir(r.msgs.length === 1 && corpo(r.msgs[0]).includes("Aqui é o Publike"), "dois Oi: uma resposta");
 
   // 3. chegou outra mensagem durante a espera: esta deixa a resposta para a mais nova
   ultima = { wamid: "w2", situacao: "robo", perfil: null, historico: [{ de: "pessoa", texto: "Oi" }] };
@@ -953,7 +966,7 @@ async function main() {
     "o áudio entra como texto",
     entradas[0]?.p_texto,
   );
-  conferir(transcricoes > 0 && corpo(r.msgs[0]).includes("Aqui é o Marcelo"), "o áudio de oi recebe as boas-vindas");
+  conferir(transcricoes > 0 && corpo(r.msgs[0]).includes("Aqui é o Publike"), "o áudio de oi recebe as boas-vindas");
   // o áudio que não baixa: pede para escrever
   falharArquivo = true;
   r = await rodar(
@@ -1310,7 +1323,7 @@ async function main() {
   // 20. o "Boa tarde" recebe "Boa tarde"
   r = await rodar("Boa tarde", { historico: [{ de: "pessoa", texto: "Boa tarde" }] });
   conferir(
-    corpo(r.msgs[0]).startsWith("Boa tarde, Raphael! 👋 Aqui é o Marcelo"),
+    corpo(r.msgs[0]).startsWith("Boa tarde, Raphael! 👋 Aqui é o Publike"),
     "Boa tarde: Boa tarde",
     corpo(r.msgs[0]),
   );
@@ -1322,7 +1335,7 @@ async function main() {
   // 21. a foto de quem ainda não disse o que quer: os botões do começo
   r = await rodar("[a pessoa mandou uma foto]", { historico: [{ de: "pessoa", texto: "[a pessoa mandou uma foto]" }] });
   conferir(
-    r.msgs[0]?.interactive?.type === "button" && corpo(r.msgs[0]).startsWith("Oi, Raphael! 👋 Aqui é o Marcelo"),
+    r.msgs[0]?.interactive?.type === "button" && corpo(r.msgs[0]).startsWith("Oi, Raphael! 👋 Aqui é o Publike"),
     "foto sem saber o que quer: apresentação e os botões",
     corpo(r.msgs[0]),
   );
@@ -1344,7 +1357,7 @@ async function main() {
     corpo(r.msgs[0]),
   );
   // a primeira mensagem sem vaga nenhuma leva a apresentação
-  respostaIA = ia("Oi, Raphael! Aqui é o Marcelo, do Publike. Olha as vagas de pedreiro:", {
+  respostaIA = ia("Oi, Raphael! Aqui é o Publike. Olha as vagas de pedreiro:", {
     perfil: "trabalho",
     acao: "buscar_vagas",
     busca: { texto: "pedreiro", categoria: "todas", cidade: "Goiânia", bairro: "" },
@@ -1354,7 +1367,7 @@ async function main() {
   semVagaNenhuma = false;
   conferir(
     corpo(r.msgs[0]).startsWith(
-      "Oi, Raphael! 👋 Aqui é o Marcelo, do Publike.\n\nAgora não achei vaga de pedreiro no ar, nem perto de você nem nas cidades em volta.",
+      "Oi, Raphael! 👋 Aqui é o Publike.\n\nAgora não achei vaga de pedreiro no ar, nem perto de você nem nas cidades em volta.",
     ) &&
       botao(r.msgs[0]) === "Fazer meu currículo" &&
       corpo(r.msgs[0]).includes("deixe o seu *currículo*") &&
@@ -2311,7 +2324,7 @@ async function main() {
     console.log("\n--- currículo, passo 1 ---\n" + corpo(r.msgs[0]) + "\n---");
     // escrito na primeira mensagem: com o Oi
     r = await rodar("não tenho currículo", { historico: [{ de: "pessoa", texto: "não tenho currículo" }] });
-    conferir(corpo(r.msgs[0]).startsWith("Oi, Raphael! 👋 Aqui é o Marcelo, do Publike.") && corpo(r.msgs[0]).includes(M.passo1), "“não tenho currículo” começa, com o Oi", corpo(r.msgs[0]));
+    conferir(corpo(r.msgs[0]).startsWith("Oi, Raphael! 👋 Aqui é o Publike.") && corpo(r.msgs[0]).includes(M.passo1), "“não tenho currículo” começa, com o Oi", corpo(r.msgs[0]));
 
     const p1 = { de: "robo", texto: cv.TEXTOS_DO_CURRICULO.passo1 };
     const relato = "🎤 quero trabalhar de auxiliar de cozinha, trabalhei uns 2 anos numa lanchonete no Campinas e faço salgado pra vender";
@@ -3171,7 +3184,7 @@ async function main() {
       );
       // sem o "?", a pergunta não vira o bairro (depois do convite, só o que mostra que é lugar)
       comVaga(borracheiro);
-      respostaIA = ia("Aqui é o Marcelo, do Publike, um site grátis de vagas de Goiânia.", { perfil: "contratar" });
+      respostaIA = ia("Aqui é o Publike, um site grátis de vagas de Goiânia.", { perfil: "contratar" });
       r = await rodar("Quem é você", depoisDoConvite("Quem é você"));
       conferir(
         !corpo(r.msgs[0]).startsWith("Anotado") && vagasDoLugar[0].rascunho.bairro === "" && vw.MARCA_DO_LUGAR.test(corpo(r.msgs[0])),
@@ -3529,7 +3542,7 @@ async function main() {
     const cw = await import("../src/lib/servidor/candidatar-pelo-whatsapp");
     const procurando3 = [
       { de: "pessoa", texto: "Olá" },
-      { de: "robo", texto: comBotoes("Oi, Raphael! 👋 Aqui é o Marcelo, do Publike.") },
+      { de: "robo", texto: comBotoes("Oi, Raphael! 👋 Aqui é o Publike.") },
       { de: "pessoa", texto: "Procuro trabalho" },
       { de: "robo", texto: "Que bom! Me conta o que você faz e o bairro onde mora." },
     ];

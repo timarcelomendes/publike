@@ -162,7 +162,7 @@ export async function tentarVagaPeloWhatsapp(p: {
   /** as mensagens da pessoa desde a última resposta */
   textos: string[];
   saida: Saida;
-  /** a apresentação, na primeira mensagem para a pessoa ("Oi, Rita! 👋 Aqui é o Marcelo, do Publike.\n\n") */
+  /** a apresentação, na primeira mensagem para a pessoa ("Oi, Rita! 👋 Aqui é o Publike.\n\n") */
   comeco?: string;
   /** o texto da vaga montada nas 3 perguntas ("Montar a vaga comigo"): lê mesmo curto, sem a conferência de "parece vaga" */
   montada?: boolean;
@@ -461,7 +461,7 @@ export async function lugarRespondido(
  * (01/12/2026): a vaga do convite foi a equipe que preparou.
  */
 export const COMECO_DE_NOVO =
-  "Oi! Aqui é o Marcelo, do Publike. A sua vaga ainda não está no ar, e dá para publicar aqui mesmo, sem entrar no site.";
+  "Oi! Aqui é o Publike. A sua vaga ainda não está no ar, e dá para publicar aqui mesmo, sem entrar no site.";
 
 /**
  * A vaga preparada, mandada de novo pela equipe (migração 20270916160000): com o "Sim, publicar" (ou "Sim, publicar
@@ -486,7 +486,7 @@ export async function vagaPreparadaDeNovo(
   const n = lista.length;
   // a vaga de fora de onde o Publike funciona: a explicação, sem o "Sim, publicar"
   const fora = rascunhos.map((v) => foraDoRascunho(v)).find(Boolean);
-  if (fora) return { texto: textoForaDaRegiao(fora, "Oi! Aqui é o Marcelo, do Publike. Pelo que entendi, a vaga que você mandou é em") };
+  if (fora) return { texto: textoForaDaRegiao(fora, "Oi! Aqui é o Publike. Pelo que entendi, a vaga que você mandou é em") };
   const textos = (await configVagasWhatsapp(banco, chave))?.textos ?? {};
   const comCargo = rascunhos.every((v) => (v.titulo ?? "").trim().length >= 5);
   if (comCargo && rascunhos.every(podePublicarAqui)) {

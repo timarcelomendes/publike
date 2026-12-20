@@ -546,7 +546,8 @@
   "20280206130000_visitas_e_chamadas_na_linha",
   "20280207120000_vaga_vista_com_whatsapp_e_site",
   "20280207130000_vaga_vista_contato",
-  "20280207140000_vaga_vista_editar_origem"
+  "20280207140000_vaga_vista_editar_origem",
+  "20280208120000_whatsapp_nome_dito"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -2429,6 +2430,7 @@
   "c|privado.whatsapp_conversas.equipe_lembrada_em": "de599dc94b",
   "c|privado.whatsapp_conversas.gratis_ate": "de599dc94b",
   "c|privado.whatsapp_conversas.nome": "00bdf2fb04",
+  "c|privado.whatsapp_conversas.nome_dito": "00bdf2fb04",
   "c|privado.whatsapp_conversas.numero": "0d83f26402",
   "c|privado.whatsapp_conversas.origem": "99917c76a8",
   "c|privado.whatsapp_conversas.origem_em": "de599dc94b",
@@ -5127,7 +5129,7 @@
   "f|public.servidor_whatsapp_config(p_chave text)": "cb9f87e8e6",
   "f|public.servidor_whatsapp_conta_sem_email(p_chave text, p_conversa text)": "ede840b716",
   "f|public.servidor_whatsapp_contas_do_numero(p_chave text, p_numero text, p_usuario uuid)": "889b4d840c",
-  "f|public.servidor_whatsapp_conversa_entrada(p_chave text, p_numero text, p_texto text, p_nome text, p_origem jsonb, p_payload text, p_wamid text)": "9687d930b1",
+  "f|public.servidor_whatsapp_conversa_entrada(p_chave text, p_numero text, p_texto text, p_nome text, p_origem jsonb, p_payload text, p_wamid text)": "17a383def0",
   "f|public.servidor_whatsapp_conversa_saida(p_chave text, p_conversa text, p_texto text, p_wamid text, p_perfil text, p_equipe boolean, p_motivo text)": "99c2ceac83",
   "f|public.servidor_whatsapp_conversa_ultima(p_chave text, p_conversa text)": "690ad0490f",
   "f|public.servidor_whatsapp_convite_de_fora(p_chave text, p_conversa text, p_anuncio uuid, p_encaminhado uuid)": "d0d873f595",
@@ -5153,6 +5155,7 @@
   "f|public.servidor_whatsapp_midias_da_vez(p_chave text, p_conversa text)": "d223c24efa",
   "f|public.servidor_whatsapp_midias_dispensar(p_chave text, p_conversa text)": "4cf3dfb2cd",
   "f|public.servidor_whatsapp_midias_esperando(p_chave text, p_conversa text)": "b6f24c9bf1",
+  "f|public.servidor_whatsapp_nome_dito(p_chave text, p_conversa text, p_nome text)": "fc6bfcbe81",
   "f|public.servidor_whatsapp_pegar(p_chave text, p_limite integer)": "cc728a4342",
   "f|public.servidor_whatsapp_pergunta_curriculo(p_chave text, p_marcas_vagas text[], p_marca_pergunta text)": "85cf6d1a5a",
   "f|public.servidor_whatsapp_publicar_aqui(p_chave text, p_conversa text, p_token text, p_nome text, p_registro jsonb)": "e03389abd1",

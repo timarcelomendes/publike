@@ -3134,6 +3134,7 @@ export type Database = {
       // O convite publica com um toque e o e-mail da conta do WhatsApp (migração 20271012120000)
       servidor_convite_vaga_whatsapp: { Args: { p_chave: string; p_convite: string; p_numero: string }; Returns: Json };
       servidor_whatsapp_email_da_conta: { Args: { p_chave: string; p_conversa: string; p_email: string }; Returns: Json };
+      servidor_whatsapp_nome_dito: { Args: { p_chave: string; p_conversa: string; p_nome: string }; Returns: boolean };
       servidor_email_a_confirmar: { Args: { p_chave: string; p_token: string; p_usar?: boolean }; Returns: Json };
       servidor_whatsapp_conta_sem_email: { Args: { p_chave: string; p_conversa: string }; Returns: boolean };
       // A entrevista marcada pelo WhatsApp (migração 20271013120000)
