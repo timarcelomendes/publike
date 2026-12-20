@@ -57,9 +57,10 @@ export function QuadroNoSite({
   area: string;
   /**
    * a vaga vista no Instagram (migração 20280130120000): o WhatsApp do post, já com a mensagem pronta, e de quem é a
-   * vaga (a empresa ou o @ da página)
+   * vaga (a empresa ou o @ da página). Com o site: o post também dá o link da vaga no site da empresa (migração
+   * 20280207120000)
    */
-  whatsapp?: { link: string; de: string; funcao: string } | null;
+  whatsapp?: { link: string; de: string; funcao: string; site?: string | null } | null;
   /** quem procura trabalho: se tem currículo no Publike (null: não procura, ou está sem conta) */
   temCurriculo?: boolean | null;
 }) {
@@ -256,6 +257,23 @@ export function QuadroNoSite({
             </p>
           )}
         </div>
+      )}
+
+      {whatsapp?.site && (
+        <p className="flex items-start gap-2 text-body-sm">
+          <ExternalLink aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-muted" />
+          <span>
+            Prefere o site?{" "}
+            <a
+              href={linkComOrigem(whatsapp.site)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-ink underline underline-offset-2"
+            >
+              Candidatar no site da empresa
+            </a>
+          </span>
+        </p>
       )}
 
       {foi ? (

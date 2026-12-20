@@ -7,7 +7,8 @@ import { UUID } from "@/lib/validacao";
 // A vaga vista no Instagram (claude/plano-vagas-vistas-no-instagram.md; migração 20280130120000): de onde veio. Antes
 // da migração, ou com erro, null: a vaga aparece como uma vaga do site da empresa.
 
-export type FonteDaVaga = { handle: string; link: string; codigo: string };
+/** site: o link da vaga no site da empresa que o post também dá, além do WhatsApp (migração 20280207120000) */
+export type FonteDaVaga = { handle: string; link: string; codigo: string; site?: string | null };
 
 /** O @ da página, o link do post e o código que a empresa manda para assumir a vaga. */
 export const fonteDaVaga = cache(async (anuncioId: string): Promise<FonteDaVaga | null> => {

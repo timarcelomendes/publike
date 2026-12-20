@@ -664,7 +664,9 @@ async function DetalheAnuncio({
           logado={usuario !== null}
           idaEm={idaEm}
           area={categoria(anuncio.categoria).nome}
-          whatsapp={vista?.whatsapp ? { link: vista.whatsapp, de: vista.de, funcao: anuncio.titulo } : null}
+          whatsapp={
+            vista?.whatsapp ? { link: vista.whatsapp, de: vista.de, funcao: anuncio.titulo, site: vista.site } : null
+          }
           temCurriculo={temCurriculo}
         />
         {vista && anuncio.status === "ativo" && (

@@ -195,7 +195,7 @@ async function gravarEmNomeDe(
   usuarioId: string,
   formData: FormData,
   /** o que vai junto na vaga, além do formulário (a vaga vista: a fonte e quem contrata) */
-  extra: { fonte_handle?: string; fonte_link?: string; contratante?: string | null } = {},
+  extra: { fonte_handle?: string; fonte_link?: string; fonte_site?: string | null; contratante?: string | null } = {},
 ): Promise<
   | { ok: true; id: string }
   | { ok: false; erro: string; erros?: Record<string, string>; exigencias?: EstadoForm["exigencias"] }
@@ -276,7 +276,11 @@ async function dadosDaVagaVista(
   c: ClienteBanco,
   formData: FormData,
 ): Promise<
-  | { ok: true; conta: string; extra: { fonte_handle: string; fonte_link: string; contratante: string | null } }
+  | {
+      ok: true;
+      conta: string;
+      extra: { fonte_handle: string; fonte_link: string; fonte_site: string | null; contratante: string | null };
+    }
   | { ok: false; erro: string }
 > {
   const { data: painel, error } = await c.rpc("admin_vagas_vistas");
@@ -286,8 +290,9 @@ async function dadosDaVagaVista(
   const handle = lerHandle(String(formData.get("fonte_handle") ?? ""));
   const link = lerLinkDoPost(String(formData.get("fonte_link") ?? ""));
   const zap = lerWhatsappDoPost(String(formData.get("fonte_whatsapp") ?? ""));
-  // o post sem WhatsApp (migração 20280205130000): o link da vaga no site que o post dá
-  const site = zap ? null : lerLinkDaVagaDoPost(String(formData.get("fonte_site") ?? ""));
+  // o link da vaga no site que o post dá: sem WhatsApp, é a candidatura (migração 20280205130000); com ele, vai à
+  // parte, e a vaga mostra os dois (migração 20280207120000)
+  const site = lerLinkDaVagaDoPost(String(formData.get("fonte_site") ?? ""));
   const faltam = [
     handle ? null : "escolha a página de onde veio a vaga",
     link ? null : "cole o link do post (instagram.com/p/...)",
@@ -301,7 +306,11 @@ async function dadosDaVagaVista(
       .slice(0, 120) || null;
   formData.set("candidatura", "site");
   formData.set("link_candidatura", zap ? `https://wa.me/${zap}` : (site as string));
-  return { ok: true, conta, extra: { fonte_handle: handle, fonte_link: link, contratante: empresa } };
+  return {
+    ok: true,
+    conta,
+    extra: { fonte_handle: handle, fonte_link: link, fonte_site: zap ? site : null, contratante: empresa },
+  };
 }
 
 export async function publicarEmNomeDe(

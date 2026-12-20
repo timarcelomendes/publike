@@ -11,6 +11,7 @@ import {
   resolverPedidoDaVagaVista,
   salvarEmpresaDaVagaVista,
   salvarFonteDeVagas,
+  salvarSiteDaVagaVista,
   tirarVagaVistaPeloAdmin,
 } from "@/lib/acoes/admin-vagas-vistas";
 import { lerHandle, lerLinkDaVagaDoPost, lerLinkDoPost, lerWhatsappDoPost } from "@/lib/candidatura";
@@ -120,6 +121,68 @@ export function EditarEmpresaDaVagaVista({ id, empresa }: { id: string; empresa:
           className={classesBotao("fantasma", "sm")}
           onClick={() => {
             setNome(empresa ?? "");
+            setErro(null);
+            setAberto(false);
+          }}
+        >
+          Cancelar
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** O link da vaga no site da empresa, na vaga vista com WhatsApp (o post que dá os dois; migração 20280207120000). */
+export function EditarSiteDaVagaVista({ id, site }: { id: string; site: string | null }) {
+  const router = useRouter();
+  const [aberto, setAberto] = useState(false);
+  const [nome, setNome] = useState(site ?? "");
+  const [erro, setErro] = useState<string | null>(null);
+  const [indo, iniciar] = useTransition();
+  const campo = useId();
+  if (!aberto)
+    return (
+      <button type="button" className={classesBotao("fantasma", "sm")} onClick={() => setAberto(true)}>
+        {site ? "Editar link do site" : "Pôr link do site"}
+      </button>
+    );
+  return (
+    <form
+      className="flex w-full flex-col gap-2 sm:flex-row sm:items-end"
+      onSubmit={(e) => {
+        e.preventDefault();
+        iniciar(async () => {
+          setErro(null);
+          const r = await chamarAcao(() => salvarSiteDaVagaVista(id, nome));
+          if (r.ok) {
+            setAberto(false);
+            router.refresh();
+          } else setErro(r.erro);
+        });
+      }}
+    >
+      <Campo rotulo="Link da vaga no site da empresa" nome={campo} erro={erro ?? undefined}>
+        <input
+          id={campo}
+          value={nome}
+          onChange={(e) => setNome(e.target.value)}
+          maxLength={500}
+          inputMode="url"
+          autoFocus
+          placeholder="empresa.com.br/vagas (vazio tira)"
+          className={`${classesEntrada} sm:min-w-72`}
+        />
+      </Campo>
+      <div className="flex gap-2">
+        <button type="submit" disabled={indo} className={classesBotao("primario", "sm")}>
+          Salvar
+        </button>
+        <button
+          type="button"
+          disabled={indo}
+          className={classesBotao("fantasma", "sm")}
+          onClick={() => {
+            setNome(site ?? "");
             setErro(null);
             setAberto(false);
           }}
@@ -277,8 +340,8 @@ export function PublicarVagaVista({
             ) : null}
           </div>
         </Campo>
-        <Campo rotulo="Link da vaga (se o post não tem WhatsApp)" nome={`${id}-site`} erro={avisos.site ?? undefined}>
-          {/* o post que manda se candidatar num site: o botão da vaga leva para lá */}
+        <Campo rotulo="Link da vaga no site (se o post dá)" nome={`${id}-site`} erro={avisos.site ?? undefined}>
+          {/* o post que manda se candidatar num site: sem WhatsApp, o botão leva para lá; com ele, mostra os dois */}
           <div className="flex gap-2">
             <input
               id={`${id}-site`}
@@ -314,8 +377,8 @@ export function PublicarVagaVista({
         <p className="text-body-sm text-ink-muted sm:col-span-2">
           Mande os prints do post (até 4) em “Importar com a IA”, logo abaixo: a IA preenche a vaga e, se estiverem
           vazios, o WhatsApp, o link e a empresa daqui. A vaga sai pela conta oficial do Publike, fica 7 dias no ar e o
-          botão abre este WhatsApp com a mensagem pronta (sem WhatsApp, leva para o link da vaga). Só os fatos do post
-          vão para a vaga, sem a arte nem o texto dele.
+          botão abre este WhatsApp com a mensagem pronta (sem WhatsApp, leva para o link da vaga; com os dois, mostra os
+          dois). Só os fatos do post vão para a vaga, sem a arte nem o texto dele.
           {lerHandle(post.handle) ? null : " Ponha a página na lista antes de publicar."}
         </p>
       </fieldset>

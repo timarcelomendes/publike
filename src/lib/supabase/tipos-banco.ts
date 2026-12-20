@@ -539,6 +539,8 @@ export type Database = {
           /** vaga vista no Instagram (migração 20280130120000): o @ da página e o link do post */
           fonte_handle?: string | null;
           fonte_link?: string | null;
+          /** migração 20280207120000: o link da vaga no site, além do WhatsApp */
+          fonte_site?: string | null;
           /** migração 20270112120000: a latitude e a longitude de `local`, geradas ao gravar */
           geo_lat: number | null;
           geo_lng: number | null;
@@ -608,6 +610,8 @@ export type Database = {
           link_candidatura?: string | null;
           fonte_handle?: string | null;
           fonte_link?: string | null;
+          /** migração 20280207120000: o link da vaga no site, além do WhatsApp */
+          fonte_site?: string | null;
           preenchida_em?: string | null;
           contratante?: string | null;
           contratante_confidencial?: boolean;
@@ -664,6 +668,8 @@ export type Database = {
           link_candidatura?: string | null;
           fonte_handle?: string | null;
           fonte_link?: string | null;
+          /** migração 20280207120000: o link da vaga no site, além do WhatsApp */
+          fonte_site?: string | null;
           preenchida_em?: string | null;
           contratante?: string | null;
           contratante_confidencial?: boolean;
@@ -5214,7 +5220,7 @@ export type Database = {
       /** a vaga vista no Instagram (migração 20280130120000): o @ da página, o post e o código para assumir */
       fonte_da_vaga: {
         Args: { p_anuncio: string };
-        Returns: { handle: string; link: string; codigo: string }[];
+        Returns: { handle: string; link: string; codigo: string; site: string | null }[];
       };
       tirar_vaga_vista: { Args: { p_anuncio: string; p_motivo?: string | null }; Returns: boolean };
       assumir_vaga_vista: { Args: { p_token: string }; Returns: Json };
@@ -5224,6 +5230,7 @@ export type Database = {
       admin_vagas_vistas_renovar: { Args: { p_anuncio: string }; Returns: boolean };
       // o nome da empresa da vaga vista (20280202120000_empresa_da_vaga_vista)
       admin_vagas_vistas_empresa: { Args: { p_anuncio: string; p_empresa: string }; Returns: boolean };
+      admin_vagas_vistas_site: { Args: { p_anuncio: string; p_site: string }; Returns: boolean };
       admin_vagas_vistas_tirar: { Args: { p_anuncio: string }; Returns: boolean };
       admin_vagas_vistas_liberar: { Args: { p_id: number }; Returns: undefined };
       admin_vagas_vistas_resolver: { Args: { p_id: number }; Returns: undefined };

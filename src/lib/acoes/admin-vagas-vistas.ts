@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { lerHandle } from "@/lib/candidatura";
+import { lerHandle, lerLinkDaVagaDoPost } from "@/lib/candidatura";
 import { clienteAdminOuNulo } from "@/lib/supabase/admin";
 import type { Resultado } from "@/lib/tipos";
 import { UUID } from "@/lib/validacao";
@@ -52,6 +52,22 @@ export async function salvarEmpresaDaVagaVista(anuncioId: string, empresa: strin
   if (!data) return { ok: false, erro: "Vaga vista não encontrada." };
   revalidatePath(TELA);
   revalidatePath("/");
+  revalidatePath(`/anuncio/${anuncioId}`);
+  return { ok: true };
+}
+
+/** O link da vaga no site da empresa, na vaga vista com WhatsApp (migração 20280207120000). Vazio tira. */
+export async function salvarSiteDaVagaVista(anuncioId: string, site: string): Promise<Resultado> {
+  const c = await clienteAdminOuNulo();
+  if (!c) return { ok: false, erro: FORA };
+  if (!UUID.test(anuncioId)) return { ok: false, erro: "Vaga não encontrada." };
+  const escrito = String(site ?? "").trim();
+  const link = escrito ? lerLinkDaVagaDoPost(escrito) : "";
+  if (link === null) return { ok: false, erro: "Use o endereço do site, como empresa.com.br/vagas." };
+  const { data, error } = await c.rpc("admin_vagas_vistas_site", { p_anuncio: anuncioId, p_site: link });
+  if (error) return { ok: false, erro: error.message };
+  if (!data) return { ok: false, erro: "Só a vaga vista com WhatsApp guarda o link à parte." };
+  revalidatePath(TELA);
   revalidatePath(`/anuncio/${anuncioId}`);
   return { ok: true };
 }

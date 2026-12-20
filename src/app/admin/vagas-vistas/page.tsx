@@ -8,6 +8,7 @@ import { Secao } from "@/components/admin/ui";
 import {
   AtivarFonte,
   EditarEmpresaDaVagaVista,
+  EditarSiteDaVagaVista,
   LiberarNaoPublicar,
   NovaFonte,
   RenovarVagaVista,
@@ -335,13 +336,13 @@ function ListaDeVagas({ vagas, agora }: { vagas: Vaga[]; agora: number }) {
                 @{v.handle}
               </a>{" "}
               ·{" "}
-              {v.whatsapp ? (
-                `WhatsApp ${formatarTelefone(v.whatsapp)}`
-              ) : v.site ? (
+              {v.whatsapp ? `WhatsApp ${formatarTelefone(v.whatsapp)}` : null}
+              {v.whatsapp && v.site ? " · " : null}
+              {v.site ? (
                 <a href={v.site} target="_blank" rel="noopener noreferrer" className="underline">
                   Site {nomeDoSite(v.site)}
                 </a>
-              ) : (
+              ) : v.whatsapp ? null : (
                 "Candidatura no site"
               )}
             </p>
@@ -355,6 +356,7 @@ function ListaDeVagas({ vagas, agora }: { vagas: Vaga[]; agora: number }) {
                 <RenovarVagaVista id={v.id} />
                 {v.status === "ativo" && <TirarVagaVista id={v.id} />}
                 <EditarEmpresaDaVagaVista key={v.contratante ?? ""} id={v.id} empresa={v.contratante} />
+                {v.whatsapp && <EditarSiteDaVagaVista key={`site-${v.site ?? ""}`} id={v.id} site={v.site ?? null} />}
               </div>
             )}
           </li>
