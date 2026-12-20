@@ -73,6 +73,8 @@ export type AbaDaLinha = "tudo" | "vaga" | "servico" | "recado";
 
 /** Quantos anúncios a linha busca (do mais novo para o mais antigo). */
 const LIMITE = 120;
+/** Quantos anúncios o mapa do lado mostra no máximo: os da linha e os que passaram do LIMITE. */
+const MAXIMO_NO_MAPA = 600;
 
 /** O que fica guardado da home em `preferencias` (só a pessoa lê). */
 export type PreferenciasDaHome = {
@@ -297,6 +299,11 @@ export type DadosDaLinha = {
    * (sem ele, o mapa ficava vazio). Nas outras abas, null: o mapa usa os itens da linha.
    */
   doMapa: AnuncioResumo[] | null;
+  /**
+   * Os anúncios que passaram dos LIMITE da linha, só para o mapa, com o % de match (20/12/2026: o mapa mostrava "120",
+   * o teto da linha, com umas 180 vagas na região). Até MAXIMO_NO_MAPA, somando a linha.
+   */
+  restoDoMapa: { anuncio: AnuncioResumo; nota: number | null }[];
   marca: number | null;
   /** esta abertura começa uma visita (a anterior foi há mais de 30 min): só aí o topo diz quantas novidades */
   visitaNova: boolean;
@@ -441,7 +448,8 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
       ? Promise.resolve([])
       : relevantes
         ? anunciosParaRelevantes(filtros, agora, local, usuarioId)
-        : buscarAnuncios(filtros, agora, local, usuarioId),
+        : // até 200 (o teto do banco): a linha mostra LIMITE, e o mapa do lado mostra todos (20/12/2026)
+          buscarAnuncios(filtros, agora, local, usuarioId, { tudo: true }),
     usuario && (aba === "tudo" || aba === "vaga") ? quemProcura() : Promise.resolve(null),
     usuario ? listarMatches().catch(() => []) : Promise.resolve([]),
     usuario ? recadosDaLinha(filtros) : Promise.resolve([]),
@@ -521,9 +529,14 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
   // na empresa, Tudo tem as vagas de todos (as das outras empresas com "Ver a vaga") e, dos serviços, só os dela
   // (04/12/2026, Marcelo: "remove apenas serviços")
   const semServicosDosOutros = empresa && aba === "tudo";
-  const anuncios = (
-    semServicosDosOutros ? naOrdem.filter((a) => a.tipo === "vaga" || a.autor_id === usuarioId) : naOrdem
-  ).slice(0, LIMITE);
+  const todosDaLinha = semServicosDosOutros
+    ? naOrdem.filter((a) => a.tipo === "vaga" || a.autor_id === usuarioId)
+    : naOrdem;
+  const anuncios = todosDaLinha.slice(0, LIMITE);
+  const restoDoMapa = todosDaLinha.slice(LIMITE, MAXIMO_NO_MAPA).map((a) => ({
+    anuncio: a,
+    nota: a.tipo === "vaga" && a.minha_curtida !== "match" ? (matches.get(a.id)?.nota ?? null) : null,
+  }));
   // sem conta, todas são de outros (a confidencial vem sem o autor_id: null !== null tirava ela daqui)
   const deOutros = anuncios.filter((a) => a.tipo === "vaga" && (usuarioId === null || a.autor_id !== usuarioId));
   const vagasDaLinha = anuncios.filter((a) => a.tipo === "vaga").map((a) => a.id);
@@ -754,7 +767,8 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
     filtrosDaBusca,
     tempoDe: origemDoTempo(filtros, local),
     itens,
-    doMapa: deTudo ? (await deTudo).slice(0, LIMITE) : null,
+    doMapa: deTudo ? (await deTudo).slice(0, MAXIMO_NO_MAPA) : null,
+    restoDoMapa,
     marca,
     visitaNova,
     novas,
@@ -788,7 +802,7 @@ async function anunciosParaRelevantes(
   usuarioId: string | null,
 ): Promise<AnuncioResumo[]> {
   const [novos, perto, emAlta] = await Promise.all([
-    buscarAnuncios({ ...filtros, ordem: "ultimas" }, agora, local, usuarioId),
+    buscarAnuncios({ ...filtros, ordem: "ultimas" }, agora, local, usuarioId, { tudo: true }),
     buscarAnuncios({ ...filtros, ordem: "perto" }, agora, local, usuarioId).catch(() => []),
     // as mais curtidas e abertas dos últimos 30 dias: a curtida recente conta na ordem da pessoa
     buscarAnuncios({ ...filtros, ordem: "relevantes" }, agora, local, usuarioId).catch(() => []),
@@ -906,6 +920,7 @@ export function mapaDaLinha(d: DadosDaLinha): { pontos: PontoMapa[]; origem: Ori
   }
   // na aba Recados: as vagas e os serviços de perto (a linha só tem recados)
   for (const a of d.doMapa ?? []) pontos.push(pontoDoMapa(a, null, d.tempoDe));
+  for (const r of d.restoDoMapa ?? []) pontos.push(pontoDoMapa(r.anuncio, r.nota, d.tempoDe));
   const f = d.filtros;
   const origem: OrigemMapa =
     d.tempoDe === "casa"
