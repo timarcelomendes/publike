@@ -9,6 +9,7 @@ import {
   AtivarFonte,
   EditarEmpresaDaVagaVista,
   EditarContatoDaVagaVista,
+  EditarOrigemDaVagaVista,
   LiberarNaoPublicar,
   NovaFonte,
   RenovarVagaVista,
@@ -201,14 +202,14 @@ async function Conteudo({ aba, publicada, publicadas }: { aba: Aba; publicada: s
               : "Ponha as páginas na lista, na aba Páginas, e publique a primeira."}
           </Vazio>
         ) : (
-          <ListaDeVagas vagas={noAr} agora={agora} />
+          <ListaDeVagas vagas={noAr} agora={agora} paginas={ativas.map((f) => f.handle)} />
         ))}
 
       {aba === "encerradas" &&
         (encerradas.length === 0 ? (
           <p className="text-body-sm text-ink-muted">Nenhuma vaga vista saiu do ar ainda.</p>
         ) : (
-          <ListaDeVagas vagas={encerradas} agora={agora} />
+          <ListaDeVagas vagas={encerradas} agora={agora} paginas={ativas.map((f) => f.handle)} />
         ))}
 
       {aba === "pedidos" && (
@@ -314,7 +315,7 @@ async function Conteudo({ aba, publicada, publicadas }: { aba: Aba; publicada: s
   );
 }
 
-function ListaDeVagas({ vagas, agora }: { vagas: Vaga[]; agora: number }) {
+function ListaDeVagas({ vagas, agora, paginas }: { vagas: Vaga[]; agora: number; paginas: string[] }) {
   return (
     <ul className="flex flex-col gap-3">
       {vagas.map((v) => {
@@ -356,6 +357,13 @@ function ListaDeVagas({ vagas, agora }: { vagas: Vaga[]; agora: number }) {
                 <RenovarVagaVista id={v.id} />
                 {v.status === "ativo" && <TirarVagaVista id={v.id} />}
                 <EditarEmpresaDaVagaVista key={v.contratante ?? ""} id={v.id} empresa={v.contratante} />
+                <EditarOrigemDaVagaVista
+                  key={`${v.handle}-${v.link}`}
+                  id={v.id}
+                  handle={v.handle}
+                  link={v.link}
+                  paginas={paginas}
+                />
                 <EditarContatoDaVagaVista
                   key={`${v.whatsapp ?? ""}-${v.site ?? ""}`}
                   id={v.id}

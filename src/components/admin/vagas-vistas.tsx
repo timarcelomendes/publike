@@ -11,6 +11,7 @@ import {
   resolverPedidoDaVagaVista,
   salvarEmpresaDaVagaVista,
   salvarFonteDeVagas,
+  salvarOrigemDaVagaVista,
   salvarContatoDaVagaVista,
   tirarVagaVistaPeloAdmin,
 } from "@/lib/acoes/admin-vagas-vistas";
@@ -199,6 +200,96 @@ export function EditarContatoDaVagaVista({
             maxLength={500}
             inputMode="url"
             placeholder="empresa.com.br/vagas"
+            className={classesEntrada}
+          />
+        </Campo>
+      </div>
+      {erro && (
+        <p role="alert" className="text-body-sm text-danger">
+          {erro}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <button type="submit" disabled={indo} className={classesBotao("primario", "sm")}>
+          Salvar
+        </button>
+        <button type="button" disabled={indo} className={classesBotao("fantasma", "sm")} onClick={voltar}>
+          Cancelar
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** A página e o post de uma vaga vista já publicada (escolheu a página errada; migração 20280207140000). */
+export function EditarOrigemDaVagaVista({
+  id,
+  handle,
+  link,
+  paginas,
+}: {
+  id: string;
+  handle: string;
+  link: string;
+  paginas: string[];
+}) {
+  const router = useRouter();
+  const [aberto, setAberto] = useState(false);
+  const [pagina, setPagina] = useState(handle);
+  const [post, setPost] = useState(link);
+  const [erro, setErro] = useState<string | null>(null);
+  const [indo, iniciar] = useTransition();
+  const campo = useId();
+  const voltar = () => {
+    setPagina(handle);
+    setPost(link);
+    setErro(null);
+    setAberto(false);
+  };
+  if (!aberto)
+    return (
+      <button type="button" className={classesBotao("fantasma", "sm")} onClick={() => setAberto(true)}>
+        Editar página e post
+      </button>
+    );
+  const opcoes = paginas.includes(handle) ? paginas : [handle, ...paginas];
+  return (
+    <form
+      className="flex w-full flex-col gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        iniciar(async () => {
+          setErro(null);
+          const r = await chamarAcao(() => salvarOrigemDaVagaVista(id, pagina, post));
+          if (r.ok) {
+            setAberto(false);
+            router.refresh();
+          } else setErro(r.erro);
+        });
+      }}
+    >
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Campo rotulo="Página" nome={`${campo}-pagina`}>
+          <select
+            id={`${campo}-pagina`}
+            value={pagina}
+            onChange={(e) => setPagina(e.target.value)}
+            className={classesEntrada}
+          >
+            {opcoes.map((h) => (
+              <option key={h} value={h}>
+                @{h}
+              </option>
+            ))}
+          </select>
+        </Campo>
+        <Campo rotulo="Link do post" nome={`${campo}-post`}>
+          <input
+            id={`${campo}-post`}
+            value={post}
+            onChange={(e) => setPost(e.target.value)}
+            inputMode="url"
+            placeholder="instagram.com/p/..."
             className={classesEntrada}
           />
         </Campo>

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { lerHandle, lerLinkDaVagaDoPost, lerWhatsappDoPost } from "@/lib/candidatura";
+import { lerHandle, lerLinkDaVagaDoPost, lerLinkDoPost, lerWhatsappDoPost } from "@/lib/candidatura";
 import { clienteAdminOuNulo } from "@/lib/supabase/admin";
 import type { Resultado } from "@/lib/tipos";
 import { UUID } from "@/lib/validacao";
@@ -80,6 +80,27 @@ export async function salvarContatoDaVagaVista(anuncioId: string, whatsapp: stri
   if (!data) return { ok: false, erro: "Vaga vista não encontrada." };
   revalidatePath(TELA);
   revalidatePath("/");
+  revalidatePath(`/anuncio/${anuncioId}`);
+  return { ok: true };
+}
+
+/** A página e o post de uma vaga vista já publicada (migração 20280207140000): a página tem de estar na lista. */
+export async function salvarOrigemDaVagaVista(anuncioId: string, handle: string, link: string): Promise<Resultado> {
+  const c = await clienteAdminOuNulo();
+  if (!c) return { ok: false, erro: FORA };
+  if (!UUID.test(anuncioId)) return { ok: false, erro: "Vaga não encontrada." };
+  const pagina = lerHandle(String(handle ?? ""));
+  const post = lerLinkDoPost(String(link ?? ""));
+  if (!pagina) return { ok: false, erro: "Escolha a página." };
+  if (!post) return { ok: false, erro: "Cole o link do post (instagram.com/p/...)." };
+  const { data, error } = await c.rpc("admin_vagas_vistas_origem", {
+    p_anuncio: anuncioId,
+    p_handle: pagina,
+    p_link: post,
+  });
+  if (error) return { ok: false, erro: error.message };
+  if (!data) return { ok: false, erro: "Vaga vista não encontrada." };
+  revalidatePath(TELA);
   revalidatePath(`/anuncio/${anuncioId}`);
   return { ok: true };
 }
