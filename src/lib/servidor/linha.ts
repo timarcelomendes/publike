@@ -135,9 +135,21 @@ export const preferenciasDaHome = cache(async (): Promise<PreferenciasDaHome> =>
   }
 });
 
-/** O começo da descrição numa linha só (o cartão corta em 2 linhas). */
-const resumoDe = (texto: string | null | undefined) =>
-  texto ? semMarcacao(texto).replace(/\s+/g, " ").trim().slice(0, 240) || null : null;
+/**
+ * O começo da descrição numa linha só (o cartão corta em 2 linhas). Pula o cabeçalho que a vaga colada traz em cima
+ * ("VAGA DE EMPREGO", o cargo em maiúsculas, "Goiânia – GO | Meio período", "R$ 1.800,00"; 20/12/2026): começa na
+ * primeira frase de verdade.
+ */
+const resumoDe = (texto: string | null | undefined) => {
+  if (!texto) return null;
+  const linhas = semMarcacao(texto)
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const frase = (l: string) => l !== l.toUpperCase() && (l.length >= 60 || (l.length >= 25 && /[.!?]$/.test(l)));
+  const i = linhas.findIndex(frase);
+  return (i > 0 ? linhas.slice(i) : linhas).join(" ").replace(/\s+/g, " ").trim().slice(0, 240) || null;
+};
 
 /** A descrição dos serviços da linha (a busca não traz; as vagas já vêm com os requisitos). */
 async function descricoesDosServicos(ids: string[]): Promise<Map<string, string>> {
