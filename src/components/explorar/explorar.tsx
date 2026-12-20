@@ -1,3 +1,4 @@
+import { logoNoCartao } from "@/lib/candidatura";
 import { SEM_COMENTARIOS, type ResumoComentarios } from "@/lib/comentarios";
 import { BellPlus, GraduationCap, MapPinned, Percent, SearchX, Store } from "lucide-react";
 import Link from "next/link";
@@ -578,7 +579,7 @@ export async function Explorar({
         cartoes={anuncios.slice(0, todosOsCartoes ? undefined : CARTOES_NA_PAGINA).map((a) => (
           <Fragment key={a.id}>
             <CardAnuncio
-              anuncio={{ ...a, autor_foto: (a.autor_id ? (logos[a.autor_id] ?? null) : null) }}
+              anuncio={{ ...a, autor_foto: logoNoCartao(a, logos) }}
               agora={agora}
               // só olhando (empresa vendo como pessoa), nenhum cartão é "meu"
               usuarioId={usuario ? (soOlhar ? "so-olhar" : usuario.id) : null}
@@ -838,7 +839,7 @@ export async function Explorar({
   // o quadro no alto da lista (só com vaga impulsionada que passou no filtro)
   const quadro = destaques.quadro.length ? (
     <QuadroDeImpulsionadas
-      vagas={destaques.quadro.map((a) => ({ ...a, autor_foto: (a.autor_id ? (logos[a.autor_id] ?? null) : null) }))}
+      vagas={destaques.quadro.map((a) => ({ ...a, autor_foto: logoNoCartao(a, logos) }))}
       codigos={impulsionadas}
       agora={agora}
       usuarioId={usuario ? (soOlhar ? "so-olhar" : usuario.id) : null}

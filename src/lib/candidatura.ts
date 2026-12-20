@@ -193,3 +193,15 @@ export function lerLinkDaVagaDoPost(valor: string | null | undefined): string | 
     return null;
   }
 }
+
+/**
+ * O logo de quem publicou, para o cartão. A vaga vista no Instagram (buscar_anuncios dá candidatura "whatsapp") sai pela
+ * conta do Publike: no lugar do logo do Publike, null, e o cartão mostra as iniciais da empresa do post (20/12/2026).
+ */
+export function logoNoCartao(
+  a: { autor_id: string | null; candidatura?: string | null },
+  logos: Readonly<Record<string, string | null | undefined>>,
+): string | null {
+  if (!a.autor_id || a.candidatura === "whatsapp") return null;
+  return logos[a.autor_id] ?? null;
+}

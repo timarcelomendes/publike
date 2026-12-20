@@ -1,4 +1,5 @@
 import "server-only";
+import { logoNoCartao } from "@/lib/candidatura";
 import type { Conquista, ConquistaPendente, PerguntaDeResposta } from "@/lib/conquistas";
 import { conquistasDaLinha, conquistasPendentes, perguntasDeResposta } from "@/lib/servidor/conquistas";
 import { SEM_COMENTARIOS, type RespostaNoFeed, type ResumoComentarios } from "@/lib/comentarios";
@@ -557,7 +558,8 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
     dados: {
       anuncio: {
         anuncio: a,
-        foto: a.autor_id ? (logos[a.autor_id] ?? null) : null,
+        // a vista no Instagram sai pela conta do Publike: no lugar do logo do Publike, as iniciais da empresa do post
+        foto: logoNoCartao(a, logos),
         match: matches.get(a.id) ?? null,
         // a vista no Instagram é da conta do Publike: o "responde em" seria o do Publike, não o da empresa do post
         resposta:

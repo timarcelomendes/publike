@@ -43,6 +43,7 @@ import { UUID } from "./validacao";
 import { perguntasDoBanco, respostasDoBanco, type Pergunta, type Respostas } from "./vaga-extra";
 import { situacaoDoBanco, type SituacaoContinua } from "./vaga-continua";
 import { selosDoBanco, situacaoDosSelosDoBanco, type Selos, type SituacaoDosSelos } from "./selos";
+import { logoNoCartao } from "@/lib/candidatura";
 import { comFuncaoDasVagas } from "./servidor/funcoes-pelo-contexto";
 
 // Leituras do banco usadas pelas páginas (sempre no servidor).
@@ -1184,7 +1185,7 @@ export async function listarVagasParaDescobrir(): Promise<VagaDescobrir[]> {
   const diretas = new Set((extras ?? []).filter((e) => e.contato_direto).map((e) => e.id));
   return vagas
     .filter((v) => !fora.has(v.id))
-    .map((v) => ({ ...v, autor_foto: logos[v.autor_id] ?? null, contato_direto: diretas.has(v.id) }));
+    .map((v) => ({ ...v, autor_foto: logoNoCartao(v, logos), contato_direto: diretas.has(v.id) }));
 }
 
 /** "O que você procura?" de quem está logado. */

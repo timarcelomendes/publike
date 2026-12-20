@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { logoNoCartao } from "@/lib/candidatura";
 import { MODO_DEMO } from "@/lib/config";
 import * as demo from "@/lib/demo";
 import { FILTROS_PADRAO } from "@/lib/filtros";
@@ -57,7 +58,7 @@ async function anunciosDaPraca(tipo: TipoAnuncio, cidadeDaPraca: string): Promis
   }
   const lista = data ?? [];
   const logos = await fotosDosAutores(lista.map((a) => a.autor_id));
-  return lista.map((a) => ({ ...a, autor_foto: logos[a.autor_id] ?? null }));
+  return lista.map((a) => ({ ...a, autor_foto: logoNoCartao(a, logos) }));
 }
 
 /** Uma vaga do quadro: desde quando vale o impulso e o código dele (o cartão leva à vaga com ele). */
