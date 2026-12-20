@@ -147,11 +147,11 @@ function Item({
       ) : (
         <>
           {dados.anuncio.curtidas ? <No icone={Heart} tipo="curtidas" /> : <No icone={Briefcase} tipo="vaga" />}
-          {/* a vaga: quantas curtiram (em cima, quando as pessoas estão curtindo; na vaga sem curtir, quantas vezes foi
-              aberta), o tíquete e, embaixo, os comentários (abrem ali mesmo) e o Indicar */}
+          {/* a vaga: quantas curtiram (em cima, quando as pessoas estão curtindo), quantas vezes foi aberta (em todas,
+              a partir de 5; 20/12/2026), o tíquete e, embaixo, os comentários (abrem ali mesmo) e o Indicar */}
           <div className="flex min-w-0 flex-col gap-1.5">
             {dados.anuncio.curtidas && <FaixaDeCurtidas item={dados.anuncio} usuarioId={d.usuarioId} />}
-            {!dados.anuncio.curtidas && dados.anuncio.visitas ? (
+            {dados.anuncio.visitas ? (
               <FaixaDeVisitas visitas={dados.anuncio.visitas} agora={d.agora} />
             ) : null}
             <TicketDaVaga

@@ -51,7 +51,6 @@ import { agoraDaRequisicao } from "@/lib/tempo";
 import type { AnuncioResumo, Match, MeuPerfil } from "@/lib/tipos";
 import type { Resposta } from "@/lib/resposta";
 import { semResposta } from "@/lib/vaga-continua";
-import { candidaturaNoSite } from "@/lib/candidatura";
 import { temSelos } from "@/lib/selos";
 import type { OrigemMapa, PontoMapa } from "@/components/mapa/mapa-anuncios";
 import { deslocamentoProvavel } from "@/lib/deslocamento";
@@ -528,8 +527,8 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
   const deOutros = anuncios.filter((a) => a.tipo === "vaga" && (usuarioId === null || a.autor_id !== usuarioId));
   const vagasDaLinha = anuncios.filter((a) => a.tipo === "vaga").map((a) => a.id);
   // o que os cartões mostram, mais as curtidas (em Recentes) e as respostas aos comentários: numa ida só (eram três)
-  // as vagas sem curtir (no site da empresa, vistas no Instagram): quantas vezes foram abertas, no lugar das curtidas
-  const vagasSemCurtir = anuncios.filter((a) => a.tipo === "vaga" && candidaturaNoSite(a)).map((a) => a.id);
+  // quantas vezes as vagas foram abertas: no lugar das curtidas, nas sem curtir (no site da empresa, vistas no
+  // Instagram), e também nas normais (Marcelo, 20/12/2026)
   const [resposta, salvas, logos, textosDosServicos, comentarios, curtidasDosCartoes, respostasNoFeed, visitas] =
     await Promise.all([
       respostaDaOrdem
@@ -548,7 +547,7 @@ export const dadosDaLinha = cache(async (chave: string): Promise<DadosDaLinha> =
       aba === "tudo"
         ? respostasDasVagas(vagasDaLinha).catch(() => [] as RespostaNoFeed[])
         : Promise.resolve([] as RespostaNoFeed[]),
-      visitasDasVagas(vagasSemCurtir).catch(() => new Map<string, VisitasDaVaga>()),
+      visitasDasVagas(vagasDaLinha).catch(() => new Map<string, VisitasDaVaga>()),
     ]);
 
   const itens: ItemDaLinha<DadoDaLinha>[] = anuncios.map((a) => ({
