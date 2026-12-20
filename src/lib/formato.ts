@@ -308,3 +308,28 @@ export function formatarNumero(n: number) {
 export function plural(n: number, singular: string, varios: string) {
   return `${formatarNumero(n)} ${n === 1 ? singular : varios}`;
 }
+
+/**
+ * O texto colado de outro lugar com a formatação dele (20/12/2026, EFA Varejista: "# VAGA DE EMPREGO # ... **Goiânia –
+ * GO** ## R$ 1.800,00 ---"): sem os # dos títulos, os ** e __ do negrito e as linhas de ---; o * ou - do começo da
+ * linha vira "•". O resto fica como está.
+ */
+export function semMarcacao(texto: string): string {
+  return texto
+    .split("\n")
+    .map((linha) => {
+      if (/^\s*([-*_=])(\s*\1){2,}\s*$/.test(linha)) return "";
+      return linha
+        .replace(/^(\s*)#{1,6}\s+/, "$1")
+        .replace(/\s+#{1,6}\s*$/, "")
+        .replace(/\s#{1,6}\s/g, " · ")
+        .replace(/\s(-{3,}|\*{3,}|_{3,})(\s|$)/g, " ")
+        .replace(/(\*\*|__)(\S(?:.*?\S)?)\1/g, "$2")
+        .replace(/\*\*|__/g, "")
+        .replace(/^(\s*)[*-]\s+/, "$1• ")
+        .replace(/[ \t]+$/, "");
+    })
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}

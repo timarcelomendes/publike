@@ -3,6 +3,7 @@ import { lerLinkDeCandidatura, type Candidatura } from "./candidatura";
 import { cepValido, limparCep } from "./cep";
 import { cnpjValido, limparCnpj } from "./cnpj";
 import { emailValido } from "./email-valido";
+import { semMarcacao } from "./formato";
 import { mesDoTexto } from "./mes-do-texto";
 import { MAX_HABILIDADES } from "./talentos";
 import { arrumarEstudos, experienciaEmBranco } from "./estudos";
@@ -147,7 +148,8 @@ export const esquemaAnuncio = z
   .object({
     tipo: z.enum(["vaga", "servico"], { error: "Escolha se é uma vaga ou um serviço." }),
     titulo: texto(2, 90, "o título"),
-    descricao: texto(20, 3000, "a descrição", true),
+    // o texto colado com a formatação de outro lugar ("# VAGA DE EMPREGO #", "**"): grava limpo
+    descricao: texto(20, 3000, "a descrição", true).transform(semMarcacao),
     categoria: z.enum(SLUGS_CATEGORIAS, { error: "Escolha uma categoria." }),
     regime: z.enum(LISTA_REGIMES).nullable(),
     combinar: z.boolean(),
@@ -605,7 +607,8 @@ const esquemaServico = z
     oficio: z.enum(SLUGS_OFICIOS).nullable(),
     categoria: z.enum(SLUGS_CATEGORIAS, { error: "Escolha a categoria." }),
     titulo: texto(2, 90, "o nome do serviço"),
-    descricao: texto(20, 3000, "a descrição", true),
+    // o texto colado com a formatação de outro lugar ("# VAGA DE EMPREGO #", "**"): grava limpo
+    descricao: texto(20, 3000, "a descrição", true).transform(semMarcacao),
     combinar: z.boolean(),
     pagamento_valor: z.number().nullable(),
     pagamento_unidade: z.enum(UNIDADES_SERVICO).nullable(),

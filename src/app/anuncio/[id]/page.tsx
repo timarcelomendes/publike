@@ -134,6 +134,7 @@ import {
   formatarValor,
   formatarMesAno,
   primeiro,
+  semMarcacao,
   semPrazo,
   rotuloConta,
   rotuloModalidade,
@@ -1111,7 +1112,7 @@ async function DetalheAnuncio({
           {match && <MatchDaVaga a={match} className="mt-6" />}
 
           <h2 className="mt-8 text-h2">{vaga ? "Sobre a vaga" : "Sobre o serviço"}</h2>
-          <div className="mt-3 text-body whitespace-pre-line text-ink">{anuncio.descricao}</div>
+          <div className="mt-3 text-body whitespace-pre-line text-ink">{semMarcacao(anuncio.descricao)}</div>
           {/* a vaga que pede um sexo ou um grupo pela natureza da atividade: o motivo da empresa, que a equipe conferiu */}
           {natureza && (
             <p className="mt-4 rounded-md bg-surface-300 p-4 text-body-sm text-ink-muted">

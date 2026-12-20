@@ -61,6 +61,7 @@ import {
   primeiro,
   rotuloConta,
   rotuloModalidade,
+  semMarcacao,
   valorCurto,
   valorDoAnuncio,
 } from "@/lib/formato";
@@ -136,7 +137,7 @@ export const preferenciasDaHome = cache(async (): Promise<PreferenciasDaHome> =>
 
 /** O começo da descrição numa linha só (o cartão corta em 2 linhas). */
 const resumoDe = (texto: string | null | undefined) =>
-  texto ? texto.replace(/\s+/g, " ").trim().slice(0, 240) || null : null;
+  texto ? semMarcacao(texto).replace(/\s+/g, " ").trim().slice(0, 240) || null : null;
 
 /** A descrição dos serviços da linha (a busca não traz; as vagas já vêm com os requisitos). */
 async function descricoesDosServicos(ids: string[]): Promise<Map<string, string>> {
