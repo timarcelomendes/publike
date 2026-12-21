@@ -1848,6 +1848,17 @@ async function main() {
     "cidade fora: ainda não está disponível, sem vagas daqui",
     corpo(r.msgs[0]),
   );
+  // sem como seguir, o Instagram no fim (21/12/2026; Marcelo: "sugira seguir nosso insta"), uma vez por conversa
+  conferir(corpo(r.msgs[0]).endsWith(`📲 Siga o Publike no Instagram: vagas novas todo dia, dicas de entrevista e os golpes de vaga para fugir. https://www.instagram.com/publike.br`), "cidade fora: o Instagram no fim", corpo(r.msgs[0]));
+  r = await rodar("sou cozinheira e moro em Manaus", {
+    perfil: "trabalho",
+    historico: [
+      ...procurando,
+      { de: "robo", texto: "Siga: https://www.instagram.com/publike.br" },
+      { de: "pessoa", texto: "sou cozinheira e moro em Manaus" },
+    ],
+  });
+  conferir(!corpo(r.msgs[0]).includes("instagram.com"), "o Instagram já foi na conversa: não repete", corpo(r.msgs[0]));
 
   // 19c. a equipe devolveu a conversa: a última mensagem ("Procuro trabalho") é respondida agora, sem entrar de novo
   r = await rodar(

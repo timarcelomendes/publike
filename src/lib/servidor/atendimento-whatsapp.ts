@@ -2833,7 +2833,7 @@ export async function atenderConversa(
       opcoes.aviso.enviado = true;
       await avisarSozinho(cfg, banco, chave, e.chave, m.numero, opcoes.aviso.texto);
     }
-    const texto = comCampanhaDoAnuncio(textoDaResposta, campanha);
+    const texto = comCampanhaDoAnuncio(comInstagramNoFim(textoDaResposta, e.historico), campanha);
     const url = extra.botao ? comCampanhaDoAnuncio(link(extra.botao.caminho), campanha) : null;
     if (extra.lista?.linhas.length) {
       let r = await enviarLista(cfg, m.numero, caber(texto), extra.lista);
@@ -4495,6 +4495,32 @@ export function comConvite(texto: string, historico: { de: string; texto: string
   if (!temVaga || semBotoes(texto).trimEnd().endsWith("?")) return texto;
   const convite = [BAIXE_O_APP, SIGA_DEPOIS].find((c) => !conviteJaFoi(c, historico));
   const junto = convite ? `${texto}\n\n${convite}` : texto;
+  return junto.length > 1000 ? texto : junto;
+}
+
+/**
+ * O Instagram no fim de quando a conversa não tem como seguir (21/12/2026; Marcelo, com o Veridiano de Rio Verde:
+ * "em todas situações que o usuário ou a gente não puder continuar, sugira seguir nosso insta"): a cidade fora de
+ * onde o Publike funciona, a vaga de fora, nenhuma vaga no ar, as vagas do dia que acabaram, o limite de leituras e a
+ * vaga que já foi preenchida. Uma vez por conversa (o link já foi numa mensagem do Publike: não repete), e só se a
+ * mensagem não passar de 1.000 letras.
+ */
+const SEM_COMO_SEGUIR = [
+  /ainda não está disponível em/i,
+  /Ainda não tenho vagas perto desse lugar/,
+  /o Publike funciona só em/,
+  /Agora não achei vaga[^\n]* no ar/,
+  /Hoje eu já te mandei bastante vaga/,
+  /Por hoje eu já li/,
+  /Que bom que já preencheram/,
+];
+
+export function comInstagramNoFim(texto: string, historico: { de: string; texto: string }[]) {
+  // a mensagem com vagas segue (e leva o convite dela, comConvite)
+  if (MARCAS_DOS_LINKS_DAS_VAGAS.some((m) => texto.includes(m))) return texto;
+  if (!SEM_COMO_SEGUIR.some((r) => r.test(texto)) || texto.includes(REDES_DO_PUBLIKE.instagram)) return texto;
+  if (historico.some((x) => x.de !== "pessoa" && x.texto.includes(REDES_DO_PUBLIKE.instagram))) return texto;
+  const junto = `${texto}\n\n${SIGA_NO_INSTAGRAM}`;
   return junto.length > 1000 ? texto : junto;
 }
 
