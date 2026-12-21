@@ -1,7 +1,7 @@
 "use client";
 
 import { Briefcase, Layers, MessageSquareText, SlidersHorizontal, Wrench, X, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { guardarOrdemDaLinha } from "@/lib/linha-do-tempo";
 import { Botao } from "../../ui/botao";
@@ -70,6 +70,11 @@ export function AbasDaLinha({
   /** o aviso do que chegou em Posts e em Serviços (NovidadesDasAbas), logo embaixo das abas */
   novidades?: ReactNode;
 }) {
+  // a aba tocada fica marcada na hora (21/12/2026; Marcelo: "às vezes clico na aba e ela não muda"): a lista nova
+  // vem do servidor e, no celular, demorava sem nenhum sinal, e parecia que o toque não tinha pegado. Quando a página
+  // chega com a aba nova, vale a dela
+  const [escolha, setEscolha] = useState<{ de: Aba; para: Aba } | null>(null);
+  const mostrada = escolha && escolha.de === aba ? escolha.para : aba;
   // com filtro mudado, o painel abre sozinho só na primeira vez neste aparelho (para a pessoa ver o que está
   // valendo); depois fica fechado, e o número no botão Filtros avisa (03/11/2026). "Informe seu CEP" sempre abre.
   const [aberto, setAberto] = useState(abrirFiltros);
@@ -151,7 +156,7 @@ export function AbasDaLinha({
           <div className="sem-barra -mb-px flex min-w-0 flex-1 items-end overflow-x-auto pb-px sm:gap-3 sm:@min-[600px]:gap-4 sm:@min-[760px]:gap-6">
             {/* o contorno do foco fica por dentro de cada aba: a faixa rola de lado e cortaria o de fora */}
             {abas.map(({ valor, nome, icone: Icone }) => {
-              const atual = valor === aba;
+              const atual = valor === mostrada;
               const n = numeros[valor];
               return (
                 <Link
@@ -159,6 +164,7 @@ export function AbasDaLinha({
                   href={hrefs[valor]}
                   scroll={false}
                   aria-current={atual ? "page" : undefined}
+                  onClick={() => setEscolha(valor === aba ? null : { de: aba, para: valor })}
                   className={`relative -mb-px flex flex-1 flex-col items-center gap-0.5 border-b-[3px] px-1 pt-2.5 pb-2 text-[13px] leading-4 font-semibold whitespace-nowrap transition-colors sm:flex-initial sm:flex-row sm:gap-2 sm:px-0.5 sm:pt-3 sm:pb-3 sm:text-[15px] sm:leading-5 focus-visible:-outline-offset-2 ${
                     atual ? "border-ink text-ink" : "border-transparent text-ink-muted hover:text-ink"
                   }`}
@@ -172,7 +178,7 @@ export function AbasDaLinha({
                       </span>
                     )}
                   </span>
-                  {nomes[valor] ?? nome}
+                  <NomeDaAba nome={nomes[valor] ?? nome} />
                   {n && (
                     <span className="hidden min-w-[22px] rounded-pill bg-terra-soft px-[7px] py-0.5 text-center text-[12px] leading-4 font-bold text-terra-text tabular-nums sm:inline-block">
                       {n}
@@ -210,6 +216,12 @@ export function AbasDaLinha({
       {ordem && <div className="mt-3">{ordem}</div>}
     </>
   );
+}
+
+/** O nome da aba, piscando enquanto a lista dela chega do servidor. */
+function NomeDaAba({ nome }: { nome: string }) {
+  const { pending } = useLinkStatus();
+  return <span className={pending ? "animate-pulse" : undefined}>{nome}</span>;
 }
 
 /**
