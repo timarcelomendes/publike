@@ -4540,8 +4540,8 @@ export function comConvite(texto: string, historico: { de: string; texto: string
 /**
  * O Instagram no fim de quando a conversa não tem como seguir (21/12/2026; Marcelo, com o Veridiano de Rio Verde:
  * "em todas situações que o usuário ou a gente não puder continuar, sugira seguir nosso insta"): a cidade fora de
- * onde o Publike funciona, a vaga de fora, nenhuma vaga no ar, as vagas do dia que acabaram, o limite de leituras e a
- * vaga que já foi preenchida. Uma vez por conversa (o link já foi numa mensagem do Publike: não repete), e só se a
+ * onde o Publike funciona, a vaga de fora, nenhuma vaga no ar, as vagas do dia que acabaram, o limite de leituras, a
+ * vaga que já foi preenchida e o "Agora não" (do currículo, da denúncia). Uma vez por conversa (o link já foi numa mensagem do Publike: não repete), e só se a
  * mensagem não passar de 1.000 letras.
  */
 const SEM_COMO_SEGUIR = [
@@ -4552,6 +4552,9 @@ const SEM_COMO_SEGUIR = [
   /Hoje eu já te mandei bastante vaga/,
   /Por hoje eu já li/,
   /Que bom que já preencheram/,
+  // o "Agora não" do currículo e da denúncia (21/12/2026, o José Avelando: "cadê a sugestão para seguir o Insta")
+  /Quando quiser, é só escrever \*currículo\*/,
+  /^Tudo bem! 😊 Se precisar de outra coisa, é só me contar por aqui\./,
 ];
 
 export function comInstagramNoFim(texto: string, historico: { de: string; texto: string }[]) {

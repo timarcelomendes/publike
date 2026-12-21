@@ -2387,7 +2387,7 @@ async function main() {
     conferir(corpo(r.msgs[0]) === cv.TEXTOS_DO_CURRICULO.passo3 && pedidosIA.length === 0, "pergunta 3 → passo 3, sem a IA", corpo(r.msgs[0]));
     // "cancelar" no meio das perguntas: para
     r = await rodar("cancelar", { perfil: "trabalho", historico: [...procurando, p1, { de: "pessoa", texto: relato }, q1, { de: "pessoa", texto: "cancelar" }] });
-    conferir(corpo(r.msgs[0]) === cv.TEXTOS_DO_CURRICULO.parou, "cancelar numa pergunta: para", corpo(r.msgs[0]));
+    conferir(corpo(r.msgs[0]).startsWith(cv.TEXTOS_DO_CURRICULO.parou), "cancelar numa pergunta: para", corpo(r.msgs[0]));
     // o "oi" e o pedido de vagas no meio não são resposta (27/11/2026; Marcelo testando: "Ola" 5 dias depois, "Tem vagas
     // para analista de sistemas" e "quero ver vagas" viraram as respostas): o atendimento segue e "continuar" retoma
     for (const t of ["Ola", "oi", "Bom dia", "oi tudo bem", "Tem vagas para analista de sistemas", "quero ver vagas", "vagas", "Tem vaga de motorista?", "me manda as vagas"])
@@ -2432,7 +2432,7 @@ async function main() {
     r = await rodar(resposta2, { perfil: "trabalho", historico: [...procurando, p1, { de: "pessoa", texto: relato }, p2, { de: "pessoa", texto: resposta2 }] });
     conferir(corpo(r.msgs[0]) === cv.TEXTOS_DO_CURRICULO.passo3 && pedidosIA.length === 0, "passo 2 → passo 3, sem a IA", corpo(r.msgs[0]));
     r = await rodar("cancelar", { perfil: "trabalho", historico: [...procurando, p1, { de: "pessoa", texto: relato }, p2, { de: "pessoa", texto: "cancelar" }] });
-    conferir(corpo(r.msgs[0]) === cv.TEXTOS_DO_CURRICULO.parou, "cancelar no meio: para", corpo(r.msgs[0]));
+    conferir(corpo(r.msgs[0]).startsWith(cv.TEXTOS_DO_CURRICULO.parou), "cancelar no meio: para", corpo(r.msgs[0]));
 
     // passo 3 → o currículo montado, guardado e a prévia com o botão
     const p3 = { de: "robo", texto: cv.TEXTOS_DO_CURRICULO.passo3 };
@@ -2539,7 +2539,11 @@ async function main() {
     // a pergunta depois das vagas: o "Agora não", o "sim" escrito e o botão
     const pergunta = { de: "robo", texto: `${cv.TEXTOS_DO_CURRICULO.pergunta}\n\n[Botões: Montar meu currículo · Agora não]` };
     r = await rodar("Agora não", { perfil: "trabalho", historico: [...procurando, pergunta, { de: "pessoa", texto: "Agora não" }] }, { payload: "a:cv-nao" });
-    conferir(corpo(r.msgs[0]) === cv.TEXTOS_DO_CURRICULO.parou && pedidosIA.length === 0, "Agora não: tudo bem, sem a IA", corpo(r.msgs[0]));
+    conferir(
+      corpo(r.msgs[0]).startsWith(cv.TEXTOS_DO_CURRICULO.parou) && corpo(r.msgs[0]).includes("instagram.com/publike.br") && pedidosIA.length === 0,
+      "Agora não: tudo bem, com o Instagram, sem a IA",
+      corpo(r.msgs[0]),
+    );
     r = await rodar("sim", { perfil: "trabalho", historico: [...procurando, pergunta, { de: "pessoa", texto: "sim" }] });
     conferir(corpo(r.msgs[0]).startsWith(M.passo1), "o “sim” escrito à pergunta começa o currículo", corpo(r.msgs[0]));
     r = await rodar("Montar meu currículo", { perfil: "trabalho", historico: [...procurando, pergunta, { de: "pessoa", texto: "Montar meu currículo" }] }, { payload: "a:cv-montar" });
@@ -4103,7 +4107,7 @@ async function main() {
       conferir(!a.querDenunciar(t), `não é pedido de denúncia: ${t}`);
     const aviso = { de: "robo", texto: `${a.AVISO_DA_DENUNCIA}\n\n[Botões: Sim, é real · Não, voltar]` };
     r = await rodar("Não, voltar", { perfil: "trabalho", historico: [...procurando, aviso, { de: "pessoa", texto: "Não, voltar" }] }, { payload: "a:denuncia-nao" });
-    conferir(corpo(r.msgs[0]) === a.DENUNCIA_NAO, "Não, voltar: sem denúncia");
+    conferir(corpo(r.msgs[0]).startsWith(a.DENUNCIA_NAO), "Não, voltar: sem denúncia");
     r = await rodar("Sim, é real", { perfil: "trabalho", historico: [...procurando, aviso, { de: "pessoa", texto: "Sim, é real" }] }, { payload: "a:denuncia-sim" });
     conferir(corpo(r.msgs[0]) === a.PEDIR_O_RELATO && corpo(r.msgs[0]).includes("não pague nada"), "Sim, é real: o pedido do relato");
     const pedido = { de: "robo", texto: a.PEDIR_O_RELATO };
