@@ -3292,6 +3292,7 @@ export type Database = {
       servidor_calcular_selos: { Args: { p_chave: string; p_agora?: boolean }; Returns: number };
       // O aviso de vaga nova pelo WhatsApp e as vagas que já foram (migração 20271005120000)
       servidor_whatsapp_vagas_da_conversa: { Args: { p_chave: string; p_conversa: string }; Returns: string[] };
+      servidor_whatsapp_vagas_no_ar: { Args: { p_chave: string; p_conversa: string }; Returns: Json };
       servidor_guardar_procura_whatsapp: {
         Args: {
           p_chave: string;

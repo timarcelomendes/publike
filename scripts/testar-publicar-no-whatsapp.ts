@@ -349,6 +349,23 @@ async function main() {
     semLugar,
   );
 
+  // a vaga lida que já está no ar na conta (21/12/2026, a Toma Pizza publicou o Passeio das Águas duas vezes)
+  const v = await import("../src/lib/vagas-pelo-whatsapp");
+  const agora = new Date("2026-12-21T16:26:00Z");
+  const noAr = [
+    { id: "a", titulo: "Atendente", bairro: "Passeio das Águas Shopping", cidade: "Aparecida de Goiânia", criado_em: "2026-12-21T15:25:29Z" },
+  ];
+  const passeio = { ...base, titulo: "Atendente(a)", bairro: "Passeio das Aguas Shopping", cidade: "Goiânia" };
+  const aviso = v.avisoDeVagaNoAr([passeio as any], noAr, agora);
+  conferir("a mesma vaga: o aviso, com a hora", aviso.includes("*Atendente*") && aviso.includes("hoje, às 12:25"), aviso);
+  conferir("outro shopping: sem aviso", v.avisoDeVagaNoAr([{ ...passeio, bairro: "Buriti Shopping" } as any], noAr, agora) === "");
+  conferir("outro cargo: sem aviso", v.avisoDeVagaNoAr([{ ...passeio, titulo: "Pizzaiolo" } as any], noAr, agora) === "");
+  conferir("sem bairro: sem aviso", v.avisoDeVagaNoAr([{ ...passeio, bairro: "" } as any], [{ ...noAr[0], bairro: "" }], agora) === "");
+  conferir(
+    "ontem",
+    v.avisoDeVagaNoAr([passeio as any], [{ ...noAr[0], criado_em: "2026-12-20T12:10:00Z" }], agora).includes("ontem, às 9:10"),
+  );
+
   if (falhas) {
     console.error(`\n${falhas} falha(s)`);
     process.exit(1);

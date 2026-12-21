@@ -16,6 +16,7 @@ import { aceitePendente, ehModerador, minhaEquipe, obterMeuPerfil, possoVerPaine
 import { PAPEIS_EQUIPE } from "@/lib/equipe";
 import { caminhoSeguro, formatarTelefone, primeiro } from "@/lib/formato";
 import { contatoDasVagasPeloWhatsapp } from "@/lib/servidor/numero-do-publike";
+import { conviteDoLink } from "@/lib/servidor/convite-do-link";
 import { linkDoOi } from "@/lib/whatsapp-oficial";
 import { lerModos, modoPadrao } from "@/lib/modo-painel";
 import { obterIntencao } from "@/lib/servidor/intencao";
@@ -181,7 +182,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/perfil">["
         usuarioId={usuario.id}
         telefone={usuario.telefone}
         email={usuario.email}
-        nomeSugerido={usuario.nome}
+        nomeSugerido={(await nomeDoConvite(proximo)) ?? usuario.nome}
         cidadePadrao={visita.cidade}
         completar={completar}
         pedirAceite={pendente}
@@ -268,4 +269,15 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/perfil">["
       {perfil && <ExcluirConta />}
     </>
   );
+}
+
+/**
+ * O nome da empresa do convite, quando a conta é criada para publicar a vaga dele (/publicar?convite=…). 21/12/2026:
+ * a Tomã Pizza Enrolada veio pelo convite, o nome ficou vazio e o CNPJ (sem nome fantasia) pôs o da dona, como MEI.
+ */
+async function nomeDoConvite(proximo: string): Promise<string | null> {
+  if (!proximo.startsWith("/publicar?")) return null;
+  const token = new URLSearchParams(proximo.slice("/publicar?".length)).get("convite") ?? undefined;
+  const c = await conviteDoLink(token).catch(() => null);
+  return c?.tipo === "prestador" ? null : c?.nome?.trim() || null;
 }

@@ -15,6 +15,7 @@ import { foraDoRascunho, textoForaDaRegiao } from "@/lib/fora-da-regiao";
 import { eDeFora, eSoOEstado, lugarDaResposta } from "@/lib/lugar-da-resposta";
 import { ONDE_FUNCIONA } from "@/lib/pracas";
 import {
+  avisoDeVagaNoAr,
   caminhoDaVagaDoWhatsapp,
   contextoDoLugar,
   FIM_PUBLICAR_AQUI,
@@ -24,6 +25,7 @@ import {
   semLugar,
   textoDasVagas,
   type ChaveTextoVagas,
+  type VagaNoAr,
 } from "@/lib/vagas-pelo-whatsapp";
 import { urlDosEmails } from "./ambiente";
 import { enderecoDoPonto } from "./cep";
@@ -335,7 +337,15 @@ export async function tentarVagaPeloWhatsapp(p: {
     links.length === vagas.length &&
     vagas.every((v) => (v.titulo ?? "").trim().length >= 5);
   if (todas && vagas.every(podePublicarAqui)) {
-    const r = respostaDasVagas(config.textos, vagas, vagas.length, olaComFora, p.jaDisse, { publicarAqui: true });
+    // a vaga que já está no ar na conta do número: o aviso antes do resumo (21/12/2026, a Toma Pizza)
+    const aviso = avisoDeVagaNoAr(vagas, await vagasNoArDoNumero(p.banco, p.chave, p.conversa));
+    const comAviso = respostaDasVagas(config.textos, vagas, vagas.length, `${olaComFora}${aviso}`, p.jaDisse, {
+      publicarAqui: true,
+    });
+    const r =
+      aviso && comAviso.texto.length <= 1024
+        ? comAviso
+        : respostaDasVagas(config.textos, vagas, vagas.length, olaComFora, p.jaDisse, { publicarAqui: true });
     await p.saida(r.texto, {
       perfil: "contratar",
       botoes: vagas.length === 1 ? botoesDaVagaPreparada(links[0]) : botoesDoLotePreparado(links[0], vagas.length),
@@ -362,6 +372,16 @@ export async function tentarVagaPeloWhatsapp(p: {
     botao: { titulo: resposta.botao, caminho: caminhoDaVagaDoWhatsapp(links[0], resposta.lote) },
   });
   return true;
+}
+
+/** As vagas no ar da conta do número (migração 20280209120000). Sem a função ou com erro: nenhuma. */
+async function vagasNoArDoNumero(banco: ClienteBanco, chave: string, conversa: string): Promise<VagaNoAr[]> {
+  const { data, error } = await banco.rpc("servidor_whatsapp_vagas_no_ar", { p_chave: chave, p_conversa: conversa });
+  if (error) {
+    if (error.code !== "PGRST202") console.error("Publike: as vagas no ar do número não vieram:", error.message);
+    return [];
+  }
+  return Array.isArray(data) ? (data as unknown as VagaNoAr[]) : [];
 }
 
 // --- O lugar perguntado na conversa (migração 20270916150000) ------------------------------------------------------

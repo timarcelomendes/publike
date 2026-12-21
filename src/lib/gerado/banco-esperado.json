@@ -550,7 +550,8 @@
   "20280208120000_whatsapp_nome_dito",
   "20280208130000_pagina_bloqueada",
   "20280208140000_tirar_estoquista_empregoanapolis",
-  "20280208150000_nao_publicar_empresa"
+  "20280208150000_nao_publicar_empresa",
+  "20280209120000_toma_pizza_e_vaga_repetida"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -5183,6 +5184,7 @@
   "f|public.servidor_whatsapp_vagas_da_conta(p_chave text, p_conversa text)": "68808e5117",
   "f|public.servidor_whatsapp_vagas_da_conversa(p_chave text, p_conversa text)": "0beefddddd",
   "f|public.servidor_whatsapp_vagas_enviadas(p_chave text, p_conversa text)": "1d010d4345",
+  "f|public.servidor_whatsapp_vagas_no_ar(p_chave text, p_conversa text)": "1c43452776",
   "f|public.servidor_whatsapp_vagas_para_corrigir(p_chave text, p_conversa text)": "c517b1911e",
   "f|public.servidor_whatsapp_vagas_substituidas(p_chave text, p_conversa text, p_lote uuid)": "368e907adc",
   "f|public.servidor_whatsapp_voltar_ao_automatico(p_chave text, p_conversa text)": "1840cc3541",

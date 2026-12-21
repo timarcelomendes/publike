@@ -3479,6 +3479,20 @@ export async function atenderConversa(
                   : { titulo: "Conferir as vagas", caminho: caminhoDaVagaDoWhatsapp(doSite[0], true) },
             },
           );
+        // outra vaga mandada na conversa que ficou esperando (21/12/2026: a Toma Pizza mandou duas fotos seguidas,
+        // tocou no "Sim, publicar" da primeira e a do Buriti Shopping ficou sem resposta): o próximo passo dela
+        else if (!emLote) {
+          const outra = await vagaPendente(banco, chave, e.chave);
+          const passo = outra && outra.token !== r.token ? await proximoPassoDaVaga(outra) : null;
+          if (outra && passo) {
+            const onde = outra.rascunho.bairro?.trim();
+            await saida(`Você também mandou ${outra.n > 1 ? "outras vagas" : `a vaga${onde ? ` do *${onde}*` : ""}`}. ${passo.texto}`, {
+              perfil: "contratar",
+              botoes: passo.botoes,
+              botao: passo.botoes ? null : (passo.botao ?? null),
+            });
+          }
+        }
         // chegou por um anúncio de clique para o WhatsApp: a Meta fica sabendo que o clique publicou vaga
         await avisarMetaDaVaga(r.anuncioId).catch(() => undefined);
         return;

@@ -268,6 +268,8 @@ async function main() {
   let paraPublicar: any = { ligado: false };
   // a vaga do convite com mais de 24 horas: sem o token, o banco não acha (01/12/2026)
   let semTokenAchaNada = false;
+  // a outra vaga da conversa que ficou esperando (21/12/2026, a Toma Pizza): o que a busca sem token acha
+  let pendenteSemToken: any = null;
   let publicados: any[] = [];
   let restantesDoLote = 0;
   let tokensDoLoteMock: string[] = [];
@@ -386,6 +388,8 @@ async function main() {
       if (nome === "servidor_whatsapp_vagas_config") return { data: vagasConfig, error: null };
       // a correção da vaga preparada (migração 20280117120000)
       if (nome === "servidor_whatsapp_vagas_para_corrigir") return { data: paraCorrigir, error: null };
+      if (nome === "servidor_whatsapp_vaga_para_publicar" && !args.p_token && pendenteSemToken)
+        return { data: pendenteSemToken, error: null };
       if (nome === "servidor_whatsapp_vaga_para_publicar")
         return { data: semTokenAchaNada && !args.p_token && paraPublicar?.ligado ? { ligado: true, achou: false } : paraPublicar, error: null };
       if (nome === "servidor_whatsapp_lugar_das_vagas") {
@@ -2821,6 +2825,26 @@ async function main() {
     publicados = [];
     r = await rodar("Sim, publicar", { perfil: "contratar", historico: [...antes, { de: "pessoa", texto: "Sim, publicar" }] }, { payload: `a:publicar:${token}` });
     conferir(publicados.length === 1 && publicados[0].p_nome === "", "conta com perfil: publica sem perguntar", publicados[0]);
+    // outra vaga mandada na conversa ficou esperando (21/12/2026, a Toma Pizza mandou duas fotos e tocou no "Sim,
+    // publicar" da primeira): depois do "está no ar", o próximo passo da outra, com os botões dela
+    const outroToken = "e".repeat(64);
+    pendenteSemToken = { ...paraPublicar, token: outroToken, rascunho: { ...rascunho, titulo: "Atendente", bairro: "Buriti Shopping" } };
+    publicados = [];
+    r = await rodar("Sim, publicar", { perfil: "contratar", historico: [...antes, { de: "pessoa", texto: "Sim, publicar" }] }, { payload: `a:publicar:${token}` });
+    const daOutra = r.msgs.find((x: any) => corpo(x).startsWith("Você também mandou a vaga do *Buriti Shopping*."));
+    conferir(
+      publicados.length === 1 &&
+        Boolean(daOutra) &&
+        corpo(daOutra).includes("Posso publicar assim?") &&
+        (daOutra?.interactive?.action?.buttons ?? []).some((b: any) => b?.reply?.id === `a:publicar:${outroToken}`),
+      "a outra vaga que ficou esperando: o próximo passo dela",
+      r.msgs.map(corpo),
+    );
+    // a mesma vaga (o "Sim, publicar" de novo, sem outra esperando): nada a mais
+    pendenteSemToken = { ...paraPublicar };
+    r = await rodar("Sim, publicar", { perfil: "contratar", historico: [...antes, { de: "pessoa", texto: "Sim, publicar" }] }, { payload: `a:publicar:${token}` });
+    conferir(!r.msgs.some((x: any) => corpo(x).startsWith("Você também mandou")), "sem outra vaga esperando: nada a mais", r.msgs.map(corpo));
+    pendenteSemToken = null;
     // sem o CPF conferido: o site, com o pedido do CPF e o que a pessoa ganha (uma tentativa só, sem repetir)
     semCpf = true;
     publicados = [];

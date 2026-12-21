@@ -396,3 +396,48 @@ export function caminhoDaVagaDoWhatsapp(token: string, lote = false) {
 
 /** O texto que já vem escrito na conversa (o "Mandar pelo WhatsApp" do site). */
 export const TEXTO_PRONTO_DO_WHATSAPP = "Olá! Quero publicar uma vaga no Publike.";
+
+// --- A vaga lida que já está no ar (21/12/2026) ----------------------------------------------------------------------
+// A Toma Pizza publicou a vaga do Passeio das Águas pelo convite e, à tarde, mandou a foto do mesmo anúncio: o robô
+// preparou e publicou de novo, e a vaga ficou duas vezes no ar.
+
+export type VagaNoAr = { id: string; titulo: string; bairro: string | null; cidade: string | null; criado_em: string };
+
+/** "Atendente(a)", "ATENDENTE" e "Atendente " são o mesmo cargo; "Passeio das Águas Shopping" e "passeio das aguas". */
+function comparavel(t: string | null | undefined) {
+  return (t ?? "")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/\((a|o|as|os)\)/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/** "hoje, às 12:25", "ontem, às 9:10" ou "em 18/12". */
+function quandoFoi(iso: string, agora: Date) {
+  const dia = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  const d = new Date(iso);
+  const hora = d.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "numeric", minute: "2-digit" });
+  if (dia(d) === dia(agora)) return `hoje, às ${hora}`;
+  if (dia(d) === dia(new Date(agora.getTime() - 86_400_000))) return `ontem, às ${hora}`;
+  return `em ${dia(d).slice(0, 5)}`;
+}
+
+/**
+ * O aviso antes do resumo, quando a vaga lida tem o cargo e o lugar de uma vaga da conta que já está no ar (a cidade
+ * não conta: a leitura pode supor a errada). "" quando nenhuma repete.
+ */
+export function avisoDeVagaNoAr(vagas: RascunhoConvite[], noAr: VagaNoAr[], agora = new Date()): string {
+  const repetidas = vagas.flatMap((v) => {
+    const bairro = comparavel(v.bairro);
+    const igual = noAr.find((a) => comparavel(a.titulo) === comparavel(v.titulo) && bairro && comparavel(a.bairro) === bairro);
+    return igual ? [igual] : [];
+  });
+  if (!repetidas.length) return "";
+  const a = repetidas[0];
+  const lugar = a.bairro ? ` no *${a.bairro.trim()}*` : "";
+  if (vagas.length === 1)
+    return `⚠️ A vaga de *${a.titulo.trim()}*${lugar} já está no ar no Publike, publicada ${quandoFoi(a.criado_em, agora)}. Se for a mesma, não precisa publicar de novo.\n\n`;
+  return `⚠️ ${repetidas.length === 1 ? `A vaga de *${a.titulo.trim()}*${lugar} já está` : `${repetidas.length} destas vagas já estão`} no ar no Publike. Se ${repetidas.length === 1 ? "for a mesma, não precisa publicá-la" : "forem as mesmas, não precisa publicá-las"} de novo.\n\n`;
+}
