@@ -51,6 +51,8 @@ type DadosAviso = {
   semana_candidaturas: number;
   pessoas: number;
   pararam: number;
+  /** os toques nos três botões do aviso, nos últimos 30 dias (migração 20280209150000; sem ela, não vem) */
+  respostas?: { avisos: number; quero: number; nao: number; trabalhando: number };
   /** o freio (migração 20271006120000; sem ela, não vem) */
   freio?: {
     desde: string;
@@ -539,6 +541,16 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/proc
                   { nome: "Candidaturas depois do aviso", valor: formatarNumero(av.semana_candidaturas), nota: "7 dias, na vaga do aviso" },
                   { nome: "Pessoas com busca guardada", valor: formatarNumero(av.pessoas), nota: "procuraram nos últimos 30 dias" },
                   { nome: "Responderam PARAR", valor: formatarNumero(av.pararam) },
+                  // os três botões do aviso (21/12/2026): o que cada um respondeu, e não só quantos
+                  ...(av.respostas
+                    ? [
+                        {
+                          nome: "Botões do aviso (30 dias)",
+                          valor: formatarNumero(av.respostas.quero + av.respostas.nao + av.respostas.trabalhando),
+                          nota: `de ${formatarNumero(av.respostas.avisos)} avisos: ${formatarNumero(av.respostas.quero)} Quero me candidatar · ${formatarNumero(av.respostas.nao)} Não me interessa · ${formatarNumero(av.respostas.trabalhando)} Já estou trabalhando`,
+                        },
+                      ]
+                    : []),
                   { nome: "Não saíram", valor: formatarNumero(av.semana_falhas), nota: "7 dias: a Meta recusou o número" },
                   ...(av.convites_semana
                     ? [

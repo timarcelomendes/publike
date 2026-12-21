@@ -113,7 +113,9 @@ async function main() {
   const a = await import("../src/lib/servidor/atendimento-whatsapp");
   const w = await import("../src/lib/servidor/whatsapp");
   const t = await import("../src/lib/whatsapp-tipos");
-  const aprovados = Object.fromEntries(w.MODELOS.map((m) => [m.nome, { status: "APPROVED", categoria: m.categoria ?? "UTILITY" }]));
+  const todosAprovados = Object.fromEntries(w.MODELOS.map((m) => [m.nome, { status: "APPROVED", categoria: m.categoria ?? "UTILITY" }]));
+  // o de três botões (21/12/2026) só sai depois de aprovado: até lá, o de antes
+  const aprovados = { ...todosAprovados, publike_vaga_que_procurou_v2: { status: "FALTA" } };
 
   // --- 1. O modelo e o tipo do aviso -------------------------------------------------------------------------------
   const modelo = w.MODELOS.find((m) => m.nome === a.MODELO_DO_AVISO_DE_VAGA);
@@ -292,9 +294,13 @@ async function main() {
   conferir(r.enviados === 2 && r.pelo_modelo === 1 && r.falhas === 0 && !r.motivo, "dois avisos: um pela janela e um pelo modelo", r);
   conferir(
     sessao?.type === "interactive" &&
-      sessao.interactive.action.buttons.length === 1 &&
+      sessao.interactive.action.buttons.length === 3 &&
       sessao.interactive.action.buttons[0].reply.id === `c:quero:${VAGA1}` &&
       sessao.interactive.action.buttons[0].reply.title === "Quero me candidatar" &&
+      sessao.interactive.action.buttons[1].reply.id === `c:nao:${VAGA1}` &&
+      sessao.interactive.action.buttons[1].reply.title === "Não me interessa" &&
+      sessao.interactive.action.buttons[2].reply.id === `c:trabalhando:${VAGA1}` &&
+      sessao.interactive.action.buttons[2].reply.title === "Já estou trabalhando" &&
       /R\$\s3\.200/.test(sessao.interactive.body.text) &&
       sessao.interactive.body.text.includes("/w/b41120a2"),
     "na janela: a mensagem com o valor, o link e o botão da candidatura",
@@ -318,7 +324,7 @@ async function main() {
   );
   conferir(
     saidas.length === 2 &&
-      saidas.some((s) => s.p_conversa === "556282028335" && s.p_texto.includes("[Botões: Quero me candidatar]")) &&
+      saidas.some((s) => s.p_conversa === "556282028335" && s.p_texto.includes("[Botões: Quero me candidatar · Não me interessa · Já estou trabalhando]")) &&
       saidas.some((s) => s.p_conversa === "556299990000" && s.p_texto.includes("Você procurou vaga no WhatsApp do Publike") && s.p_wamid),
     "os dois ficam na conversa",
     saidas,
@@ -331,6 +337,27 @@ async function main() {
     mandados,
   );
   conferir(pagamentosPedidos.length === 1 && pagamentosPedidos[0].includes(VAGA1) && pagamentosPedidos[0].includes(VAGA2), "o valor das vagas, numa leitura só");
+
+  // o de três botões aprovado: o link no texto e os três botões de resposta
+  limpar();
+  modelos = todosAprovados;
+  avisos = [aviso({ conversa: "556299990000", numero: "556299990000", nome: "Ana", anuncio_id: VAGA2, titulo: "Motorista entregador", na_janela: false })];
+  r = await a.enviarAvisosDeVagaNova(15);
+  const doV2 = enviados[0];
+  const botoesV2 = (doV2?.template?.components ?? []).filter((c: any) => c.type === "button");
+  conferir(
+    r.pelo_modelo === 1 &&
+      doV2?.template?.name === "publike_vaga_que_procurou_v2" &&
+      doV2.template.components[0].parameters.map((p: any) => `${p.parameter_name}=${p.text}`).join("|") ===
+        "nome=Ana|vaga=Motorista entregador (Jardim Goiás, Goiânia)|link=https://publike.org/w/c52231b3" &&
+      botoesV2.map((b: any) => `${b.sub_type}:${b.index}:${b.parameters[0].payload}`).join("|") ===
+        `quick_reply:0:c:quero:${VAGA2}|quick_reply:1:c:nao:${VAGA2}|quick_reply:2:c:trabalhando:${VAGA2}` &&
+      saidas[0]?.p_texto.includes("Veja a vaga: https://publike.org/w/c52231b3") &&
+      !saidas[0]?.p_texto.includes("Ver a vaga:"),
+    "o modelo de três botões aprovado: o link no texto e os três botões",
+    { doV2, saidas },
+  );
+  modelos = aprovados;
 
   // a candidatura desligada: na janela, o botão Ver a vaga
   limpar();

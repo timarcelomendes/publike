@@ -3252,6 +3252,45 @@ export async function atenderConversa(
     const resposta = await aceitePelaConversa(banco, chave, e.chave);
     if (resposta) return saida(resposta.texto, { perfil: "contratar", botao: resposta.botao });
   }
+  // os botões do aviso de vaga nova (21/12/2026, migração 20280209150000): o "Não me interessa" e o "Já estou
+  // trabalhando" respondem aqui; o "Quero me candidatar" fica anotado e segue para a candidatura
+  {
+    const nao = PAYLOAD_NAO_DO_AVISO.exec(m.payload ?? "")?.[1];
+    const trabalhando = PAYLOAD_TRABALHANDO.exec(m.payload ?? "")?.[1];
+    const quero = PAYLOAD_QUERO.exec(m.payload ?? "")?.[1];
+    const anuncio = nao ?? trabalhando ?? quero;
+    if (anuncio) {
+      const { data, error } = await banco.rpc("servidor_aviso_de_vaga_resposta", {
+        p_chave: chave,
+        p_conversa: e.chave,
+        p_anuncio: anuncio,
+        p_resposta: nao ? "nao" : trabalhando ? "trabalhando" : "quero",
+      });
+      if (error && error.code !== "PGRST202") console.error("Publike: a resposta ao aviso não foi anotada:", error.message);
+      const r = (data ?? {}) as { titulo?: string | null; funcoes?: string[]; paradas?: string[] };
+      if (trabalhando) {
+        const instagram = e.historico.some((x) => x.de !== "pessoa" && x.texto.includes(REDES_DO_PUBLIKE.instagram))
+          ? ""
+          : `\n\n${SIGA_NO_INSTAGRAM}`;
+        return saida(`${RESPOSTA_TRABALHANDO}${instagram}`, { perfil: "trabalho" });
+      }
+      if (nao) {
+        const paradas = r.paradas ?? [];
+        if (paradas.length)
+          return saida(
+            `Combinado! Parei os avisos de vaga de ${listaE(paradas)}. Se quiser procurar outra coisa, me conta o que você faz e o bairro onde mora.`,
+            { perfil: "trabalho" },
+          );
+        const funcao = (r.funcoes ?? [])[0] ?? r.titulo?.trim().toLowerCase() ?? null;
+        return saida(
+          funcao
+            ? `Sem problema! 👍 Se quiser ver outras vagas de ${funcao}, é só escrever *mais vagas de ${funcao}*. Se procura outra coisa, me conta o que você faz e o bairro onde mora.`
+            : "Sem problema! 👍 Se procura outra coisa, me conta o que você faz e o bairro onde mora.",
+          { perfil: "trabalho" },
+        );
+      }
+    }
+  }
   // publicar a vaga aqui mesmo (23/11/2026, migração 20270914120000): o "Sim, publicar", o "Conferir no site" e a
   // resposta à pergunta do nome da empresa
   // a candidatura pelo WhatsApp (migração 20270927120000): o toque na vaga do "Quer se candidatar?", os botões e as
@@ -4785,6 +4824,20 @@ export async function enviarBuscaDeNovo(
 
 /** O modelo do aviso de vaga nova, fora das 24 horas. */
 export const MODELO_DO_AVISO_DE_VAGA = "publike_vaga_que_procurou";
+/** O de três botões (21/12/2026): sai no lugar do de antes quando a Meta aprovar. */
+export const MODELO_DO_AVISO_DE_VAGA_V2 = "publike_vaga_que_procurou_v2";
+/** Os botões "Não me interessa" e "Já estou trabalhando" do aviso (migração 20280209150000). */
+export const PAYLOAD_NAO_DO_AVISO = /^c:nao:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+export const PAYLOAD_TRABALHANDO = /^c:trabalhando:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+/** Os três botões do aviso dentro das 24 horas (os mesmos do modelo novo). */
+export const botoesDoAvisoDeVaga = (anuncio: string) => [
+  { id: `c:quero:${anuncio}`, titulo: "Quero me candidatar" },
+  { id: `c:nao:${anuncio}`, titulo: "Não me interessa" },
+  { id: `c:trabalhando:${anuncio}`, titulo: "Já estou trabalhando" },
+];
+/** A resposta ao "Já estou trabalhando": os avisos param. */
+export const RESPOSTA_TRABALHANDO =
+  "Que notícia boa, parabéns pelo trabalho! 🎉 Parei os avisos de vaga por aqui. Quando quiser procurar de novo, é só me chamar e dizer o que você procura.";
 /** O começo do aviso, na mensagem e no modelo: o "sim" ou o "quero" escrito depois dele começa a candidatura. */
 export const MARCA_DO_AVISO_DE_VAGA = "Você procurou vaga";
 
@@ -4826,11 +4879,13 @@ export function vagaDoModelo(a: Pick<AvisoDeVaga, "titulo" | "bairro" | "cidade"
 }
 
 /** O texto do modelo, para a conversa guardar o que a pessoa recebeu (com o link e os botões). */
-export function textoDoModeloDoAviso(nome: string, vaga: string, anuncioId: string) {
-  const m = MODELOS.find((x) => x.nome === MODELO_DO_AVISO_DE_VAGA);
-  const corpo = (m?.corpo ?? "").replace("{{nome}}", nome).replace("{{vaga}}", vaga);
+export function textoDoModeloDoAviso(nome: string, vaga: string, anuncioId: string, qual = MODELO_DO_AVISO_DE_VAGA) {
+  const m = MODELOS.find((x) => x.nome === qual);
+  const link = linkDaVaga(anuncioId);
+  const corpo = (m?.corpo ?? "").replace("{{nome}}", nome).replace("{{vaga}}", vaga).replace("{{link}}", link);
   const botoes = m?.botoes.map((b) => b.texto).join(" · ") ?? "";
-  return `${corpo}\n\nVer a vaga: ${linkDaVaga(anuncioId)}\n\n_${RODAPE_WHATSAPP}_${botoes ? `\n\n[Botões: ${botoes}]` : ""}`;
+  const ver = corpo.includes(link) ? "" : `\n\nVer a vaga: ${link}`;
+  return `${corpo}${ver}\n\n_${RODAPE_WHATSAPP}_${botoes ? `\n\n[Botões: ${botoes}]` : ""}`;
 }
 
 /** O "sim" ou o "quero" escrito depois do aviso de vaga nova (sem tocar no botão). */
@@ -4882,8 +4937,10 @@ export async function enviarAvisosDeVagaNova(limite = 30): Promise<AvisosDeVagaN
     candidatarLigado(banco, chave),
   ]);
   const modelos = ((conf ?? {}) as { modelos?: SituacaoModelos }).modelos ?? {};
-  const modeloPode = podeSair(modelos, MODELO_DO_AVISO_DE_VAGA);
-  const modelo = MODELOS.find((m) => m.nome === MODELO_DO_AVISO_DE_VAGA)!;
+  // o de três botões, quando a Meta aprovar; antes, o de sempre
+  const comTres = podeSair(modelos, MODELO_DO_AVISO_DE_VAGA_V2);
+  const modeloPode = comTres || podeSair(modelos, MODELO_DO_AVISO_DE_VAGA);
+  const modelo = MODELOS.find((m) => m.nome === (comTres ? MODELO_DO_AVISO_DE_VAGA_V2 : MODELO_DO_AVISO_DE_VAGA))!;
   type Pagamento = Parameters<typeof valorDoAnuncio>[0] & { id: string };
   const valores = new Map(((pagamentos ?? []) as unknown as Pagamento[]).map((p) => [p.id, valorDoAnuncio(p)]));
   const anotar = (a: AvisoDeVaga, peloModelo: boolean, wamid: string | null, falhou: string | null = null) =>
@@ -4908,7 +4965,7 @@ export async function enviarAvisosDeVagaNova(limite = 30): Promise<AvisosDeVagaN
         a.numero,
         texto,
         comBotao ? null : { titulo: "Ver a vaga", caminho: `/w/${codigoDaVaga(a.anuncio_id)}` },
-        comBotao ? [{ id: `c:quero:${a.anuncio_id}`, titulo: "Quero me candidatar" }] : undefined,
+        comBotao ? botoesDoAvisoDeVaga(a.anuncio_id) : undefined,
       );
       if (s.ok) {
         await anotar(a, false, null);
@@ -4930,15 +4987,19 @@ export async function enviarAvisosDeVagaNova(limite = 30): Promise<AvisosDeVagaN
     }
     const nome = primeiroNome(a.nome) ?? "tudo bem";
     const vaga = vagaDoModelo(a);
-    const envio = await enviarModelo(cfg, a.numero, modelo, { nome, vaga }, {
-      link: `w/${codigoDaVaga(a.anuncio_id)}`,
-      respostas: [`c:quero:${a.anuncio_id}`],
-    });
+    const envio = comTres
+      ? await enviarModelo(cfg, a.numero, modelo, { nome, vaga, link: linkDaVaga(a.anuncio_id) }, {
+          respostas: botoesDoAvisoDeVaga(a.anuncio_id).map((b) => b.id),
+        })
+      : await enviarModelo(cfg, a.numero, modelo, { nome, vaga }, {
+          link: `w/${codigoDaVaga(a.anuncio_id)}`,
+          respostas: [`c:quero:${a.anuncio_id}`],
+        });
     if (envio.ok) {
       await banco.rpc("servidor_whatsapp_conversa_saida", {
         p_chave: chave,
         p_conversa: a.conversa,
-        p_texto: textoDoModeloDoAviso(nome, vaga, a.anuncio_id),
+        p_texto: textoDoModeloDoAviso(nome, vaga, a.anuncio_id, modelo.nome),
         p_wamid: envio.wamid,
       });
       await anotar(a, true, envio.wamid);

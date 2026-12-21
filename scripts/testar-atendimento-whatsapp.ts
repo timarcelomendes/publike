@@ -270,6 +270,8 @@ async function main() {
   let semTokenAchaNada = false;
   // a outra vaga da conversa que ficou esperando (21/12/2026, a Toma Pizza): o que a busca sem token acha
   let pendenteSemToken: any = null;
+  let respostasDoAviso: any[] = [];
+  let avisoParadas: string[] = [];
   let publicados: any[] = [];
   let restantesDoLote = 0;
   let tokensDoLoteMock: string[] = [];
@@ -386,6 +388,11 @@ async function main() {
       // o Publicar pelo WhatsApp (migração 20270806120000) fica desligado nesta bateria (menos na correção da vaga
       // preparada): não é uma saída
       if (nome === "servidor_whatsapp_vagas_config") return { data: vagasConfig, error: null };
+      // os botões do aviso de vaga nova (migração 20280209150000)
+      if (nome === "servidor_aviso_de_vaga_resposta") {
+        respostasDoAviso.push(args);
+        return { data: { ok: true, titulo: "Cozinheira", funcoes: ["cozinheira"], paradas: avisoParadas }, error: null };
+      }
       // a correção da vaga preparada (migração 20280117120000)
       if (nome === "servidor_whatsapp_vagas_para_corrigir") return { data: paraCorrigir, error: null };
       if (nome === "servidor_whatsapp_vaga_para_publicar" && !args.p_token && pendenteSemToken)
@@ -3389,6 +3396,27 @@ async function main() {
     conferir(r.msgs.length === 1, "desligada: só as vagas", r.msgs.length);
 
     const id = "11111111-1111-4111-8111-111111111111";
+    // os botões do aviso de vaga nova (21/12/2026): "Não me interessa" e "Já estou trabalhando" respondem aqui
+    respostasDoAviso = [];
+    avisoParadas = [];
+    r = await rodar("Não me interessa", { perfil: "trabalho", historico: [] }, { payload: `c:nao:${id}` });
+    conferir(
+      respostasDoAviso[0]?.p_resposta === "nao" && corpo(r.msgs[0]).startsWith("Sem problema! 👍") && corpo(r.msgs[0]).includes("*mais vagas de cozinheira*"),
+      "aviso: Não me interessa, anotado e a saída",
+      corpo(r.msgs[0]),
+    );
+    avisoParadas = ["cozinheira"];
+    r = await rodar("Não me interessa", { perfil: "trabalho", historico: [] }, { payload: `c:nao:${id}` });
+    conferir(corpo(r.msgs[0]).startsWith("Combinado! Parei os avisos de vaga de cozinheira."), "aviso: o segundo Não me interessa para a função", corpo(r.msgs[0]));
+    avisoParadas = [];
+    respostasDoAviso = [];
+    r = await rodar("Já estou trabalhando", { perfil: "trabalho", historico: [] }, { payload: `c:trabalhando:${id}` });
+    conferir(
+      respostasDoAviso[0]?.p_resposta === "trabalhando" && corpo(r.msgs[0]).startsWith("Que notícia boa, parabéns pelo trabalho! 🎉 Parei os avisos de vaga") && corpo(r.msgs[0]).includes("instagram.com/publike.br"),
+      "aviso: Já estou trabalhando, para os avisos, com o Instagram",
+      corpo(r.msgs[0]),
+    );
+    respostasDoAviso = [];
     const pergunta = { id: "p1", nome: "Tem experiência com cozinha industrial?", tipo: "sim_nao", opcoes: [], obrigatoria: true };
     const turno = { id: "p2", nome: "Qual turno prefere?", tipo: "opcoes", opcoes: ["Manhã", "Tarde", "Noite", "Madrugada"], obrigatoria: false };
     // o toque na vaga com perguntas: a primeira, com Sim e Não

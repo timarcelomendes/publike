@@ -91,6 +91,11 @@ export type Modelo = {
    * 20271110120000). O corpo inteiro, já com as variáveis, cabe nas 1.024 letras da Meta.
    */
   limites?: Record<string, number>;
+  /**
+   * cadastrado na Meta só por quem cuida do número (o Admin pede, ou direto na Meta): a conferência de cada 30 minutos
+   * não cadastra sozinha (21/12/2026, o aviso de vaga nova com três botões)
+   */
+  manual?: true;
 };
 
 export const RODAPE_WHATSAPP = "Responda PARAR para não receber mais";
@@ -431,6 +436,25 @@ export const MODELOS: Modelo[] = [
       { tipo: "link", texto: "Ver a vaga", exemplo: "w/b41120a2" },
     ],
     categoria: "MARKETING",
+  },
+  {
+    // o aviso de vaga nova com três botões (21/12/2026; Marcelo: "3 botões 'Já estou trabalhando', 'Essa vaga não
+    // me interessa', ou 'Buscar outra vaga'"): o link vai no texto, e ficam os três de resposta (com mais de três, o
+    // WhatsApp esconde o resto em "Ver todas as opções"). Sai no lugar do de antes quando a Meta aprovar
+    nome: "publike_vaga_que_procurou_v2",
+    aviso: "aviso_de_vaga",
+    para: "Quem procurou vaga pela conversa",
+    quando: "Entrou uma vaga da função que a pessoa procurou, perto dela (no máximo um aviso por dia)",
+    corpo:
+      "Oi, {{nome}}! Você procurou vaga no WhatsApp do Publike, e entrou uma nova perto de você: {{vaga}}.\n\nVeja a vaga: {{link}}\n\nQuer se candidatar? Toque em Quero me candidatar que eu mando a sua candidatura por aqui mesmo.",
+    exemplo: { nome: "Cleiton", vaga: "Motorista de caminhão (Jardim Goiás)", link: "https://publike.org/w/b41120a2" },
+    botoes: [
+      { tipo: "resposta", texto: "Quero me candidatar", valor: "quero" },
+      { tipo: "resposta", texto: "Não me interessa", valor: "nao" },
+      { tipo: "resposta", texto: "Já estou trabalhando", valor: "trabalhando" },
+    ],
+    categoria: "MARKETING",
+    manual: true,
   },
   {
     // o convite com a vaga pronta (migração 20271011120000; Marcelo: "a maior conversão ocorre hoje via mensagens do
@@ -1105,7 +1129,7 @@ export async function conferirModelos(
       continue;
     }
     const tentado = antes[m.nome]?.tentado_em ? Date.parse(antes[m.nome].tentado_em!) : 0;
-    if (!forcar && agora - tentado < 6 * 3600_000) {
+    if (!forcar && (m.manual || agora - tentado < 6 * 3600_000)) {
       novos[m.nome] = antes[m.nome] ?? { status: "FALTA" };
       continue;
     }
