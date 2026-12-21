@@ -323,7 +323,9 @@ export function AtivarFonte({ handle, cidade, ativa }: { handle: string; cidade:
   return (
     <BotaoDaVagaVista
       acao={() => salvarFonteDeVagas(handle, cidade, !ativa)}
-      rotulo={ativa ? "Tirar da lista" : "Voltar à lista"}
+      // bloqueada fica na lista, com o selo, e não sai mais vaga dela (21/12/2026: "tem que ficar na lista mas
+      // bloqueado"); antes o botão dizia "Tirar da lista", e parecia apagar
+      rotulo={ativa ? "Bloquear" : "Desbloquear"}
       variante="fantasma"
     />
   );

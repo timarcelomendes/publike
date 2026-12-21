@@ -547,7 +547,8 @@
   "20280207120000_vaga_vista_com_whatsapp_e_site",
   "20280207130000_vaga_vista_contato",
   "20280207140000_vaga_vista_editar_origem",
-  "20280208120000_whatsapp_nome_dito"
+  "20280208120000_whatsapp_nome_dito",
+  "20280208130000_pagina_bloqueada"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -3911,7 +3912,7 @@
   "f|privado.vaga_poe_contratar()": "9419b313ea",
   "f|privado.vaga_sem_resposta(p_anuncio uuid)": "ffb29b1d7d",
   "f|privado.vaga_suspensa_nao_religa()": "0cd3da7468",
-  "f|privado.vaga_vista()": "87c10033ba",
+  "f|privado.vaga_vista()": "df3b6633c0",
   "f|privado.vagas_da_conversa(p_conversa text)": "cacd3f3a18",
   "f|privado.vagas_da_regra(r public.regras)": "d8adc58fb1",
   "f|privado.vagas_no_ar(p_conta uuid)": "51aa70914d",
@@ -4256,7 +4257,7 @@
   "f|public.admin_vagas_vistas_empresa(p_anuncio uuid, p_empresa text)": "b82c69a772",
   "f|public.admin_vagas_vistas_fonte(p_handle text, p_cidade text, p_ativa boolean)": "54b8912d7b",
   "f|public.admin_vagas_vistas_liberar(p_id bigint)": "d2c361c45e",
-  "f|public.admin_vagas_vistas_origem(p_anuncio uuid, p_handle text, p_link text)": "22e7bb4c3d",
+  "f|public.admin_vagas_vistas_origem(p_anuncio uuid, p_handle text, p_link text)": "ccaa1a1179",
   "f|public.admin_vagas_vistas_renovar(p_anuncio uuid)": "383d5c76d1",
   "f|public.admin_vagas_vistas_resolver(p_id bigint)": "8aae68fc2a",
   "f|public.admin_vagas_vistas_site(p_anuncio uuid, p_site text)": "6883023721",

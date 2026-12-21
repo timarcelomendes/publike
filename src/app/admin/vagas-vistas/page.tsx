@@ -259,7 +259,7 @@ async function Conteudo({ aba, publicada, publicadas }: { aba: Aba; publicada: s
       {aba === "paginas" && (
         <Secao
           titulo="As páginas da lista"
-          descricao="Só sai vaga vista das páginas da lista: locais, conhecidas e com gente de verdade. A página que pedir para sair sai na hora (Tirar da lista)."
+          descricao="Só sai vaga vista das páginas da lista: locais, conhecidas e com gente de verdade. A página que pedir para não aparecer fica bloqueada na hora (Bloquear): continua aqui, para ninguém pôr de novo, mas não sai mais vaga dela."
         >
           <NovaFonte cidades={CIDADES} />
           {p.fontes.length > 0 && (
@@ -275,7 +275,7 @@ async function Conteudo({ aba, publicada, publicadas }: { aba: Aba; publicada: s
                     @{f.handle}
                   </a>
                   <span className="text-ink-muted">{f.cidade}</span>
-                  {!f.ativa && <Selo variante="aviso">Fora da lista</Selo>}
+                  {!f.ativa && <Selo variante="aviso">Bloqueada</Selo>}
                   <span>
                     {formatarNumero(f.vagas)} {f.vagas === 1 ? "vaga" : "vagas"} · {formatarNumero(f.chamadas)}{" "}
                     {f.chamadas === 1 ? "toque" : "toques"}
