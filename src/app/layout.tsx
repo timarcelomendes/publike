@@ -72,6 +72,8 @@ export const metadata: Metadata = {
     siteName: "Publike",
   },
   twitter: { card: "summary_large_image" },
+  // o fb:app_id do app do Publike na Meta (o do WhatsApp), que o Depurador de compartilhamento pede (21/12/2026)
+  facebook: { appId: "1675793787422775" },
   appleWebApp: { capable: true, title: "Publike", statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };

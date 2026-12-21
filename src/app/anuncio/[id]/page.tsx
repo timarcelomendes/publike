@@ -179,12 +179,18 @@ export async function generateMetadata({ params }: PageProps<"/anuncio/[id]">): 
   if (!anuncio) return paraAsParecidasOu404(id);
   // no Google: "Vaga de frentista em Setor Bueno, Goiânia · R$ 2.300" e o convite (claude/plano-alcance-e-cadastros.md)
   const titulo = tituloNaBusca(anuncio);
-  const descricao = descricaoNaBusca(anuncio);
+  const noSite = anuncio.candidatura === "site";
+  const vista = noSite ? await fonteDaVaga(anuncio.id) : null;
+  const descricao = descricaoNaBusca(
+    anuncio,
+    noSite ? (vista && ehVagaVista(anuncio.link_candidatura) ? "whatsapp" : "site") : "publike",
+  );
   return {
     title: titulo,
     description: descricao,
     alternates: { canonical: `/anuncio/${id}` },
-    openGraph: { title: titulo, description: descricao, type: "article" },
+    // o og:url que o Depurador de compartilhamento da Meta pede (21/12/2026)
+    openGraph: { title: titulo, description: descricao, type: "article", url: `/anuncio/${id}` },
     // fora do ar ou preenchida: sai da busca, mas os links (as vagas parecidas) continuam valendo. A vaga vista no
     // Instagram (migração 20280130120000) fica fora do Google: a empresa não publicou no Publike (com o WhatsApp do
     // post ou, sem ele, o link da vaga; migração 20280205130000)
@@ -192,7 +198,7 @@ export async function generateMetadata({ params }: PageProps<"/anuncio/[id]">): 
       anuncio.status === "ativo" &&
       !anuncio.preenchida_em &&
       !ehVagaVista(anuncio.link_candidatura) &&
-      !(anuncio.candidatura === "site" && (await fonteDaVaga(anuncio.id)))
+      !vista
         ? undefined
         : { index: false, follow: true },
   };

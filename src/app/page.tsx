@@ -66,7 +66,11 @@ const DADOS_SITE = [
 type Parametros = PageProps<"/">["searchParams"];
 
 // a página inicial tem um endereço só para o Google: os filtros (?q=, ?cidade=…) são a mesma página
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+// o og:url que o Depurador de compartilhamento da Meta pede (21/12/2026); o resto do openGraph vem do layout
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", locale: "pt_BR", siteName: "Publike", url: "/" },
+};
 
 // as colunas dos lados, presas ao rolar: mais altas que a tela, rolam por dentro (senão o fim nunca aparece; 04/12/2026,
 // Marcelo: "Chegaram perto de você" cortado); a margem negativa e o respiro deixam a sombra dos cartões fora do corte

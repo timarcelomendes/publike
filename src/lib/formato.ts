@@ -333,3 +333,18 @@ export function semMarcacao(texto: string): string {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
+
+/**
+ * O texto da vaga sem a formatação colada e sem o cabeçalho que ela traz em cima ("VAGA DE EMPREGO", o cargo em
+ * maiúsculas, "Goiânia – GO | Meio período", "R$ 1.800,00"): começa na primeira frase de verdade, numa linha só.
+ * Para o resumo do cartão e a descrição no Google e na prévia do link (20 e 21/12/2026).
+ */
+export function semCabecalho(texto: string): string {
+  const linhas = semMarcacao(texto)
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const frase = (l: string) => l !== l.toUpperCase() && (l.length >= 60 || (l.length >= 25 && /[.!?]$/.test(l)));
+  const i = linhas.findIndex(frase);
+  return (i > 0 ? linhas.slice(i) : linhas).join(" ").replace(/\s+/g, " ").trim();
+}

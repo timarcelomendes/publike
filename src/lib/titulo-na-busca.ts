@@ -4,7 +4,7 @@
 // " · Publike" do modelo. O título da página (o h1) e o do Google Vagas (JobPosting) continuam o da própria vaga.
 
 import { REGIMES } from "./constantes";
-import { nomeDoBairro } from "./formato";
+import { nomeDoBairro, semCabecalho } from "./formato";
 import { funcaoCurta, funcaoDoTitulo, salarioDaVaga } from "./impulso";
 import type { Regime } from "./tipos";
 
@@ -60,13 +60,30 @@ export function tituloNaBusca(v: VagaNaBusca): string {
     return primeiroQueCabe([`${v.titulo} em ${lugar}`, `${v.titulo} em ${cidade}`], MAX_TITULO) ?? v.titulo;
   }
   // "Operador de empilhadeira e movimentação de cargas" → "Operador de empilhadeira": cabe com o lugar
-  const funcao = funcaoCurta(funcaoDoTitulo(v.titulo));
+  const inteira = funcaoDoTitulo(v.titulo);
+  const funcao = funcaoCurta(inteira);
   const vagaDe = `Vaga de ${minusculaNoComeco(funcao)}`;
   const sal = salarioCurto(v);
   const piso = pisoCurto(v);
+  // a função cortada no meio ("Analista de departamento pessoal" virava "Analista de departamento"; 21/12/2026): a
+  // função inteira vem antes, mesmo sem o salário. O corte no "e" ou na vírgula ("Operador de empilhadeira e
+  // movimentação") continua valendo
+  const antesDoE = inteira.split(/\s(?:e|para|com|-|–)\s|,|\//)[0]?.trim() ?? "";
+  const vagaDeInteira = `Vaga de ${minusculaNoComeco(inteira)}`;
+  const inteiraPrimeiro =
+    funcao !== inteira && funcao !== antesDoE
+      ? [
+          sal ? `${vagaDeInteira} em ${lugar} · ${sal}` : null,
+          sal ? `${vagaDeInteira} em ${cidade} · ${sal}` : null,
+          `${vagaDeInteira} em ${lugar}`,
+          `${vagaDeInteira} em ${cidade}`,
+          `${vagaDeInteira}`,
+        ]
+      : [];
   return (
     primeiroQueCabe(
       [
+        ...inteiraPrimeiro,
         sal ? `${vagaDe} em ${lugar} · ${sal}` : null,
         sal ? `${vagaDe} em ${cidade} · ${sal}` : null,
         piso ? `${vagaDe} em ${lugar} · ${piso}` : null,
@@ -80,11 +97,15 @@ export function tituloNaBusca(v: VagaNaBusca): string {
   );
 }
 
+/** Como a pessoa se candidata, para o convite da descrição (21/12/2026: a vaga vista não tem o curtir). */
+export type ComoSeCandidata = "publike" | "whatsapp" | "site";
+
 /**
- * A descrição da vaga no Google: o regime, o lugar e o salário, o começo da vaga e o convite ("Candidate-se grátis…"),
- * em até 158 letras.
+ * A descrição da vaga no Google e na prévia do link: o regime, o lugar e o salário, o começo da vaga e o convite
+ * ("Candidate-se grátis…"), em até 158 letras. O convite segue o jeito de se candidatar: a vaga vista com WhatsApp,
+ * "Chame a empresa no WhatsApp"; a do site da empresa, "no site da empresa". Prometer o curtir onde não tem engana.
  */
-export function descricaoNaBusca(v: VagaNaBusca): string {
+export function descricaoNaBusca(v: VagaNaBusca, como: ComoSeCandidata = "publike"): string {
   const bairro = nomeDoBairro(v.bairro.trim());
   const cidade = v.cidade.trim();
   const lugar = bairro && bairro !== cidade ? `${bairro}, ${cidade}` : cidade;
@@ -94,10 +115,14 @@ export function descricaoNaBusca(v: VagaNaBusca): string {
     v.tipo === "vaga" ? `${[regime, `em ${lugar}`].filter(Boolean).join(" ")}${sal ? `, ${sal}` : ""}.` : `em ${lugar}.`;
   const abertura = comeco.charAt(0).toLocaleUpperCase("pt-BR") + comeco.slice(1);
   const convite =
-    v.tipo === "vaga"
-      ? "Candidate-se grátis: curta a vaga e fale direto com quem contrata."
-      : "Peça o orçamento grátis pelo Publike.";
-  const texto = v.descricao.replace(/\s+/g, " ").trim();
+    v.tipo !== "vaga"
+      ? "Peça o orçamento grátis pelo Publike."
+      : como === "whatsapp"
+        ? "Chame a empresa no WhatsApp pelo Publike, grátis."
+        : como === "site"
+          ? "Candidate-se grátis no site da empresa, pelo Publike."
+          : "Candidate-se grátis: curta a vaga e fale direto com quem contrata.";
+  const texto = semCabecalho(v.descricao);
   const sobra = MAX_DESCRICAO - abertura.length - convite.length - 2;
   let meio = "";
   if (sobra >= 30 && texto) {
