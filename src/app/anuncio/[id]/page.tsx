@@ -1453,6 +1453,7 @@ async function DetalheAnuncio({
               cidade: anuncio.cidade,
               lat: anuncio.lat,
               lng: anuncio.lng,
+              vista: Boolean(vista),
             }}
             ve={{ quem, usuarioId: usuario?.id ?? null, ponto: local?.ponto ?? null }}
             agora={agora}

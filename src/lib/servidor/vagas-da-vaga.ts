@@ -44,6 +44,11 @@ export type VagaDaTela = {
   cidade: string;
   lat: number | null;
   lng: number | null;
+  /**
+   * a vaga vista no Instagram (21/12/2026): sai pela conta do Publike, mas não é dele. Sem "Mais vagas de Publike", e
+   * as outras vistas contam como de outras empresas nas parecidas
+   */
+  vista?: boolean;
 };
 
 /** Quem vê: o currículo (para o %), a conta (para não mostrar as vagas dela) e de onde contar a distância. */
@@ -74,7 +79,7 @@ export async function vagasParecidas(vaga: VagaDaTela, ve: QuemVe, agora: number
   const praca = new Set(cidadesPerto(vaga.cidade));
   const [todas, conta] = await Promise.all([
     anunciosNoAr("vaga", vaga.cidade).catch(() => []),
-    contaDaVaga(vaga).catch(() => null),
+    vaga.vista ? null : contaDaVaga(vaga).catch(() => null),
   ]);
   // a vaga confidencial e as vagas abertas da mesma empresa não ficam lado a lado (uma entregaria a outra): fora daqui
   // as da empresa, inclusive as confidenciais (que vêm sem o autor_id)
@@ -171,7 +176,7 @@ export async function maisVagasDaEmpresa(
   ve: QuemVe,
   agora: number,
 ): Promise<{ vagas: VagaDaFaixa[]; total: number; autor: { nome: string; foto: string | null; tipo: string } } | null> {
-  if (!vaga.autor_id) return null;
+  if (!vaga.autor_id || vaga.vista) return null;
   const dados = await obterPerfilPublico(vaga.autor_id, 200).catch(() => null);
   if (!dados) return null;
   const outras = dados.anuncios.filter((a) => a.tipo === "vaga" && a.id !== vaga.id);
