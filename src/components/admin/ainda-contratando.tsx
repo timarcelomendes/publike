@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
 import { avisarAindaContratando, marcarChamadaAindaContratando } from "@/lib/acoes/admin-ainda-contratando";
-import { plural } from "@/lib/formato";
+import { numeroDoWaMe, plural } from "@/lib/formato";
 import { classesBotao } from "../ui/botao";
 
 /**
@@ -38,7 +38,7 @@ export function ChamarAindaContratando({
       <div className="flex flex-wrap gap-2">
         {whatsapp ? (
           <a
-            href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(mensagem)}`}
+            href={`https://wa.me/${numeroDoWaMe(whatsapp)}?text=${encodeURIComponent(mensagem)}`}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => void marcar()}

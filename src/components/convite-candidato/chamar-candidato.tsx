@@ -26,7 +26,7 @@ import {
 } from "@/lib/arquivo-curriculo";
 import { MAX_PDF_MB } from "@/lib/constantes";
 import { mensagemDoConvite, situacaoNaLista, SITUACOES_CONVITE, type ConviteDaVaga } from "@/lib/convite-candidato";
-import { formatarDataCurta } from "@/lib/formato";
+import { formatarDataCurta, numeroDoWaMe } from "@/lib/formato";
 import { Selo } from "../ui/basicos";
 import { Botao } from "../ui/botao";
 import { classesEntrada, MensagemErro } from "../ui/campo";
@@ -51,7 +51,7 @@ function numeroDoWhats(t: string) {
 }
 
 function linkDoWhats(numero: string | null, texto: string) {
-  return `https://wa.me/${numero ?? ""}?text=${encodeURIComponent(texto)}`;
+  return `https://wa.me/${numeroDoWaMe(numero ?? "")}?text=${encodeURIComponent(texto)}`;
 }
 
 export function ChamarCandidato({

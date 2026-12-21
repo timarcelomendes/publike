@@ -19,6 +19,7 @@ import {
   formatarLugar,
   formatarMoeda,
   formatarTelefone,
+  numeroDoWaMe,
   plural,
   primeiro,
   rotuloModalidade,
@@ -308,7 +309,7 @@ async function Conteudo({
                 <li className="flex items-center gap-2">
                   <MessageCircle aria-hidden className="size-4 shrink-0 text-ink-muted" />
                   <a
-                    href={`https://wa.me/${cliente.telefone}`}
+                    href={`https://wa.me/${numeroDoWaMe(cliente.telefone)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="underline underline-offset-2"

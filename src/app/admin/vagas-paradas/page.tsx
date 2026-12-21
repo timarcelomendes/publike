@@ -7,7 +7,7 @@ import { Secao } from "@/components/admin/ui";
 import { Selo, Vazio } from "@/components/ui/basicos";
 import { BotaoLink } from "@/components/ui/botao";
 import { HORAS_PARADA, mensagemDaVagaParada, vagasParadas } from "@/lib/admin/vagas-paradas";
-import { formatarTelefone, plural, rotuloConta, tempoRelativo } from "@/lib/formato";
+import { formatarTelefone, numeroDoWaMe, plural, rotuloConta, tempoRelativo } from "@/lib/formato";
 import { urlDosEmails } from "@/lib/servidor/ambiente";
 import { exigirAdminLocal } from "@/lib/supabase/admin";
 import { agoraDaRequisicao } from "@/lib/tempo";
@@ -105,7 +105,7 @@ async function Conteudo() {
                   <div className="flex flex-wrap gap-2">
                     {zap.length >= 12 && (
                       <BotaoLink
-                        href={`https://wa.me/${zap}?text=${encodeURIComponent(mensagem)}`}
+                        href={`https://wa.me/${numeroDoWaMe(zap)}?text=${encodeURIComponent(mensagem)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         tamanho="sm"

@@ -4,7 +4,7 @@ import { Copy, KeyRound, Link2, MessageCircle } from "lucide-react";
 import { startTransition, useActionState, useMemo, useState, type FormEvent } from "react";
 import { chamarAcao, protegerAcao } from "@/lib/acao-segura";
 import { alterarLoginPeloAdmin, gerarAcessoPorWhatsapp, gerarLinkDeAcesso } from "@/lib/acoes/admin-contas";
-import { formatarTelefone } from "@/lib/formato";
+import { formatarTelefone, numeroDoWaMe } from "@/lib/formato";
 import type { EstadoForm } from "@/lib/tipos";
 import { Aviso } from "../ui/basicos";
 import { Botao } from "../ui/botao";
@@ -142,7 +142,7 @@ export function AcessoDaConta({
               </Botao>
               {zap.length >= 12 && (
                 <a
-                  href={`https://wa.me/${zap}?text=${encodeURIComponent(mensagemZap)}`}
+                  href={`https://wa.me/${numeroDoWaMe(zap)}?text=${encodeURIComponent(mensagemZap)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex min-h-10 items-center gap-2 rounded-md bg-cerrado px-3.5 text-label text-on-cerrado"
@@ -197,7 +197,7 @@ export function AcessoPorWhatsapp({ usuarioId }: { usuarioId: string }) {
           <p className="text-body-sm whitespace-pre-wrap">{gerado.mensagem}</p>
           <div className="flex flex-wrap gap-2">
             <a
-              href={`https://wa.me/${gerado.whatsapp}?text=${encodeURIComponent(gerado.mensagem)}`}
+              href={`https://wa.me/${numeroDoWaMe(gerado.whatsapp)}?text=${encodeURIComponent(gerado.mensagem)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-10 items-center gap-2 rounded-md bg-cerrado px-3.5 text-label text-on-cerrado"

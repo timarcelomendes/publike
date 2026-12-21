@@ -10,6 +10,7 @@ import { MENSAGENS_DE_DIVULGAR } from "@/lib/divulgar";
 import { whatsappDaReceita } from "@/lib/whatsapp-oficial";
 import { Botao, classesBotao } from "../ui/botao";
 import { useAcao } from "../ui/usar-acao";
+import { numeroDoWaMe } from "@/lib/formato";
 
 // Admin › Convites › Divulgar (23/11/2026; Marcelo: "vou encaminhar para algumas contabilidades e empresas de
 // gestão de pessoas"): a imagem do publicar pelo WhatsApp e as mensagens prontas, para copiar e mandar.
@@ -118,7 +119,7 @@ export function AcoesDoContato({
       <div className="flex flex-wrap gap-2 sm:justify-end">
         {zap && !mandado && (
           <a
-            href={`https://wa.me/${zap.numero}?text=${encodeURIComponent(texto)}`}
+            href={`https://wa.me/${numeroDoWaMe(zap.numero)}?text=${encodeURIComponent(texto)}`}
             target="_blank"
             rel="noreferrer"
             onClick={() => rodar(() => marcarDivulgacao(cnpj, publico, true))}

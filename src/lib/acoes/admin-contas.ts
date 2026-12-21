@@ -589,7 +589,14 @@ export async function alterarLoginPeloAdmin(
   const mudarEmail = email && email !== (atual.user.email ?? "").toLowerCase();
   const mudarTelefone = telefone && telefone !== "invalido" && telefone !== (atual.user.phone ?? "");
   if (!mudarEmail && !mudarTelefone && formData.get("atualizar_contato") !== "on") {
-    return { ok: false, erro: "Nada mudou." };
+    // 21/12/2026: tirar o 9 do celular dava só "Nada mudou." — o login guarda sempre com o 9 (entra dos dois jeitos)
+    const semONove = telefone && telefone !== "invalido" && telefone === (atual.user.phone ?? "");
+    return {
+      ok: false,
+      erro: semONove
+        ? "Nada mudou: o celular de login fica sempre com o 9, e a pessoa entra digitando com ou sem ele."
+        : "Nada mudou.",
+    };
   }
   if (mudarEmail) {
     const dono = await contaDoEmail(c, email);

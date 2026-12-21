@@ -7,7 +7,7 @@ import { horaDeBrasilia, NOME_DO_EVENTO, type RegistroDeAcesso } from "@/compone
 import { Situacao } from "@/components/admin/ui";
 import { classesBotao } from "@/components/ui/botao";
 import { classesEntrada } from "@/components/ui/campo";
-import { primeiro } from "@/lib/formato";
+import { numeroDoWaMe, primeiro } from "@/lib/formato";
 import { exigirAdminLocal } from "@/lib/supabase/admin";
 import { agoraDaRequisicao } from "@/lib/tempo";
 import { UUID } from "@/lib/validacao";
@@ -268,7 +268,7 @@ function QuemFalta({ k, p, todas, agora }: { k: Config; p: Pendentes | null; tod
                   <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
                     {zap && (
                       <a
-                        href={`https://wa.me/${zap}?text=${encodeURIComponent(texto)}`}
+                        href={`https://wa.me/${numeroDoWaMe(zap)}?text=${encodeURIComponent(texto)}`}
                         target="_blank"
                         rel="noreferrer"
                         className={classesBotao("primario", "sm")}

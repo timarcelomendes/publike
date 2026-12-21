@@ -10,6 +10,7 @@ import { ONDE_VIU } from "@/lib/email-empresas";
 import { whatsappDaReceita } from "@/lib/whatsapp-oficial";
 import { classesBotao } from "../ui/botao";
 import { Campo, classesEntrada } from "../ui/campo";
+import { numeroDoWaMe } from "@/lib/formato";
 
 // Admin › Achar a empresa: a vaga que a equipe viu e onde a viu valem na hora (16/12/2026; Marcelo: "o botao de
 // enviar email nao fica habilitado em nenhuma situacao"), na mensagem do WhatsApp, no e-mail e no "Ver as unidades",
@@ -145,7 +146,7 @@ export function AcoesDaEmpresaAchada({
       <div className="flex flex-wrap gap-2">
         {zap && (
           <a
-            href={`https://wa.me/${zap.numero}?text=${encodeURIComponent(mensagem)}`}
+            href={`https://wa.me/${numeroDoWaMe(zap.numero)}?text=${encodeURIComponent(mensagem)}`}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => void marcar()}

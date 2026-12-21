@@ -17,7 +17,7 @@ import {
   tirarVagaVistaPeloAdmin,
 } from "@/lib/acoes/admin-vagas-vistas";
 import { lerHandle, lerLinkDaVagaDoPost, lerLinkDoPost, lerWhatsappDoPost } from "@/lib/candidatura";
-import { formatarTelefone } from "@/lib/formato";
+import { formatarTelefone, numeroDoWaMe } from "@/lib/formato";
 import type { Resultado } from "@/lib/tipos";
 import { classesBotao } from "../ui/botao";
 import { Campo, classesEntrada } from "../ui/campo";
@@ -497,7 +497,7 @@ export function PublicarVagaVista({
             />
             {numero ? (
               <a
-                href={`https://wa.me/${numero}`}
+                href={`https://wa.me/${numeroDoWaMe(numero)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 title="Abrir esta conversa no WhatsApp, para conferir o número"

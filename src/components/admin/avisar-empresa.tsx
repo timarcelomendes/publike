@@ -4,7 +4,7 @@ import { Check, Copy, MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
 import { marcarEmpresaAvisada, mensagemParaEmpresaEsperando } from "@/lib/acoes/admin-esperando";
-import { formatarTelefone } from "@/lib/formato";
+import { formatarTelefone, numeroDoWaMe } from "@/lib/formato";
 import { Botao } from "../ui/botao";
 
 /**
@@ -56,7 +56,7 @@ export function AvisarEmpresa({ contaId, pessoas }: { contaId: string; pessoas: 
       <div className="flex flex-wrap gap-2">
         {zap.length >= 12 ? (
           <a
-            href={`https://wa.me/${zap}?text=${encodeURIComponent(gerado.mensagem)}`}
+            href={`https://wa.me/${numeroDoWaMe(zap)}?text=${encodeURIComponent(gerado.mensagem)}`}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => void marcar()}

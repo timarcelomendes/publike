@@ -178,8 +178,19 @@ export function formatarTelefone(numero: string) {
   return numero;
 }
 
+/**
+ * O número do link wa.me. Fora dos DDDs 11 a 28, o WhatsApp guarda o celular sem o 9 (o do Publike é 556284771907)
+ * e o link com o 9 pode não abrir a conversa (21/12/2026: wa.me/5562995337112 não abria; a pessoa é (62) 9533-7112).
+ * 5562995337112 → 556295337112; DDD 11 a 28, fixo e número de fora ficam como estão.
+ */
+export function numeroDoWaMe(numero: string) {
+  const d = numero.replace(/\D/g, "");
+  const m = /^55([1-9][1-9])9([6-9]\d{7})$/.exec(d);
+  return m && Number(m[1]) > 28 ? `55${m[1]}${m[2]}` : d;
+}
+
 export function linkWhatsApp(numero: string, texto: string) {
-  return `https://wa.me/${numero.replace(/\D/g, "")}?text=${encodeURIComponent(texto)}`;
+  return `https://wa.me/${numeroDoWaMe(numero)}?text=${encodeURIComponent(texto)}`;
 }
 
 /** Iniciais para o avatar sem foto: "Ana Cozinha" → "AC". */

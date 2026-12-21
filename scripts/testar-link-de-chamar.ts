@@ -126,7 +126,8 @@ async function main() {
   pedidos = [];
   let r = await abrir(CODIGO, CHROME);
   const local = r.headers.get("location") ?? "";
-  conferir(r.status === 302 && local.startsWith("https://wa.me/5562988880001?text="), "4a abre o WhatsApp de quem publicou", local);
+  // sem o 9: fora dos DDDs 11 a 28 o WhatsApp guarda o celular assim (numeroDoWaMe, 21/12/2026)
+  conferir(r.status === 302 && local.startsWith("https://wa.me/556288880001?text="), "4a abre o WhatsApp de quem publicou", local);
   conferir(decodeURIComponent(local.split("text=")[1] ?? "") === lembrete, "4b com a mensagem pronta");
   conferir(pedidos[0]?.p_tocar === true && pedidos[0]?.p_codigo === CODIGO && pedidos[0]?.p_agente === CHROME,
     "4c o toque de uma pessoa conta (com o navegador)", pedidos[0]);
@@ -149,7 +150,7 @@ async function main() {
   conferir(r.headers.get("location") === `https://publike.org/anuncio/${VAGA}`, "4i a candidatura fechada: a vaga", r.headers.get("location"));
   resposta = { ...base, lado: "empresa", origem: "ainda_espera", numero: "5562988880002" };
   r = await abrir(CODIGO, IPHONE);
-  conferir((r.headers.get("location") ?? "").startsWith("https://wa.me/5562988880002?text=Ol%C3%A1%2C%20Ana!"),
+  conferir((r.headers.get("location") ?? "").startsWith("https://wa.me/556288880002?text=Ol%C3%A1%2C%20Ana!"),
     "4j quem publicou abre o WhatsApp da pessoa", r.headers.get("location"));
   const head = rota.HEAD();
   conferir(head.status === 200, "4k o HEAD não consulta nada");

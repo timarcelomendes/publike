@@ -1,3 +1,4 @@
+import { linkWhatsApp } from "./formato";
 // A vaga com candidatura no site da empresa (migração 20270513120000; claude/plano-candidatura-no-site-da-empresa.md).
 // A vaga aparece no Publike como qualquer outra, mas o Curtir vira "Candidatar no site da empresa", que leva ao link
 // da vaga no sistema de recrutamento dela (Gupy, Inhire, Sólides...). As regras valem no navegador e no servidor; o
@@ -140,7 +141,7 @@ export const ehVagaVista = (link: string | null | undefined) => /^https:\/\/wa\.
 /** O WhatsApp do post com a mensagem pronta do candidato. */
 export function whatsappDaVagaVista(link: string, funcao: string, urlDaVaga: string): string {
   const texto = `Oi! Vi a vaga de ${funcao} no Publike (${urlDaVaga}). Ela ainda está aberta?`;
-  return `${link}?text=${encodeURIComponent(texto)}`;
+  return linkWhatsApp(link.replace(/^https:\/\/wa\.me\//, ""), texto);
 }
 
 /** O WhatsApp do post, do jeito que a equipe colou: com o 55 e o DDD, só os números (null: não é celular do Brasil). */
