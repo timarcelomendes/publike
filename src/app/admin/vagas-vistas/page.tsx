@@ -7,6 +7,7 @@ import { SubAbasAdmin } from "@/components/admin/sub-abas";
 import { Secao } from "@/components/admin/ui";
 import {
   AtivarFonte,
+  BloquearEmpresa,
   EditarEmpresaDaVagaVista,
   EditarContatoDaVagaVista,
   EditarOrigemDaVagaVista,
@@ -75,6 +76,8 @@ type NaoPublicar = {
   id: number;
   whatsapp: string | null;
   handle: string | null;
+  /** o nome em quem contrata (migração 20280208150000) */
+  empresa?: string | null;
   motivo: string | null;
   criado_em: string;
 };
@@ -291,8 +294,9 @@ async function Conteudo({ aba, publicada, publicadas }: { aba: Aba; publicada: s
       {aba === "nao-aparecer" && (
         <Secao
           titulo="Pediram para não aparecer"
-          descricao="O WhatsApp de quem tirou uma vaga do ar. As vagas desse número não entram mais. Liberar só se a empresa pedir."
+          descricao="O WhatsApp de quem tirou uma vaga do ar e as empresas bloqueadas pelo nome. As vagas delas não entram mais, de nenhuma página. Liberar só se a empresa pedir."
         >
+          <BloquearEmpresa />
           {p.nao_publicar.length === 0 ? (
             <p className="text-body-sm text-ink-muted">Ninguém pediu ainda.</p>
           ) : (
@@ -300,7 +304,7 @@ async function Conteudo({ aba, publicada, publicadas }: { aba: Aba; publicada: s
               {p.nao_publicar.map((n) => (
                 <li key={n.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-2 text-body-sm">
                   <span className="font-semibold">
-                    {n.whatsapp ? formatarTelefone(n.whatsapp) : `@${n.handle}`}
+                    {n.empresa ?? (n.whatsapp ? formatarTelefone(n.whatsapp) : `@${n.handle}`)}
                   </span>
                   {n.motivo && <span className="text-ink-muted">“{n.motivo}”</span>}
                   <span className="text-ink-muted">{formatarData(n.criado_em)}</span>

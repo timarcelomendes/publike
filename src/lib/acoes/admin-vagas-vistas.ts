@@ -126,6 +126,22 @@ export async function liberarNaoPublicar(id: number): Promise<Resultado> {
   return { ok: true };
 }
 
+/** Bloquear uma empresa pelo nome em quem contrata (migração 20280208150000), mesmo com outro WhatsApp. */
+export async function bloquearEmpresaDaVagaVista(empresa: string, motivo: string): Promise<Resultado> {
+  const c = await clienteAdminOuNulo();
+  if (!c) return { ok: false, erro: FORA };
+  const nome = String(empresa ?? "").trim();
+  if (nome.length < 3 || nome.length > 120) return { ok: false, erro: "Escreva o nome da empresa." };
+  const { data, error } = await c.rpc("admin_vagas_vistas_bloquear_empresa", {
+    p_empresa: nome,
+    p_motivo: String(motivo ?? "").slice(0, 300),
+  });
+  if (error) return { ok: false, erro: error.message };
+  if (!data) return { ok: false, erro: "Essa empresa já está na lista." };
+  revalidatePath(TELA);
+  return { ok: true };
+}
+
 export async function resolverPedidoDaVagaVista(id: number): Promise<Resultado> {
   const c = await clienteAdminOuNulo();
   if (!c) return { ok: false, erro: FORA };

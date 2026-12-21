@@ -5232,6 +5232,7 @@ export type Database = {
       // o nome da empresa da vaga vista (20280202120000_empresa_da_vaga_vista)
       admin_vagas_vistas_empresa: { Args: { p_anuncio: string; p_empresa: string }; Returns: boolean };
       admin_vagas_vistas_site: { Args: { p_anuncio: string; p_site: string }; Returns: boolean };
+      admin_vagas_vistas_bloquear_empresa: { Args: { p_empresa: string; p_motivo: string }; Returns: boolean };
       admin_vagas_vistas_origem: {
         Args: { p_anuncio: string; p_handle: string; p_link: string };
         Returns: boolean;

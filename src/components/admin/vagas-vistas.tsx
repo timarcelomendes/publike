@@ -6,6 +6,7 @@ import { type ComponentProps, useId, useState, useTransition } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
 import { publicarVagaVista, publicarVariasVagasVistas } from "@/lib/acoes/admin-contas";
 import {
+  bloquearEmpresaDaVagaVista,
   liberarNaoPublicar,
   renovarVagaVista,
   resolverPedidoDaVagaVista,
@@ -374,6 +375,55 @@ export function NovaFonte({ cidades }: { cidades: readonly string[] }) {
       <button type="submit" disabled={indo || !handle.trim()} className={classesBotao("primario")}>
         <Plus aria-hidden />
         Pôr na lista
+      </button>
+    </form>
+  );
+}
+
+/** Bloquear uma empresa pelo nome (migração 20280208150000): a vaga vista com esse nome em quem contrata é recusada. */
+export function BloquearEmpresa() {
+  const router = useRouter();
+  const [empresa, setEmpresa] = useState("");
+  const [motivo, setMotivo] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+  const [indo, iniciar] = useTransition();
+  return (
+    <form
+      className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setErro(null);
+        iniciar(async () => {
+          const r = await chamarAcao(() => bloquearEmpresaDaVagaVista(empresa, motivo));
+          if (r.ok) {
+            setEmpresa("");
+            setMotivo("");
+            router.refresh();
+          } else setErro(r.erro);
+        });
+      }}
+    >
+      <Campo rotulo="Empresa" nome="bloquear_empresa" erro={erro ?? undefined}>
+        <input
+          id="bloquear_empresa"
+          value={empresa}
+          onChange={(e) => setEmpresa(e.target.value)}
+          maxLength={120}
+          placeholder="Mina Consultoria"
+          className={classesEntrada}
+        />
+      </Campo>
+      <Campo rotulo="Motivo (só para a equipe)" nome="bloquear_motivo">
+        <input
+          id="bloquear_motivo"
+          value={motivo}
+          onChange={(e) => setMotivo(e.target.value)}
+          maxLength={300}
+          className={classesEntrada}
+        />
+      </Campo>
+      <button type="submit" disabled={indo || empresa.trim().length < 3} className={classesBotao("primario")}>
+        Bloquear empresa
       </button>
     </form>
   );
