@@ -143,6 +143,7 @@ import {
   BOTOES_DO_CURRICULO,
   comecarCandidatura,
   MARCA_DO_INTERESSE,
+  SEGURANCA_DA_CANDIDATURA,
   mensagemParaCandidatar,
   PAYLOAD_QUERO,
   QUER_SE_CANDIDATAR,
@@ -705,6 +706,19 @@ export function esperaDaEquipe(agora = new Date(), comVolta = true) {
   return `${MARCA_DA_ESPERA} do Publike. ⏳ ${quandoAlguemFala(quandoAEquipeResponde(agora))}${
     comVolta ? "\n\nSe for sobre vagas ou currículo, eu resolvo agora: toque em *Voltar ao automático*." : ""
   }`;
+}
+/**
+ * A conversa passou para a equipe com o automático oferecendo mais vagas, e a pessoa aceitou (22/12/2026; o Matheus
+ * reclamou da empresa que não responde, ouviu "posso te mandar mais vagas", disse "Tá bom pode sim" e ficou esperando a
+ * equipe até o dia seguinte): a conversa volta ao automático, e as vagas vão.
+ */
+export function aceitouMaisVagas(minhaUltima: string, textos: string[]) {
+  const dita = simples(minhaUltima);
+  if (!/\b(mand\w*|envi\w*|busc\w*|mostr\w*)\b[^.!?\n]{0,30}\bvagas\b/.test(dita)) return false;
+  if (falaDeGolpe(`${minhaUltima} ${textos.join(" ")}`)) return false;
+  const t = simples(textos.join(" "));
+  if (/\b(nao|equipe|atendente|pessoa)\b/.test(t)) return false;
+  return /\b(sim|quero|queria|pode|manda|mande|claro|aceito|por favor)\b/.test(t);
 }
 /** A equipe assumiu sem conseguir avisar (a janela de 24 horas estava fechada): o recado a quem escreve depois. */
 export function equipeAssumiuSemAviso(agora = new Date()) {
@@ -2578,7 +2592,8 @@ O que fazer (campo "acao")
 - responder: o normal.
 - buscar_vagas: a pessoa procura trabalho e disse o que faz ou que vaga quer ("sou cozinheira", "tem vaga de motorista?"), agora ou antes na conversa. ${REGRAS_DA_BUSCA} "busca.categoria" só se tiver certeza (senão "todas"); "busca.cidade" com a cidade onde ela mora ou quer trabalhar, se ela disse (uma das cidades da lista; senão vazio); e "busca.bairro" com o bairro, como ela escreveu (senão vazio). Se a cidade que ela disse não está na lista (fica fora de onde o Publike funciona), deixe "busca.cidade" vazio e ponha o nome dela em "busca.fora", como ela escreveu; senão, "busca.fora" vazio. A "resposta" é só uma frase curta que apresenta as vagas, como "Olha as vagas de motorista perto do Jardim América:"; a lista vai logo depois.
 - Sem a função: se ela procura trabalho e não disse o que faz, mas disse onde mora ou quer trabalhar, ou disse que não sabe, que topa o que tiver, perguntou que vagas tem, ou você já perguntou o que ela faz, use buscar_vagas com "busca.texto" e "busca.funcoes" vazios, "busca.jeito" com "qualquer" (mais o jeito que ela pediu), e a cidade e o bairro que ela disse: vão as vagas mais perto dela, de todas as funções, e o Publike pede a função depois, para filtrar. Só use responder para perguntar o que ela faz e onde mora quando ela ainda não disse nada disso; nunca pergunte a função duas vezes.
-- equipe: a pessoa pede para falar com alguém, reclama, contesta a vaga que o Publike recusou como golpe (não repita a recusa: a equipe confere), fala de pagamento, cobrança ou golpe, de problema na conta, de parceria ou de imprensa, ou você não sabe a resposta. Responda o que der (no golpe: não pague nada) e diga que vai pedir para alguém da equipe responder por aqui, no prazo que está em "Sobre esta conversa".
+- equipe: a pessoa pede para falar com alguém, reclama do Publike, contesta a vaga que o Publike recusou como golpe (não repita a recusa: a equipe confere), fala de pagamento, cobrança ou golpe, de problema na conta, de parceria ou de imprensa, ou você não sabe a resposta. Responda o que der (no golpe: não pague nada) e diga que vai pedir para alguém da equipe responder por aqui, no prazo que está em "Sobre esta conversa". Quando passar para a equipe, não ofereça mais vagas na mesma mensagem.
+- Se a queixa é só que a empresa não respondeu ou demora, não é equipe: use responder. Diga que entende, que a candidatura chegou à empresa e que o Publike não controla quando ela responde; nas vagas com o contato aberto, dá para chamar a empresa direto. Ofereça mais vagas da área dela. Se ela falar de cobrança, golpe ou desrespeito, aí é equipe.
 - silencio: a mensagem não pede resposta, como "ok", "beleza", "👍" ou um "obrigado" depois que você já se despediu. Deixe "resposta" vazia. Mas "ok", "sim" e "pode ser" logo depois de uma pergunta sua são resposta: se você tinha perguntado o que ela faz ou oferecido as vagas, use buscar_vagas (sem a função, se ela não disse).
 Fora de buscar_vagas, "busca" vai com texto, cidade, bairro e fora vazios, funcoes, parecidas e jeito vazios e categoria "todas".
 
@@ -3068,6 +3083,17 @@ export async function atenderConversa(
   // a equipe devolveu com os botões (o aviso da volta vai no texto)
   if (opcoes.retomada && opcoes.comBotoes) return saida(VOLTEI_COM_BOTOES, { menu: true });
   if (await passoDaDenuncia()) return;
+  if (comEquipe && !m.payload && e.perfil !== "contratar" && aceitouMaisVagas(minhaUltima, textos)) {
+    const d = await esperaAgora();
+    if (d && !d.mensagens.some((x) => x.de === "equipe")) {
+      const { data, error } = await banco.rpc("servidor_whatsapp_voltar_ao_automatico", {
+        p_chave: chave,
+        p_conversa: e.chave,
+      });
+      if (error) console.error("Publike: a volta ao automático não entrou:", error.message);
+      if (!error && data === true) comEquipe = false;
+    }
+  }
   if (comEquipe) return esperandoAEquipe();
   // o "Voltar ao automático" depois que a conversa já voltou (a equipe devolveu, ou passaram 24 horas)
   if (m.payload === BOTAO_VOLTAR_AO_AUTOMATICO.id) return saida(voltouAoAutomatico(e.perfil), { perfil: e.perfil, menu: !e.perfil });
@@ -5164,6 +5190,22 @@ export const SEM_VAGA_DO_CURRICULO =
   `${PRONTO_O_CURRICULO} Agora não achei vaga no ar que combine de verdade com ele. As empresas da região já podem ` +
   "te achar, e se me disser a função que você procura, eu busco agora.";
 
+/**
+ * O interesse que esperava o currículo virou candidatura: a pessoa ouve qual foi e, no contato direto, chega ao contato
+ * da empresa (22/12/2026, migração 20280210120000). Fica na conversa, e o automático sabe dela depois.
+ */
+export function candidaturasDoCurriculo(cs: { titulo: string; status: string }[]) {
+  const nomes = listaE(cs.map((c) => `*${c.titulo.trim()}*`));
+  const quais = cs.length === 1 ? `a sua candidatura para ${nomes} foi enviada` : `as suas candidaturas foram enviadas: ${nomes}`;
+  const diretas = cs.filter((c) => c.status === "match").length;
+  const depois = !diretas
+    ? "Eu te aviso aqui no WhatsApp quando a empresa responder."
+    : cs.length === 1
+      ? "Essa vaga é de contato direto: a empresa já recebeu o seu WhatsApp. Toque em *Ver o contato* para falar com ela também."
+      : "Toque em *Ver candidaturas* para acompanhar e falar com as empresas de contato direto.";
+  return `Com o seu currículo, ${quais}! ✅ ${depois}\n\n${SEGURANCA_DA_CANDIDATURA}`;
+}
+
 /** As vagas pela conta do match (combinam-home), quando a IA não escolhe. */
 type VagaDoCurriculo = {
   id: string;
@@ -5192,7 +5234,7 @@ export async function mandarVagasDoCurriculo(
   numeros: (string | null | undefined)[],
   curriculo: CurriculoParaAsVagas,
   /** onde mora (o perfil): vale quando ela não disse o lugar na conversa */
-  lugar: { cidade: string | null; bairro: string | null },
+  lugar: { id?: string; cidade: string | null; bairro: string | null },
   /** as vagas pela conta do match, só quando a IA não escolhe */
   reserva: () => Promise<VagaDoCurriculo[]>,
   /** só nos testes: a Meta e o banco de mentira */
@@ -5214,6 +5256,24 @@ export async function mandarVagasDoCurriculo(
     }
     if (!alvo) return "fora_da_janela";
     const { conversa, numero } = alvo;
+    // antes dos limites das vagas: a candidatura que saiu com o currículo
+    if (lugar.id) {
+      const { data: feitas, error } = await banco.rpc("servidor_candidaturas_do_curriculo", {
+        p_chave: chave,
+        p_perfil: lugar.id,
+      });
+      if (error && error.code !== "PGRST202")
+        console.error("Publike: as candidaturas do currículo não vieram:", error.message);
+      const cs = (error || !Array.isArray(feitas) ? [] : feitas) as { id: string; titulo: string; status: string }[];
+      if (cs.length) {
+        const direta = cs.length === 1 && cs[0].status === "match";
+        const destino = cs.length === 1 ? `/anuncio/${cs[0].id}` : "/painel/curtidas";
+        const caminho = (await caminhoDeEntrar(numero, destino).catch(() => null)) ?? destino;
+        const botao = { titulo: direta ? "Ver o contato" : cs.length === 1 ? "Ver a vaga" : "Ver candidaturas", caminho };
+        const r = await mandarDoRobo(cfg, banco, chave, conversa, numero, candidaturasDoCurriculo(cs), botao);
+        if (!r.ok) console.error("Publike: a candidatura do currículo não foi contada pelo WhatsApp:", r.erro);
+      }
+    }
     if ((await tetoDoMes(banco, chave, conversa))?.economico) return "economico";
     // o limite do dia, o mesmo da busca
     const enviadas = await banco.rpc("servidor_whatsapp_vagas_enviadas", { p_chave: chave, p_conversa: conversa });

@@ -4558,6 +4558,11 @@ export type Database = {
       admin_whatsapp_rascunho_apagar: { Args: { p_conversa: string }; Returns: undefined };
       // migração 20271026120000 (a vaga da candidatura que acabou de sair)
       servidor_whatsapp_vaga_da_candidatura: { Args: { p_chave: string; p_conversa: string }; Returns: Json };
+      // migração 20280210120000 (as candidaturas que saíram com o currículo)
+      servidor_candidaturas_do_curriculo: {
+        Args: { p_chave: string; p_perfil: string };
+        Returns: { id: string; titulo: string; status: string }[];
+      };
       // migração 20271019120000 (o mês no Publike)
       servidor_avisar_mes_no_publike: {
         Args: { p_chave: string; p_limite?: number; p_agora?: boolean };

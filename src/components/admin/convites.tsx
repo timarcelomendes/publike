@@ -1783,7 +1783,13 @@ export function EnvioPeloWhatsappOficial({ s }: { s: SituacaoConvitesWhatsapp })
           {s.ligado ? "Desligar o envio" : "Ligar o envio"}
         </Botao>
       </div>
-      {porQueNaoSai(s) && (
+      {!s.ligado && (
+        <Aviso tipo="alerta" titulo="Melhor deixar desligado">
+          O convite vai para quem nunca falou com o Publike, e os bloqueios baixam a nota do número que atende todo
+          mundo. Em dezembro, a nota caiu duas vezes com ele ligado.
+        </Aviso>
+      )}
+      {s.ligado && porQueNaoSai(s) && (
         <Aviso tipo="alerta" titulo="Nada sai agora">
           {porQueNaoSai(s)}
         </Aviso>

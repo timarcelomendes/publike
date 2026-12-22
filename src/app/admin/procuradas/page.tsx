@@ -438,14 +438,10 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/proc
             <>
               Quem procurou uma função na conversa do WhatsApp nos últimos 30 dias recebe a vaga dessa função que entrar
               depois, perto dela (até 30 km, ou na mesma cidade): uma por dia, das 8h às 20h, a que ainda não foi para a
-              conversa, publicada há até 3 dias. Dentro das 24 horas da última mensagem da pessoa, vai de graça, com o
-              botão “Quero me candidatar”; fora delas, pelo modelo publike_vaga_que_procurou (marketing,{" "}
-              {emDolares(TARIFA_MARKETING_USD)} cada), depois de a Meta aprovar, e só com as travas: quem procurou nos
-              últimos 7 dias, a vaga a até 15 km, de conta que responde, e no máximo 50 por dia. Quem responde PARAR não
-              recebe mais; se muita gente pedir para parar, ou se a nota do número cair, o aviso de fora das 24 horas
-              para sozinho (o freio), menos a vaga de cozinha com até 10 candidatos, que sai com a nota Alta até 19/12.
-              O de dentro das 24 horas continua saindo com a nota Alta ou Média; com a nota Baixa, nada sai. Ligar e
-              desligar: Admin › WhatsApp › Parâmetros, com os outros avisos.
+              conversa, publicada há até 3 dias. Desde 22/12/2026, sai só dentro das 24 horas da última mensagem da
+              pessoa: é de graça, vai com o botão “Quero me candidatar” e continua com a nota do número Alta ou Média
+              (com a Baixa, nada sai). O de fora das 24 horas é marketing e está desligado, para proteger a nota. Quem
+              responde PARAR não recebe mais. Ligar e desligar: Admin › WhatsApp › Parâmetros, com os outros avisos.
             </>
           }
         >
@@ -474,8 +470,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/proc
                   <span className="flex flex-col gap-3">
                     <span>{av.freio.motivo ?? "O freio puxou."}</span>
                     <span>
-                      Parou o aviso de fora das 24 horas. O de dentro das 24 horas da conversa continua saindo enquanto
-                      a nota do número estiver Alta ou Média.
+                      O aviso de dentro das 24 horas da conversa continua saindo enquanto a nota do número estiver Alta ou Média.
                     </span>
                     <form action={religarAvisosDeVaga}>
                       <BotaoSalvar variante="secundario" enviando="Religando…" feito={null}>
@@ -483,8 +478,8 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/admin/proc
                       </BotaoSalvar>
                     </form>
                     <span className="text-caption">
-                      Religar recomeça as contas de agora. Com a nota do número fora do verde, ele para de novo na próxima
-                      rodada.
+                      Religar recomeça as contas de agora, mas não liga o aviso de fora das 24 horas. Com a nota do
+                      número fora do verde, ele para de novo na próxima rodada.
                     </span>
                   </span>
                 </Aviso>

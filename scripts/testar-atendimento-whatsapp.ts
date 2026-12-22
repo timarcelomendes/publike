@@ -2189,9 +2189,11 @@ async function main() {
   ];
   let janela: any = { conversa: "c1", numero: "556299990000", na_janela: true };
   let candidatarCv = false;
+  let doCurriculoCv: { id: string; titulo: string; status: string }[] = [];
   const bancoCv: any = {
     rpc: async (nome: string, args: any) => {
       if (nome === "servidor_whatsapp_codigo") return { data: janela, error: null };
+      if (nome === "servidor_candidaturas_do_curriculo") return { data: doCurriculoCv, error: null };
       if (nome === "servidor_whatsapp_teto") return { data: teto, error: null };
       if (nome === "servidor_whatsapp_vagas_enviadas") return { data: 0, error: null };
       if (nome === "servidor_whatsapp_conversa_ultima") return { data: { situacao: "robo", historico: conversaTi }, error: null };
@@ -2236,6 +2238,24 @@ async function main() {
     "currículo salvo: a busca fica guardada para o aviso de vaga nova",
     saidas.map((x) => x.nome),
   );
+
+  // o interesse que esperava o currículo virou candidatura (22/12/2026, o Matheus): conta antes das vagas
+  respostaIA = iaDoCv([]);
+  doCurriculoCv = [{ id: "c1fa0375-0000-4000-8000-000000000000", titulo: "Assistente contábil", status: "match" }];
+  enviados = [];
+  rcv = await a.mandarVagasDoCurriculo(["62999990000"], cvTi, { ...lugarCv, id: "p1" }, reservaCv, testeCv);
+  conferir(
+    enviados.length === 2 && corpo(enviados[0]).includes("a sua candidatura para *Assistente contábil* foi enviada") &&
+      JSON.stringify(enviados[0]).includes("Ver o contato") && corpo(enviados[1]).startsWith(a.PRONTO_O_CURRICULO),
+    "currículo salvo: a candidatura que esperava por ele, com o contato, antes das vagas",
+    enviados.map(corpo),
+  );
+  conferir(
+    a.candidaturasDoCurriculo([{ titulo: "A", status: "pendente" }]).includes("Eu te aviso aqui") &&
+      a.candidaturasDoCurriculo([{ titulo: "A", status: "match" }, { titulo: "B", status: "pendente" }]).includes("*A* e *B*"),
+    "as candidaturas do currículo: a comum e mais de uma",
+  );
+  doCurriculoCv = [];
 
   // a IA leu tudo e nenhuma combina: diz isso, sem vaga de outra função, com o curso da área
   respostaIA = iaDoCv([]);
@@ -4046,6 +4066,35 @@ async function main() {
     esperaMock = { mensagens: [{ de: "robo", texto: passagem.texto }, { de: "robo", texto: a.esperaDaEquipe(quarta14h) }] };
     r = await naEquipe("alguém aí?");
     conferir(r.msgs.length === 0, "esperando a equipe: o recado só uma vez", r.msgs.map(corpo));
+    // o automático ofereceu mais vagas ao passar para a equipe, e a pessoa aceitou (22/12/2026, o Matheus)
+    const ofereceu = {
+      de: "robo",
+      texto:
+        "Matheus, sinto muito pela demora! Vou passar sua reclamação para a equipe do Publike, que responde por aqui amanhã de manhã. Enquanto isso, posso te mandar mais vagas da sua área (contábil, fiscal e DP) perto de você, se quiser.",
+    };
+    const aceite = "Tá bom pode sim vou agradecer muito";
+    const comOferta = (texto: string) => ({ historico: [...procurando, { de: "pessoa", texto: "não responde" }, ofereceu, { de: "pessoa", texto }] });
+    respostaIA = ia("Olha as vagas:", {
+      perfil: "trabalho",
+      acao: "buscar_vagas",
+      busca: { texto: "atendente", funcoes: ["atendente"], parecidas: [], jeito: [], categoria: "todas", cidade: "Goiânia", bairro: "", fora: "" },
+    });
+    esperaMock = { mensagens: [ofereceu] };
+    voltas = [];
+    voltou = true;
+    r = await naEquipe(aceite, comOferta(aceite));
+    conferir(
+      voltas.length === 1 && buscas.length > 0 && !r.msgs.some((x: any) => corpo(x).startsWith(a.MARCA_DA_ESPERA)),
+      "aceitou as vagas oferecidas esperando a equipe: volta ao automático e busca",
+      r.msgs.map(corpo),
+    );
+    voltas = [];
+    r = await naEquipe("não, quero falar com a equipe", comOferta("não, quero falar com a equipe"));
+    conferir(voltas.length === 0 && corpo(r.msgs[0]).startsWith(a.MARCA_DA_ESPERA), "não quis as vagas: segue com a equipe");
+    conferir(!a.aceitouMaisVagas(passagem.texto, ["sim"]), "sem oferta de vagas: o sim não tira da equipe");
+    esperaMock = { mensagens: [ofereceu, { de: "equipe", texto: "*Equipe do Publike:* Oi! Me conta." }] };
+    r = await naEquipe(aceite, comOferta(aceite));
+    conferir(voltas.length === 0 && r.msgs.length === 0, "a equipe já respondeu: a conversa é dela");
     esperaMock = { mensagens: [{ de: "robo", texto: passagem.texto }, { de: "equipe", texto: "*Equipe do Publike:* Oi! Me conta." }] };
     r = await naEquipe("sou atendente");
     conferir(r.msgs.length === 0, "com a equipe respondendo: silêncio", r.msgs.map(corpo));
