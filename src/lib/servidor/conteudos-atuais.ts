@@ -18,9 +18,9 @@ async function lerPublicados(): Promise<Record<string, Publicado>> {
   const { data, error } = await criarClientePublico().rpc("conteudos_publicados");
   if (error) {
     // sem quebrar a página (nem o build, que gera os artigos antes da migração rodar): os artigos do repositório, e
-    // a próxima leitura em poucos minutos
+    // a próxima leitura em 15 minutos (com 1, a página que usa a lista era regravada a cada minuto até passar)
     if (error.code !== "PGRST202") console.error(`Publike: falha ao ler os conteúdos atualizados: ${error.message}`);
-    cacheLife("minutes");
+    cacheLife("default");
     return {};
   }
   cacheLife("pagina");

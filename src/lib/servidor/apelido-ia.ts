@@ -25,9 +25,9 @@ export async function apelidoDaIA(): Promise<string | null> {
   cacheTag(TAG_APELIDO_IA);
   const apelido = await lerApelido();
   // Está no layout: o prazo daqui é o de todas as páginas do site, até das que nunca mudam. Um dia (eram horas, e cada
-  // página era regravada na Vercel a cada hora; 23/12/2026); só na falha do banco ele tenta de novo em um minuto.
+  // página era regravada na Vercel a cada hora; 23/12/2026); só na falha do banco ele tenta de novo em 15 minutos.
   if (apelido === undefined) {
-    cacheLife("minutes");
+    cacheLife("default");
     return null;
   }
   cacheLife("days");

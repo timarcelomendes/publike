@@ -81,8 +81,9 @@ import { enviarEmailAsEmpresas } from "@/lib/servidor/email-empresas";
 // configuração faltando, e-mail com falha): a tarefa do GitHub falha e avisa por e-mail.
 // Em toda volta: a revisão dos anúncios e a saída dos e-mails, do celular e do WhatsApp. O resto, em rodízio
 // (src/lib/rodizio.ts, 23/12/2026): `aCada(15, …)` roda a cada 15 minutos. Tarefa nova entra no rodízio, com o maior
-// intervalo que não atrapalhe ninguém: cada pergunta ao banco daqui se repete 43 mil vezes por mês. O `?tudo=1` faz
-// todas numa volta só (a reserva do GitHub).
+// intervalo que não atrapalhe ninguém: cada pergunta ao banco daqui se repete 43 mil vezes por mês. Quem acabou de
+// fazer algo e espera o resultado (a leitura do currículo novo, a Triagem, o convite da entrevista) fica em 2 ou 3
+// minutos; lembrete e resumo, de 5 a 60. O `?tudo=1` faz todas numa volta só (a reserva do GitHub).
 export const maxDuration = 60;
 
 function autorizado(cabecalho: string | null) {
@@ -176,14 +177,14 @@ export async function GET(request: Request) {
   // a automação da vaga: o lembrete dos candidatos parados há N dias (das 8h às 20h)
   const automacoes = await aCada(30, () => lembrarParados());
   // a Triagem com IA lê sozinha: os critérios das vagas novas e as candidaturas que chegaram
-  const triagem = await aCada(3, () => triagemAutomatica());
+  const triagem = await aCada(2, () => triagemAutomatica());
   // as Automações personalizadas: os de tempo, as mensagens que esperavam e a fila (depois da Triagem, que pode
   // ter lido currículos)
   const regras = await aCada(5, () => regrasComOTempo());
   const avaliacoes = await aCada(5, () => revisarAvaliacoesPendentes(20));
   const recados = await aCada(5, () => revisarRecadosPendentes(20));
   // segunda, a partir das 9h: as vagas e os talentos que combinam (ligado no admin), aos poucos
-  const combinam = await aCada(10, () => mandarCombinamDaSemana());
+  const combinam = await aCada(5, () => mandarCombinamDaSemana());
   // a partir das 18h: as notícias do dia num aviso só (sino e celular), uma vez por dia
   const noticias = await aCada(15, () => avisarNoticiasDoDia());
   // o Painel do admin: os números de ontem, uma vez por dia (depois das 00:15)
@@ -195,14 +196,14 @@ export async function GET(request: Request) {
   // os resultados dos testes de vagas fora do ar há 12 meses
   const testes = await aCada(60, () => limparTestesAntigos());
   // a função (CBO) das vagas que ainda não têm: as regras do título e, com a IA ligada, a IA (para a faixa de salário)
-  const funcoes = await aCada(5, () => funcoesDasVagas(15));
+  const funcoes = await aCada(3, () => funcoesDasVagas(15));
   // a função de cada experiência dos currículos que mudaram, com a IA ligada (o % pelo contexto)
-  const funcoesCv = await aCada(5, () => funcoesDosCurriculos(8));
+  const funcoesCv = await aCada(2, () => funcoesDosCurriculos(8));
   // a leitura do currículo (migração 20270826120000): desligada até o admin ligar em Admin › Qualificados
   const leituras = await aCada(5, () => leiturasDosCurriculos(3));
   // as atividades da vaga (migração 20270831120000): desligadas até o admin ligar em Admin › Qualificados. Cada volta
   // refaz a conta de todas as pessoas com todas as vagas: poucas voltas, com mais leituras em cada uma
-  const atividades = await aCada(20, () => atividadesDasVagas(40));
+  const atividades = await aCada(10, () => atividadesDasVagas(20));
   // as perguntas de recrutador por função (migração 20270903120000): só com o currículo pelo WhatsApp ligado
   const perguntasDaFuncao = await aCada(15, () => perguntasDasFuncoes(2));
   // a página de carreiras liberada pela meta (10 vagas publicadas): o aviso, uma vez (sai junto com os e-mails abaixo)
@@ -313,7 +314,7 @@ export async function GET(request: Request) {
   // a entrevista marcada pelo WhatsApp (migração 20271013120000): os convites da agenda e os lembretes com botões
   const semAgenda: AgendasDaRodada = { convites: 0, lembretes: 0, falhas: 0, esperando: [] };
   const agendas =
-    !daVez(5) || Date.now() - inicio > 50_000
+    !daVez(2) || Date.now() - inicio > 50_000
       ? semAgenda
       : await cuidarDasAgendas(20).catch((e) => ({
           ...semAgenda,
