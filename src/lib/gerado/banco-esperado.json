@@ -555,7 +555,8 @@
   "20280209130000_toma_pizza_beneficios_do_buriti",
   "20280209140000_religar_aviso_de_vaga",
   "20280209150000_aviso_de_vaga_tres_botoes",
-  "20280210120000_whatsapp_sem_propaganda"
+  "20280210120000_whatsapp_sem_propaganda",
+  "20280211120000_atendem_a_vaga_em_rodizio"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -706,6 +707,8 @@
   "c|privado.atendem_avisos.criado_em": "0d502ae88a",
   "c|privado.atendem_avisos.id": "278fd3e716",
   "c|privado.atendem_avisos.perfis": "08971791a5",
+  "c|privado.atendem_conferidas.anuncio_id": "80d056fc62",
+  "c|privado.atendem_conferidas.em": "0d502ae88a",
   "c|privado.atividades_da_vaga.anuncio_id": "80d056fc62",
   "c|privado.atividades_da_vaga.impressao": "0d83f26402",
   "c|privado.atividades_da_vaga.lido_em": "0d502ae88a",
@@ -4867,7 +4870,7 @@
   "f|public.servidor_assinaturas_da_conta(p_chave text, p_conta uuid)": "c36baaa1fd",
   "f|public.servidor_atendem_avisar(p_chave text, p_anuncio uuid, p_perfis uuid[], p_texto text)": "3957b6071d",
   "f|public.servidor_atendem_dados(p_chave text, p_anuncio uuid)": "27397626b5",
-  "f|public.servidor_atendem_vagas(p_chave text, p_limite integer, p_agora boolean)": "0601062857",
+  "f|public.servidor_atendem_vagas(p_chave text, p_limite integer, p_agora boolean)": "6a2f2665d0",
   "f|public.servidor_automacoes_parados(p_chave text, p_agora timestamp with time zone)": "5defdf698b",
   "f|public.servidor_avisar_buscas_talentos(p_chave text)": "9468ae2a25",
   "f|public.servidor_avisar_curriculos_da_semana(p_chave text, p_limite integer, p_agora boolean)": "b7f99571f0",
@@ -5290,6 +5293,7 @@
   "i|privado.assinaturas_uma_ativa": "bb076615e7",
   "i|privado.atendem_avisos_anuncio": "cce59ce77f",
   "i|privado.atendem_avisos_pkey": "7a7aa4dde3",
+  "i|privado.atendem_conferidas_pkey": "ea9de52dcc",
   "i|privado.atividades_da_vaga_perfil": "872da2df23",
   "i|privado.atividades_da_vaga_pkey": "5012237a47",
   "i|privado.automacoes_contas_pkey": "9621bdc0be",

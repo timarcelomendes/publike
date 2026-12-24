@@ -3,6 +3,7 @@
 # falha), esta tarefa falha e o GitHub manda um e-mail avisando.
 # O GitHub pede "*/5", mas roda poucas vezes por dia. Quem chama a cada minuto é o cron-job.org (Admin › Chaves);
 # esta tarefa fica de reserva e de alarme. O robô do impulso roda uma volta por vez (migração 20270511120000).
+# Com o "?tudo=1", a volta daqui faz todas as tarefas; as do cron-job.org fazem as da vez (src/lib/rodizio.ts).
 #
 # Precisa, em Settings › Secrets and variables › Actions:
 #   - segredo PUBLIKE_CRON_SECRET: o mesmo valor de CRON_SECRET na Vercel (Production);
@@ -35,7 +36,7 @@ jobs:
             echo "::error title=Falta o segredo::Crie o segredo PUBLIKE_CRON_SECRET (o mesmo CRON_SECRET da Vercel)."
             exit 1
           fi
-          resposta=$(curl -sS --max-time 90 -w '\n%{http_code}' -H "Authorization: Bearer $SEGREDO" "$SITE/api/filas" || true)
+          resposta=$(curl -sS --max-time 90 -w '\n%{http_code}' -H "Authorization: Bearer $SEGREDO" "$SITE/api/filas?tudo=1" || true)
           codigo=$(printf '%s' "$resposta" | tail -n1)
           corpo=$(printf '%s' "$resposta" | sed '$d')
           echo "$corpo"

@@ -104,7 +104,7 @@ async function Conteudo({ aba, editar, salvo }: { aba: string | null; editar: st
 
       {salvo && !noForm && (
         <Aviso tipo="sucesso" titulo={salvo === "nova" ? "Novidade criada" : "Novidade salva"}>
-          Publicada, aparece em /novidades (no site no ar, em até 15 minutos).
+          Publicada, aparece em /novidades (no site no ar, em até 1 hora).
         </Aviso>
       )}
 

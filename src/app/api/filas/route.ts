@@ -57,6 +57,7 @@ import { triagemAutomatica } from "@/lib/servidor/triagem-automatica";
 import { mandarNumerosDaSemana } from "@/lib/servidor/numeros-da-semana";
 import { ajustarImpulsos } from "@/lib/servidor/impulso-ajuste";
 import { cuidarDosImpulsos } from "@/lib/servidor/impulsos";
+import { rodizio } from "@/lib/rodizio";
 import { conferirLinksDeCandidatura } from "@/lib/servidor/links-de-candidatura";
 import { enviarWhatsappPendentes } from "@/lib/servidor/whatsapp";
 import {
@@ -78,6 +79,10 @@ import { enviarEmailAsEmpresas } from "@/lib/servidor/email-empresas";
 // (.github/workflows/filas.yml) fica de reserva, os dois com "Authorization: Bearer <CRON_SECRET>". Esvazia os e-mails e as revisões da IA mesmo sem ninguém usando o site
 // (fora daqui, elas só andam em after() das ações). Responde 500 quando a fila não anda (chave do servidor recusada,
 // configuração faltando, e-mail com falha): a tarefa do GitHub falha e avisa por e-mail.
+// Em toda volta: a revisão dos anúncios e a saída dos e-mails, do celular e do WhatsApp. O resto, em rodízio
+// (src/lib/rodizio.ts, 23/12/2026): `aCada(15, …)` roda a cada 15 minutos. Tarefa nova entra no rodízio, com o maior
+// intervalo que não atrapalhe ninguém: cada pergunta ao banco daqui se repete 43 mil vezes por mês. O `?tudo=1` faz
+// todas numa volta só (a reserva do GitHub).
 export const maxDuration = 60;
 
 function autorizado(cabecalho: string | null) {
@@ -97,140 +102,148 @@ export async function GET(request: Request) {
   // contar como problema).
   const inicio = Date.now();
   const comTempo = async <T>(f: () => Promise<T>): Promise<Partial<T>> => (Date.now() - inicio > 40_000 ? {} : f());
+  const daVez = rodizio(inicio, new URL(request.url).searchParams.get("tudo") === "1");
+  const seForAVez = async <T>(vez: boolean, f: () => Promise<T>): Promise<Partial<T>> => (vez ? comTempo(f) : {});
+  const aCada = <T>(minutos: number, f: () => Promise<T>) => seForAVez(daVez(minutos), f);
   // a campanha geral, os grupos e os raios do impulso, antes de tudo: no fim da rota, quase nunca sobrava tempo (14/11/2026)
-  await cuidarDosImpulsos(inicio + 57_000, true).catch((e) =>
-    console.error("Publike: falha na campanha geral do impulso:", e instanceof Error ? e.message : e),
-  );
+  if (daVez(5)) {
+    await cuidarDosImpulsos(inicio + 57_000, true).catch((e) =>
+      console.error("Publike: falha na campanha geral do impulso:", e instanceof Error ? e.message : e),
+    );
+  }
   const ia = await comTempo(() => revisarAnunciosPendentes(20));
   // curtida parada há 48 h numa vaga de quem nunca entrou: o "Deu match" sai junto com os e-mails abaixo
-  const parados = await comTempo(() => liberarContatosParados());
+  const parados = await aCada(15, () => liberarContatosParados());
   // a remoção agendada pela moderação (o aviso para quem publicou sai junto com os e-mails abaixo)
-  const agendadas = await comTempo(() => removerAgendados());
+  const agendadas = await aCada(5, () => removerAgendados());
   // as perguntas do match (as dos contatos liberados agora e as que não saíram logo depois da ação): antes das
   // tarefas demoradas, para não ficarem sem tempo
-  const perguntas = await comTempo(() => perguntarNosMatches(50));
+  const perguntas = await aCada(5, () => perguntarNosMatches(50));
   // curtida sem resposta: o lembrete para quem publicou (24 h e 72 h) e, em 5 dias, o aviso para quem curtiu
-  const lembretes = await comTempo(() => lembrarRespostas());
+  const lembretes = await aCada(15, () => lembrarRespostas());
   // 2 dias depois do contato numa vaga: "A empresa te respondeu?" (sai junto com os e-mails abaixo)
-  const respondeu = await comTempo(() => perguntarSeRespondeu());
+  const respondeu = await aCada(15, () => perguntarSeRespondeu());
   // deu match numa vaga de contato direto e não chamou: o lembrete com o link de um toque, 3 horas depois (9h às 19h)
-  const chamar = await comTempo(() => lembrarDeChamar());
+  const chamar = await aCada(10, () => lembrarDeChamar());
   // a conversa com a equipe sem resposta, faltando 4 horas para a janela de 24 horas fechar: o aviso de novo
-  const janelaDaEquipe = await comTempo(() => lembrarEquipeDaJanela());
+  const janelaDaEquipe = await aCada(10, () => lembrarEquipeDaJanela());
   // o aviso de entrevista ou de match que não saiu pelo WhatsApp: o e-mail para a equipe (nada some calado)
-  // a entrevista que não chegou pelo WhatsApp: o SMS para o candidato (antes do alerta, que lista o que não chegou)
-  const smsEntrevistas = await comTempo(() => enviarSmsDasEntrevistas());
-  const criticos = await comTempo(() => alertarAvisosCriticos());
+  // a entrevista que não chegou pelo WhatsApp: o SMS para o candidato (antes do alerta, que lista o que não chegou: os
+  // dois sempre na mesma volta)
+  const vezDosCriticos = daVez(5);
+  const smsEntrevistas = await seForAVez(vezDosCriticos, () => enviarSmsDasEntrevistas());
+  const criticos = await seForAVez(vezDosCriticos, () => alertarAvisosCriticos());
   // a vaga que vai sair do ar (2 dias antes), saiu (no dia) e continua fora (7 dias depois): o lembrete de renovar
-  const vencimentos = await comTempo(() => avisarVencimentos());
+  const vencimentos = await aCada(30, () => avisarVencimentos());
   // a vaga antiga com muitas curtidas, ou que alguém perguntou: "Sua vaga ainda está aberta?" para quem publicou
   // (migração 20271003120000; das 8h às 20h, no máximo uma a cada 7 dias por vaga)
-  const continua = await comTempo(() => perguntarSeContinua());
+  const continua = await aCada(15, () => perguntarSeContinua());
   // 5 dias depois do primeiro aceite numa vaga sem ninguém em Contratados: "Quem você contratou?", com os nomes (no
   // e-mail, um botão por pessoa, sem entrar; migração 20271006120000; das 8h às 20h, uma vaga por conta por dia)
-  const contratou = await comTempo(() => perguntarQuemContratou());
+  const contratou = await aCada(15, () => perguntarQuemContratou());
   // a resposta no prazo (migração 20271008120000): 5 dias sem resposta, o alerta com 3 dias de prazo; vencido, a vaga
   // é suspensa até a resposta (e volta sozinha)
-  const prazo = await comTempo(() => cobrarRespostasNoPrazo());
+  const prazo = await aCada(10, () => cobrarRespostasNoPrazo());
   // os selos de quem publica (migração 20271004120000): a conta de quem tem vaga no ar, no máximo a cada meia hora
-  const selos = await comTempo(() => calcularSelos());
+  const selos = await aCada(15, () => calcularSelos());
   // procuraram e não acharam vaga: a empresa que já anunciou a função e as agências (uma vez por semana)
-  const procuradas = await comTempo(() => avisarProcuradas());
+  const procuradas = await aCada(30, () => avisarProcuradas());
   // quem atende a vaga e ainda não curtiu: a cada 3 pessoas novas no "Atende a vaga", um por dia por vaga (migração
   // 20270908120000; começa desligado)
-  const atendem = await comTempo(() => avisarQuemAtende());
+  const atendem = await aCada(5, () => avisarQuemAtende());
   // a vaga parada: 48 horas sem curtida, o diagnóstico para a empresa (uma vez por vaga; migração 20271227120000)
-  const paradas = await comTempo(() => avisarVagasParadas());
+  const paradas = await aCada(30, () => avisarVagasParadas());
   // o currículo na semana: empresas que abriram, convites e uma dica (migração 20270904120000; começa desligado)
-  const curriculoSemana = await comTempo(() => avisarCurriculosDaSemana());
+  const curriculoSemana = await aCada(30, () => avisarCurriculosDaSemana());
   // o mês no Publike: na primeira terça, o ganho do mês, o "Contratou?" e o radar (migração 20271019120000; desligado)
-  const mesNoPublike = await comTempo(() => avisarMesNoPublike());
+  const mesNoPublike = await aCada(30, () => avisarMesNoPublike());
   // o Desafio Publike: o desafio da semana (segunda, 12h) e o resultado (domingo, 18h) (migração 20271214120000; começa
   // desligado no Admin › Desafio Publike)
-  const desafio = await comTempo(() => avisarDesafio());
+  const desafio = await aCada(5, () => avisarDesafio());
   // a rota do currículo: uma semana depois de entregar, "Alguém te chamou?" (migração 20270606120000)
-  const rotas = await comTempo(() => perguntarRotas());
+  const rotas = await aCada(30, () => perguntarRotas());
   // 7 dias depois do match (ou de ir para Contratado): "Deu certo?" para a pessoa e "Começou? Chamaria de novo?" para
   // quem publicou (a conquista; sai junto com os e-mails abaixo)
-  const conquistas = await comTempo(() => perguntarConquistas());
+  const conquistas = await aCada(15, () => perguntarConquistas());
   // quem procura e está sem currículo: o lembrete 2 h depois da conta criada e 3 dias depois (das 8h às 20h)
-  const curriculos = await comTempo(() => lembrarCurriculos());
+  const curriculos = await aCada(10, () => lembrarCurriculos());
   // quem foi dispensado há 15 minutos recebe o retorno (das 8h às 20h)
-  const retornos = await comTempo(() => enviarRetornos());
+  const retornos = await aCada(5, () => enviarRetornos());
   // das 18h às 22h: o lembrete da entrevista de amanhã, para o candidato e para quem marcou
-  const vespera = await comTempo(() => lembrarEntrevistas());
+  const vespera = await aCada(10, () => lembrarEntrevistas());
   // a entrevista em vídeo: vence quem não respondeu em 5 dias e lembra quando faltam 2
-  const video = await comTempo(() => prazosDaEntrevistaVideo());
+  const video = await aCada(30, () => prazosDaEntrevistaVideo());
   // a automação da vaga: o lembrete dos candidatos parados há N dias (das 8h às 20h)
-  const automacoes = await comTempo(() => lembrarParados());
+  const automacoes = await aCada(30, () => lembrarParados());
   // a Triagem com IA lê sozinha: os critérios das vagas novas e as candidaturas que chegaram
-  const triagem = await comTempo(() => triagemAutomatica());
+  const triagem = await aCada(3, () => triagemAutomatica());
   // as Automações personalizadas: os de tempo, as mensagens que esperavam e a fila (depois da Triagem, que pode
   // ter lido currículos)
-  const regras = await comTempo(() => regrasComOTempo());
-  const avaliacoes = await comTempo(() => revisarAvaliacoesPendentes(20));
-  const recados = await comTempo(() => revisarRecadosPendentes(20));
+  const regras = await aCada(5, () => regrasComOTempo());
+  const avaliacoes = await aCada(5, () => revisarAvaliacoesPendentes(20));
+  const recados = await aCada(5, () => revisarRecadosPendentes(20));
   // segunda, a partir das 9h: as vagas e os talentos que combinam (ligado no admin), aos poucos
-  const combinam = await comTempo(() => mandarCombinamDaSemana());
+  const combinam = await aCada(10, () => mandarCombinamDaSemana());
   // a partir das 18h: as notícias do dia num aviso só (sino e celular), uma vez por dia
-  const noticias = await comTempo(() => avisarNoticiasDoDia());
+  const noticias = await aCada(15, () => avisarNoticiasDoDia());
   // o Painel do admin: os números de ontem, uma vez por dia (depois das 00:15)
-  const indicadores = await comTempo(() => guardarIndicadores());
+  const indicadores = await aCada(30, () => guardarIndicadores());
   // a Base da Receita: o resumo da tela, recontado a cada 6 horas e depois de uma carga
-  const resumoReceita = await comTempo(() => guardarResumoDaReceita());
+  const resumoReceita = await aCada(60, () => guardarResumoDaReceita());
   // segunda, a partir das 8h: os números da semana por e-mail para a equipe (ligado no Painel), uma vez
-  const numerosSemana = await comTempo(() => mandarNumerosDaSemana());
+  const numerosSemana = await aCada(30, () => mandarNumerosDaSemana());
   // os resultados dos testes de vagas fora do ar há 12 meses
-  const testes = await comTempo(() => limparTestesAntigos());
+  const testes = await aCada(60, () => limparTestesAntigos());
   // a função (CBO) das vagas que ainda não têm: as regras do título e, com a IA ligada, a IA (para a faixa de salário)
-  const funcoes = await comTempo(() => funcoesDasVagas(15));
+  const funcoes = await aCada(5, () => funcoesDasVagas(15));
   // a função de cada experiência dos currículos que mudaram, com a IA ligada (o % pelo contexto)
-  const funcoesCv = await comTempo(() => funcoesDosCurriculos(8));
+  const funcoesCv = await aCada(5, () => funcoesDosCurriculos(8));
   // a leitura do currículo (migração 20270826120000): desligada até o admin ligar em Admin › Qualificados
-  const leituras = await comTempo(() => leiturasDosCurriculos(3));
-  // as atividades da vaga (migração 20270831120000): desligadas até o admin ligar em Admin › Qualificados
-  const atividades = await comTempo(() => atividadesDasVagas(6));
+  const leituras = await aCada(5, () => leiturasDosCurriculos(3));
+  // as atividades da vaga (migração 20270831120000): desligadas até o admin ligar em Admin › Qualificados. Cada volta
+  // refaz a conta de todas as pessoas com todas as vagas: poucas voltas, com mais leituras em cada uma
+  const atividades = await aCada(20, () => atividadesDasVagas(40));
   // as perguntas de recrutador por função (migração 20270903120000): só com o currículo pelo WhatsApp ligado
-  const perguntasDaFuncao = await comTempo(() => perguntasDasFuncoes(2));
+  const perguntasDaFuncao = await aCada(15, () => perguntasDasFuncoes(2));
   // a página de carreiras liberada pela meta (10 vagas publicadas): o aviso, uma vez (sai junto com os e-mails abaixo)
-  const liberacoes = await comTempo(() => avisarLiberacoesPorMeta());
+  const liberacoes = await aCada(30, () => avisarLiberacoesPorMeta());
   // os planos por faixa: quem passou das vagas no ar da faixa recebe o aviso (nada trava)
-  const faixas = await comTempo(() => avisarFaixasDosPlanos());
+  const faixas = await aCada(30, () => avisarFaixasDosPlanos());
   // o plano por 30 dias, sem renovar: o aviso 3 dias antes do fim e no dia
-  const fimDos30 = await comTempo(() => avisarFimDosPlanosDe30Dias());
+  const fimDos30 = await aCada(30, () => avisarFimDosPlanosDe30Dias());
   // os pedidos de assinatura que não foram pagos: o checkout do cartão largado e o Pix vencido (saem do Asaas e daqui)
-  const pedidos = await comTempo(() => cancelarPedidosNaoPagos());
+  const pedidos = await aCada(15, () => cancelarPedidosNaoPagos());
   // o Plano Agência: a garantia acompanhada com o cliente (7 dias antes do fim)
-  const garantias = await comTempo(() => perguntarGarantias());
+  const garantias = await aCada(30, () => perguntarGarantias());
   // quem contrata: o candidato que combina com a vaga (dos currículos que mudaram desde a última rodada)
-  const talentos = await comTempo(() => avisarTalentosQueCombinam());
+  const talentos = await aCada(10, () => avisarTalentosQueCombinam());
   // o pacote de candidatos no ar: o Publike convida quem combina com a vaga (das 8h às 21h, a cada 15 minutos)
-  const convitesDoPacote = await comTempo(() => convidarPelosPacotes());
+  const convitesDoPacote = await aCada(5, () => convidarPelosPacotes());
   // o e-mail às empresas (migração 20270722120000): um por vez, pela caixa do Marcelo; o erro dele não derruba a fila
   // (fica no Admin › E-mail às empresas)
-  const emailEmpresas = await comTempo(() => enviarEmailAsEmpresas());
+  const emailEmpresas = await aCada(3, () => enviarEmailAsEmpresas());
   // quem contrata: 2 consultas de salário a cada 5 vagas novas (o aviso sai junto com os e-mails abaixo)
-  const consultasSalario = await comTempo(() => darConsultasDeSalario());
+  const consultasSalario = await aCada(30, () => darConsultasDeSalario());
   // quem contrata: as buscas salvas de Talentos com o aviso ligado, uma vez por semana cada
-  const buscasTalentos = await comTempo(() => avisarBuscasDeTalentos());
+  const buscasTalentos = await aCada(30, () => avisarBuscasDeTalentos());
   // os documentos da admissão: o lembrete 2 dias antes do primeiro dia e os arquivos vencidos (7 dias depois da
   // entrega ao contador ou 30 depois do primeiro dia), apagados do Storage
-  const documentos = await comTempo(() => lembrarDocumentos());
-  const documentosVencidos = await comTempo(() => limparDocumentosVencidos());
+  const documentos = await aCada(30, () => lembrarDocumentos());
+  const documentosVencidos = await aCada(60, () => limparDocumentosVencidos());
   // o Google: as vagas que entraram ou saíram do ar (a Indexing API, com a credencial na Vercel)
-  const google = await comTempo(() => avisarGoogleDasVagas(10));
+  const google = await aCada(3, () => avisarGoogleDasVagas(10));
   // o Bing, o Yandex e os outros do IndexNow: vagas e serviços que entraram, mudaram ou saíram (um aviso só)
-  const indexnow = await comTempo(() => avisarIndexNowDosAnuncios(500));
+  const indexnow = await aCada(10, () => avisarIndexNowDosAnuncios(500));
   // as vagas com candidatura no site da empresa: o link de cada uma, uma vez por dia (fechou lá, sai daqui; a Gupy
   // mudou a página, a equipe recebe o aviso uma vez, que sai junto com os e-mails abaixo)
-  const links = await comTempo(() => conferirLinksDeCandidatura(5));
+  const links = await aCada(5, () => conferirLinksDeCandidatura(5));
   // o impulso da vaga no Google Ads: criar, olhar a aprovação, medir, tirar quando a vaga fecha e encerrar (o aviso
   // de "no ar" e o relatório saem junto com os e-mails abaixo)
   // o robô sabe quanto falta dos 60 s da rota (o orçamento da campanha geral, os grupos e os raios vêm primeiro)
-  const impulsos = await comTempo(() => cuidarDosImpulsos(inicio + 57_000));
+  const impulsos = await aCada(5, () => cuidarDosImpulsos(inicio + 57_000));
   // o ajuste diário do impulso (beta): de manhã, uma vez por dia cada campanha, só no começo da volta (a IA leva
   // segundos)
-  const ajustes = await comTempo(() => ajustarImpulsos(inicio));
+  const ajustes = await aCada(10, () => ajustarImpulsos(inicio));
   // depois da IA: ela pode ter tirado um anúncio do ar, e esse aviso sai junto. Os e-mails rodam sempre.
   const emails = await enviarEmailsPendentes(20);
   const celular = await enviarPushPendentes(50);
@@ -242,13 +255,15 @@ export async function GET(request: Request) {
     motivo: `WhatsApp: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300),
   }));
   // os lembretes do atendimento do WhatsApp (migração 20270813120000): o erro não derruba a fila
-  const lembretesWhatsapp = await enviarLembretesWhatsapp().catch(() => ({ enviados: 0, falhas: 0 }));
+  const lembretesWhatsapp = daVez(3)
+    ? await enviarLembretesWhatsapp().catch(() => ({ enviados: 0, falhas: 0 }))
+    : { enviados: 0, falhas: 0 };
   // o aviso de vaga nova para quem procurou pela conversa (migração 20271005120000; das 8h às 20h, uma rodada a cada 5
   // minutos, um por dia por pessoa, até o teto do dia): depois do envio dos avisos, que confere os modelos na Meta; com
   // pouco tempo, fica para a próxima volta (a rodada não é gasta)
   const semAviso: AvisosDeVagaNova = { enviados: 0, pelo_modelo: 0, falhas: 0, esperando: 0 };
   const avisosDeVaga =
-    Date.now() - inicio > 45_000
+    !daVez(5) || Date.now() - inicio > 45_000
       ? semAviso
       : await enviarAvisosDeVagaNova(15).catch((e) => ({
           ...semAviso,
@@ -258,7 +273,7 @@ export async function GET(request: Request) {
   // manda pelo sino quem está fora da janela grátis; aqui saem os da conversa. Com pouco tempo, fica para a próxima volta
   const semProntos: ConvitesProntos = { pela_conversa: 0, falhas: 0 };
   const convitesProntos =
-    Date.now() - inicio > 46_000
+    !daVez(5) || Date.now() - inicio > 46_000
       ? semProntos
       : await enviarConvitesProntos(40).catch((e) => ({
           ...semProntos,
@@ -267,7 +282,7 @@ export async function GET(request: Request) {
   // o lembrete do currículo de quem se candidatou pela conversa (migração 20271116120000): um por conversa, de graça;
   // com pouco tempo, fica para a próxima volta
   const lembretesCurriculo =
-    Date.now() - inicio > 47_000
+    !daVez(10) || Date.now() - inicio > 47_000
       ? { enviados: 0, falhas: 0 }
       : await enviarLembretesDeCurriculo(20).catch((e) => ({
           enviados: 0,
@@ -277,7 +292,7 @@ export async function GET(request: Request) {
   // o obrigado de quem publicou a vaga, umas 2 horas depois do contato (migração 20271119120000): de graça, um a cada 30
   // dias por conversa; com pouco tempo, fica para a próxima volta
   const agradecimentos =
-    Date.now() - inicio > 47_000
+    !daVez(10) || Date.now() - inicio > 47_000
       ? { enviados: 0, falhas: 0 }
       : await enviarAgradecimentosDePublicacao(20).catch((e) => ({
           enviados: 0,
@@ -288,7 +303,7 @@ export async function GET(request: Request) {
   // Convites, até o teto do dia; com pouco tempo, fica para a próxima volta
   const semConvite: ConvitesPeloWhatsapp = { enviados: 0, falhas: 0, esperando: 0 };
   const convitesWhatsapp =
-    Date.now() - inicio > 48_000
+    !daVez(5) || Date.now() - inicio > 48_000
       ? semConvite
       : await enviarConvitesPeloWhatsapp(10).catch((e) => ({
           ...semConvite,
@@ -298,7 +313,7 @@ export async function GET(request: Request) {
   // a entrevista marcada pelo WhatsApp (migração 20271013120000): os convites da agenda e os lembretes com botões
   const semAgenda: AgendasDaRodada = { convites: 0, lembretes: 0, falhas: 0, esperando: [] };
   const agendas =
-    Date.now() - inicio > 50_000
+    !daVez(5) || Date.now() - inicio > 50_000
       ? semAgenda
       : await cuidarDasAgendas(20).catch((e) => ({
           ...semAgenda,

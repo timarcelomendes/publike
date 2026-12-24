@@ -8,11 +8,11 @@ export type LimitesDaApi = { gratis: number; plano: number };
 
 /**
  * Os limites da API (privado.config_api, migração 20270713120000_api_publica.sql), para a documentação e os planos.
- * Guardados por uma hora; sem o banco (ou sem a migração), null, e o texto sai sem o número.
+ * Guardados por um dia; sem o banco (ou sem a migração), null, e o texto sai sem o número.
  */
 export async function limitesDaApi(): Promise<LimitesDaApi | null> {
   "use cache";
-  cacheLife("hours");
+  cacheLife("days");
   if (MODO_DEMO) return null;
   try {
     const { data, error } = await criarClientePublico().rpc("limites_da_api");

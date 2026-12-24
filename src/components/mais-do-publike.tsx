@@ -115,7 +115,9 @@ function Cartao({
 }
 
 async function VagasNovas() {
-  const [todas, agora] = await Promise.all([anunciosNoAr("vaga", CIDADE), agoraDaRequisicao()]);
+  // a hora primeiro: pedida junto, a validade da lista (15 minutos) virava a da página inteira (cabecalho.tsx)
+  const agora = await agoraDaRequisicao();
+  const todas = await anunciosNoAr("vaga", CIDADE);
   const lista = todas
     .filter((a) => a.cidade === CIDADE)
     .sort((x, y) => Date.parse(y.criado_em ?? "") - Date.parse(x.criado_em ?? ""))

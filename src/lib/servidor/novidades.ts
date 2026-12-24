@@ -11,11 +11,11 @@ export type Novidade = BannerNoAr & { quando: string; para: ParaNovidade };
 
 /**
  * As novidades do Publike (as de Admin › Novidades e os banners marcados), da mais nova para a mais antiga
- * (as mesmas para todo mundo: ficam guardadas por alguns minutos). Sem a migração 20270118120000, nenhuma.
+ * (as mesmas para todo mundo: ficam guardadas por uma hora). Sem a migração 20270118120000, nenhuma.
  */
 export async function novidadesDoPublike(): Promise<Novidade[]> {
   "use cache";
-  cacheLife("default");
+  cacheLife("pagina");
   cacheTag("novidades");
   if (MODO_DEMO) return [];
   const { data, error } = await criarClientePublico().rpc("novidades_do_publike");

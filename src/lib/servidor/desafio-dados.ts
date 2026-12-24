@@ -51,11 +51,12 @@ export const situacoesDoBanco = cache(async (): Promise<SituacaoDoBanco[] | null
 
 /**
  * A semana do desafio no ar agora, com as respostas abertas (o aviso do Desafio no menu: o ponto quando sai um desafio
- * depois da última visita). Igual para todo mundo; guardada por um minuto.
+ * depois da última visita). Igual para todo mundo; guardada por 15 minutos. Está no menu de todas as páginas: só pode
+ * ser pedida depois da conta (cabecalho.tsx), senão o prazo dela vira o do site inteiro.
  */
 export async function semanaDoDesafioNoAr(): Promise<string | null> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("default");
   if (MODO_DEMO) return null;
   const { data, error } = await criarClientePublico().rpc("desafio_da_semana");
   if (error || !data) return null;
@@ -68,7 +69,7 @@ export async function semanaDoDesafioNoAr(): Promise<string | null> {
  */
 export async function proximoDesafio(): Promise<{ abreEm: string; areas: FuncaoDesafio[] } | null> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("default");
   if (MODO_DEMO) return null;
   const { data, error } = await criarClientePublico().rpc("desafio_proximo");
   if (error) {

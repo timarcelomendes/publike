@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE_URL } from "@/lib/config";
 import { caminhoDaAreaContabil, caminhoDaBusca, vagaDaAreaContabil } from "@/lib/paginas-busca";
-import { anunciosNoAr } from "@/lib/servidor/paginas-busca";
+import { anunciosDaPagina } from "@/lib/servidor/paginas-busca";
 import { agoraDaPaginaPublica } from "@/lib/tempo";
 import { linkDasVagasContabeis } from "@/lib/whatsapp-oficial";
 import { CardAnuncio } from "./card-anuncio";
@@ -38,7 +38,7 @@ const PERGUNTAS = [
 ];
 
 async function vagasDaArea(cidade: string) {
-  return (await anunciosNoAr("vaga", cidade)).filter((a) => vagaDaAreaContabil(a.titulo));
+  return (await anunciosDaPagina("vaga", cidade)).filter((a) => vagaDaAreaContabil(a.titulo));
 }
 
 function titulo(cidade: string) {

@@ -8,12 +8,12 @@ export type LimitesDoWhatsapp = { gratis: number; plano: number };
 
 /**
  * Os limites do mês do WhatsApp (privado.config_whatsapp, migração 20270714120000), para os planos e a página Para
- * empresas. Guardados por uma hora. Com o envio desligado para todos (Admin › WhatsApp), sem o banco ou sem a
+ * empresas. Guardados por um dia. Com o envio desligado para todos (Admin › WhatsApp), sem o banco ou sem a
  * migração, null: as páginas não falam do WhatsApp.
  */
 export async function limitesDoWhatsapp(): Promise<LimitesDoWhatsapp | null> {
   "use cache";
-  cacheLife("hours");
+  cacheLife("days");
   if (MODO_DEMO) return null;
   try {
     const { data, error } = await criarClientePublico().rpc("limites_do_whatsapp");

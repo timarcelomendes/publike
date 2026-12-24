@@ -66,6 +66,15 @@ export const metadata: Metadata = {
   },
   description: `Ferramenta gratuita para gerar emprego em ${ONDE_FUNCIONA}: vagas, diárias e freelances perto de casa, com a distância e o tempo de ônibus, e empresas de todos os tamanhos achando profissionais do bairro.`,
   applicationName: "Publike",
+  // Os ícones ficam em public/, e não em src/app/: lá, o Next manda o navegador conferir o ícone a cada página (eram
+  // 135 mil pedidos por semana), e aqui o next.config.ts manda guardar por 30 dias. Mudou o desenho, muda o `?v=`.
+  icons: {
+    icon: [
+      { url: "/favicon.ico?v=1", sizes: "48x48", type: "image/x-icon" },
+      { url: "/icon.svg?v=1", sizes: "any", type: "image/svg+xml" },
+    ],
+    apple: [{ url: "/apple-icon.png?v=1", sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
     type: "website",
     locale: "pt_BR",

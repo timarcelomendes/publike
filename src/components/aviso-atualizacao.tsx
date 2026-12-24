@@ -10,8 +10,8 @@ import { Botao } from "./ui/botao";
 // "Agora não" esconde o aviso até sair outra versão.
 
 const MINHA = process.env.NEXT_PUBLIC_VERSAO ?? "";
-const A_CADA = 5 * 60 * 1000; // conferir a cada 5 minutos com a aba aberta
-const INTERVALO_MINIMO = 60 * 1000; // e não mais que uma vez por minuto
+const A_CADA = 15 * 60 * 1000; // conferir a cada 15 minutos com a aba aberta
+const INTERVALO_MINIMO = 5 * 60 * 1000; // e, ao voltar para a aba, não mais que uma vez a cada 5
 const CHAVE_ADIADA = "publike_versao_adiada";
 
 function adiada() {

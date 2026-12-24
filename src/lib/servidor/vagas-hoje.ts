@@ -5,7 +5,7 @@ import { nomeDoBairro } from "@/lib/formato";
 import { caminhoDaBusca, caminhoDoBairro, MINIMO_DO_BAIRRO, REGIMES_PROGRAMAS, slugDaCidade } from "@/lib/paginas-busca";
 import { PRACAS, pracaDaCidade } from "@/lib/pracas";
 import { agoraDaPaginaPublica } from "@/lib/tempo";
-import { anunciosNoAr, type AnuncioNoAr } from "./paginas-busca";
+import { anunciosDaPagina, type AnuncioNoAr } from "./paginas-busca";
 import { funcoesDasVagasDaPraca } from "./paginas-funcao";
 
 // Os números do dia de uma cidade (claude/plano-organico.md, item 2): a página /vagas/goiania/hoje e o /llms.txt.
@@ -74,7 +74,7 @@ const ordenar = (mapa: Map<string, Contagem>) =>
 export async function resumoDoDia(cidade: string): Promise<ResumoDoDia> {
   const praca = pracaDaCidade(cidade) ?? PRACAS[0];
   const [lista, funcoesDasVagas, agora] = await Promise.all([
-    anunciosNoAr("vaga", cidade),
+    anunciosDaPagina("vaga", cidade),
     // pela cidade da praça: o cache é um só para todas as cidades dela (a lista de vagas é a mesma)
     funcoesDasVagasDaPraca(praca.cidade).catch((): Record<string, string> => ({})),
     agoraDaPaginaPublica(),

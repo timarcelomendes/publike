@@ -23,7 +23,7 @@ async function lerPublicados(): Promise<Record<string, Publicado>> {
     cacheLife("minutes");
     return {};
   }
-  cacheLife("hours");
+  cacheLife("pagina");
   const lista: Record<string, Publicado> = {};
   for (const l of data ?? []) {
     const dados = lerDadosDoConteudo(l.dados);

@@ -61,6 +61,11 @@ const nextConfig: NextConfig = {
   // renderização (com os Cache Components, ler a hora numa página estática derruba o build)
   env: { NEXT_PUBLIC_VERSAO: VERSAO, NEXT_PUBLIC_HORA_DO_BUILD: String(Date.now()) },
   cacheComponents: true,
+  // O prazo das páginas prontas que mostram listas (23/12/2026, a conta da Vercel): uma hora. A página inteira vale
+  // pelo tempo mais curto guardado nela, e cada renovação roda a função, atravessa a rede e grava a página de novo,
+  // três cobranças. Passada a hora, quem chega vê a pronta e a nova é feita por trás; só depois de uma semana sem
+  // ninguém abrir é que a pessoa espera a página ser montada (o "hours" do Next faz esperar depois de um dia).
+  cacheLife: { pagina: { stale: 300, revalidate: 3600, expire: 604_800 } },
   // sem o partialPrefetching (17/11/2026, "deixe a performance invejável"): ele punha uma segunda cópia do código da
   // página dentro do HTML (em bytes), e o HTML ficava com quase o dobro do tamanho (a página de Goiânia: ~330 KB a
   // mais). O site não tem nenhum <Link prefetch={true}>, então o pré-carregamento dos links continua o mesmo.
@@ -145,6 +150,16 @@ const nextConfig: NextConfig = {
           { key: "Cache-Control", value: "public, max-age=3600" },
           { key: "Content-Type", value: "application/javascript; charset=utf-8" },
         ],
+      },
+      {
+        // os ícones do site: o navegador guarda (o endereço deles leva a versão, src/app/layout.tsx)
+        source: "/:icone(favicon\\.ico|icon\\.svg|apple-icon\\.png)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
+      },
+      {
+        // os do app instalado e dos avisos no celular
+        source: "/icons/:arquivo*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800" }],
       },
       {
         // o navegador sempre confere se há versão nova do service worker

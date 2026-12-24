@@ -63,7 +63,7 @@ export async function salvarNovidade(
   };
   const { error } = id ? await c.from("novidades").update(dados).eq("id", id) : await c.from("novidades").insert(dados);
   if (error) return { ok: false, erro: semTabela(error) ? SEM_MIGRACAO : mensagemDeErro(error) };
-  // a página /novidades (no site rodando aqui; na Vercel, em até 15 minutos)
+  // a página /novidades (no site rodando aqui; na Vercel, em até 1 hora)
   updateTag("novidades");
   redirect(`/admin/novidades?salvo=${id ? "editada" : "nova"}`);
 }

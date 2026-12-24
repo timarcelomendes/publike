@@ -9,7 +9,7 @@ import type { Cidade } from "@/lib/constantes";
 import { distanciaKm } from "@/lib/descobrir";
 import { nomeDoBairro } from "@/lib/formato";
 import { caminhoDaBusca, caminhoDoBairro, cidadeDoSlug, MINIMO_DO_BAIRRO, slugDaCidade } from "@/lib/paginas-busca";
-import { anunciosNoAr, type AnuncioNoAr } from "@/lib/servidor/paginas-busca";
+import { anunciosDaPagina, type AnuncioNoAr } from "@/lib/servidor/paginas-busca";
 import { agoraDaPaginaPublica } from "@/lib/tempo";
 import { CardAnuncio } from "./card-anuncio";
 import { DadosEstruturados } from "./dados-estruturados";
@@ -32,7 +32,7 @@ function lerBairro(slugCidade: string, slugBairro: string): Bairro {
 
 /** As vagas da cidade, as do bairro e o nome do bairro (das vagas ou da lista da cidade). */
 async function dadosDoBairro({ cidade, slug }: Bairro) {
-  const daCidade = (await anunciosNoAr("vaga", cidade)).filter((a) => a.cidade === cidade);
+  const daCidade = (await anunciosDaPagina("vaga", cidade)).filter((a) => a.cidade === cidade);
   const doBairro = daCidade.filter((a) => a.bairro && slugDaCidade(a.bairro) === slug);
   const conhecido = (BAIRROS[cidade as Cidade] ?? []).find((b) => slugDaCidade(b) === slug);
   const nome = doBairro[0]?.bairro ? nomeDoBairro(doBairro[0].bairro) : (conhecido ?? null);

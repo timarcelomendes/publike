@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE_URL } from "@/lib/config";
 import { caminhoDaBusca, caminhoDosProgramas, CIDADES_PRINCIPAIS, REGIMES_PROGRAMAS } from "@/lib/paginas-busca";
-import { anunciosNoAr } from "@/lib/servidor/paginas-busca";
+import { anunciosDaPagina } from "@/lib/servidor/paginas-busca";
 import { agoraDaPaginaPublica } from "@/lib/tempo";
 import { CardAnuncio } from "./card-anuncio";
 import { CARTOES_INTEIROS, ListaLeveDeAnuncios } from "./lista-leve-de-anuncios";
@@ -37,7 +37,7 @@ const PERGUNTAS = [
 ];
 
 async function vagasDosProgramas(cidade: string) {
-  return (await anunciosNoAr("vaga", cidade)).filter(
+  return (await anunciosDaPagina("vaga", cidade)).filter(
     (a) => a.cidade === cidade && REGIMES_PROGRAMAS.includes(a.regime ?? ""),
   );
 }

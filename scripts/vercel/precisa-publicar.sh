@@ -23,9 +23,9 @@ if [ "$antes" = "$agora" ] || git diff --quiet "$antes" "$agora"; then
   echo "Nenhum arquivo mudou: é um deploy pedido (Redeploy ou commit vazio), publica."; exit 1
 fi
 
-# os dois scripts que rodam no build (package.json: predev e prebuild) e esta regra contam como site
+# os scripts que rodam no build (package.json: predev, prebuild e postbuild) e esta regra contam como site
 if ! git diff --quiet "$antes" "$agora" -- scripts/copiar-worker-mapa.mjs scripts/conferir-dependencias.mjs \
-  scripts/vercel/precisa-publicar.sh; then
+  scripts/vercel/validade-das-paginas.mjs scripts/vercel/precisa-publicar.sh; then
   echo "Mudou um script do build ou a regra de publicar: publica."; exit 1
 fi
 if git diff --quiet "$antes" "$agora" -- . \

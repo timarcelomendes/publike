@@ -20,7 +20,7 @@ import { UUID } from "@/lib/validacao";
 const FORA = "O admin só funciona no seu computador, com o site rodando em modo de desenvolvimento.";
 
 function atualizarSite() {
-  // no seu computador, o site atualiza na hora; no site no ar, em alguns minutos
+  // no seu computador, o site atualiza na hora; no site no ar, em até 1 hora
   updateTag("noticias");
   revalidatePath("/noticias", "layout");
   refresh();

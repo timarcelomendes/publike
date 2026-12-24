@@ -13,7 +13,7 @@ import {
 } from "@/lib/paginas-busca";
 import { ONDE_FUNCIONA, PRACAS } from "@/lib/pracas";
 import { contatoDasVagasPeloWhatsapp } from "@/lib/servidor/numero-do-publike";
-import { anunciosNoAr } from "@/lib/servidor/paginas-busca";
+import { anunciosDaPagina } from "@/lib/servidor/paginas-busca";
 import { quantasVagas, resumoDoDia } from "@/lib/servidor/vagas-hoje";
 
 // /llms.txt: o resumo do Publike para o ChatGPT e as outras IAs (como o robots.txt é para o Google). Em texto
@@ -33,7 +33,7 @@ export async function GET() {
   const [vagas, servicos] = await Promise.all(
     (["vaga", "servico"] as const).map(async (tipo) => [
       ...new Map(
-        (await Promise.all(PRACAS.map((p) => anunciosNoAr(tipo, p.cidade)))).flat().map((a) => [a.id, a] as const),
+        (await Promise.all(PRACAS.map((p) => anunciosDaPagina(tipo, p.cidade)))).flat().map((a) => [a.id, a] as const),
       ).values(),
     ]),
   );

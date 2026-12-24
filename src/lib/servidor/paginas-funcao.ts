@@ -12,18 +12,18 @@ import { PRACAS } from "@/lib/pracas";
 import { faixaDoBanco, regiaoDaCidade, type FaixaSalarial } from "@/lib/salarios";
 import { criarClientePublico } from "@/lib/supabase/servidor";
 import { textoDaFuncao } from "@/lib/textos-das-funcoes";
-import { anunciosNoAr, type AnuncioNoAr } from "./paginas-busca";
+import { anunciosDaPagina, type AnuncioNoAr } from "./paginas-busca";
 
 // As páginas de vaga por função e cidade (claude/plano-vagas-por-funcao.md): as vagas no ar com a função (a CBO que
 // o site acha para cada vaga) e a faixa de salário do Novo Caged na região. Tudo público e guardado em cache. Só as
 // funções da lista (src/lib/funcoes-das-paginas.ts) têm página.
 
-/** A função de cada vaga no ar da praça (id → CBO), guardada como as vagas (15 minutos). */
+/** A função de cada vaga no ar da praça (id → CBO), guardada como as vagas das páginas (uma hora). */
 export async function funcoesDasVagasDaPraca(cidade: string): Promise<Record<string, string>> {
   "use cache";
-  cacheLife("default");
+  cacheLife("pagina");
   if (MODO_DEMO) return {};
-  const vagas = await anunciosNoAr("vaga", cidade);
+  const vagas = await anunciosDaPagina("vaga", cidade);
   if (!vagas.length) return {};
   const { data, error } = await criarClientePublico().rpc("funcoes_das_vagas", { p_ids: vagas.map((v) => v.id) });
   if (error) {
@@ -68,7 +68,7 @@ export async function vagasDaFuncao(
   vagas: AnuncioNoAr[];
   funcoesDaCidade: Map<string, number>;
 }> {
-  const [todas, funcoes] = await Promise.all([anunciosNoAr("vaga", cidade), funcoesDasVagasDaPraca(cidade)]);
+  const [todas, funcoes] = await Promise.all([anunciosDaPagina("vaga", cidade), funcoesDasVagasDaPraca(cidade)]);
   const daCidade = todas.filter((a) => a.cidade === cidade);
   const funcoesDaCidade = new Map<string, number>();
   for (const a of daCidade) {
@@ -109,7 +109,7 @@ export async function paginasDeFuncao(): Promise<
   const vistas = new Set<string>();
   for (const praca of PRACAS) {
     const [todas, funcoes] = await Promise.all([
-      anunciosNoAr("vaga", praca.cidade),
+      anunciosDaPagina("vaga", praca.cidade),
       funcoesDasVagasDaPraca(praca.cidade),
     ]);
     for (const a of todas) {

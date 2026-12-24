@@ -46,11 +46,11 @@ export async function perguntaDaComunidade(id: string): Promise<PerguntaDaComuni
 
 /**
  * A pergunta como quem não entrou vê (só a respondida), para o título da página e o Google. Igual para todo mundo;
- * guardada por uns minutos.
+ * guardada por uma hora (o prazo das páginas prontas, next.config.ts).
  */
 export async function perguntaPublica(id: string): Promise<PerguntaDaComunidade | null> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("pagina");
   if (MODO_DEMO) return null;
   const { data, error } = await criarClientePublico().rpc("comunidade_pergunta", { p_id: id });
   if (error || !data) return null;

@@ -17,7 +17,7 @@ export async function decidirConteudo(id: number, publicar: boolean): Promise<Re
   if (!Number.isSafeInteger(id) || id <= 0) return { ok: false, erro: "Pedido inválido." };
   const { data: slug, error } = await c.rpc("admin_decidir_conteudo", { p_id: id, p_publicar: publicar });
   if (error) return { ok: false, erro: mensagemDeErro(error, "Não deu para salvar agora.") };
-  // o site mostra a versão nova (no computador, na hora; no site no ar, em alguns minutos)
+  // o site mostra a versão nova (no computador, na hora; no site no ar, em até 1 hora)
   updateTag("conteudos");
   revalidatePath("/conteudos", "layout");
   if (slug) revalidatePath(`/conteudos/${slug}`);

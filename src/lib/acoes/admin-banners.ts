@@ -283,7 +283,7 @@ export async function salvarBanner(id: string | null, _anterior: EstadoForm, for
         return { ok: false, erro: `O banner salvou, mas as contas escolhidas não: ${mensagemDeErro(erroContas)}` };
     }
   }
-  // a página /novidades (no site rodando aqui; na Vercel, em até 15 minutos)
+  // a página /novidades (no site rodando aqui; na Vercel, em até 1 hora)
   updateTag("novidades");
   redirect(`/admin/banners?salvo=${id ? "editado" : "novo"}`);
 }

@@ -15,7 +15,7 @@ export const TAG_CONTATO_DAS_VAGAS = "whatsapp-vagas-no-site";
  */
 export async function contatoDasVagasPeloWhatsapp(): Promise<{ numero: string; exibicao: string } | null> {
   "use cache";
-  cacheLife("hours");
+  cacheLife("pagina");
   cacheTag(TAG_CONTATO_DAS_VAGAS);
   if (MODO_DEMO) return null;
   try {

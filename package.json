@@ -9,6 +9,7 @@
     "dev:rede": "PUBLIKE_ADMIN=0 next dev -H 0.0.0.0",
     "prebuild": "node scripts/copiar-worker-mapa.mjs",
     "build": "next build",
+    "postbuild": "node scripts/vercel/validade-das-paginas.mjs",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit"

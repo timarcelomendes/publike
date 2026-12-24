@@ -26,7 +26,9 @@ export function BarraInferior() {
  * espera a pessoa: os candidatos ou os pedidos para responder, as mensagens novas e os pedidos de conexão.
  */
 async function BarraDoModo() {
-  const [conta, desafioNoAr] = await Promise.all([navegacaoDaConta(), semanaDoDesafioNoAr().catch(() => null)]);
+  const conta = await navegacaoDaConta();
+  // só depois da conta: junto com ela, o aviso do Desafio punha a validade dele em todas as páginas (cabecalho.tsx)
+  const desafioNoAr = await semanaDoDesafioNoAr().catch(() => null);
   // sem conta, o botão do meio segue o que a pessoa disse que quer (o Currículo, para quem procura trabalho)
   const intencao = conta ? null : await obterIntencao().catch(() => null);
   const publica = intencao === "contratar_pessoa" || intencao === "oferecer_servico";

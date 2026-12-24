@@ -28,7 +28,7 @@ import { vagasDoQuadro } from "@/lib/impulso";
 import { distanciaEmKm } from "@/lib/impulso-cidades";
 import { pracaDaCidade } from "@/lib/pracas";
 import { centroDaCidade } from "@/lib/regioes";
-import { anunciosNoAr, vagasImpulsionadas, type VagaImpulsionada } from "@/lib/servidor/paginas-busca";
+import { anunciosDaPagina, vagasImpulsionadasDaPagina, type VagaImpulsionada } from "@/lib/servidor/paginas-busca";
 import { CONTEUDOS } from "@/lib/conteudos";
 import type { TemaConteudo } from "@/lib/conteudos/tipos";
 import { funcoesDasVagasDaPraca } from "@/lib/servidor/paginas-funcao";
@@ -63,7 +63,7 @@ function filtrar(lista: AnuncioResumo[], cidade: string, area: Categoria | null)
 }
 
 export async function metadadosDaBusca({ tipo, cidade, area }: Busca): Promise<Metadata> {
-  const total = filtrar(await anunciosNoAr(tipo, cidade), cidade, area?.slug ?? null).length;
+  const total = filtrar(await anunciosDaPagina(tipo, cidade), cidade, area?.slug ?? null).length;
   const titulo = tituloDaBusca(tipo, cidade, area?.nome ?? null);
   const descricao = descricaoDaBusca(tipo, cidade, area?.nome ?? null, total);
   const caminho = caminhoDaBusca(tipo, cidade, area?.slug);
@@ -147,10 +147,10 @@ export function PaginaDeBusca(busca: Busca) {
 async function Conteudo({ tipo, cidade, area }: Busca) {
   // os da praça desta cidade
   const [todos, agora, funcoesDasVagas, impulsionadas] = await Promise.all([
-    anunciosNoAr(tipo, cidade),
+    anunciosDaPagina(tipo, cidade),
     agoraDaPaginaPublica(),
     tipo === "vaga" ? funcoesDasVagasDaPraca(cidade) : Promise.resolve({} as Record<string, string>),
-    tipo === "vaga" ? vagasImpulsionadas() : Promise.resolve({} as Record<string, VagaImpulsionada>),
+    tipo === "vaga" ? vagasImpulsionadasDaPagina() : Promise.resolve({} as Record<string, VagaImpulsionada>),
   ]);
   // a distância dos cartões a partir do centro desta cidade (13/12/2026): a da lista é do centro da praça, e em
   // Trindade a vaga do Setor Sul aparecia a "25 km" (de Goiânia), logo acima das "Vagas perto de Trindade", que contam

@@ -18,7 +18,9 @@ export function Assistente() {
 }
 
 async function SeDisponivel() {
-  const [ajuda, usuario] = await Promise.all([assistenteDisponivel(), MODO_DEMO ? null : obterUsuario()]);
+  // a conta primeiro: pedida junto, a validade de `assistenteDisponivel` virava a de todas as páginas (cabecalho.tsx)
+  const usuario = MODO_DEMO ? null : await obterUsuario();
+  const ajuda = await assistenteDisponivel();
   // sem assistente e sem conta, não há o que mostrar no chat
   if (!ajuda && !usuario) return null;
   return (

@@ -25,7 +25,7 @@ import {
 } from "@/lib/paginas-busca";
 import { cidadeDePraca, PRACAS, pracaDaCidade } from "@/lib/pracas";
 import { anuncioDeQuemSeOferece } from "@/lib/se-oferece";
-import { anunciosNoAr } from "@/lib/servidor/paginas-busca";
+import { anunciosDaPagina } from "@/lib/servidor/paginas-busca";
 import { paginasDeFuncao } from "@/lib/servidor/paginas-funcao";
 import { caminhoDaFuncao } from "@/lib/funcoes-das-paginas";
 import { CASOS_RESCISAO } from "@/lib/rescisao-casos";
@@ -51,7 +51,7 @@ async function paginasDeBusca(): Promise<MetadataRoute.Sitemap> {
     // vaga contava duas vezes e o bairro de uma vaga só entrava no sitemap)
     const anuncios = [
       ...new Map(
-        (await Promise.all(PRACAS.map((p) => anunciosNoAr(tipo, p.cidade)))).flat().map((a) => [a.id, a] as const),
+        (await Promise.all(PRACAS.map((p) => anunciosDaPagina(tipo, p.cidade)))).flat().map((a) => [a.id, a] as const),
       ).values(),
     ];
     const cidades = new Set(CIDADES_PRINCIPAIS);

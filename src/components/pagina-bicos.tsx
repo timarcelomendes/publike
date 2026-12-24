@@ -13,7 +13,7 @@ import {
 import { pracaDaCidade } from "@/lib/pracas";
 import { anuncioDeQuemSeOferece } from "@/lib/se-oferece";
 import { IMAGEM_DO_SITE } from "@/lib/seo";
-import { anunciosNoAr } from "@/lib/servidor/paginas-busca";
+import { anunciosDaPagina } from "@/lib/servidor/paginas-busca";
 import { agoraDaPaginaPublica } from "@/lib/tempo";
 import { CardAnuncio } from "./card-anuncio";
 import { DadosEstruturados } from "./dados-estruturados";
@@ -57,7 +57,7 @@ const PERGUNTAS = [
 async function vagasDosBicos(cidade: string) {
   // só as da praça da cidade: a lista de cada praça pega 100 km, e a de Anápolis traria as diárias de Goiânia
   const praca = pracaDaCidade(cidade);
-  const todas = (await anunciosNoAr("vaga", cidade)).filter(
+  const todas = (await anunciosDaPagina("vaga", cidade)).filter(
     (a) =>
       pracaDaCidade(a.cidade) === praca && REGIMES_BICOS.includes(a.regime ?? "") && !anuncioDeQuemSeOferece(a),
   );

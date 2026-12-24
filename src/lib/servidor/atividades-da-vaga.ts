@@ -82,7 +82,10 @@ export async function compararPar(par: ParDasAtividades, modelo: string) {
   return r ?? { resultado: "sem" as const, trecho: "", modelo };
 }
 
-/** O robô das filas: até `limite` pares por rodada, 3 de cada vez. */
+/** Quantos pares vão para a IA ao mesmo tempo. */
+const DE_CADA_VEZ = 5;
+
+/** O robô das filas: até `limite` pares por rodada, alguns de cada vez. */
 export async function atividadesDasVagas(limite = 6): Promise<{ lidos: number; motivo?: string }> {
   const acesso = acessoFila();
   if (!acesso || !iaConfigurada()) return { lidos: 0 };
@@ -118,8 +121,8 @@ export async function atividadesDasVagas(limite = 6): Promise<{ lidos: number; m
     });
     if (e) console.error("Publike: falha ao guardar as atividades:", e.message);
   }
-  for (let i = 0; i < pares.length; i += 3) {
-    const lote = pares.slice(i, i + 3);
+  for (let i = 0; i < pares.length; i += DE_CADA_VEZ) {
+    const lote = pares.slice(i, i + DE_CADA_VEZ);
     const respostas = await Promise.all(
       lote.map((p) =>
         compararPar(p, modelo).catch((e) => {

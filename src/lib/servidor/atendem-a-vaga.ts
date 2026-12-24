@@ -68,7 +68,8 @@ export async function avisarQuemAtende(agora = false): Promise<{ avisos: number;
   const { cliente, chave } = acesso;
   const { data: vagas, error } = await cliente.rpc("servidor_atendem_vagas", {
     p_chave: chave,
-    p_limite: agora ? 50 : 10,
+    // poucas por volta: cada uma baixa o currículo de todo mundo (o rodízio das vagas: migração 20280211120000)
+    p_limite: agora ? 50 : 3,
     p_agora: agora,
   });
   if (error) {

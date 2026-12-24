@@ -31,6 +31,23 @@ export function anunciosNoAr(tipo: TipoAnuncio, cidade?: string | null): Promise
   return anunciosDaPraca(tipo, (pracaDaCidade(cidade) ?? PRACA_PADRAO).cidade).catch(() => []);
 }
 
+/**
+ * Os mesmos anúncios para as páginas prontas (a da cidade, da área, do bairro, da função…), guardados por uma hora
+ * (23/12/2026). A página inteira vale pelo tempo mais curto guardado nela, e cada renovação grava a página de novo na
+ * Vercel, que cobra por isso: com 15 minutos, só a de Goiânia eram 96 gravações por dia. A home, que é montada a cada
+ * visita, continua com os de 15 minutos (`anunciosNoAr`).
+ */
+export function anunciosDaPagina(tipo: TipoAnuncio, cidade?: string | null): Promise<AnuncioNoAr[]> {
+  return anunciosDaPracaPorUmaHora(tipo, (pracaDaCidade(cidade) ?? PRACA_PADRAO).cidade).catch(() => []);
+}
+
+async function anunciosDaPracaPorUmaHora(tipo: TipoAnuncio, cidadeDaPraca: string): Promise<AnuncioNoAr[]> {
+  "use cache";
+  cacheLife("pagina");
+  cacheTag(TAG_VAGAS_NO_AR);
+  return anunciosDaPraca(tipo, cidadeDaPraca);
+}
+
 async function anunciosDaPraca(tipo: TipoAnuncio, cidadeDaPraca: string): Promise<AnuncioNoAr[]> {
   "use cache";
   // 15 minutos ("default"): com "minutes", a página era regravada a cada minuto na Vercel
@@ -82,4 +99,11 @@ export async function vagasImpulsionadas(): Promise<Record<string, VagaImpulsion
   return Object.fromEntries(
     (data ?? []).map((l) => [l.anuncio_id, { desde: l.desde, codigo: l.codigo ?? null }]),
   );
+}
+
+/** As mesmas, para as páginas prontas (como `anunciosDaPagina`). */
+export async function vagasImpulsionadasDaPagina(): Promise<Record<string, VagaImpulsionada>> {
+  "use cache";
+  cacheLife("pagina");
+  return vagasImpulsionadas();
 }

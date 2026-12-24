@@ -10,7 +10,7 @@ import {
   CIDADES_PRINCIPAIS,
   DIAS_RECENTES,
 } from "@/lib/paginas-busca";
-import { anunciosNoAr } from "@/lib/servidor/paginas-busca";
+import { anunciosDaPagina } from "@/lib/servidor/paginas-busca";
 import { agoraDaPaginaPublica } from "@/lib/tempo";
 import { CardAnuncio } from "./card-anuncio";
 import { DadosEstruturados } from "./dados-estruturados";
@@ -103,7 +103,7 @@ export function PaginaDasRecentes({ cidade }: { cidade: string }) {
 }
 
 async function Conteudo({ cidade }: { cidade: string }) {
-  const [todas, agora] = await Promise.all([anunciosNoAr("vaga", cidade), agoraDaPaginaPublica()]);
+  const [todas, agora] = await Promise.all([anunciosDaPagina("vaga", cidade), agoraDaPaginaPublica()]);
   const daCidade = todas
     .filter((a) => a.cidade === cidade)
     .sort((x, y) => Date.parse(y.criado_em ?? "") - Date.parse(x.criado_em ?? ""));

@@ -86,8 +86,11 @@ function NavVisitante() {
  * (as Conexões ficam nas Mensagens; as Notícias, no rodapé).
  */
 async function NavPrincipal() {
-  const [conta, desafioNoAr] = await Promise.all([navegacaoDaConta(), semanaDoDesafioNoAr().catch(() => null)]);
+  const conta = await navegacaoDaConta();
   if (!conta) return <NavVisitante />;
+  // Só depois da conta, nunca junto com ela (23/12/2026): a página inteira vale pelo tempo mais curto guardado nela, e
+  // este aviso, pedido antes da sessão, fazia o site todo vencer e ser regravado na Vercel a cada minuto
+  const desafioNoAr = await semanaDoDesafioNoAr().catch(() => null);
   return (
     <>
       <form action="/" role="search" className="hidden min-w-0 flex-1 lg:flex lg:max-w-sm xl:max-w-md">
