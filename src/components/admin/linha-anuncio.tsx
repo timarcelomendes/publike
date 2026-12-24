@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import type { AnuncioAdmin } from "@/lib/admin/dados";
 import { formatarLugar, rotuloModalidade, tempoRelativo } from "@/lib/formato";
 import { Selo } from "../ui/basicos";

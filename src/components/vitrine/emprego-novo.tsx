@@ -1,7 +1,7 @@
 "use client";
 
 import { Briefcase, CheckCircle2, PartyPopper } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState, useTransition } from "react";
 import { Botao, BotaoLink } from "@/components/ui/botao";
 import { chamarAcao } from "@/lib/acao-segura";

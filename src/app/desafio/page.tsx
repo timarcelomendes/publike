@@ -1,6 +1,6 @@
 import { Award, BookOpen, Eye, Star } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { ComoFunciona, OQueApareceNoCurriculo } from "@/components/desafio/pecas";
 import { EsperaDoDesafio } from "@/components/desafio/espera";

@@ -2,7 +2,7 @@
 
 import { IA } from "@/components/apelido-da-ia";
 import { Play, RefreshCw, Sparkles, Video, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState, useTransition } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
 import { abrirEntrevistaVideo, cancelarVideo, pedirVideo, refazerIAVideo } from "@/lib/acoes/entrevista-video";

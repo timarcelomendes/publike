@@ -1,6 +1,6 @@
 import { ArrowLeft, ExternalLink, Lightbulb } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CapaNoticia } from "@/components/noticias/capa";

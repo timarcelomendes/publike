@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { obterMeuPerfil, obterUsuario } from "@/lib/dados";
 import { funcaoDoDesafio, notaComVirgula } from "@/lib/desafio";
 import { plural } from "@/lib/formato";

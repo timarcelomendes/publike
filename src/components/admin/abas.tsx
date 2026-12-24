@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Logo } from "@/components/ui/basicos";
 import { usePathname } from "next/navigation";
 import { GRUPOS_ADMIN, TELAS_DO_SITE } from "@/lib/admin/telas";

@@ -1,6 +1,6 @@
 import { Sparkles } from "lucide-react";
 import { IA } from "@/components/apelido-da-ia";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Selo } from "../ui/basicos";
 
 /**

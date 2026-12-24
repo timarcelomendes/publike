@@ -1,5 +1,5 @@
 import { ChevronLeft } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { obterAnuncio } from "@/lib/dados";
 import { UUID } from "@/lib/validacao";
 import { TemVoltarProprio } from "@/components/voltar";

@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, Briefcase, FileUser, HandHelping, UserSearch, Wrench, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { chamarAcao } from "@/lib/acao-segura";

@@ -1,5 +1,5 @@
 import { ShieldCheck } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 
 /** Perto do Curtir da vaga e no balão de depois de curtir: vaga de verdade não cobra nada. */
 export function NuncaPague({ className = "" }: { className?: string }) {

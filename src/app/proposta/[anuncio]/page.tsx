@@ -1,6 +1,6 @@
 import { CircleCheck, FileSignature } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { EsqueletoLista } from "@/components/painel/esqueleto";
 import { DocumentosDoCandidato } from "@/components/proposta/documentos-do-candidato";

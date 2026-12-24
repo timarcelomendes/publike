@@ -1,5 +1,5 @@
 import { ChevronRight, CircleCheck, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Avatar } from "@/components/ui/basicos";
 import type { Cartao } from "./hoje";
 

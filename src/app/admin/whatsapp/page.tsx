@@ -1,7 +1,7 @@
 import { CopiarConversa } from "@/components/admin/copiar-conversa";
 import { CircleCheck, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { BuscaDeNovo } from "@/components/admin/busca-de-novo";

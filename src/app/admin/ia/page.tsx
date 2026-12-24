@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { NOME_RECURSO, type RecursoPago } from "@/lib/recursos-pagos";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { EsqueletoAdmin } from "@/components/admin/esqueleto";
 import { FormConfigIA } from "@/components/admin/ia";

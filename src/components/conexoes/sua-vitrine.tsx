@@ -1,5 +1,5 @@
 import { ArrowRight, Eye, FileText, Handshake, PartyPopper, UserPlus } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/ui/basicos";
 import { AbertoAPropostas } from "@/components/vitrine/aberto-a-propostas";

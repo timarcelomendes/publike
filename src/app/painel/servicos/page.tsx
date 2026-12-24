@@ -1,6 +1,6 @@
 import { ChevronRight, Store } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { AvisoConvite } from "@/components/aviso-convite";
 import { FormServicos, type ValoresServicos } from "@/components/form-servicos";

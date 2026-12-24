@@ -1,6 +1,6 @@
 import { BadgeCheck, ChevronLeft, MessageCircleQuestion, MessagesSquare } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { BotaoAjudou } from "@/components/comunidade/ajudou";
 import { AtalhosEmLinhas, EtiquetaDaPergunta, RostoDaEquipe, VirarReferencia } from "@/components/comunidade/pecas";

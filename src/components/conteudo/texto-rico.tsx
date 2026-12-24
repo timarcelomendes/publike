@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import type { ReactNode } from "react";
 
 /** Texto com **negrito** e [links](/caminho). Links para fora abrem em outra aba. */

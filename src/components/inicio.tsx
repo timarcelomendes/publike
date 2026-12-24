@@ -1,5 +1,5 @@
 import { ShieldAlert } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { ComoFuncionaAnimado } from "./como-funciona-animado";
 import { ConteudosNaHome } from "./conteudo/na-home";
 import { PASSOS } from "./passos";

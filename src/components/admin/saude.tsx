@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { SaudeSite } from "@/lib/admin/dados";
 import { plural, tempoRelativo } from "@/lib/formato";
 

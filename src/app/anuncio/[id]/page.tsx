@@ -46,7 +46,7 @@ import {
 } from "@/lib/estagio";
 import Image from "next/image";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound, redirect } from "next/navigation";
 import { DadosEstruturados } from "@/components/dados-estruturados";
 import { headers } from "next/headers";

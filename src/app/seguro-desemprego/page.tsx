@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { DadosEstruturados } from "@/components/dados-estruturados";
 import { SeguroDesemprego } from "@/components/seguro-desemprego";
 import { CompartilharPagina } from "@/components/compartilhar-pagina";

@@ -1,5 +1,5 @@
 import { BriefcaseBusiness, PartyPopper, ThumbsUp } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import {
   RELACOES_RECOMENDACAO,
   type RelacaoRecomendacao,

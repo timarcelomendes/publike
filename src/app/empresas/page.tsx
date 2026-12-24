@@ -25,7 +25,7 @@ import {
   X,
 } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Container, Selo } from "@/components/ui/basicos";
 import { BotaoLink } from "@/components/ui/botao";
 import { CAMINHO_DOCUMENTACAO } from "@/lib/api-publica";

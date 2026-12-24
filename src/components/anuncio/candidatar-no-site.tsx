@@ -1,7 +1,7 @@
 "use client";
 
 import { BellPlus, Check, ExternalLink, FileText, MessageCircle } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, type MouseEvent } from "react";
 import { linkDoCurriculoParaAVaga, registrarIdaAoSite } from "@/lib/acoes/candidatura";

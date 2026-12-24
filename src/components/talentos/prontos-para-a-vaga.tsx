@@ -1,5 +1,5 @@
 import { BadgeCheck, ChevronRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { MODO_DEMO } from "@/lib/config";
 import { recursosPagos, talentosParaVaga } from "@/lib/dados";
 import { criarClienteServidor } from "@/lib/supabase/servidor";

@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { esperaResposta } from "@/lib/constantes";
 import { caminhoConversa, type ConversaPessoa } from "@/lib/conversas";
 import { talentosParaVaga } from "@/lib/dados";

@@ -1,5 +1,5 @@
 import { Building2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { OFICIOS } from "@/lib/constantes";
 import { formatarNumero } from "@/lib/formato";
 import { RAMOS_DOS_OFICIOS, ramosDoOficio } from "@/lib/ramos-prestadores";

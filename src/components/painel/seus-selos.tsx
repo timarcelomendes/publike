@@ -1,5 +1,5 @@
 import { ChevronDown, CircleCheck, Handshake, MessageCircleReply, Star, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { oQueFalta, type ChaveDoSelo, type SituacaoDosSelos } from "@/lib/selos";
 
 // "Seus selos", no Hoje de quem contrata (migração 20271004120000; src/lib/selos.ts): cada selo, se a conta já tem e,

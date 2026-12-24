@@ -1,6 +1,6 @@
 import { ChevronRight, HandCoins } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { SITE_URL } from "@/lib/config";
 import { CATEGORIAS } from "@/lib/constantes";

@@ -1,7 +1,7 @@
 "use client";
 
 import { House, MapPin, Printer, Sparkles, Store, TrendingUp } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useCallback, useMemo, useState, useTransition, type ReactNode } from "react";
 import { deslocamentoProvavel } from "@/lib/deslocamento";
 import { montarRota } from "@/lib/acoes/rota-curriculo";

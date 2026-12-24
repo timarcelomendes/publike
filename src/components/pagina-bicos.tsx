@@ -1,6 +1,6 @@
 import { ChevronRight, Store } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { SITE_URL } from "@/lib/config";
 import { formatarMoeda } from "@/lib/formato";
 import {

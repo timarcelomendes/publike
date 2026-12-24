@@ -1,7 +1,7 @@
 "use client";
 
 import { AlarmClock, ArrowLeft, ArrowRight, Check, ClipboardCheck, ShieldCheck } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
 import { aceitarTeste, enviarTeste } from "@/lib/acoes/testes";

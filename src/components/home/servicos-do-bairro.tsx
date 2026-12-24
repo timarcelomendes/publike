@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { anunciosNoAr } from "@/lib/servidor/paginas-busca";
 import { formatarLugar, plural } from "@/lib/formato";
 import { Avatar, Container } from "../ui/basicos";

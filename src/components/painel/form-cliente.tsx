@@ -1,7 +1,7 @@
 "use client";
 
 import { Building2, Lock, MapPin } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { protegerAcao } from "@/lib/acao-segura";
 import { salvarCliente } from "@/lib/acoes/clientes";

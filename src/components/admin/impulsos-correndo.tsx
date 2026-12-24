@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useMemo, useState } from "react";
 import { Selo } from "@/components/ui/basicos";
 import { BotaoLink, classesBotao } from "@/components/ui/botao";

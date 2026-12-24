@@ -1,5 +1,5 @@
 import { MessageSquareText, Wrench, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { NovidadeDaAba } from "@/lib/linha-do-tempo";
 import { Avatar } from "../../ui/basicos";
 

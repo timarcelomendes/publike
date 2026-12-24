@@ -1,6 +1,6 @@
 import { Users } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { AceitarEquipe, AgirComo } from "@/components/equipe/aceitar-equipe";
 import { SeloVerificado } from "@/components/selo-verificado";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import type { ClienteBanco } from "@/lib/supabase/admin";
 import { RevelarCpf } from "./cpf";
 import { Secao } from "./ui";

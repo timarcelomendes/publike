@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { CSSProperties } from "react";
 import { listaDeQuemEspera } from "@/lib/espera";
 import { plural } from "@/lib/formato";

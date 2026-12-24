@@ -7,7 +7,7 @@ import {
   MessagesSquare,
   Phone,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Fragment, type ReactNode } from "react";
 import { CurriculoResumo } from "@/components/curriculo-resumo";
 import { marcaDeContato } from "@/lib/contato-candidato";

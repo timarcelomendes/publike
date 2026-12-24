@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, RotateCcw, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState } from "react";
 import { formatarMoeda } from "@/lib/formato";
 import {

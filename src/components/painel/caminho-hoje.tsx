@@ -1,5 +1,5 @@
 import { Check, FileSpreadsheet, Plus, Send } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Avatar } from "@/components/ui/basicos";
 import { formatarTelefone, plural } from "@/lib/formato";
 import type { Cliente } from "@/lib/clientes";

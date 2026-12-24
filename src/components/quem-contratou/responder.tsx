@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, CircleCheckBig, Clock, UserX } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState } from "react";
 import { responderQuemContratou } from "@/lib/acoes/quem-contratou";
 import { formatarDataCurta } from "@/lib/formato";

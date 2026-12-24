@@ -1,6 +1,6 @@
 import { ClipboardCheck } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { SoComSupabase } from "@/components/so-com-supabase";
 import { Aviso, Container, Esqueleto, Selo, Vazio } from "@/components/ui/basicos";

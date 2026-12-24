@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { dataCurta, TEMAS_NOTICIA, type Noticia } from "@/lib/noticias";
 import { CapaNoticia } from "./capa";
 

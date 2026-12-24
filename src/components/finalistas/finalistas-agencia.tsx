@@ -2,7 +2,7 @@
 
 import { useFalasDaIA } from "@/components/apelido-da-ia";
 import { Check, Copy, ExternalLink, Link2, MessageCircle, RefreshCw, Sparkles, Trash2, UserPlus } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState, useTransition } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
 import { adicionarFinalistas, mexerNoLink, salvarParecer, tirarFinalista } from "@/lib/acoes/finalistas";

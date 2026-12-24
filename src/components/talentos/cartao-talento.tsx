@@ -1,6 +1,6 @@
 import { Briefcase, Car, Clock, GraduationCap, History, MapPin } from "lucide-react";
 import { SeloDourado, SeloReferencia } from "../desafio/pecas";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { ReactNode } from "react";
 import { nomeDisponibilidade, nomeEscolaridade } from "@/lib/constantes";
 import { formatarLugar, tempoRelativo } from "@/lib/formato";

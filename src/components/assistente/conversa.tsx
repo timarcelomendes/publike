@@ -15,7 +15,7 @@ import {
   Search,
   type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname } from "next/navigation";
 import {
   useEffect,

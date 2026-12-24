@@ -1,6 +1,6 @@
 import { BadgeCheck, BellRing, ChartNoAxesColumn, SearchX, UserCheck } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { EsqueletoAdmin } from "@/components/admin/esqueleto";
 import { BotaoSalvar } from "@/components/admin/botao-salvar";

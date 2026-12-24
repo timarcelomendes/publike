@@ -1,6 +1,6 @@
 import { ArrowLeft, BadgeCheck, ChevronRight } from "lucide-react";
 import { cookies } from "next/headers";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense, type ReactNode } from "react";
 import { DesafioNoCurriculo } from "@/components/desafio/no-curriculo";
 import { BotaoConectar } from "@/components/conexoes/botao-conectar";

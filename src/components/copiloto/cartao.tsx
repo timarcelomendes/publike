@@ -1,5 +1,5 @@
 import { Check, ChevronDown, CircleHelp, ExternalLink, MessageCircleQuestion, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import {
   textoCurto,
   type CriterioCopiloto,

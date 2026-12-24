@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ClipboardPaste, Copy, ImageUp, Layers, Link2, Sparkles, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition, type ComponentProps } from "react";
 import { FormAnuncio, type ValoresAnuncio } from "@/components/form-anuncio";

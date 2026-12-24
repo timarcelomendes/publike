@@ -1,5 +1,5 @@
 import { Check, ChevronRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import {
   FUNCOES_DESAFIO,
   funcaoDoDesafio,

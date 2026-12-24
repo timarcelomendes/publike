@@ -1,5 +1,5 @@
 import { ChevronRight, MessageCircleQuestion } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { AREA_GERAL } from "@/lib/comunidade";
 import { funcaoDaVaga, funcaoNaFrase } from "@/lib/desafio";
 import { perguntasRespondidas } from "@/lib/servidor/comunidade-dados";

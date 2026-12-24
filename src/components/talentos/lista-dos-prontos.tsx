@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, ListChecks, MapPin, Search } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useMemo, useState } from "react";
 import { distanciaCurta } from "@/lib/rota-curriculo";
 import { BotaoConvidar } from "../painel/botao-convidar";

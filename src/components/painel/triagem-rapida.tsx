@@ -3,7 +3,7 @@
 import { Check, CircleHelp, Heart, Plus, SkipForward, TriangleAlert, Undo2, X } from "lucide-react";
 import { MOTIVOS_SAIDA } from "@/lib/processo";
 import { classesBotao } from "../ui/botao";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useRef, useState, useTransition, type PointerEvent as EventoPonteiro } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
 import { responderCurtida } from "@/lib/acoes/curtidas";

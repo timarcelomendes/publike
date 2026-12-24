@@ -21,7 +21,7 @@ import {
   type LucideIcon,
   Zap,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ERRO_SEM_SALVAR, destinoDoRedirect, ehNavegacao } from "@/lib/acao-segura";

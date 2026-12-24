@@ -1,5 +1,5 @@
 import { Briefcase, ChevronRight, Clock, EyeOff, FileUser, Wrench } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { ReactNode } from "react";
 import { formatarLugar, urlDaFotoRecado, valorCurto } from "@/lib/formato";
 import { postPelaMetade } from "@/lib/modelos-do-post";

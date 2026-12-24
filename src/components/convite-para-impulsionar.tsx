@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { obterMeuPerfil } from "@/lib/dados";
 import type { ModoPainel } from "@/lib/modo-painel";
 import { atividadesDoMenu } from "@/lib/servidor/modo";

@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useSyncExternalStore } from "react";
 import { lerUltimaBusca } from "@/lib/ultima-busca";
 import type { TipoAnuncio } from "@/lib/tipos";

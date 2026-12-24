@@ -1,7 +1,7 @@
 "use client";
 
 import { Eye, EyeOff, ThumbsUp, Trash2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useId, useState } from "react";
 import { apagarRecomendacao, mostrarRecomendacao, recomendarProfissional } from "@/lib/acoes/social";
 import { RELACOES_RECOMENDACAO, type RelacaoRecomendacao } from "@/lib/constantes";

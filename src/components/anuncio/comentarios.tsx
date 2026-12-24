@@ -1,7 +1,7 @@
 "use client";
 
 import { Flag, MessageSquareText, Pencil, Trash2, EyeOff, Eye, CornerDownRight, Heart } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { createContext, useContext, useState, type FormEvent } from "react";
 import { Avatar } from "@/components/ui/basicos";
 import { Botao } from "@/components/ui/botao";

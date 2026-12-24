@@ -1,6 +1,6 @@
 import { MapPinned } from "lucide-react";
 import { cacheLife } from "next/cache";
-import Link from "next/link";
+import Link from "@/components/link";
 import { MODO_DEMO } from "@/lib/config";
 import { obterMeuCurriculo, obterMeuPerfil, obterUsuario } from "@/lib/dados";
 import { formatarNumero } from "@/lib/formato";

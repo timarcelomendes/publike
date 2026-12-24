@@ -1,5 +1,5 @@
 import { FileText } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { MiniCurriculo } from "./mini-curriculo";
 
 /** O currículo, que volta para a vaga depois de salvar. */

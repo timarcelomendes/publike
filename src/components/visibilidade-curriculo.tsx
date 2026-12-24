@@ -1,7 +1,7 @@
 "use client";
 
 import { Store, Unlock, UserSearch, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState, type ReactNode } from "react";
 import { mostrarContatoNoConvite, mudarVisibilidadeCurriculo, mudarVitrineCurriculo } from "@/lib/acoes/talentos";
 import { useAcao } from "./ui/usar-acao";

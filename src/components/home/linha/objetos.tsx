@@ -15,7 +15,7 @@ import {
   Star,
   Zap,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { ReactNode } from "react";
 import { candidaturaNoSite } from "@/lib/candidatura";
 import { nomeBeneficio } from "@/lib/constantes";

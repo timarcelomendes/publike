@@ -3,7 +3,7 @@
 import { ITENS_DO_JEITO } from "@/lib/jeito-de-trabalhar";
 import { OPCOES_CONTATO_POR } from "@/lib/processo";
 import { ArrowLeft, ArrowRight, Briefcase, CalendarClock, Check, Wrench, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import {
   startTransition,
   useActionState,

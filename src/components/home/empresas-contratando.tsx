@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { distanciaKm } from "@/lib/descobrir";
 import { formatarLugar, plural } from "@/lib/formato";
 import { centroDaCidade, type Local } from "@/lib/regioes";

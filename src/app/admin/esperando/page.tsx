@@ -1,6 +1,6 @@
 import { Hourglass } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { AvisarEmpresa } from "@/components/admin/avisar-empresa";
 import { EsqueletoAdmin } from "@/components/admin/esqueleto";

@@ -17,7 +17,7 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";

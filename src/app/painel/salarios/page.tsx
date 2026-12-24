@@ -1,6 +1,6 @@
 import { Building2, HandCoins, Lock, MapPinned, Search, Target, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense, type ReactNode } from "react";
 import { CabecalhoDaPagina, LinkVoltar } from "@/components/painel/cabecalho-da-pagina";
 import { EsqueletoLista } from "@/components/painel/esqueleto";

@@ -1,5 +1,5 @@
 import { ShieldAlert } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Aviso } from "@/components/ui/basicos";
 
 // A vaga do candidato com a moderação, na ficha e na lista de candidatos (17/11/2026, Marcelo: "onde ve essa

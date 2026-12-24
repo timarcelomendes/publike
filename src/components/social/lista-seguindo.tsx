@@ -1,5 +1,5 @@
 import { BellRing, MapPin, SearchCheck, Store } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { PararBusca } from "@/components/explorar/avisar-busca";
 import { BotaoSeguir } from "@/components/social/botoes";
 import { Vazio } from "@/components/ui/basicos";

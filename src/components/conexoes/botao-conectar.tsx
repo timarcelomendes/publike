@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Clock, Handshake, MessageCircle, Send, Unlock, UserPlus } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useId, useState } from "react";
 import { desfazerConexao, pedirConexao } from "@/lib/acoes/conexoes";
 import { caminhoConexao, MAX_RECADO_CONEXAO, type EstadoConexao } from "@/lib/conexoes";

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ApelidoEntreParenteses } from "@/components/apelido-da-ia";
-import Link from "next/link";
+import Link from "@/components/link";
 import { AncoraAntiga } from "@/components/ancora-antiga";
 import { CanalDePedidos, Lista, PaginaDoDocumento, Secao } from "@/components/documentos-legais";
 import { CONTATO_EMAIL, LOGIN_CELULAR } from "@/lib/config";

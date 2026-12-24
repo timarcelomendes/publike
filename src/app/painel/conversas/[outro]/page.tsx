@@ -1,6 +1,6 @@
 import { Handshake, ShieldAlert } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { Conversa } from "@/components/conversa/conversa";
 import { DenunciarConversa } from "@/components/conversa/denunciar-conversa";

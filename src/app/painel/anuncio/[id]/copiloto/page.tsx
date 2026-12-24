@@ -2,7 +2,7 @@ import { ChevronDown, Filter, History, ListChecks, Sparkles, Trophy } from "luci
 import { IA } from "@/components/apelido-da-ia";
 import { falasDaIANoServidor } from "@/lib/servidor/apelido-ia";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { Suspense } from "react";

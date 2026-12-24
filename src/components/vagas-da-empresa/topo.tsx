@@ -1,5 +1,5 @@
 import { Check, ImagePlus, Megaphone, MessageCircle, Palette } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { ReactNode } from "react";
 import { BotaoCompartilhar } from "@/components/anuncio/compartilhar";
 import { SeloVerificado } from "@/components/selo-verificado";

@@ -1,5 +1,5 @@
 import { Check, PenLine } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { ComoAEmpresaVe } from "@/lib/curriculo-destaque";
 import { linkDoCurriculoDaVaga } from "./passo-do-curriculo";
 

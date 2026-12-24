@@ -1,5 +1,5 @@
 import { BadgeCheck, Banknote, BriefcaseBusiness, ChevronRight, GraduationCap, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Simbolo } from "@/components/ui/basicos";
 import {
   AREA_GERAL,

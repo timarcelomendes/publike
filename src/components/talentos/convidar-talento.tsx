@@ -1,7 +1,7 @@
 "use client";
 
 import { Inbox, Send } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState } from "react";
 import { convidarParaVaga } from "@/lib/acoes/talentos";
 import { Convidado } from "../painel/convidado";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { diaADiaDasVagas } from "@/lib/servidor/jeito-de-trabalhar";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";

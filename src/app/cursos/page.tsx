@@ -1,6 +1,6 @@
 import { GraduationCap } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { CompartilharPagina } from "@/components/compartilhar-pagina";
 import { CartaoCurso, ContarPaginaDeCursos } from "@/components/cursos/cartao-curso";

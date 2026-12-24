@@ -1,5 +1,5 @@
 import { Sparkles } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { BarraInferiorAtiva } from "./barra-inferior-ativa";
 import { BarraInferiorBase } from "./barra-inferior-base";

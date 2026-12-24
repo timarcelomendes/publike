@@ -2,7 +2,7 @@ import { MessageSquareText } from "lucide-react";
 import { IA } from "@/components/apelido-da-ia";
 import { falasDaIANoServidor } from "@/lib/servidor/apelido-ia";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { AvatarAssistente, Conversa } from "@/components/assistente/conversa";
 import { JornadasAjuda } from "@/components/assistente/jornadas-ajuda";

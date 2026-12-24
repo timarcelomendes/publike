@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { formatarDistancia, formatarLugar, valorDoAnuncio } from "@/lib/formato";
 import { pracaDaCidade } from "@/lib/pracas";
 import {

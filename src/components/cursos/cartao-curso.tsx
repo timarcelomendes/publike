@@ -1,7 +1,7 @@
 "use client";
 
 import { Award, CheckCircle2, ExternalLink } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Botao, classesBotao } from "@/components/ui/botao";
 import { chamarAcao } from "@/lib/acao-segura";

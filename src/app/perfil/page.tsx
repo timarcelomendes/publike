@@ -1,6 +1,6 @@
 import { ChevronRight, FileText, Settings } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { CpfDoPerfil } from "@/components/cpf-do-perfil";
 import { ExcluirConta, FormPerfil } from "@/components/form-perfil";

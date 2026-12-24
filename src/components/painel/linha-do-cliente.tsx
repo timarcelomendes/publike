@@ -1,5 +1,5 @@
 import { Building2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { clienteDaVagaComNome } from "@/lib/servidor/clientes";
 
 /** Agência: de qual cliente é a vaga (só quem publicou vê), com o link para a ficha dele. */

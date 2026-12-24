@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Download, Eye, ScanSearch, UserPlus, Workflow } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useId, useRef, useState } from "react";
 
 /** O "Mais" do cabeçalho da vaga: o que se usa de vez em quando, fora do caminho. */

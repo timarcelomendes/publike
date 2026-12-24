@@ -1,7 +1,7 @@
 "use client";
 
 import { Star } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { protegerAcao } from "@/lib/acao-segura";
 import { avaliarServico } from "@/lib/acoes/avaliacoes";

@@ -13,7 +13,7 @@ import {
   UserPlus,
   X,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRef, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
 import { cancelarConviteCandidato, criarConviteCandidato } from "@/lib/acoes/convites-candidato";

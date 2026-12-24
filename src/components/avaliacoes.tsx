@@ -1,5 +1,5 @@
 import { MessageSquareReply, Star } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { MIN_AVALIACOES } from "@/lib/constantes";
 import { formatarNota, plural, tempoRelativo } from "@/lib/formato";
 import type { AvaliacaoPublica } from "@/lib/tipos";

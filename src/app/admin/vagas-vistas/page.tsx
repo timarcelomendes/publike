@@ -1,6 +1,6 @@
 import { AtSign, Ban, CircleCheck, Eye, History, Inbox } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { EsqueletoAdmin } from "@/components/admin/esqueleto";
 import { SubAbasAdmin } from "@/components/admin/sub-abas";

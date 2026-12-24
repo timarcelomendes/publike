@@ -1,5 +1,5 @@
 import { BriefcaseBusiness, GraduationCap } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense, type ReactNode } from "react";
 import { iaLigadaNoSite } from "@/lib/dados";
 import { formatarLugar, valorCurto, valorDoAnuncio } from "@/lib/formato";

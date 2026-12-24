@@ -1,5 +1,5 @@
 import { ArrowRight, Sparkles } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { formatarLugar, tempoRelativo } from "@/lib/formato";
 import { MODO_DEMO } from "@/lib/config";
 import { estadosDeConexao } from "@/lib/servidor/conexoes";

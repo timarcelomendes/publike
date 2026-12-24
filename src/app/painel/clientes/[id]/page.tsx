@@ -1,6 +1,6 @@
 import { BarChart3, Building2, Download, KanbanSquare, Lock, Mail, MapPin, MessageCircle, Plus, UserRound } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AcoesCliente } from "@/components/painel/acoes-cliente";

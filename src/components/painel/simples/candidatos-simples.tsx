@@ -1,5 +1,5 @@
 import { CalendarClock, ChevronDown, Megaphone, MessagesSquare } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { ReactNode } from "react";
 import { ConviteNotificacoes } from "@/components/convite-notificacoes";
 import { CurriculoResumo } from "@/components/curriculo-resumo";

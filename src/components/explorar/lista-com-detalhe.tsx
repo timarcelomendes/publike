@@ -15,7 +15,7 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import type { DetalheDaLista } from "@/lib/detalhe-da-lista";
 import { SeloVerificado } from "../selo-verificado";

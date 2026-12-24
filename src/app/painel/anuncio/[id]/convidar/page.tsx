@@ -1,6 +1,6 @@
 import { HandHeart, History, Mailbox, UserPlus } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ChamarCandidato, ListaDeConvites } from "@/components/convite-candidato/chamar-candidato";

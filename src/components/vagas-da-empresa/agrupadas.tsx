@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 
 // As vagas agrupadas (claude/plano-pagina-de-vagas.md, parte 4): quantas vagas há em cada bairro, em cada área e de
 // cada cargo, como nas páginas de carreiras. Cada linha leva à lista já filtrada. Um grupo só aparece quando separa

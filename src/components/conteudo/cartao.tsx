@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { minutosDeLeitura, TEMAS_CONTEUDO, type Conteudo } from "@/lib/conteudos";
 import { CapaConteudo } from "./capa";
 

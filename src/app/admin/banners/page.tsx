@@ -1,6 +1,6 @@
 import { LayoutList, MousePointerClick, Pencil, Plus, X as Fechou, Eye } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { AcoesBanner, FormBanner, type BannerParaEditar } from "@/components/admin/banners";
 import { EsqueletoAdmin } from "@/components/admin/esqueleto";

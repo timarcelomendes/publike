@@ -2,7 +2,7 @@
 
 import { Bell, HandHeart, ImageUp, Mail, Power, RefreshCw, RotateCcw, Send } from "lucide-react";
 import { useActionState, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { protegerAcao } from "@/lib/acao-segura";
 import {
   enviarAvisoConvite,

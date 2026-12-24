@@ -1,5 +1,5 @@
 import { ArrowRight, BriefcaseBusiness, Megaphone, Store } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { BlocoConteudo, Conteudo } from "@/lib/conteudos/tipos";
 import { BotaoLink } from "../ui/botao";
 import { TextoRico } from "./texto-rico";

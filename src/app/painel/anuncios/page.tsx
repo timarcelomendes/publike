@@ -1,6 +1,6 @@
 import { Building2, Download, Heart, Megaphone, MessageCircleHeart, Plus, Store } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { CabecalhoDaPagina } from "@/components/painel/cabecalho-da-pagina";

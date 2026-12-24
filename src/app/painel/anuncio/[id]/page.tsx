@@ -1,5 +1,5 @@
 import { ChevronDown, Download, ExternalLink, FileText, Heart, Sparkles } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LinkVoltar } from "@/components/painel/cabecalho-da-pagina";

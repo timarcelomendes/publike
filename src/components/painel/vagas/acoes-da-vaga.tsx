@@ -1,7 +1,7 @@
 "use client";
 
 import { Ellipsis, Sparkles } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { mudarStatusAnuncio, renovarAnuncio } from "@/lib/acoes/anuncios";

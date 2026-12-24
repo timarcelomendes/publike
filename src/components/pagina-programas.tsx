@@ -1,6 +1,6 @@
 import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { SITE_URL } from "@/lib/config";
 import { caminhoDaBusca, caminhoDosProgramas, CIDADES_PRINCIPAIS, REGIMES_PROGRAMAS } from "@/lib/paginas-busca";
 import { anunciosDaPagina } from "@/lib/servidor/paginas-busca";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { useActionState } from "react";
 import { protegerAcao } from "@/lib/acao-segura";
 import { denunciarAnuncio } from "@/lib/acoes/moderacao";

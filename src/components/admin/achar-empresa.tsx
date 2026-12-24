@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Copy, Mail, MessageCircle } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { createContext, useContext, useState, useTransition, type ReactNode } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
 import { candidaturaNoSite, mensagemAcharEmpresa } from "@/lib/achar-empresa-mensagem";

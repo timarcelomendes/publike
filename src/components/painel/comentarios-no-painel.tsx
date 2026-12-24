@@ -1,5 +1,5 @@
 import { MessageCircle } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { DicaDeNovidade } from "@/components/ui/dica-de-novidade";
 import { plural } from "@/lib/formato";
 import { criarClienteServidor } from "@/lib/supabase/servidor";

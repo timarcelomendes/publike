@@ -1,7 +1,7 @@
 "use client";
 
 import { BellPlus, BellRing, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { salvarBusca } from "@/lib/acoes/buscas";

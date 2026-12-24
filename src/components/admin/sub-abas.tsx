@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 
 // As sub-abas das telas longas do admin (22/11/2026, Marcelo: "pode pensar essas telas com sub-abas, ficam muito
 // extensas"): uma parte da tela por vez, na URL (`?aba=`), a primeira sem nada. O mesmo jeito das de E-mails e IA.

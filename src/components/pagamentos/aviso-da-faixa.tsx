@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { Aviso } from "@/components/ui/basicos";
 import { dataDoDia } from "@/lib/pagamentos";
 import type { MinhaFaixa } from "@/lib/servidor/pagina-de-carreiras";

@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, FileText, Heart, HeartCrack, Hourglass, MessagesSquare, PartyPopper, Star, Trophy, Zap } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { avisarDeuMatch, pedirConversa } from "@/lib/abrir-conversa";

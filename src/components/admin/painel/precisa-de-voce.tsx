@@ -1,5 +1,5 @@
 import { CircleCheck, TriangleAlert } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { itensDaSaude } from "@/components/admin/saude";
 import { Situacao } from "@/components/admin/ui";

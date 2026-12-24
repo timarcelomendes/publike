@@ -1,5 +1,5 @@
 import { Smartphone } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Secao } from "@/components/admin/ui";
 import { contasNoApp } from "@/lib/admin/dados";
 import { formatarDataCurta, formatarNumero } from "@/lib/formato";

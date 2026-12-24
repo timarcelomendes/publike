@@ -1,7 +1,7 @@
 "use client";
 
 import { MessageCircle } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRef, useState } from "react";
 import type { ClienteParaVaga } from "@/lib/clientes";
 import { formatarTelefone } from "@/lib/formato";

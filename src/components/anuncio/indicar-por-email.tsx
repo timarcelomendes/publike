@@ -1,7 +1,7 @@
 "use client";
 
 import { Mail, Send, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { DicaDeNovidade, usarDica } from "@/components/ui/dica-de-novidade";
 import { Botao, classesBotao } from "@/components/ui/botao";

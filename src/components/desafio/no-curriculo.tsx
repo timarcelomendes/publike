@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { notaComVirgula } from "@/lib/desafio";
 import { formatarDataCurta } from "@/lib/formato";
 import { destaquesDoDesafio, referenciasDoDesafio, respostasDoCandidato } from "@/lib/servidor/desafio-dados";

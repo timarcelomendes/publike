@@ -1,7 +1,7 @@
 "use client";
 
 import { MailCheck } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState } from "react";
 import { ligarEmails, mudarAviso } from "@/lib/acoes/avisos";
 import { GRUPOS_DE_AVISO, grupoParaConta, type CanalDeAviso, type GrupoDeAviso } from "@/lib/avisos";

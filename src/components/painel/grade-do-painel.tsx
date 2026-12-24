@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { ReactNode } from "react";
 
 // A grade das seções do painel: todas à vista, cada uma com o que tem lá (o número do que é novo, o

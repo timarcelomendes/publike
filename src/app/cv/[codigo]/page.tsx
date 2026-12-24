@@ -1,7 +1,7 @@
 import { Download, Megaphone, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FolhaCurriculo } from "@/components/rota/folha-curriculo";

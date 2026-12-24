@@ -1,6 +1,6 @@
 import { Newspaper } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { CartaoNoticia } from "@/components/noticias/cartao";
 import { Container } from "@/components/ui/basicos";

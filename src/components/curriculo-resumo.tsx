@@ -1,6 +1,6 @@
 import { frasesDoJeito } from "@/lib/jeito-de-trabalhar";
 import { Download, FileText } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Avatar } from "@/components/ui/basicos";
 import { nomeDisponibilidade } from "@/lib/constantes";
 import { textoDoEstudando } from "@/lib/estagio";

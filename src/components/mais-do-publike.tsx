@@ -1,5 +1,5 @@
 import { Calculator, Clock, FileText, GraduationCap, HandCoins } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { caminhoDasRecentes, DIAS_RECENTES } from "@/lib/paginas-busca";
 import { anunciosNoAr } from "@/lib/servidor/paginas-busca";

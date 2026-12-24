@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { AvisoDaFaixa } from "@/components/pagamentos/aviso-da-faixa";
 import { GradeDePlanos, preco, vagas } from "@/components/pagamentos/grade-de-planos";

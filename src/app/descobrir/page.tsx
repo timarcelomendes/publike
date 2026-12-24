@@ -1,6 +1,6 @@
 import { Flame, Heart, House, Sparkles, Star } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { CardAnuncio } from "@/components/card-anuncio";
 import { ContarVisitaDeTela } from "@/components/contar-visita-de-tela";

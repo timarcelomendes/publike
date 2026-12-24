@@ -1,7 +1,7 @@
 "use client";
 
 import { ClipboardCheck } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { comecarTesteDaVaga } from "@/lib/acoes/testes";
 import { minutosDoTeste } from "@/lib/testes";
 import { Botao } from "../ui/botao";

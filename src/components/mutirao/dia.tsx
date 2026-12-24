@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Printer, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { mudarEntrevista } from "@/lib/acoes/recrutamento";
 import { horaDoHorario, type PessoaDoMutirao } from "@/lib/mutirao";
 import { Selo } from "../ui/basicos";

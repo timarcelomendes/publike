@@ -12,7 +12,7 @@ import { NOME_RECURSO } from "@/lib/recursos-pagos";
 import { FormTipoDaConta } from "@/components/admin/tipo-da-conta";
 import { FormNomeDaConta } from "@/components/admin/nome-da-conta";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import {

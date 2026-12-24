@@ -1,5 +1,5 @@
 import { ChevronDown, Store } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { obterMeuCurriculo, obterMeuPerfil } from "@/lib/dados";
 import { distanciaCurta } from "@/lib/rota-curriculo";
 import { funcoesParaARota, pontoDaPessoa } from "@/lib/servidor/funcoes-da-rota";

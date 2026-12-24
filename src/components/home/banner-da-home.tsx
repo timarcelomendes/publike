@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, Check, Search, Share2, Sparkles, X, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { avisoDeCookiesFechado } from "@/components/aviso-cookies";

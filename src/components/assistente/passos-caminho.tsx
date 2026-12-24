@@ -1,6 +1,6 @@
 import { ArrowRight, Check } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { PassoJornada } from "@/lib/ajuda";
 
 /** As telas do passo a passo foram capturadas no celular, todas do mesmo tamanho. */

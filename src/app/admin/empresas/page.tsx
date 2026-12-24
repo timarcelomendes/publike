@@ -1,6 +1,6 @@
 import { Building2, ChevronDown } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { AcoesDaEmpresa, ContaParaLigarItem, ParRepetido, RepetidasDaIA } from "@/components/admin/empresas";
 import { EsqueletoAdmin } from "@/components/admin/esqueleto";

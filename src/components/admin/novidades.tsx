@@ -1,7 +1,7 @@
 "use client";
 
 import { Bell, BellRing, Check, ExternalLink, EyeOff, LayoutTemplate, Sparkles, Trash2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useActionState, useMemo, useState } from "react";
 import { protegerAcao } from "@/lib/acao-segura";
 import {

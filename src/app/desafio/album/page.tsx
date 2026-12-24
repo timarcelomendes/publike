@@ -1,6 +1,6 @@
 import { ArrowRight, Check, Star } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { redirect } from "next/navigation";
 import { Suspense, type CSSProperties } from "react";
 import { EspacoDaFigurinha, Figurinha, MaisFigurinhas, SeloDourado } from "@/components/desafio/pecas";

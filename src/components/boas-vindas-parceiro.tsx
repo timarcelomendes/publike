@@ -2,7 +2,7 @@
 
 import { ArrowRight, Briefcase, Store, Wrench, X } from "lucide-react";
 import { CHAVE_BOAS_VINDAS, SEM_BOAS_VINDAS, VERSAO_BOAS_VINDAS } from "@/lib/aviso-cookies";
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Simbolo } from "./ui/basicos";

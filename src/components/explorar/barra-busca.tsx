@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, LocateFixed, Search, UserRound, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { CATEGORIAS, REGIMES, type Categoria } from "@/lib/constantes";

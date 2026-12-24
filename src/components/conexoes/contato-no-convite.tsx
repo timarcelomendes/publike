@@ -1,7 +1,7 @@
 "use client";
 
 import { Sparkles, Unlock } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { liberarContatoDaConexao, testarContatoNoConvite } from "@/lib/acoes/conexoes";
 import { mostrarContatoNoConvite } from "@/lib/acoes/talentos";
 import { Selo } from "../ui/basicos";

@@ -1,6 +1,6 @@
 import { Sparkles, UserSearch } from "lucide-react";
 import { cookies } from "next/headers";
-import Link from "next/link";
+import Link from "@/components/link";
 import { COOKIE_COMBINAM_FECHADO } from "@/lib/combinam-fechado";
 import { obterMeuPerfil } from "@/lib/dados";
 import { formatarLugar } from "@/lib/formato";

@@ -1,7 +1,7 @@
 "use client";
 
 import { MessageCircle } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useState, useTransition } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
 import {

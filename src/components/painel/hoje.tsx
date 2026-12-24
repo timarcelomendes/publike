@@ -1,5 +1,5 @@
 import { ArrowRight, CircleCheck, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { ReactNode } from "react";
 
 // As peças da página Hoje, a primeira do painel em todos os modos: a saudação, o que

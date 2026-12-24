@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Avatar } from "@/components/ui/basicos";
 
 // "Suas vagas" (na agência, "Seus clientes"), no Hoje de quem contrata (claude/plano-painel-hoje-novo-design.md):

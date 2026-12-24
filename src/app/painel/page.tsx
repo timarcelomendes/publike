@@ -12,7 +12,7 @@ import {
   Wrench,
   Trophy,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { EsqueletoVisaoGeral } from "@/components/painel/esqueleto";
 import { Etapas, NumeroHoje, ParaFazerAgora, Saudacao, type Cartao } from "@/components/painel/hoje";

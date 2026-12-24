@@ -1,6 +1,6 @@
 import { CalendarPlus, FileText, Gauge, ListChecks, MailCheck, MailWarning, Send, Settings, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import {
   BoasVindasPendentes,

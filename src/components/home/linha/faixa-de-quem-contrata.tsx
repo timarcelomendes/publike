@@ -1,5 +1,5 @@
 import { Briefcase, CircleCheck } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { HojeContratar } from "@/components/painel/hoje-contratar";
 import { listarMeusAnuncios, obterMeuPerfil, obterUsuario } from "@/lib/dados";
 import { minhasConexoes } from "@/lib/servidor/conexoes";

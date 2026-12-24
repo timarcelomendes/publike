@@ -16,7 +16,7 @@ import {
   UserPlus,
   UserRound,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import {
   useDeferredValue,
   useEffect,

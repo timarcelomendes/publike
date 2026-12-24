@@ -1,7 +1,7 @@
 import { ArrowLeft, Copy, ExternalLink } from "lucide-react";
 import { classesBotao } from "@/components/ui/botao";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AcoesModeracaoAnuncio, ApagarAnuncioDeVez } from "@/components/admin/acoes-anuncio";

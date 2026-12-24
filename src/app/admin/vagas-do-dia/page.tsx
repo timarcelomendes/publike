@@ -1,7 +1,7 @@
 import { CalendarClock } from "lucide-react";
 import type { Metadata } from "next";
 import Form from "next/form";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense, type ReactNode } from "react";
 import { EsqueletoAdmin } from "@/components/admin/esqueleto";
 import { TituloDoPost } from "@/components/admin/titulo-do-post";

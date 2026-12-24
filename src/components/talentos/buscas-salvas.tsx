@@ -1,7 +1,7 @@
 "use client";
 
 import { Bell, BellOff, Bookmark, Trash2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useId, useState } from "react";
 import { apagarBuscaDeTalentos, avisoDaBuscaDeTalentos, salvarBuscaDeTalentos } from "@/lib/acoes/buscas-talentos";
 import type { BuscaSalva } from "@/lib/servidor/buscas-talentos";

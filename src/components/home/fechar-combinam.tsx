@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState, type ReactNode } from "react";
 import { COOKIE_COMBINAM_FECHADO } from "@/lib/combinam-fechado";
 

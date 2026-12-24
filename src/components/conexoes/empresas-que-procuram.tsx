@@ -1,5 +1,5 @@
 import { ArrowRight, MapPin } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Avatar } from "@/components/ui/basicos";
 import { formatarLugar } from "@/lib/formato";
 import type { VagaQueCombina } from "@/lib/servidor/combinam-home";

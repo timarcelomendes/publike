@@ -1,5 +1,5 @@
 import { Briefcase, FileUser, ImageUp, Wrench, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { iaLigadaNoSite, obterMeuCurriculo, obterMeuPerfil } from "@/lib/dados";
 import { perfilDeUso } from "@/lib/servidor/perfil-de-uso";
 import { Avatar } from "../ui/basicos";

@@ -10,7 +10,7 @@ import {
   Zap,
 } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { ReactNode } from "react";
 import { PedirTrajeto } from "./local/pedir-trajeto";
 import {

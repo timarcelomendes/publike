@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { CurriculoSimples, ExemplosDeCurriculo, SalvarNoPublike } from "@/components/curriculo-simples";
 import { DadosEstruturados } from "@/components/dados-estruturados";
 import { CompartilharPagina } from "@/components/compartilhar-pagina";

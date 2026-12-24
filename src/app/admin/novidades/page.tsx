@@ -1,6 +1,6 @@
 import { Pencil, Plus } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { EsqueletoAdmin } from "@/components/admin/esqueleto";
 import { AcoesNovidade, DescobrirNovidades, FormNovidade, type NovidadeParaEditar } from "@/components/admin/novidades";

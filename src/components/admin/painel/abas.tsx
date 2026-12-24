@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 
 // As abas do Painel do admin (claude/plano-indicadores-do-admin.md): a Visão geral e uma aba para cada parte do
 // caminho. A aba fica no endereço (?aba=); cada uma faz só as consultas dela. Equipe › Números usa as mesmas, sem

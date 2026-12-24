@@ -1,5 +1,5 @@
 import { ImageUp, UsersRound } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { iaLigadaNoSite } from "@/lib/dados";
 import { cidadeDaVisita } from "@/lib/servidor/cidade";
 import { pessoasQueChegaram } from "@/lib/servidor/contas-perto";

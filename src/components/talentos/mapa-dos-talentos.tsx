@@ -2,7 +2,7 @@
 
 import type { GeoJSONSource, Map as MapaML } from "maplibre-gl";
 import { ChevronDown, ChevronLeft, MapPin } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useRef, useState } from "react";
 import { CENTRO_GOIANIA } from "@/lib/config";
 import { formatarNumero } from "@/lib/formato";

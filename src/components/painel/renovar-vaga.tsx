@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleCheck, RefreshCw, UserCheck } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState, useTransition } from "react";
 import { marcarVagaPreenchida, mudarStatusAnuncio, renovarAnuncio } from "@/lib/acoes/anuncios";
 import { quemPodeTerSidoContratado, registrarQuemContratou } from "@/lib/acoes/processo";

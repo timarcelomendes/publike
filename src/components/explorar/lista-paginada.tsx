@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Fragment, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 // Quantos por página, pelo tamanho da tela: 4 no celular, até 12 no computador grande

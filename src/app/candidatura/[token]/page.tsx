@@ -1,6 +1,6 @@
 import { Briefcase, CircleCheck, FileText, MapPin } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { AceitarConvite, NaoQuero } from "@/components/convite-candidato/aceitar-convite";
 import { SeloVerificado } from "@/components/selo-verificado";

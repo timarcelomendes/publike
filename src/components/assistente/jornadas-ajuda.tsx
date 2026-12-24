@@ -1,7 +1,7 @@
 "use client";
 
 import { Building2, Share2, Store, UserRound, Users, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { idDoCaminho, type PerfilAjuda } from "@/lib/ajuda";
 import { TIPOS_CONTA } from "@/lib/constantes";

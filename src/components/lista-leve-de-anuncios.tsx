@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { formatarLugar, tempoRelativo, valorDoAnuncio } from "@/lib/formato";
 import type { AnuncioResumo } from "@/lib/tipos";
 
@@ -35,7 +35,6 @@ export function ListaLeveDeAnuncios({
             <li key={a.id}>
               <Link
                 href={`/anuncio/${a.id}`}
-                prefetch={false}
                 className="flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-surface-300"
               >
                 <span className="flex min-w-0 flex-1 flex-col">

@@ -1,6 +1,6 @@
 import { haNovidadeNova } from "@/lib/servidor/novidades";
 import { Laptop, Search } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense, type ReactNode } from "react";
 import { MODO_DEMO } from "@/lib/config";
 import { ehModerador, minhaEquipe, obterMeuCurriculo, obterMeuPerfil, obterUsuario } from "@/lib/dados";

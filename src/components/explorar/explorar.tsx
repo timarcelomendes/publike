@@ -1,7 +1,7 @@
 import { logoNoCartao } from "@/lib/candidatura";
 import { SEM_COMENTARIOS, type ResumoComentarios } from "@/lib/comentarios";
 import { BellPlus, GraduationCap, MapPinned, Percent, SearchX, Store } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import {
   CURSOS_DE_COMECO,
   cursoGratis,

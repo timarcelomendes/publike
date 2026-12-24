@@ -1,7 +1,7 @@
 "use client";
 
 import { BellOff, BellPlus, BellRing, PartyPopper } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState } from "react";
 import { autorizarContratacao, deixarDeSeguir, seguirBairro, seguirPerfil } from "@/lib/acoes/social";
 import { Botao, classesBotao } from "../ui/botao";

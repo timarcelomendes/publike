@@ -1,5 +1,5 @@
 import { CalendarClock, FileCheck2, FileX2, Hand, MessagesSquare } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { abaDaEtapa, esperaResposta } from "@/lib/constantes";
 import { tempoRelativo } from "@/lib/formato";
 import { quandoDaEntrevista } from "@/lib/recrutamento";

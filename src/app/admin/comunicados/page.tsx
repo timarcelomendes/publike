@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { FormComunicado } from "@/components/admin/comunicados";
 import { EsqueletoAdmin } from "@/components/admin/esqueleto";

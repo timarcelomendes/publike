@@ -1,7 +1,7 @@
 import { KeyRound, Laptop } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { AbasAdmin, MenuAdmin, SeloAdmin, type ModoAdmin } from "@/components/admin/abas";
 import { EsqueletoAdmin } from "@/components/admin/esqueleto";
 import { JanelaDasConversas } from "@/components/admin/janela-das-conversas";

@@ -1,7 +1,7 @@
 "use client";
 
 import { Cookie } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { avisoRespondido, CHAVE_AVISO_COOKIES, EVENTO_AVISO_COOKIES } from "@/lib/aviso-cookies";
 import { guardarPropaganda, marcarAvisoRespondido } from "@/lib/consentimento";

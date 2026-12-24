@@ -1,5 +1,5 @@
 import { ChevronRight, Zap } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 
 // As vagas da página de vagas da empresa em linhas (02/11/2026, como as páginas de carreiras): cabem muitas numa
 // tela. Cada linha é um link para a vaga: o cargo (na cor da marca, quando tem), o salário, o lugar, a contratação,

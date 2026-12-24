@@ -44,7 +44,7 @@ import {
   UserX,
   Trophy,
   Video, QrCode } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
 import { destinoDoAviso } from "@/lib/destino-aviso";
 import { AtivarNotificacoes } from "./notificacoes-celular";

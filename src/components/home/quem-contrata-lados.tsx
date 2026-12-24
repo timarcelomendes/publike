@@ -1,5 +1,5 @@
 import { ArrowRight, BadgeCheck, Sparkles } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { MODO_DEMO } from "@/lib/config";
 import { formatarLugar, plural, tempoRelativo } from "@/lib/formato";
 import { distanciaCurta } from "@/lib/rota-curriculo";

@@ -1,7 +1,7 @@
 import { Briefcase, ChevronDown, ChevronLeft, ChevronRight, Clock, GraduationCap, Link2, MapPin, Sparkles, UserSearch } from "lucide-react";
 import { diaADiaDasVagas, jeitosDasPessoas } from "@/lib/servidor/jeito-de-trabalhar";
 import { IA } from "@/components/apelido-da-ia";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { Aderencia } from "@/lib/aderencia";
 import { aderenciasDaVaga } from "@/lib/talentos-da-vaga";
 import { nomeDisponibilidade, nomeEscolaridade } from "@/lib/constantes";

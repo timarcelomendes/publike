@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, FileDown, Info, Trash2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import {
   calcularRescisao,

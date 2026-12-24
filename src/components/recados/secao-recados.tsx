@@ -1,5 +1,5 @@
 import { MessageSquareText } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { tempoRelativo } from "@/lib/formato";
 import { recadosDoPerfil } from "@/lib/servidor/recados";
 import { BalaoDoRecado } from "./balao-do-recado";

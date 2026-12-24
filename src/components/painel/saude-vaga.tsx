@@ -1,5 +1,5 @@
 import { Check, ChevronDown, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { Saude } from "@/lib/saude-vaga";
 
 const NIVEIS = {

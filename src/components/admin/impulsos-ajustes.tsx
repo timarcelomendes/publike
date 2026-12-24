@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import type { Mudanca } from "@/lib/impulso-ajuste";
 
 // Admin › Impulsos › Agora: o ajuste diário (beta), manhã por manhã, de cada campanha (a de uma vaga ou a do cliente).

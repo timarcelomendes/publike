@@ -1,7 +1,7 @@
 "use client";
 
 import { ClipboardList, Clock, Plus, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState } from "react";
 import { salvarTestesDaVaga } from "@/lib/acoes/testes";
 import { AREAS_GERAIS, MAX_TESTES_NA_VAGA, minutosDoTeste, nomeCurtoDoTeste } from "@/lib/testes";

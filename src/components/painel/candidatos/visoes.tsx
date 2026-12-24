@@ -1,5 +1,5 @@
 import { CalendarDays, ChevronLeft, ChevronRight, Columns3, Inbox, List, ListTodo, MapPin, Lightbulb } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { abaDaEtapa } from "@/lib/constantes";
 import type { ItemCaixa } from "@/lib/servidor/caixa";
 import { abaDe } from "@/lib/servidor/caixa";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 
 /** A troca de visão em Vagas e em Candidatos: o toque guarda a escolha (cookie de 1 ano) para a próxima vez. */
 export function LembrarVisaoDasVagas({

@@ -1,5 +1,5 @@
 import { Check, CreditCard } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Selo } from "@/components/ui/basicos";
 import { BotaoLink } from "@/components/ui/botao";
 import { formatarMoeda, formatarNumero } from "@/lib/formato";

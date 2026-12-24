@@ -11,7 +11,7 @@ import {
   Trash2,
   type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState, useTransition, type DragEvent } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
 import { anotarSugestao, apagarSugestao, moverSugestao } from "@/lib/acoes/admin";

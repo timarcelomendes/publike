@@ -21,7 +21,7 @@ import {
 import { Suspense } from "react";
 import { linkDosProntos, prontosDasMinhasVagas, vagasDeEstagioComProntos } from "@/lib/servidor/prontos";
 import { chamadaDosProntos, naoSaoCandidatos, porQueSaoProntos } from "@/lib/talentos";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { ReactNode } from "react";
 import { SITE_URL } from "@/lib/config";
 import { STATUS_ANUNCIO } from "@/lib/constantes";

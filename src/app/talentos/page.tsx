@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, FileUser, Megaphone, Search, Sparkles, UserS
 import { destaquesDoDesafio, referenciasDoDesafio } from "@/lib/servidor/desafio-dados";
 import { LocalizacaoDaPagina } from "@/components/local/localizacao-da-pagina";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { BotaoConectar } from "@/components/conexoes/botao-conectar";
 import { ABA_TALENTOS, ABAS_ANUNCIOS, classesAba, classesGrupoAbas, MioloAba } from "@/components/explorar/abas";

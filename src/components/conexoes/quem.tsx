@@ -1,5 +1,5 @@
 import { MapPin } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { Conexao } from "@/lib/conexoes";
 import { TIPOS_CONTA } from "@/lib/constantes";
 import { formatarLugar } from "@/lib/formato";

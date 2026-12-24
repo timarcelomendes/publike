@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarCheck, CalendarPlus, Plus, Send, Trash, Video, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useId, useRef, useState, useTransition } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
 import { proximosHorariosLivres } from "@/lib/acoes/etapas-proprias";

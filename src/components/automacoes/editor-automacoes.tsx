@@ -12,7 +12,7 @@ import {
   Reply,
   type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
 import { salvarRegrasAutomacao } from "@/lib/acoes/automacoes";

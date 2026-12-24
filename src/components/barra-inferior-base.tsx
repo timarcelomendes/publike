@@ -13,7 +13,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { plural } from "@/lib/formato";
 import type { ModoPainel } from "@/lib/modo-painel";
 

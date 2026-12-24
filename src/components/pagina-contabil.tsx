@@ -1,6 +1,6 @@
 import { ChevronRight, FileText, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { SITE_URL } from "@/lib/config";
 import { caminhoDaAreaContabil, caminhoDaBusca, vagaDaAreaContabil } from "@/lib/paginas-busca";
 import { anunciosDaPagina } from "@/lib/servidor/paginas-busca";

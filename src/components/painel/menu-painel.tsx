@@ -1,7 +1,7 @@
 "use client";
 
 import { BadgeCheck, Building2, Check, ChevronDown, ImageUp, Plus } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { trocarConta } from "@/lib/acoes/equipe";

@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Download, Plus, Trash2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { ESCOLARIDADES } from "@/lib/constantes";
 import { Botao } from "./ui/botao";

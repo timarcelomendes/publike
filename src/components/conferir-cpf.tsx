@@ -1,7 +1,7 @@
 "use client";
 
 import { Lock, ShieldCheck } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useId, useState, useTransition, type KeyboardEvent } from "react";
 import { conferirMeuCpf, type CampoDoCpf } from "@/lib/acoes/identidade";
 import { formatarCpf, formatarData, POR_QUE_O_CPF, PROTECAO_DO_CPF } from "@/lib/cpf";

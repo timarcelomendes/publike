@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { conteudosAtuais } from "@/lib/servidor/conteudos-atuais";
 import { CartaoConteudo } from "./cartao";
 

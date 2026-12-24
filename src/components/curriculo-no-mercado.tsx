@@ -1,7 +1,7 @@
 import { ResumoParaAsEmpresas } from "./resumo-para-as-empresas";
 import { Lock, Sparkles } from "lucide-react";
 import { IA } from "@/components/apelido-da-ia";
-import Link from "next/link";
+import Link from "@/components/link";
 import { cursoGratisPara, cursosDaTrilha, detalhesDoCurso, jaNoCurriculo, trilha, trilhaDaFuncao } from "@/lib/cursos-gratis";
 import { plural } from "@/lib/formato";
 import { fonteDaFaixa, nomeDaRegiao, reaisDaFaixa } from "@/lib/salarios";

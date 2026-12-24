@@ -1,6 +1,6 @@
 import { Briefcase, MapPin, Wallet } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { FormEntrar } from "@/components/form-entrar";
 import { NomeDaConta } from "@/components/indicacao/nome-da-conta";

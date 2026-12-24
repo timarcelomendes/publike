@@ -1,7 +1,7 @@
 "use client";
 
 import { Type } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState } from "react";
 import { arrumarTituloDoAnuncio } from "@/lib/acoes/admin";
 import { tituloLegivel, type MotivoConferir } from "@/lib/conferir-anuncio";

@@ -10,7 +10,7 @@ import {
   Store,
   type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { forcaDoCurriculo } from "@/lib/curriculo-forca";
 import { listarMeusAnuncios, obterMeuCurriculo, obterMeuPerfil, obterUsuario } from "@/lib/dados";
 import { nomeDoTempo } from "@/lib/deslocamento";

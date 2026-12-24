@@ -38,7 +38,7 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import type { Intencao } from "@/lib/intencao";
 import { PARA_TODOS, PERFIS, type IconeRecurso } from "@/lib/recursos";

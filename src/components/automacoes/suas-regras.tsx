@@ -1,7 +1,7 @@
 "use client";
 
 import { Pencil, Plus, Trash2, Workflow } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useId, useState } from "react";
 import { apagarRegra, ligarRegra } from "@/lib/acoes/regras";
 import { fraseDaRegra, MODELOS, type Regra } from "@/lib/regras";

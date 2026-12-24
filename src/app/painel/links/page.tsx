@@ -3,7 +3,7 @@ import { CabecalhoDaPagina } from "@/components/painel/cabecalho-da-pagina";
 import { VagasEmOutrosSites } from "@/components/painel/vagas-em-outros-sites";
 import { ondeAVagaAparece } from "@/lib/feed-vagas";
 import { vagasEmOutrosSites } from "@/lib/servidor/feed-vagas";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { EsqueletoLista } from "@/components/painel/esqueleto";

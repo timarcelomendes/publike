@@ -5,7 +5,7 @@ import { DesafioNoCurriculo } from "@/components/desafio/no-curriculo";
 import { JeitoDeTrabalhar } from "@/components/jeito-de-trabalhar";
 import { meuJeitoDeTrabalhar } from "@/lib/servidor/jeito-de-trabalhar";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { CaminhoDaCurtida } from "@/components/caminho-curtida";
 import { CurriculoNoMercado } from "@/components/curriculo-no-mercado";

@@ -1,5 +1,5 @@
 import { Star } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Cartaz } from "@/components/desafio/pecas";
 import { obterMeuPerfil } from "@/lib/dados";
 import { funcaoNaFrase, notaComVirgula, vagasNaFrase } from "@/lib/desafio";

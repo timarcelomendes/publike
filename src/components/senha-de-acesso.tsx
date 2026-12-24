@@ -1,7 +1,7 @@
 "use client";
 
 import { KeyRound } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { criarClienteNavegador } from "@/lib/supabase/navegador";
 import { Aviso } from "./ui/basicos";

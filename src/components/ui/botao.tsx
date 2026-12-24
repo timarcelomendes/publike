@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import type { ComponentProps } from "react";
 
 export type VarianteBotao = "primario" | "secundario" | "fantasma" | "perigo" | "sucesso";

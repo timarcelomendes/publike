@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Search, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { ReactNode } from "react";
 import { STATUS_ANUNCIO } from "@/lib/constantes";
 import { formatarNumero } from "@/lib/formato";

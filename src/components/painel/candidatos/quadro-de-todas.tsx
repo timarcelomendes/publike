@@ -1,7 +1,7 @@
 "use client";
 
 import { GripVertical } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useOptimistic, useState, useTransition, type DragEvent } from "react";
 import { chamarAcao } from "@/lib/acao-segura";
 import { moverCandidatos } from "@/lib/acoes/recrutamento";

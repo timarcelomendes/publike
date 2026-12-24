@@ -2,7 +2,7 @@
 
 import { useFalasDaIA } from "@/components/apelido-da-ia";
 import { MessageCircleQuestion, MessagesSquare, RotateCcw, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from "react";
 import {

@@ -1,7 +1,8 @@
 "use client";
 
 import { Briefcase, Layers, MessageSquareText, SlidersHorizontal, Wrench, X, type LucideIcon } from "lucide-react";
-import Link, { useLinkStatus } from "next/link";
+import { useLinkStatus } from "next/link";
+import Link from "@/components/link";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { guardarOrdemDaLinha } from "@/lib/linha-do-tempo";
 import { Botao } from "../../ui/botao";

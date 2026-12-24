@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, Search, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { notaComVirgula, PALAVRAS_DAS_AREAS, SETORES_DESAFIO } from "@/lib/desafio";
 import { AcertosNaArea } from "./cartas";

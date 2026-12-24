@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarCheck, CalendarClock, Video } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState } from "react";
 import { escolherHorario, responderEntrevista } from "@/lib/acoes/recrutamento";
 import { eventoDaEntrevista } from "@/lib/agenda";

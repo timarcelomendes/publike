@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ExternalLink, Search } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useState } from "react";
 import { abrirConversaDaJanela } from "@/lib/acoes/mensagens";
 import type { PedidoConversa } from "@/lib/abrir-conversa";

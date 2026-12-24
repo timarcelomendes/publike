@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { FormSugestao } from "@/components/form-sugestao";
 import { Container, Esqueleto } from "@/components/ui/basicos";
