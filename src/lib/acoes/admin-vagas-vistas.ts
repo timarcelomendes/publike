@@ -5,6 +5,7 @@ import { lerHandle, lerLinkDaVagaDoPost, lerLinkDoPost, lerWhatsappDoPost } from
 import { clienteAdminOuNulo } from "@/lib/supabase/admin";
 import type { Resultado } from "@/lib/tipos";
 import { UUID } from "@/lib/validacao";
+import { responderConversaWhatsapp } from "./whatsapp-admin";
 
 // Admin › Vagas vistas (migração 20280130120000; claude/plano-vagas-vistas-no-instagram.md): as páginas de onde a
 // equipe colhe, a vaga que fica mais 7 dias, a que sai do ar, o WhatsApp que volta a poder aparecer e o pedido visto.
@@ -148,6 +149,36 @@ export async function resolverPedidoDaVagaVista(id: number): Promise<Resultado> 
   if (!Number.isInteger(id)) return { ok: false, erro: "Pedido não encontrado." };
   const { error } = await c.rpc("admin_vagas_vistas_resolver", { p_id: id });
   if (error) return { ok: false, erro: error.message };
+  revalidatePath(TELA);
+  return { ok: true };
+}
+
+/**
+ * O pedido de assumir a vaga que não é da empresa (24/12/2026; migração 20280212120000): fica rejeitado e a vaga
+ * continua com o Publike. Com o texto, a pessoa recebe a resposta na conversa do WhatsApp, como a equipe.
+ */
+export async function rejeitarPedidoDaVagaVista(
+  id: number,
+  conversa: string | null,
+  resposta: string | null,
+): Promise<Resultado> {
+  const c = await clienteAdminOuNulo();
+  if (!c) return { ok: false, erro: FORA };
+  if (!Number.isInteger(id)) return { ok: false, erro: "Pedido não encontrado." };
+  const { data, error } = await c.rpc("admin_vagas_vistas_rejeitar", { p_id: id });
+  if (error)
+    return {
+      ok: false,
+      erro:
+        error.code === "PGRST202"
+          ? "Rode antes a migração 20280212120000_rejeitar_pedido_da_vaga_vista.sql no Supabase."
+          : error.message,
+    };
+  if (!data) return { ok: false, erro: "Este pedido não dá para rejeitar: a vaga já passou para a conta da empresa." };
+  if (conversa && resposta?.trim()) {
+    const r = await responderConversaWhatsapp(conversa, resposta);
+    if (!r.ok) return { ok: false, erro: `O pedido foi rejeitado, mas a resposta não saiu: ${r.erro}` };
+  }
   revalidatePath(TELA);
   return { ok: true };
 }

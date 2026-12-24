@@ -3955,7 +3955,7 @@ async function main() {
     // a vaga vista no Instagram: do mesmo número, o botão que passa a vaga; de outro, a equipe confere
     vagaVistaPedido = { achou: true, no_ar: true, titulo: "Auxiliar de cozinha", mesmo: true, token: "d".repeat(64), chamadas: 4 };
     pedidosIA = [];
-    r = await rodar("Quero assumir a vaga BBBBBB", { perfil: null });
+    r = await rodar("Sou da empresa e quero assumir a vaga BBBBBB", { perfil: null });
     conferir(
       pedidosIA.length === 0 && r.msgs.length === 1 && pedidosDeAssumir.at(-1)?.p_codigo === "BBBBBB" &&
         /é de vocês! Até agora, 4 pessoas tocaram/.test(corpo(r.msgs[0])) &&

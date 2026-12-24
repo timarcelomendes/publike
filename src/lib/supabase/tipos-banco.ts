@@ -5253,6 +5253,7 @@ export type Database = {
       };
       admin_vagas_vistas_tirar: { Args: { p_anuncio: string }; Returns: boolean };
       admin_vagas_vistas_liberar: { Args: { p_id: number }; Returns: undefined };
+      admin_vagas_vistas_rejeitar: { Args: { p_id: number }; Returns: boolean };
       admin_vagas_vistas_resolver: { Args: { p_id: number }; Returns: undefined };
       minhas_idas_ao_site: {
         Args: Record<PropertyKey, never>;

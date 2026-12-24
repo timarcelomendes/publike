@@ -556,7 +556,8 @@
   "20280209140000_religar_aviso_de_vaga",
   "20280209150000_aviso_de_vaga_tres_botoes",
   "20280210120000_whatsapp_sem_propaganda",
-  "20280211120000_atendem_a_vaga_em_rodizio"
+  "20280211120000_atendem_a_vaga_em_rodizio",
+  "20280212120000_rejeitar_pedido_da_vaga_vista"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -2349,6 +2350,7 @@
   "c|privado.vagas_vistas_pedidos.mesmo_numero": "93a2715b32",
   "c|privado.vagas_vistas_pedidos.motivo": "00bdf2fb04",
   "c|privado.vagas_vistas_pedidos.numero": "00bdf2fb04",
+  "c|privado.vagas_vistas_pedidos.rejeitado_em": "de599dc94b",
   "c|privado.vagas_vistas_pedidos.resolvido_em": "de599dc94b",
   "c|privado.vagas_vistas_pedidos.tipo": "0d83f26402",
   "c|privado.vagas_vistas_pedidos.token": "00bdf2fb04",
@@ -4267,13 +4269,14 @@
   "f|public.admin_uso_recursos_pagos(p_dias integer)": "a4e4d423ec",
   "f|public.admin_usuario(p_id uuid)": "c364350ade",
   "f|public.admin_vagas_para_impulso(p_busca text, p_tipo text, p_conta uuid)": "0196728f8a",
-  "f|public.admin_vagas_vistas()": "66939a4056",
+  "f|public.admin_vagas_vistas()": "67a5d6051f",
   "f|public.admin_vagas_vistas_bloquear_empresa(p_empresa text, p_motivo text)": "f3dd30ac68",
   "f|public.admin_vagas_vistas_contato(p_anuncio uuid, p_whatsapp text, p_site text)": "83eda60c8a",
   "f|public.admin_vagas_vistas_empresa(p_anuncio uuid, p_empresa text)": "b82c69a772",
   "f|public.admin_vagas_vistas_fonte(p_handle text, p_cidade text, p_ativa boolean)": "54b8912d7b",
   "f|public.admin_vagas_vistas_liberar(p_id bigint)": "d2c361c45e",
   "f|public.admin_vagas_vistas_origem(p_anuncio uuid, p_handle text, p_link text)": "ccaa1a1179",
+  "f|public.admin_vagas_vistas_rejeitar(p_id bigint)": "cc38434349",
   "f|public.admin_vagas_vistas_renovar(p_anuncio uuid)": "383d5c76d1",
   "f|public.admin_vagas_vistas_resolver(p_id bigint)": "8aae68fc2a",
   "f|public.admin_vagas_vistas_site(p_anuncio uuid, p_site text)": "6883023721",

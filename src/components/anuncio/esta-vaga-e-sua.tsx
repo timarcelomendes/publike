@@ -9,6 +9,7 @@ import { classesEntrada } from "../ui/campo";
 
 // "Esta vaga é sua?" na vaga vista no Instagram (claude/plano-vagas-vistas-no-instagram.md; migração 20280130120000):
 // a empresa assume pelo WhatsApp do Publike, do mesmo número que está na vaga, ou qualquer pessoa tira do ar na hora.
+// Em 24/12/2026 um candidato leu "Assumir a vaga" como "quero esta vaga": o título e o botão dizem que é da empresa.
 // A vaga com o link do site no lugar do WhatsApp (peloSite; migração 20280205130000): a equipe confere quem pede.
 
 export function EstaVagaESua({
@@ -27,7 +28,7 @@ export function EstaVagaESua({
   const [enviando, iniciar] = useTransition();
   const idMotivo = useId();
   const assumir = `https://wa.me/${WHATSAPP_OFICIAL.numero}?text=${encodeURIComponent(
-    `Quero assumir a vaga ${codigo}`,
+    `Sou da empresa e quero assumir a vaga ${codigo}`,
   )}`;
 
   function tirar() {
@@ -53,19 +54,19 @@ export function EstaVagaESua({
   }
 
   return (
-    <section aria-label="Esta vaga é sua?" className="flex flex-col gap-3 rounded-lg border border-line bg-surface-100 p-4">
-      <p className="text-label">Esta vaga é sua?</p>
+    <section aria-label="Você é da empresa que anunciou?" className="flex flex-col gap-3 rounded-lg border border-line bg-surface-100 p-4">
+      <p className="text-label">Você é da empresa que anunciou?</p>
       <p className="text-body-sm text-ink-muted">
         {peloSite
-          ? "Mande a mensagem pronta para o WhatsApp do Publike: a equipe confere e passa a vaga para a conta de vocês. " +
-            "Grátis."
+          ? "Qualquer pessoa da empresa pode pedir: mande a mensagem pronta para o WhatsApp do Publike, e a equipe " +
+            "confere antes de passar a vaga para a conta de vocês. Grátis."
           : "Mande a mensagem pronta do mesmo WhatsApp que está na vaga: ela passa para a conta de vocês, com quem " +
-            "chamou pelo Publike. Grátis."}
+            "chamou pelo Publike. De outro número da empresa, a equipe confere antes. Grátis."}
       </p>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <a href={assumir} target="_blank" rel="noopener noreferrer" className={classesBotao("secundario")}>
           <MessageCircle aria-hidden />
-          Assumir a vaga
+          Sou da empresa
         </a>
         {!tirando && (
           <button

@@ -13,6 +13,7 @@ import {
   EditarOrigemDaVagaVista,
   LiberarNaoPublicar,
   NovaFonte,
+  RejeitarPedido,
   RenovarVagaVista,
   ResolverPedido,
   TirarVagaVista,
@@ -70,6 +71,8 @@ type Pedido = {
   motivo: string | null;
   criado_em: string;
   usado_em: string | null;
+  /** não era da empresa (migração 20280212120000) */
+  rejeitado_em?: string | null;
   resolvido_em: string | null;
 };
 type NaoPublicar = {
@@ -218,7 +221,7 @@ async function Conteudo({ aba, publicada, publicadas }: { aba: Aba; publicada: s
       {aba === "pedidos" && (
         <Secao
           titulo="Esta vaga é sua?"
-          descricao="Os pedidos que chegam pela vaga (tirar do ar, na hora) e pelo WhatsApp do Publike (assumir). Do mesmo número da vaga, o robô manda o link que passa a vaga para a conta da empresa; de outro número, confira e responda pela conversa."
+          descricao="Os pedidos que chegam pela vaga (tirar do ar, na hora) e pelo WhatsApp do Publike (assumir). Do mesmo número da vaga, o robô manda o link que passa a vaga para a conta da empresa; de outro número, veja a conversa e, se não for da empresa, rejeite."
         >
           {p.pedidos.length === 0 ? (
             <p className="text-body-sm text-ink-muted">Nenhum pedido ainda.</p>
@@ -231,9 +234,11 @@ async function Conteudo({ aba, publicada, publicadas }: { aba: Aba; publicada: s
                       ? "Tirou do ar"
                       : x.usado_em
                         ? "Assumiu"
-                        : x.mesmo_numero
-                          ? "Pediu para assumir (mesmo número)"
-                          : "Pediu para assumir (outro número)"}
+                        : x.rejeitado_em
+                          ? "Rejeitado"
+                          : x.mesmo_numero
+                            ? "Pediu para assumir (mesmo número)"
+                            : "Pediu para assumir (outro número)"}
                   </span>
                   <Link href={`/anuncio/${x.anuncio_id}`} className="underline underline-offset-2">
                     {x.titulo}
@@ -246,7 +251,18 @@ async function Conteudo({ aba, publicada, publicadas }: { aba: Aba; publicada: s
                       A conta
                     </Link>
                   )}
+                  {x.numero && (
+                    <Link
+                      href={`/admin/whatsapp?aba=conversas&c=${encodeURIComponent(x.numero)}`}
+                      className="underline underline-offset-2"
+                    >
+                      Ver a conversa
+                    </Link>
+                  )}
                   {!x.resolvido_em && <ResolverPedido id={x.id} />}
+                  {x.tipo === "assumir" && !x.usado_em && !x.rejeitado_em && (
+                    <RejeitarPedido id={x.id} conversa={x.numero} titulo={x.titulo} anuncioId={x.anuncio_id} />
+                  )}
                 </li>
               ))}
             </ul>

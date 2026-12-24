@@ -8,6 +8,7 @@ import { publicarVagaVista, publicarVariasVagasVistas } from "@/lib/acoes/admin-
 import {
   bloquearEmpresaDaVagaVista,
   liberarNaoPublicar,
+  rejeitarPedidoDaVagaVista,
   renovarVagaVista,
   resolverPedidoDaVagaVista,
   salvarEmpresaDaVagaVista,
@@ -318,6 +319,102 @@ export function LiberarNaoPublicar({ id }: { id: number }) {
 
 export function ResolverPedido({ id }: { id: number }) {
   return <BotaoDaVagaVista acao={() => resolverPedidoDaVagaVista(id)} rotulo="Visto" variante="fantasma" />;
+}
+
+/** O pedido que não é da empresa: rejeita e, se quiser, responde na conversa do WhatsApp com o texto pronto. */
+export function RejeitarPedido({
+  id,
+  conversa,
+  titulo,
+  anuncioId,
+}: {
+  id: number;
+  conversa: string | null;
+  titulo: string;
+  anuncioId: string;
+}) {
+  const router = useRouter();
+  const [aberto, setAberto] = useState(false);
+  const [texto, setTexto] = useState(
+    `Oi! Não conseguimos confirmar que você é da empresa que anunciou a vaga de *${titulo}*, então ela continua como ` +
+      `está. Se você quer se candidatar, veja aqui como fazer: https://publike.org/anuncio/${anuncioId}\n\nSe você é ` +
+      "da empresa, responda com o nome dela e o que você faz lá, e a gente confere de novo.",
+  );
+  const [erro, setErro] = useState<string | null>(null);
+  const [indo, iniciar] = useTransition();
+  const campo = useId();
+  if (!aberto)
+    return (
+      <button type="button" className={classesBotao("fantasma", "sm")} onClick={() => setAberto(true)}>
+        Rejeitar
+      </button>
+    );
+  const rejeitar = (resposta: string | null) =>
+    iniciar(async () => {
+      setErro(null);
+      const r = await chamarAcao(() => rejeitarPedidoDaVagaVista(id, conversa, resposta));
+      if (r.ok) {
+        setAberto(false);
+        router.refresh();
+      } else setErro(r.erro);
+    });
+  return (
+    <div className="flex w-full flex-col gap-2">
+      {conversa ? (
+        <Campo rotulo="Resposta no WhatsApp" nome={campo} erro={erro ?? undefined}>
+          <textarea
+            id={campo}
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            rows={6}
+            maxLength={1500}
+            className={classesEntrada}
+          />
+        </Campo>
+      ) : (
+        erro && (
+          <p role="alert" className="text-body-sm text-danger">
+            {erro}
+          </p>
+        )
+      )}
+      <p className="text-body-sm text-ink-muted">
+        A vaga continua no ar, com o Publike.
+        {conversa && " Ao responder, a conversa fica com a equipe até você devolver ao automático."}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {conversa && (
+          <button
+            type="button"
+            disabled={indo || !texto.trim()}
+            className={classesBotao("primario", "sm")}
+            onClick={() => rejeitar(texto)}
+          >
+            {indo ? "Rejeitando…" : "Rejeitar e responder"}
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={indo}
+          className={classesBotao("secundario", "sm")}
+          onClick={() => rejeitar(null)}
+        >
+          Só rejeitar
+        </button>
+        <button
+          type="button"
+          disabled={indo}
+          className={classesBotao("fantasma", "sm")}
+          onClick={() => {
+            setErro(null);
+            setAberto(false);
+          }}
+        >
+          Cancelar
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export function AtivarFonte({ handle, cidade, ativa }: { handle: string; cidade: string; ativa: boolean }) {
