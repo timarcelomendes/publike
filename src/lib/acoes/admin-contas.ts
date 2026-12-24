@@ -303,7 +303,11 @@ async function dadosDaVagaVista(
 > {
   const { data: painel, error } = await c.rpc("admin_vagas_vistas");
   if (error) return { ok: false, erro: "Falta a migração 20280130120000_vagas_vistas.sql neste banco." };
-  const conta = (painel as { conta?: { id?: string } | null } | null)?.conta?.id;
+  const { conta: oficial, fontes = [] } = (painel ?? {}) as {
+    conta?: { id?: string } | null;
+    fontes?: { handle: string; ativa: boolean }[];
+  };
+  const conta = oficial?.id;
   if (!conta) return { ok: false, erro: "Falta a conta oficial do Publike (privado.config_vagas_vistas)." };
   const handle = lerHandle(String(formData.get("fonte_handle") ?? ""));
   const link = lerLinkDoPost(String(formData.get("fonte_link") ?? ""));
@@ -321,6 +325,19 @@ async function dadosDaVagaVista(
     zap || site || email ? null : "escreva o WhatsApp do post, com o DDD, o link da vaga ou o e-mail que o post dá",
   ].filter(Boolean);
   if (!handle || !link || !(zap || site || email)) return { ok: false, erro: `No alto, ${faltam.join("; ")}.` };
+  // a página que ainda não está na lista entra agora (24/12/2026, Marcelo: "se nao tiver adiciona"); a bloqueada, não:
+  // desbloquear é só na aba Páginas
+  const naLista = fontes.find((f) => f.handle === handle);
+  if (naLista && !naLista.ativa)
+    return { ok: false, erro: `A página @${handle} está bloqueada (Vagas vistas › Páginas): não sai vaga dela.` };
+  if (!naLista) {
+    const { error: erroDaPagina } = await c.rpc("admin_vagas_vistas_fonte", {
+      p_handle: handle,
+      p_cidade: String(formData.get("fonte_cidade") || formData.get("cidade") || "").slice(0, 60),
+      p_ativa: true,
+    });
+    if (erroDaPagina) return { ok: false, erro: `A página @${handle} não entrou na lista: ${erroDaPagina.message}` };
+  }
   const empresa =
     String(formData.get("fonte_empresa") ?? "")
       .replace(/\s+/g, " ")

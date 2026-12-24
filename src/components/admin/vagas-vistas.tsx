@@ -18,6 +18,7 @@ import {
   tirarVagaVistaPeloAdmin,
 } from "@/lib/acoes/admin-vagas-vistas";
 import {
+  handleDoLinkDoPost,
   lerEmailDoPost,
   lerHandle,
   lerLinkDaVagaDoPost,
@@ -578,9 +579,14 @@ type DadosDoPost = {
  */
 export function PublicarVagaVista({
   fontes,
+  bloqueadas,
+  cidades,
   ...form
 }: {
   fontes: { handle: string; cidade: string }[];
+  /** as páginas bloqueadas: continuam na lista, e não sai mais vaga delas */
+  bloqueadas: string[];
+  cidades: readonly string[];
 } & Omit<ComponentProps<typeof PublicarVagaAdmin>, "acaoSalvar" | "extras" | "emNomeDe" | "aoLerVaga">) {
   const [post, setPost] = useState<DadosDoPost>({
     handle: fontes[0]?.handle ?? "",
@@ -591,6 +597,38 @@ export function PublicarVagaVista({
     assunto: "",
     empresa: "",
   });
+  // as páginas que ainda não estão na lista: entram nela quando a vaga é publicada (a que a IA leu errado não fica)
+  const [novas, setNovas] = useState<{ handle: string; cidade: string }[]>([]);
+  const [recado, setRecado] = useState<{ texto: string; erro?: boolean } | null>(null);
+  const [adicionando, setAdicionando] = useState(false);
+  const [paginaNova, setPaginaNova] = useState("");
+  const [cidadeNova, setCidadeNova] = useState(cidades[0] ?? "Goiânia");
+  // a página escolhida à mão: a leitura da imagem não troca
+  const [aMao, setAMao] = useState(false);
+  const nova = novas.find((n) => n.handle === post.handle);
+
+  /** Escolhe a página do post: a da lista ou, se não está nela, uma nova. A cidade vazia é a da vaga. */
+  function escolherPagina(handle: string, cidade = "") {
+    if (bloqueadas.includes(handle)) {
+      setRecado({ texto: `@${handle} está bloqueada (aba Páginas): não sai vaga dela.`, erro: true });
+      setPost((p) => ({ ...p, handle: "" }));
+      return false;
+    }
+    if (!fontes.some((f) => f.handle === handle))
+      setNovas((l) => [...l.filter((n) => n.handle !== handle), { handle, cidade }]);
+    setPost((p) => ({ ...p, handle }));
+    setRecado(null);
+    return true;
+  }
+
+  function adicionarPagina() {
+    const handle = lerHandle(paginaNova);
+    if (!handle) return setRecado({ texto: "Escreva o @ da página, como empregosgoiania.", erro: true });
+    if (!escolherPagina(handle, cidadeNova)) return;
+    setAMao(true);
+    setPaginaNova("");
+    setAdicionando(false);
+  }
   const id = useId();
   const muda = (k: keyof DadosDoPost) => (e: { target: { value: string } }) =>
     setPost((p) => ({ ...p, [k]: e.target.value }));
@@ -607,20 +645,106 @@ export function PublicarVagaVista({
     <div className="flex flex-col gap-6">
       <fieldset className="grid gap-3 rounded-lg border border-line bg-surface-100 p-4 sm:grid-cols-2">
         <legend className="px-1 text-label">De onde veio a vaga</legend>
-        <Campo rotulo="Página" nome={`${id}-handle`}>
-          <select id={`${id}-handle`} value={post.handle} onChange={muda("handle")} className={classesEntrada}>
-            {fontes.map((f) => (
-              <option key={f.handle} value={f.handle}>
-                @{f.handle} ({f.cidade})
-              </option>
-            ))}
-          </select>
-        </Campo>
+        <div className="flex flex-col gap-2">
+          <Campo rotulo="Página" nome={`${id}-handle`}>
+            <div className="flex flex-wrap gap-2">
+              <select
+                id={`${id}-handle`}
+                value={post.handle}
+                onChange={(e) => {
+                  setRecado(null);
+                  setAMao(true);
+                  muda("handle")(e);
+                }}
+                className={`${classesEntrada} min-w-48 flex-1`}
+              >
+                {!post.handle && <option value="">Escolha ou adicione a página</option>}
+                {novas.map((f) => (
+                  <option key={f.handle} value={f.handle}>
+                    @{f.handle} (nova)
+                  </option>
+                ))}
+                {fontes.map((f) => (
+                  <option key={f.handle} value={f.handle}>
+                    @{f.handle} ({f.cidade})
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                aria-expanded={adicionando}
+                onClick={() => {
+                  setRecado(null);
+                  setAdicionando(!adicionando);
+                }}
+                className={classesBotao("secundario", "md", "shrink-0")}
+              >
+                <Plus aria-hidden />
+                Adicionar página
+              </button>
+            </div>
+          </Campo>
+          {adicionando && (
+            <div className="grid gap-2 rounded-md border border-line bg-surface-200 p-3 sm:grid-cols-[1fr_auto]">
+              <Campo rotulo="@ da página" nome={`${id}-nova`}>
+                <input
+                  id={`${id}-nova`}
+                  value={paginaNova}
+                  onChange={(e) => setPaginaNova(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter") return;
+                    e.preventDefault();
+                    adicionarPagina();
+                  }}
+                  autoFocus
+                  placeholder="empregosgoiania"
+                  className={classesEntrada}
+                />
+              </Campo>
+              <Campo rotulo="Cidade" nome={`${id}-nova-cidade`}>
+                <select
+                  id={`${id}-nova-cidade`}
+                  value={cidadeNova}
+                  onChange={(e) => setCidadeNova(e.target.value)}
+                  className={classesEntrada}
+                >
+                  {cidades.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+              <button
+                type="button"
+                disabled={!paginaNova.trim()}
+                onClick={adicionarPagina}
+                className={classesBotao("primario", "sm", "justify-self-start")}
+              >
+                Usar esta página
+              </button>
+            </div>
+          )}
+          {recado ? (
+            <p role={recado.erro ? "alert" : "status"} className={`text-body-sm ${recado.erro ? "text-danger" : ""}`}>
+              {recado.texto}
+            </p>
+          ) : nova ? (
+            <p role="status" className="text-body-sm text-ink-muted">
+              Página nova: @{nova.handle} entra na lista quando você publicar. Confira se o @ está certo.
+            </p>
+          ) : null}
+        </div>
         <Campo rotulo="Link do post" nome={`${id}-link`} erro={avisos.link ?? undefined}>
           <input
             id={`${id}-link`}
             value={post.link}
-            onChange={muda("link")}
+            onChange={(e) => {
+              muda("link")(e);
+              // o link que traz o @ (instagram.com/pagina/p/...) já escolhe a página
+              const doLink = handleDoLinkDoPost(e.target.value);
+              if (doLink && doLink !== post.handle) escolherPagina(doLink);
+            }}
             inputMode="url"
             placeholder="https://www.instagram.com/p/…"
             className={classesEntrada}
@@ -710,16 +834,17 @@ export function PublicarVagaVista({
         </Campo>
         <p className="text-body-sm text-ink-muted sm:col-span-2">
           Mande os prints do post (até 4) em “Importar com a IA”, logo abaixo: a IA preenche a vaga e, se estiverem
-          vazios, o WhatsApp, o link, o e-mail e a empresa daqui. A vaga sai pela conta oficial do Publike, fica 7 dias
+          vazios, o WhatsApp, o link, o e-mail e a empresa daqui. A página é a que aparece no print. A vaga sai pela conta oficial do Publike, fica 7 dias
           no ar e mostra um botão para cada jeito que o post dá: o WhatsApp com a mensagem pronta, o site e o e-mail já
           escrito. Só os fatos do post vão para a vaga, sem a arte nem o texto dele.
-          {lerHandle(post.handle) ? null : " Ponha a página na lista antes de publicar."}
         </p>
       </fieldset>
       <PublicarVagaAdmin
         {...form}
         // a foto do post lida pela IA: o WhatsApp e a empresa do anúncio vêm para o alto, se ainda estão vazios
-        aoLerVaga={(v) =>
+        // (a página vem pelo @ do print, se a equipe não escolheu e o link do post não disse outra)
+        aoLerVaga={(v) => {
+          if (v.pagina && v.pagina !== post.handle && !aMao && !handleDoLinkDoPost(post.link)) escolherPagina(v.pagina);
           setPost((p) => ({
             ...p,
             whatsapp: p.whatsapp || (v.whatsapp ? formatarTelefone(v.whatsapp) : ""),
@@ -728,13 +853,15 @@ export function PublicarVagaVista({
             email: p.email || (v.email ?? ""),
             assunto: p.assunto || (p.email && p.email !== v.email ? "" : (v.assunto ?? "")),
             empresa: p.empresa || (v.contratante ?? ""),
-          }))
-        }
+          }));
+        }}
         acaoSalvar={publicarVagaVista}
         publicarVarias={publicarVariasVagasVistas}
         depoisDeTodas={(n) => `/admin/vagas-vistas?publicadas=${n}`}
         extras={{
           fonte_handle: post.handle,
+          // da página nova: a cidade dela (vazia, a da vaga)
+          fonte_cidade: nova?.cidade ?? "",
           fonte_link: post.link,
           fonte_whatsapp: post.whatsapp,
           fonte_site: post.site,

@@ -214,11 +214,19 @@ export function lerLinkDoPost(valor: string | null | undefined): string | null {
   try {
     const u = new URL((valor ?? "").trim());
     if (u.protocol !== "https:" || !/^(www\.)?instagram\.com$/i.test(u.hostname)) return null;
-    if (!/^\/(p|reel|reels|tv)\/[A-Za-z0-9_-]+\/?$/.test(u.pathname)) return null;
-    return `https://www.instagram.com${u.pathname.endsWith("/") ? u.pathname : `${u.pathname}/`}`;
+    // com ou sem o @ da página na frente (instagram.com/nisacomunica/p/...)
+    const m = /^(?:\/[A-Za-z0-9_.]{1,30})?\/(p|reel|reels|tv)\/([A-Za-z0-9_-]+)\/?$/.exec(u.pathname);
+    return m ? `https://www.instagram.com/${m[1]}/${m[2]}/` : null;
   } catch {
     return null;
   }
+}
+
+/** O @ da página, quando o link do post traz (instagram.com/nisacomunica/p/...); null: o link não diz. */
+export function handleDoLinkDoPost(valor: string | null | undefined): string | null {
+  if (!lerLinkDoPost(valor)) return null;
+  const partes = new URL((valor ?? "").trim()).pathname.split("/").filter(Boolean);
+  return partes.length === 3 ? lerHandle(partes[0]) : null;
 }
 
 /**

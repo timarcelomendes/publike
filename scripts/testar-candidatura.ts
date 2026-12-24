@@ -4,8 +4,10 @@
 import { readFileSync } from "node:fs";
 import {
   emailDaVagaVista,
+  handleDoLinkDoPost,
   lerAssuntoDoPost,
   lerEmailDoPost,
+  lerLinkDoPost,
   linkComOrigem,
   lerLinkDeCandidatura,
   nomeDoSiteDeCandidatura,
@@ -315,6 +317,17 @@ igual("e-mail pronto: para quem e o assunto", [lido.pathname, lido.searchParams.
 igual("e-mail pronto: o link do currículo", /Meu currículo: https:\/\/publike\.org\/cv\/abc/.test(lido.searchParams.get("body") ?? ""), true);
 igual("só por e-mail: a página da vaga", [soPorEmail("https://publike.org/anuncio/1"), soPorEmail("https://nutriex.gupy.io/jobs/1")], [true, false]);
 igual("só por e-mail: sem a origem no link", linkComOrigem("https://publike.org/anuncio/1"), "https://publike.org/anuncio/1");
+
+igual(
+  "link do post: com o @ na frente fica limpo",
+  ["https://www.instagram.com/nisacomunica/p/Ab_1-x/?img_index=1", "https://instagram.com/reel/Xy9", "https://www.instagram.com/nisacomunica/"].map(lerLinkDoPost),
+  ["https://www.instagram.com/p/Ab_1-x/", "https://www.instagram.com/reel/Xy9/", null],
+);
+igual(
+  "link do post: o @ da página",
+  ["https://www.instagram.com/NisaComunica/p/Ab1/", "https://www.instagram.com/p/Ab1/", "x"].map(handleDoLinkDoPost),
+  ["nisacomunica", null, null],
+);
 
 if (falhas) {
   console.error(`\n${falhas} de ${total} conferências falharam.`);

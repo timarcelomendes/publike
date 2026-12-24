@@ -9,6 +9,7 @@ import type { ValoresAnuncio } from "@/components/form-anuncio";
 import { Aviso } from "@/components/ui/basicos";
 import { TemVoltarProprio } from "@/components/voltar";
 import { fichaUsuario } from "@/lib/admin/dados";
+import { CIDADES } from "@/lib/constantes";
 import { iaConfigurada } from "@/lib/ia/openai";
 import { exigirAdminLocal } from "@/lib/supabase/admin";
 
@@ -34,7 +35,6 @@ async function Conteudo() {
     conta: { id: string } | null;
     fontes: { handle: string; cidade: string; ativa: boolean }[];
   };
-  const fontes = painel.fontes.filter((f) => f.ativa);
   const u = painel.conta ? await fichaUsuario(c, painel.conta.id) : null;
 
   const voltar = (
@@ -47,14 +47,12 @@ async function Conteudo() {
       Voltar às vagas vistas
     </Link>
   );
-  if (!u?.perfil || fontes.length === 0) {
+  if (!u?.perfil) {
     return (
       <div className="flex max-w-3xl flex-col gap-6">
         {voltar}
         <Aviso tipo="alerta" titulo="Ainda não dá para publicar">
-          {!u?.perfil
-            ? "Falta a conta oficial do Publike, com o perfil feito (privado.config_vagas_vistas)."
-            : "Ponha ao menos uma página na lista antes de publicar."}
+          Falta a conta oficial do Publike, com o perfil feito (privado.config_vagas_vistas).
         </Aviso>
       </div>
     );
@@ -84,7 +82,9 @@ async function Conteudo() {
       {voltar}
       <h2 className="text-h2">Publicar vaga vista</h2>
       <PublicarVagaVista
-        fontes={fontes.map((f) => ({ handle: f.handle, cidade: f.cidade }))}
+        fontes={painel.fontes.filter((f) => f.ativa).map((f) => ({ handle: f.handle, cidade: f.cidade }))}
+        bloqueadas={painel.fontes.filter((f) => !f.ativa).map((f) => f.handle)}
+        cidades={CIDADES}
         contaId={u.id}
         inicial={vazio}
         copiada={null}
