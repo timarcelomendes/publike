@@ -111,7 +111,7 @@ export function lerLinkDeCandidatura(valor: string | null | undefined, { equipe 
 /** O link que sai do Publike: com a origem, para a empresa ver de onde veio o candidato (sem trocar a que já vem). */
 export function linkComOrigem(link: string): string {
   // o WhatsApp da vaga vista leva a mensagem pronta, que já diz de onde veio
-  if (ehVagaVista(link)) return link;
+  if (ehVagaVista(link) || soPorEmail(link)) return link;
   try {
     const u = new URL(link);
     if (!u.searchParams.has("utm_source")) {
@@ -142,6 +142,52 @@ export const ehVagaVista = (link: string | null | undefined) => /^https:\/\/wa\.
 export function whatsappDaVagaVista(link: string, funcao: string, urlDaVaga: string): string {
   const texto = `Oi! Vi a vaga de ${funcao} no Publike (${urlDaVaga}). Ela ainda está aberta?`;
   return linkWhatsApp(link.replace(/^https:\/\/wa\.me\//, ""), texto);
+}
+
+/**
+ * A vaga vista só com o e-mail (migração 20280213120000): o link da candidatura é a própria página da vaga no Publike,
+ * que mostra o e-mail. O banco troca este endereço pelo da vaga ao gravar.
+ */
+export const LINK_SO_POR_EMAIL = "https://publike.org/anuncio";
+export const soPorEmail = (link: string | null | undefined) => /^https:\/\/publike\.org\//.test(link ?? "");
+
+/** O e-mail do post, em letra minúscula (null: não parece um e-mail). A mesma regra do banco. */
+export function lerEmailDoPost(valor: string | null | undefined): string | null {
+  const v = (valor ?? "")
+    .trim()
+    .replace(/^mailto:/i, "")
+    .replace(/[).,;]+$/, "")
+    .toLowerCase();
+  return v.length <= 160 && /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(v) ? v : null;
+}
+
+/** O assunto que o post pede no e-mail, numa linha só, sem o ponto do fim (null: não pede). */
+export function lerAssuntoDoPost(valor: string | null | undefined): string | null {
+  return (
+    (valor ?? "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/^["“”']+|["“”'.]+$/g, "")
+      .trim()
+      .slice(0, 120) || null
+  );
+}
+
+/** O e-mail da candidatura já escrito (mailto:), com o link do currículo ou o lembrete de anexar. */
+export function emailDaVagaVista(v: {
+  email: string;
+  assunto: string;
+  funcao: string;
+  url: string;
+  curriculo: string | null;
+}): string {
+  const corpo = [
+    "Olá!",
+    `Vi a vaga de ${v.funcao} no Publike (${v.url}) e quero me candidatar.`,
+    v.curriculo ? `Meu currículo: ${v.curriculo}` : "Segue o meu currículo em anexo.",
+    "Fico à disposição para uma entrevista.",
+  ].join("\r\n\r\n");
+  return `mailto:${v.email}?subject=${encodeURIComponent(v.assunto)}&body=${encodeURIComponent(corpo)}`;
 }
 
 /** O WhatsApp do post, do jeito que a equipe colou: com o 55 e o DDD, só os números (null: não é celular do Brasil). */

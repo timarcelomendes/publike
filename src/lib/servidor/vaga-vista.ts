@@ -8,7 +8,15 @@ import { UUID } from "@/lib/validacao";
 // da migração, ou com erro, null: a vaga aparece como uma vaga do site da empresa.
 
 /** site: o link da vaga no site da empresa que o post também dá, além do WhatsApp (migração 20280207120000) */
-export type FonteDaVaga = { handle: string; link: string; codigo: string; site?: string | null };
+export type FonteDaVaga = {
+  handle: string;
+  link: string;
+  codigo: string;
+  site?: string | null;
+  /** o e-mail do post para mandar o currículo, e o assunto que ele pede (migração 20280213120000) */
+  email?: string | null;
+  assunto?: string | null;
+};
 
 /** O @ da página, o link do post e o código que a empresa manda para assumir a vaga. */
 export const fonteDaVaga = cache(async (anuncioId: string): Promise<FonteDaVaga | null> => {

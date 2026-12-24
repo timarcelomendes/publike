@@ -541,6 +541,9 @@ export type Database = {
           fonte_link?: string | null;
           /** migração 20280207120000: o link da vaga no site, além do WhatsApp */
           fonte_site?: string | null;
+          /** migração 20280213120000: o e-mail do post e o assunto que ele pede */
+          fonte_email?: string | null;
+          fonte_assunto?: string | null;
           /** migração 20270112120000: a latitude e a longitude de `local`, geradas ao gravar */
           geo_lat: number | null;
           geo_lng: number | null;
@@ -612,6 +615,9 @@ export type Database = {
           fonte_link?: string | null;
           /** migração 20280207120000: o link da vaga no site, além do WhatsApp */
           fonte_site?: string | null;
+          /** migração 20280213120000: o e-mail do post e o assunto que ele pede */
+          fonte_email?: string | null;
+          fonte_assunto?: string | null;
           preenchida_em?: string | null;
           contratante?: string | null;
           contratante_confidencial?: boolean;
@@ -670,6 +676,9 @@ export type Database = {
           fonte_link?: string | null;
           /** migração 20280207120000: o link da vaga no site, além do WhatsApp */
           fonte_site?: string | null;
+          /** migração 20280213120000: o e-mail do post e o assunto que ele pede */
+          fonte_email?: string | null;
+          fonte_assunto?: string | null;
           preenchida_em?: string | null;
           contratante?: string | null;
           contratante_confidencial?: boolean;
@@ -5231,7 +5240,14 @@ export type Database = {
       /** a vaga vista no Instagram (migração 20280130120000): o @ da página, o post e o código para assumir */
       fonte_da_vaga: {
         Args: { p_anuncio: string };
-        Returns: { handle: string; link: string; codigo: string; site: string | null }[];
+        Returns: {
+          handle: string;
+          link: string;
+          codigo: string;
+          site: string | null;
+          email: string | null;
+          assunto: string | null;
+        }[];
       };
       tirar_vaga_vista: { Args: { p_anuncio: string; p_motivo?: string | null }; Returns: boolean };
       assumir_vaga_vista: { Args: { p_token: string }; Returns: Json };
@@ -5248,7 +5264,7 @@ export type Database = {
         Returns: boolean;
       };
       admin_vagas_vistas_contato: {
-        Args: { p_anuncio: string; p_whatsapp: string; p_site: string };
+        Args: { p_anuncio: string; p_whatsapp: string; p_site: string; p_email: string; p_assunto: string };
         Returns: boolean;
       };
       admin_vagas_vistas_tirar: { Args: { p_anuncio: string }; Returns: boolean };

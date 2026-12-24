@@ -8,6 +8,7 @@ import { linkDoCurriculoParaAVaga, registrarIdaAoSite } from "@/lib/acoes/candid
 import { linkComOrigem } from "@/lib/candidatura";
 import { pedirEntrar } from "../folha-de-entrar";
 import { classesBotao } from "../ui/botao";
+import { BotaoDoEmail, type VagaPorEmail } from "./candidatar-por-email";
 import { NuncaPague } from "./nunca-pague";
 
 // A vaga com candidatura no site da empresa (claude/plano-candidatura-no-site-da-empresa.md, parte 2): no lugar do
@@ -44,6 +45,7 @@ export function QuadroNoSite({
   area,
   whatsapp = null,
   temCurriculo = null,
+  porEmail = null,
 }: {
   anuncioId: string;
   /** o link da vaga no site da empresa (o botão acrescenta a origem Publike) */
@@ -63,6 +65,8 @@ export function QuadroNoSite({
   whatsapp?: { link: string; de: string; funcao: string; site?: string | null } | null;
   /** quem procura trabalho: se tem currículo no Publike (null: não procura, ou está sem conta) */
   temCurriculo?: boolean | null;
+  /** o post também aceita o currículo por e-mail (migração 20280213120000) */
+  porEmail?: VagaPorEmail | null;
 }) {
   const router = useRouter();
   const [convite, setConvite] = useState(false);
@@ -272,6 +276,13 @@ export function QuadroNoSite({
             Candidatar no site da empresa
             <ExternalLink aria-hidden />
           </a>
+        </div>
+      )}
+
+      {porEmail && (
+        <div className="flex flex-col gap-1.5">
+          <p className="text-body-sm text-ink-muted">A empresa também recebe o currículo por e-mail:</p>
+          <BotaoDoEmail {...porEmail} />
         </div>
       )}
 

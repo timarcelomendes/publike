@@ -17,7 +17,13 @@ import {
   salvarContatoDaVagaVista,
   tirarVagaVistaPeloAdmin,
 } from "@/lib/acoes/admin-vagas-vistas";
-import { lerHandle, lerLinkDaVagaDoPost, lerLinkDoPost, lerWhatsappDoPost } from "@/lib/candidatura";
+import {
+  lerEmailDoPost,
+  lerHandle,
+  lerLinkDaVagaDoPost,
+  lerLinkDoPost,
+  lerWhatsappDoPost,
+} from "@/lib/candidatura";
 import { formatarTelefone, numeroDoWaMe } from "@/lib/formato";
 import type { Resultado } from "@/lib/tipos";
 import { classesBotao } from "../ui/botao";
@@ -135,33 +141,41 @@ export function EditarEmpresaDaVagaVista({ id, empresa }: { id: string; empresa:
   );
 }
 
-/** O WhatsApp e o link da vaga de uma vaga vista já publicada (o post que dá os dois; migração 20280207130000). */
+/** O WhatsApp, o link da vaga e o e-mail de uma vaga vista já publicada (migrações 20280207130000 e 20280213120000). */
 export function EditarContatoDaVagaVista({
   id,
   whatsapp,
   site,
+  email,
+  assunto,
 }: {
   id: string;
   whatsapp: string | null;
   site: string | null;
+  email: string | null;
+  assunto: string | null;
 }) {
   const router = useRouter();
   const [aberto, setAberto] = useState(false);
   const [zap, setZap] = useState(whatsapp ? formatarTelefone(whatsapp) : "");
   const [link, setLink] = useState(site ?? "");
+  const [correio, setCorreio] = useState(email ?? "");
+  const [tema, setTema] = useState(assunto ?? "");
   const [erro, setErro] = useState<string | null>(null);
   const [indo, iniciar] = useTransition();
   const campo = useId();
   const voltar = () => {
     setZap(whatsapp ? formatarTelefone(whatsapp) : "");
     setLink(site ?? "");
+    setCorreio(email ?? "");
+    setTema(assunto ?? "");
     setErro(null);
     setAberto(false);
   };
   if (!aberto)
     return (
       <button type="button" className={classesBotao("fantasma", "sm")} onClick={() => setAberto(true)}>
-        Editar WhatsApp e link
+        Editar contato
       </button>
     );
   return (
@@ -171,7 +185,7 @@ export function EditarContatoDaVagaVista({
         e.preventDefault();
         iniciar(async () => {
           setErro(null);
-          const r = await chamarAcao(() => salvarContatoDaVagaVista(id, zap, link));
+          const r = await chamarAcao(() => salvarContatoDaVagaVista(id, zap, link, correio, tema));
           if (r.ok) {
             setAberto(false);
             router.refresh();
@@ -180,7 +194,7 @@ export function EditarContatoDaVagaVista({
       }}
     >
       <p className="text-body-sm text-ink-muted">
-        Se o post dá os dois, preencha os dois: a vaga mostra o botão do WhatsApp e o do site.
+        Preencha tudo o que o post dá: a vaga mostra um botão para cada um (WhatsApp, site e e-mail).
       </p>
       <div className="grid gap-2 sm:grid-cols-2">
         <Campo rotulo="WhatsApp do post" nome={`${campo}-zap`}>
@@ -202,6 +216,27 @@ export function EditarContatoDaVagaVista({
             maxLength={500}
             inputMode="url"
             placeholder="empresa.com.br/vagas"
+            className={classesEntrada}
+          />
+        </Campo>
+        <Campo rotulo="E-mail para o currículo" nome={`${campo}-email`}>
+          <input
+            id={`${campo}-email`}
+            value={correio}
+            onChange={(e) => setCorreio(e.target.value)}
+            maxLength={160}
+            inputMode="email"
+            placeholder="vagas@empresa.com.br"
+            className={classesEntrada}
+          />
+        </Campo>
+        <Campo rotulo="Assunto do e-mail (se o post pede)" nome={`${campo}-assunto`}>
+          <input
+            id={`${campo}-assunto`}
+            value={tema}
+            onChange={(e) => setTema(e.target.value)}
+            maxLength={120}
+            placeholder="OPERADOR DE CAIXA"
             className={classesEntrada}
           />
         </Campo>
@@ -526,7 +561,15 @@ export function BloquearEmpresa() {
   );
 }
 
-type DadosDoPost = { handle: string; link: string; whatsapp: string; site: string; empresa: string };
+type DadosDoPost = {
+  handle: string;
+  link: string;
+  whatsapp: string;
+  site: string;
+  email: string;
+  assunto: string;
+  empresa: string;
+};
 
 /**
  * Publicar a vaga vista: no alto, de onde veio (a página da lista, o link do post, o WhatsApp do post e a empresa,
@@ -544,6 +587,8 @@ export function PublicarVagaVista({
     link: "",
     whatsapp: "",
     site: "",
+    email: "",
+    assunto: "",
     empresa: "",
   });
   const id = useId();
@@ -555,6 +600,7 @@ export function PublicarVagaVista({
     whatsapp:
       post.whatsapp && !lerWhatsappDoPost(post.whatsapp) ? "Escreva o celular com o DDD, como (62) 99999-1234." : null,
     site: post.site && !lerLinkDaVagaDoPost(post.site) ? "Use o endereço do site, como empresa.com.br/vagas." : null,
+    email: post.email && !lerEmailDoPost(post.email) ? "Confira o e-mail, como vagas@empresa.com.br." : null,
   };
   const site = numero ? null : lerLinkDaVagaDoPost(post.site);
   return (
@@ -630,6 +676,28 @@ export function PublicarVagaVista({
             ) : null}
           </div>
         </Campo>
+        {/* o post que pede o currículo por e-mail (24/12/2026): aparece junto dos outros ou, sozinho, é o botão */}
+        <Campo rotulo="E-mail para o currículo (se o post dá)" nome={`${id}-email`} erro={avisos.email ?? undefined}>
+          <input
+            id={`${id}-email`}
+            value={post.email}
+            onChange={muda("email")}
+            maxLength={160}
+            inputMode="email"
+            placeholder="vagas@empresa.com.br"
+            className={classesEntrada}
+          />
+        </Campo>
+        <Campo rotulo="Assunto do e-mail (se o post pede)" nome={`${id}-assunto`}>
+          <input
+            id={`${id}-assunto`}
+            value={post.assunto}
+            onChange={muda("assunto")}
+            maxLength={120}
+            placeholder="Vazio, vai “Vaga de” e o cargo"
+            className={classesEntrada}
+          />
+        </Campo>
         <Campo rotulo="Empresa (se o post diz)" nome={`${id}-empresa`}>
           <input
             id={`${id}-empresa`}
@@ -642,9 +710,9 @@ export function PublicarVagaVista({
         </Campo>
         <p className="text-body-sm text-ink-muted sm:col-span-2">
           Mande os prints do post (até 4) em “Importar com a IA”, logo abaixo: a IA preenche a vaga e, se estiverem
-          vazios, o WhatsApp, o link e a empresa daqui. A vaga sai pela conta oficial do Publike, fica 7 dias no ar e o
-          botão abre este WhatsApp com a mensagem pronta (sem WhatsApp, leva para o link da vaga; com os dois, mostra os
-          dois). Só os fatos do post vão para a vaga, sem a arte nem o texto dele.
+          vazios, o WhatsApp, o link, o e-mail e a empresa daqui. A vaga sai pela conta oficial do Publike, fica 7 dias
+          no ar e mostra um botão para cada jeito que o post dá: o WhatsApp com a mensagem pronta, o site e o e-mail já
+          escrito. Só os fatos do post vão para a vaga, sem a arte nem o texto dele.
           {lerHandle(post.handle) ? null : " Ponha a página na lista antes de publicar."}
         </p>
       </fieldset>
@@ -656,6 +724,9 @@ export function PublicarVagaVista({
             ...p,
             whatsapp: p.whatsapp || (v.whatsapp ? formatarTelefone(v.whatsapp) : ""),
             site: p.site || (v.site ?? ""),
+            // o assunto é o deste e-mail: não entra ao lado de um e-mail que a equipe já escreveu
+            email: p.email || (v.email ?? ""),
+            assunto: p.assunto || (p.email && p.email !== v.email ? "" : (v.assunto ?? "")),
             empresa: p.empresa || (v.contratante ?? ""),
           }))
         }
@@ -667,6 +738,8 @@ export function PublicarVagaVista({
           fonte_link: post.link,
           fonte_whatsapp: post.whatsapp,
           fonte_site: post.site,
+          fonte_email: post.email,
+          fonte_assunto: post.assunto,
           fonte_empresa: post.empresa,
         }}
       />

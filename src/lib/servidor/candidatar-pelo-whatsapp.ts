@@ -305,7 +305,7 @@ function respostaDoErro(erro: string | undefined, titulo: string | undefined, an
     case "preenchida":
       return { texto: `A vaga de ${vaga} já foi preenchida. 😕 ${OUTRAS_VAGAS}` };
     case "site":
-      return { texto: `A vaga de ${vaga} recebe os candidatos no site da empresa. Toque em *Ver a vaga* para se candidatar por lá.`, botao: verAVaga };
+      return { texto: `A vaga de ${vaga} recebe os candidatos no site da empresa ou por e-mail. Toque em *Ver a vaga*: lá tem o caminho certo.`, botao: verAVaga };
     // a vaga vista no Instagram (migração 20280204130000): pelo WhatsApp da empresa, com o currículo junto pela vaga
     case "vista":
       return {

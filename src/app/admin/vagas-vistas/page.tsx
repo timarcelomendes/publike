@@ -57,6 +57,9 @@ type Vaga = {
   /** o WhatsApp do post, só os números; null na vaga com o link (site; migração 20280206120000) */
   whatsapp: string | null;
   site?: string | null;
+  /** o e-mail do post e o assunto que ele pede (migração 20280213120000) */
+  email?: string | null;
+  assunto?: string | null;
   chamadas: number;
 };
 type Pedido = {
@@ -340,7 +343,7 @@ function ListaDeVagas({ vagas, agora, paginas }: { vagas: Vaga[]; agora: number;
     <ul className="flex flex-col gap-3">
       {vagas.map((v) => {
         const noArAgora = v.status === "ativo" && Date.parse(v.expira_em) > agora;
-        const pelo = v.whatsapp ? "no WhatsApp" : "no site";
+        const pelo = v.whatsapp ? "no WhatsApp" : !v.site && v.email ? "no e-mail" : "no site";
         return (
           <li key={v.id} className="flex flex-col gap-2 rounded-lg border border-line bg-surface-100 p-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -363,9 +366,10 @@ function ListaDeVagas({ vagas, agora, paginas }: { vagas: Vaga[]; agora: number;
                 <a href={v.site} target="_blank" rel="noopener noreferrer" className="underline">
                   Site {nomeDoSite(v.site)}
                 </a>
-              ) : v.whatsapp ? null : (
+              ) : v.whatsapp || v.email ? null : (
                 "Candidatura no site"
               )}
+              {v.email && `${v.whatsapp || v.site ? " · " : ""}E-mail ${v.email}`}
             </p>
             <p className="text-body-sm">
               <strong className="tabular-nums">{formatarNumero(v.chamadas)}</strong>{" "}
@@ -385,10 +389,12 @@ function ListaDeVagas({ vagas, agora, paginas }: { vagas: Vaga[]; agora: number;
                   paginas={paginas}
                 />
                 <EditarContatoDaVagaVista
-                  key={`${v.whatsapp ?? ""}-${v.site ?? ""}`}
+                  key={`${v.whatsapp ?? ""}-${v.site ?? ""}-${v.email ?? ""}-${v.assunto ?? ""}`}
                   id={v.id}
                   whatsapp={v.whatsapp}
                   site={v.site ?? null}
+                  email={v.email ?? null}
+                  assunto={v.assunto ?? null}
                 />
               </div>
             )}

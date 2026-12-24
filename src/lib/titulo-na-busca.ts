@@ -98,7 +98,7 @@ export function tituloNaBusca(v: VagaNaBusca): string {
 }
 
 /** Como a pessoa se candidata, para o convite da descrição (21/12/2026: a vaga vista não tem o curtir). */
-export type ComoSeCandidata = "publike" | "whatsapp" | "site";
+export type ComoSeCandidata = "publike" | "whatsapp" | "site" | "email";
 
 /**
  * A descrição da vaga no Google e na prévia do link: o regime, o lugar e o salário, o começo da vaga e o convite
@@ -119,9 +119,11 @@ export function descricaoNaBusca(v: VagaNaBusca, como: ComoSeCandidata = "publik
       ? "Peça o orçamento grátis pelo Publike."
       : como === "whatsapp"
         ? "Chame a empresa no WhatsApp pelo Publike, grátis."
-        : como === "site"
-          ? "Candidate-se grátis no site da empresa, pelo Publike."
-          : "Candidate-se grátis: curta a vaga e fale direto com quem contrata.";
+        : como === "email"
+          ? "Mande o seu currículo por e-mail para a empresa, pelo Publike, grátis."
+          : como === "site"
+            ? "Candidate-se grátis no site da empresa, pelo Publike."
+            : "Candidate-se grátis: curta a vaga e fale direto com quem contrata.";
   const texto = semCabecalho(v.descricao);
   const sobra = MAX_DESCRICAO - abertura.length - convite.length - 2;
   let meio = "";

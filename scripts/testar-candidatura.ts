@@ -3,11 +3,15 @@
 // de 13/11/2026). Roda com `npx tsx scripts/testar-candidatura.ts` (sai com erro se algo mudou).
 import { readFileSync } from "node:fs";
 import {
+  emailDaVagaVista,
+  lerAssuntoDoPost,
+  lerEmailDoPost,
   linkComOrigem,
   lerLinkDeCandidatura,
   nomeDoSiteDeCandidatura,
   SITES_DE_CANDIDATURA,
   siteDeCandidaturaAceito,
+  soPorEmail,
 } from "../src/lib/candidatura";
 import {
   cepDoEndereco,
@@ -286,6 +290,31 @@ igual(
   voltou.ok && [registroDoAnuncio(voltou.dados).candidatura, registroDoAnuncio(voltou.dados).link_candidatura],
   ["publike", null],
 );
+
+// a vaga vista com o e-mail do post (24/12/2026; migração 20280213120000)
+igual("e-mail do post: limpo", lerEmailDoPost(" Vagas@GrupoNisa.com.br. "), "vagas@gruponisa.com.br");
+igual("e-mail do post: com o mailto", lerEmailDoPost("mailto:rh@empresa.com"), "rh@empresa.com");
+igual("e-mail do post: não é", ["", "vagas@", "a b@c.com", "vagas@empresa", "x@y.com?cc=z@w.com"].map(lerEmailDoPost), [
+  null,
+  null,
+  null,
+  null,
+  null,
+]);
+igual("assunto do post: sem o ponto e as aspas", lerAssuntoDoPost(" “OPERADOR DE\n CAIXA”. "), "OPERADOR DE CAIXA");
+igual("assunto do post: vazio", lerAssuntoDoPost("  "), null);
+const mailto = emailDaVagaVista({
+  email: "vagas@gruponisa.com.br",
+  assunto: "CAIXA & LOJA",
+  funcao: "Operador(a) de caixa",
+  url: "https://publike.org/anuncio/1",
+  curriculo: "https://publike.org/cv/abc",
+});
+const lido = new URL(mailto);
+igual("e-mail pronto: para quem e o assunto", [lido.pathname, lido.searchParams.get("subject")], ["vagas@gruponisa.com.br", "CAIXA & LOJA"]);
+igual("e-mail pronto: o link do currículo", /Meu currículo: https:\/\/publike\.org\/cv\/abc/.test(lido.searchParams.get("body") ?? ""), true);
+igual("só por e-mail: a página da vaga", [soPorEmail("https://publike.org/anuncio/1"), soPorEmail("https://nutriex.gupy.io/jobs/1")], [true, false]);
+igual("só por e-mail: sem a origem no link", linkComOrigem("https://publike.org/anuncio/1"), "https://publike.org/anuncio/1");
 
 if (falhas) {
   console.error(`\n${falhas} de ${total} conferências falharam.`);

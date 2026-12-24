@@ -13,7 +13,15 @@ import { mandarEmailDeAcesso } from "@/lib/servidor/email-acesso";
 import { enviarEmailsPendentes, enviarPushPendentes, processarFilas } from "@/lib/servidor/filas";
 import { clienteAdminOuNulo, type ClienteBanco } from "@/lib/supabase/admin";
 import { telefoneDoLogin } from "@/lib/telefone-login";
-import { lerHandle, lerLinkDaVagaDoPost, lerLinkDoPost, lerWhatsappDoPost } from "@/lib/candidatura";
+import {
+  lerAssuntoDoPost,
+  lerEmailDoPost,
+  lerHandle,
+  lerLinkDaVagaDoPost,
+  lerLinkDoPost,
+  lerWhatsappDoPost,
+  LINK_SO_POR_EMAIL,
+} from "@/lib/candidatura";
 import type { EstadoForm, Resultado } from "@/lib/tipos";
 import { errosPorCampo, lerAnuncio, lerPerfil, lerServicos, registroDoAnuncio, UUID } from "@/lib/validacao";
 import { ajustarErros, completarAnuncio } from "@/lib/servidor/completar-anuncio";
@@ -188,14 +196,24 @@ export async function enviarAcessoPeloAdmin(usuarioId: string): Promise<Resultad
   return { ok: true, mensagem: `Link de acesso enviado para ${email}. Ele vale por pouco tempo e funciona uma vez.` };
 }
 
-/** Publica uma vaga em nome da conta, como se ela mesma tivesse publicado. */
+/** De onde veio a vaga vista: vai junto na vaga, além do formulário. */
+type DadosDaFonte = {
+  fonte_handle: string;
+  fonte_link: string;
+  fonte_site: string | null;
+  /** o e-mail do post e o assunto que ele pede; só quando há e-mail (migração 20280213120000) */
+  fonte_email?: string;
+  fonte_assunto?: string | null;
+  contratante: string | null;
+};
+
 /** Publica uma vaga em nome da conta (o formulário do admin). Não redireciona: quem chama decide. */
 async function gravarEmNomeDe(
   c: ClienteBanco,
   usuarioId: string,
   formData: FormData,
   /** o que vai junto na vaga, além do formulário (a vaga vista: a fonte e quem contrata) */
-  extra: { fonte_handle?: string; fonte_link?: string; fonte_site?: string | null; contratante?: string | null } = {},
+  extra: Partial<DadosDaFonte> = {},
 ): Promise<
   | { ok: true; id: string }
   | { ok: false; erro: string; erros?: Record<string, string>; exigencias?: EstadoForm["exigencias"] }
@@ -279,7 +297,7 @@ async function dadosDaVagaVista(
   | {
       ok: true;
       conta: string;
-      extra: { fonte_handle: string; fonte_link: string; fonte_site: string | null; contratante: string | null };
+      extra: DadosDaFonte;
     }
   | { ok: false; erro: string }
 > {
@@ -293,23 +311,35 @@ async function dadosDaVagaVista(
   // o link da vaga no site que o post dá: sem WhatsApp, é a candidatura (migração 20280205130000); com ele, vai à
   // parte, e a vaga mostra os dois (migração 20280207120000)
   const site = lerLinkDaVagaDoPost(String(formData.get("fonte_site") ?? ""));
+  // o post que pede o currículo por e-mail: sozinho ou junto dos outros (migração 20280213120000)
+  const emailEscrito = String(formData.get("fonte_email") ?? "").trim();
+  const email = lerEmailDoPost(emailEscrito);
+  if (emailEscrito && !email) return { ok: false, erro: "No alto, confira o e-mail do post (como vagas@empresa.com.br)." };
   const faltam = [
     handle ? null : "escolha a página de onde veio a vaga",
     link ? null : "cole o link do post (instagram.com/p/...)",
-    zap || site ? null : "escreva o WhatsApp do post, com o DDD, ou o link da vaga que o post dá",
+    zap || site || email ? null : "escreva o WhatsApp do post, com o DDD, o link da vaga ou o e-mail que o post dá",
   ].filter(Boolean);
-  if (!handle || !link || !(zap || site)) return { ok: false, erro: `No alto, ${faltam.join("; ")}.` };
+  if (!handle || !link || !(zap || site || email)) return { ok: false, erro: `No alto, ${faltam.join("; ")}.` };
   const empresa =
     String(formData.get("fonte_empresa") ?? "")
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 120) || null;
   formData.set("candidatura", "site");
-  formData.set("link_candidatura", zap ? `https://wa.me/${zap}` : (site as string));
+  formData.set("link_candidatura", zap ? `https://wa.me/${zap}` : (site ?? LINK_SO_POR_EMAIL));
   return {
     ok: true,
     conta,
-    extra: { fonte_handle: handle, fonte_link: link, fonte_site: zap ? site : null, contratante: empresa },
+    extra: {
+      fonte_handle: handle,
+      fonte_link: link,
+      fonte_site: zap ? site : null,
+      contratante: empresa,
+      ...(email
+        ? { fonte_email: email, fonte_assunto: lerAssuntoDoPost(String(formData.get("fonte_assunto") ?? "")) }
+        : {}),
+    },
   };
 }
 
@@ -385,7 +415,9 @@ async function gravarVarias(
     else dados.delete("descricao");
     dados.set("categoria", String(o.categoria ?? ""));
     dados.set("vagas", String(Number.isInteger(o.vagas) && o.vagas > 0 && o.vagas <= 99 ? o.vagas : 1));
-    const r = await gravarEmNomeDe(c, usuarioId, dados, extra);
+    // o assunto que o post pede é o da primeira vaga: nas outras, o e-mail sai com o nome de cada uma
+    const daOutra = extra.fonte_assunto ? { ...extra, fonte_assunto: null } : extra;
+    const r = await gravarEmNomeDe(c, usuarioId, dados, daOutra);
     if (r.ok) publicadas++;
     else {
       const campos = Object.values(r.erros ?? {}).join(" ");

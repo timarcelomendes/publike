@@ -1,7 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { lerHandle, lerLinkDaVagaDoPost, lerLinkDoPost, lerWhatsappDoPost } from "@/lib/candidatura";
+import {
+  lerAssuntoDoPost,
+  lerEmailDoPost,
+  lerHandle,
+  lerLinkDaVagaDoPost,
+  lerLinkDoPost,
+  lerWhatsappDoPost,
+} from "@/lib/candidatura";
 import { clienteAdminOuNulo } from "@/lib/supabase/admin";
 import type { Resultado } from "@/lib/tipos";
 import { UUID } from "@/lib/validacao";
@@ -59,9 +66,16 @@ export async function salvarEmpresaDaVagaVista(anuncioId: string, empresa: strin
 
 /**
  * O WhatsApp e o link da vaga de uma vaga vista já publicada (migração 20280207130000): com WhatsApp, ele é o botão e o
- * link aparece também; sem, o link é o botão. Um dos dois é preciso.
+ * link aparece também; sem, o link é o botão. O e-mail (migração 20280213120000) aparece junto ou, sozinho, é o botão.
+ * Um dos três é preciso.
  */
-export async function salvarContatoDaVagaVista(anuncioId: string, whatsapp: string, site: string): Promise<Resultado> {
+export async function salvarContatoDaVagaVista(
+  anuncioId: string,
+  whatsapp: string,
+  site: string,
+  email: string,
+  assunto: string,
+): Promise<Resultado> {
   const c = await clienteAdminOuNulo();
   if (!c) return { ok: false, erro: FORA };
   if (!UUID.test(anuncioId)) return { ok: false, erro: "Vaga não encontrada." };
@@ -71,12 +85,19 @@ export async function salvarContatoDaVagaVista(anuncioId: string, whatsapp: stri
   const siteEscrito = String(site ?? "").trim();
   const link = siteEscrito ? lerLinkDaVagaDoPost(siteEscrito) : "";
   if (link === null) return { ok: false, erro: "Use o endereço do site, como empresa.com.br/vagas." };
-  if (!zap && !link) return { ok: false, erro: "Escreva o WhatsApp do post ou o link da vaga." };
+  const emailEscrito = String(email ?? "").trim();
+  const correio = emailEscrito ? lerEmailDoPost(emailEscrito) : "";
+  if (correio === null) return { ok: false, erro: "Confira o e-mail, como vagas@empresa.com.br." };
+  if (!zap && !link && !correio) return { ok: false, erro: "Escreva o WhatsApp do post, o link da vaga ou o e-mail." };
   const { data, error } = await c.rpc("admin_vagas_vistas_contato", {
     p_anuncio: anuncioId,
     p_whatsapp: zap,
     p_site: link,
+    p_email: correio,
+    p_assunto: lerAssuntoDoPost(String(assunto ?? "")) ?? "",
   });
+  if (error?.code === "PGRST202")
+    return { ok: false, erro: "Rode antes a migração 20280213120000_vaga_vista_com_email.sql no Supabase." };
   if (error) return { ok: false, erro: error.message };
   if (!data) return { ok: false, erro: "Vaga vista não encontrada." };
   revalidatePath(TELA);

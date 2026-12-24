@@ -75,7 +75,14 @@ import { desafioDaVaga } from "@/lib/servidor/desafio-dados";
 import { SituacaoDaContinua } from "@/components/anuncio/vaga-continua";
 import { SelosDeReputacao } from "@/components/selos-de-reputacao";
 import { QuadroNoSite } from "@/components/anuncio/candidatar-no-site";
-import { candidaturaNoSite, ehVagaVista, nomeDoSiteDeCandidatura, whatsappDaVagaVista } from "@/lib/candidatura";
+import { QuadroPorEmail } from "@/components/anuncio/candidatar-por-email";
+import {
+  candidaturaNoSite,
+  ehVagaVista,
+  nomeDoSiteDeCandidatura,
+  soPorEmail,
+  whatsappDaVagaVista,
+} from "@/lib/candidatura";
 import { idasAoSiteDasVagas, minhaIdaAoSite } from "@/lib/servidor/idas-ao-site";
 import { fonteDaVaga } from "@/lib/servidor/vaga-vista";
 import { EstaVagaESua } from "@/components/anuncio/esta-vaga-e-sua";
@@ -183,7 +190,13 @@ export async function generateMetadata({ params }: PageProps<"/anuncio/[id]">): 
   const vista = noSite ? await fonteDaVaga(anuncio.id) : null;
   const descricao = descricaoNaBusca(
     anuncio,
-    noSite ? (vista && ehVagaVista(anuncio.link_candidatura) ? "whatsapp" : "site") : "publike",
+    !noSite
+      ? "publike"
+      : vista && ehVagaVista(anuncio.link_candidatura)
+        ? "whatsapp"
+        : soPorEmail(anuncio.link_candidatura)
+          ? "email"
+          : "site",
   );
   return {
     title: titulo,
@@ -566,6 +579,20 @@ async function DetalheAnuncio({
         }
       : null;
 
+  // o post que pede o currículo por e-mail (migração 20280213120000): sozinho, ou junto do WhatsApp ou do site
+  const porEmail = vista?.email
+    ? {
+        anuncioId: anuncio.id,
+        funcao: anuncio.titulo,
+        url: `${SITE_URL}/anuncio/${anuncio.id}`,
+        email: vista.email,
+        assunto: vista.assunto ?? null,
+        logado: usuario !== null,
+        temCurriculo,
+      }
+    : null;
+  const soEmail = porEmail !== null && soPorEmail(linkNoSite);
+
   const quadroAcao = (sufixo: string) =>
     proprio && linkNoSite ? (
       <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface-200 p-5 shadow-card">
@@ -664,18 +691,23 @@ async function DetalheAnuncio({
       </div>
     ) : linkNoSite ? (
       <div className="flex flex-col gap-4">
-        <QuadroNoSite
-          anuncioId={anuncio.id}
-          link={linkNoSite}
-          site={nomeDoSiteDeCandidatura(linkNoSite)}
-          logado={usuario !== null}
-          idaEm={idaEm}
-          area={categoria(anuncio.categoria).nome}
-          whatsapp={
-            vista?.whatsapp ? { link: vista.whatsapp, de: vista.de, funcao: anuncio.titulo, site: vista.site } : null
-          }
-          temCurriculo={temCurriculo}
-        />
+        {porEmail && vista && soEmail ? (
+          <QuadroPorEmail {...porEmail} de={vista.de} idaEm={idaEm} />
+        ) : (
+          <QuadroNoSite
+            anuncioId={anuncio.id}
+            link={linkNoSite}
+            site={nomeDoSiteDeCandidatura(linkNoSite)}
+            logado={usuario !== null}
+            idaEm={idaEm}
+            area={categoria(anuncio.categoria).nome}
+            whatsapp={
+              vista?.whatsapp ? { link: vista.whatsapp, de: vista.de, funcao: anuncio.titulo, site: vista.site } : null
+            }
+            temCurriculo={temCurriculo}
+            porEmail={porEmail}
+          />
+        )}
         {vista && anuncio.status === "ativo" && (
           <EstaVagaESua anuncioId={anuncio.id} codigo={vista.codigo} peloSite={!vista.whatsapp} />
         )}
@@ -984,7 +1016,9 @@ async function DetalheAnuncio({
                   {vista
                     ? vista.whatsapp
                       ? "quem divulgou a vaga no Instagram; você fala direto com a empresa, no WhatsApp"
-                      : "quem divulgou a vaga no Instagram; você se candidata no site da empresa"
+                      : soEmail
+                        ? "quem divulgou a vaga no Instagram; o currículo vai por e-mail"
+                        : "quem divulgou a vaga no Instagram; você se candidata no site da empresa"
                     : anuncio.contratante
                       ? `seleção feita por ${anuncio.autor_nome}; no match, você fala com a agência`
                       : agencia
@@ -1099,6 +1133,7 @@ async function DetalheAnuncio({
               servico={!vaga}
               noSite={Boolean(linkNoSite)}
               whatsapp={Boolean(vista?.whatsapp)}
+              email={soEmail}
               interesse={interesse}
               soEstudantes={naoEstuda ? "aviso-do-estudo" : null}
             />
@@ -1108,10 +1143,12 @@ async function DetalheAnuncio({
             <Aviso tipo="sucesso" titulo="Você chegou por uma indicação" className="mt-6">
               {vista?.whatsapp
                 ? "Se a vaga combinar com você, toque em “Chamar a empresa no WhatsApp”."
-                : linkNoSite
-                  ? "Se a vaga combinar com você, toque em “Candidatar no site da empresa” para se candidatar lá."
-                  : "Se a vaga combinar com você, toque em Quero esta vaga para se candidatar. " +
-                    "A empresa vê que foi indicação."}
+                : soEmail
+                  ? "Se a vaga combinar com você, toque em “Mandar currículo por e-mail”."
+                  : linkNoSite
+                    ? "Se a vaga combinar com você, toque em “Candidatar no site da empresa” para se candidatar lá."
+                    : "Se a vaga combinar com você, toque em Quero esta vaga para se candidatar. " +
+                      "A empresa vê que foi indicação."}
             </Aviso>
           )}
 
