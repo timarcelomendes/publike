@@ -1,6 +1,6 @@
 import "server-only";
 import { CATEGORIAS_IA } from "@/lib/admin/textos";
-import { CATEGORIAS, oficio, REGIMES, TIPOS_CONTA, UNIDADES } from "@/lib/constantes";
+import { CATEGORIAS, oficio, REGIMES, TIPOS_CONTA, TITULO_DA_VAGA_MINIMO, UNIDADES } from "@/lib/constantes";
 import { formatarMoeda, urlDaFotoTrabalho } from "@/lib/formato";
 import type { Regime, TipoConta, Unidade } from "@/lib/tipos";
 import { temContato, temContatoNoTexto } from "@/lib/validacao";
@@ -422,7 +422,7 @@ export async function sugerirTexto(a: AnuncioParaIA, modelo: string): Promise<{ 
   const r = lerJson<{ titulo?: unknown; descricao?: unknown }>(texto);
   const titulo = typeof r.titulo === "string" ? r.titulo.replace(/\s+/g, " ").trim().replace(/\.$/, "") : "";
   const descricao = typeof r.descricao === "string" ? r.descricao.replace(/\n{3,}/g, "\n\n").trim() : "";
-  if (titulo.length < 5 || titulo.length > 90 || descricao.length < 20 || descricao.length > 3000) {
+  if (titulo.length < TITULO_DA_VAGA_MINIMO || titulo.length > 90 || descricao.length < 20 || descricao.length > 3000) {
     throw new ErroIA("A sugestão da IA saiu fora do tamanho. Tente de novo.");
   }
   if (temContato(titulo) || temContatoNoTexto(descricao)) {

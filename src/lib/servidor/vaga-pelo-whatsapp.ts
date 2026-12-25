@@ -1,4 +1,5 @@
 import "server-only";
+import { TITULO_DA_VAGA_MINIMO } from "@/lib/constantes";
 import { appParaQuemContrata } from "@/lib/android";
 import { LOGIN_CELULAR } from "@/lib/config";
 import { SITE_URL } from "@/lib/config";
@@ -335,7 +336,7 @@ export async function tentarVagaPeloWhatsapp(p: {
     p.perfil !== "trabalho" &&
     vagas.length + (lugarDeFora ? deFora.length : 0) === lida.vagas.length &&
     links.length === vagas.length &&
-    vagas.every((v) => (v.titulo ?? "").trim().length >= 5);
+    vagas.every((v) => (v.titulo ?? "").trim().length >= TITULO_DA_VAGA_MINIMO);
   if (todas && vagas.every(podePublicarAqui)) {
     // a vaga que já está no ar na conta do número: o aviso antes do resumo (21/12/2026, a Toma Pizza)
     const aviso = avisoDeVagaNoAr(vagas, await vagasNoArDoNumero(p.banco, p.chave, p.conversa));
@@ -508,7 +509,7 @@ export async function vagaPreparadaDeNovo(
   const fora = rascunhos.map((v) => foraDoRascunho(v)).find(Boolean);
   if (fora) return { texto: textoForaDaRegiao(fora, "Oi! Aqui é o Publike. Pelo que entendi, a vaga que você mandou é em") };
   const textos = (await configVagasWhatsapp(banco, chave))?.textos ?? {};
-  const comCargo = rascunhos.every((v) => (v.titulo ?? "").trim().length >= 5);
+  const comCargo = rascunhos.every((v) => (v.titulo ?? "").trim().length >= TITULO_DA_VAGA_MINIMO);
   if (comCargo && rascunhos.every(podePublicarAqui)) {
     const r = respostaDasVagas(textos, rascunhos, n, COMECO_DE_NOVO, [], { publicarAqui: true });
     return { texto: r.texto, botoes: n === 1 ? botoesDaVagaPreparada(primeiro) : botoesDoLotePreparado(primeiro, n) };
@@ -544,7 +545,7 @@ function mensagemDasVagasProntas(
   publicarAqui = true,
 ): MensagemDoLembrete {
   const n = vagas.length;
-  const aqui = publicarAqui && vagas.every((v) => (v.titulo ?? "").trim().length >= 5);
+  const aqui = publicarAqui && vagas.every((v) => (v.titulo ?? "").trim().length >= TITULO_DA_VAGA_MINIMO);
   if (aqui && vagas.every(podePublicarAqui)) {
     const r = respostaDasVagas(textos, vagas, n, "", jaDisse, { publicarAqui: true });
     return { texto: r.texto, botoes: n === 1 ? botoesDaVagaPreparada(tokens[0]) : botoesDoLotePreparado(tokens[0], n) };

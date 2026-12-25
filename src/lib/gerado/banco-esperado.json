@@ -558,7 +558,8 @@
   "20280210120000_whatsapp_sem_propaganda",
   "20280211120000_atendem_a_vaga_em_rodizio",
   "20280212120000_rejeitar_pedido_da_vaga_vista",
-  "20280213120000_vaga_vista_com_email"
+  "20280213120000_vaga_vista_com_email",
+  "20280214120000_titulo_da_vaga_com_3_letras"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",

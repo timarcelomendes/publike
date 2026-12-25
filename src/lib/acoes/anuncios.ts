@@ -1,5 +1,6 @@
 "use server";
 
+import { TITULO_DA_VAGA_MINIMO } from "@/lib/constantes";
 import { diaADiaDoFormulario } from "@/lib/jeito-de-trabalhar";
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -376,13 +377,13 @@ const conviteValido = (formData: FormData) => {
   return typeof c === "string" && /^[0-9a-f]{64}$/.test(c);
 };
 
-/** Os outros cargos escritos no passo 5: sem repetir o da vaga nem entre si, com pelo menos 5 letras. */
+/** Os outros cargos escritos no passo 5: sem repetir o da vaga nem entre si, com o tamanho mínimo do título. */
 function lerOutrosCargos(formData: FormData, titulo: string): string[] {
   const vistos = new Set([titulo.trim().toLowerCase()]);
   const lista: string[] = [];
   for (const v of formData.getAll("outros_cargos")) {
     const t = typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 90) : "";
-    if (t.length < 5 || vistos.has(t.toLowerCase())) continue;
+    if (t.length < TITULO_DA_VAGA_MINIMO || vistos.has(t.toLowerCase())) continue;
     vistos.add(t.toLowerCase());
     lista.push(t);
   }

@@ -57,7 +57,8 @@ async function main() {
   // quando dá para publicar aqui
   conferir("com cargo e bairro", m.podePublicarAqui(base as any));
   conferir("sem bairro, pelo site", !m.podePublicarAqui({ ...base, bairro: "" } as any));
-  conferir("cargo curto, pelo site", !m.podePublicarAqui({ ...base, titulo: "Gari" } as any));
+  conferir("cargo de 4 letras vale", m.podePublicarAqui({ ...base, titulo: "Gari" } as any));
+  conferir("cargo curto, pelo site", !m.podePublicarAqui({ ...base, titulo: "Ab" } as any));
   // a cidade do bairro que só existe numa cidade (03/12/2026, a MYSHOP: "Pedro Ludovico" sem a cidade)
   const vpw = await import("../src/lib/vagas-pelo-whatsapp");
   const { resumoDaVaga } = await import("../src/lib/leitura-de-vagas");

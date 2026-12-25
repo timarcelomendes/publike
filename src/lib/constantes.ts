@@ -622,3 +622,6 @@ export const RELACOES_RECOMENDACAO = {
   colega: "Colega de trabalho",
 } as const;
 export type RelacaoRecomendacao = keyof typeof RELACOES_RECOMENDACAO;
+
+/** O menor título de vaga, em letras: "Babá" tem 4 (25/12/2026; no banco, migração 20280214120000). */
+export const TITULO_DA_VAGA_MINIMO = 3;

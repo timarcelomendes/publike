@@ -49,6 +49,7 @@ import {
   VALORES_DISPONIBILIDADE,
   VALORES_MOTIVO_DESFAZER,
   VALORES_ESCOLARIDADE,
+  TITULO_DA_VAGA_MINIMO,
 } from "./constantes";
 import { tituloLegivel } from "./conferir-anuncio";
 import { postPelaMetade } from "./modelos-do-post";
@@ -216,8 +217,8 @@ export const esquemaAnuncio = z
     if (!noPublike({ lat: d.lat, lng: d.lng })) {
       ctx.addIssue({ code: "custom", path: ["lat"], message: FORA_DO_PUBLIKE });
     }
-    if (d.tipo === "vaga" && d.titulo.length < 5) {
-      ctx.addIssue({ code: "custom", path: ["titulo"], message: faltamLetras(5, d.titulo.length) });
+    if (d.tipo === "vaga" && d.titulo.length < TITULO_DA_VAGA_MINIMO) {
+      ctx.addIssue({ code: "custom", path: ["titulo"], message: faltamLetras(TITULO_DA_VAGA_MINIMO, d.titulo.length) });
     }
     if (d.tipo === "vaga" && !d.regime) {
       ctx.addIssue({ code: "custom", path: ["regime"], message: SEM_REGIME });
@@ -402,7 +403,8 @@ function coordenada(valor: string | null) {
 function errosCruzados(bruto: Record<string, unknown>) {
   const erros: Record<string, string> = {};
   const titulo = String(bruto.titulo ?? "").trim();
-  if (bruto.tipo === "vaga" && titulo.length >= 2 && titulo.length < 5) erros.titulo = faltamLetras(5, titulo.length);
+  if (bruto.tipo === "vaga" && titulo.length >= 2 && titulo.length < TITULO_DA_VAGA_MINIMO)
+    erros.titulo = faltamLetras(TITULO_DA_VAGA_MINIMO, titulo.length);
   if (bruto.tipo === "vaga" && !bruto.regime) erros.regime = SEM_REGIME;
   if (
     bruto.tipo === "vaga" &&

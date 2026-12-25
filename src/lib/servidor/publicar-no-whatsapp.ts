@@ -1,5 +1,5 @@
 import "server-only";
-import { LISTA_REGIMES } from "@/lib/constantes";
+import { LISTA_REGIMES, TITULO_DA_VAGA_MINIMO } from "@/lib/constantes";
 import type { RascunhoConvite } from "@/lib/convites";
 import { anuncioRepetido, mensagemDeErro, precisaConferirCpf } from "@/lib/erros";
 import { foraDoRascunho } from "@/lib/fora-da-regiao";
@@ -136,7 +136,7 @@ export const PERGUNTA_DO_NOME_DE_NOVO =
 
 /** Dá para tentar publicar aqui: o cargo e o bairro vieram (sem o bairro, a vaga não tem lugar no mapa). */
 export function podePublicarAqui(v: RascunhoConvite) {
-  return (v.titulo ?? "").trim().length >= 5 && Boolean((v.bairro ?? "").trim()) && Boolean(cidadeDaVaga(v));
+  return (v.titulo ?? "").trim().length >= TITULO_DA_VAGA_MINIMO && Boolean((v.bairro ?? "").trim()) && Boolean(cidadeDaVaga(v));
 }
 
 /**
