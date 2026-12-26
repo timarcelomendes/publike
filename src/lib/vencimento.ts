@@ -5,6 +5,10 @@ export type RespostaVencimento = "prorrogar" | "preenchi" | "encerrar";
 
 export const RESPOSTAS_VENCIMENTO: RespostaVencimento[] = ["prorrogar", "preenchi", "encerrar"];
 
+/** Por quantos dias prorrogar (migração 20280215120000; o banco só aceita estes). */
+export const DIAS_PARA_PRORROGAR = [7, 14, 21, 30] as const;
+export type DiasParaProrrogar = (typeof DIAS_PARA_PRORROGAR)[number];
+
 /** O que a página do link mostra (public.vencimento_pelo_link). */
 export type SituacaoVencimento = {
   anuncio_id: string;

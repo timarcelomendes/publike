@@ -3262,7 +3262,7 @@ export type Database = {
       };
       // O vencimento com um toque (migração 20271010120000)
       vencimento_pelo_link: { Args: { p_token: string }; Returns: Json };
-      responder_vencimento_pelo_link: { Args: { p_token: string; p_resposta: string }; Returns: Json };
+      responder_vencimento_pelo_link: { Args: { p_token: string; p_resposta: string; p_dias?: number }; Returns: Json };
       minhas_vagas_no_prazo: {
         Args: Record<string, never>;
         Returns: { anuncio_id: string; titulo: string; estado: "alerta" | "suspensa"; prazo_ate: string | null; esperando: number }[];
