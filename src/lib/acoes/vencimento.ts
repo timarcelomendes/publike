@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { MENSAGEM_DEMO, MODO_DEMO } from "@/lib/config";
 import { mensagemDeErro } from "@/lib/erros";
 import { processarFilas } from "@/lib/servidor/filas";
-import { criarClienteServidor } from "@/lib/supabase/servidor";
+import { criarClientePublico } from "@/lib/supabase/servidor";
 import type { Resultado } from "@/lib/tipos";
 import {
   DIAS_PARA_PRORROGAR,
@@ -28,7 +28,9 @@ export async function responderVencimento(
     return { ok: false, erro: "Este link não vale. Confira se abriu o link inteiro do e-mail." };
   if (dias !== null && !DIAS_PARA_PRORROGAR.includes(dias))
     return { ok: false, erro: "Escolha 7, 14, 21 ou 30 dias." };
-  const { data, error } = await (await criarClienteServidor()).rpc("responder_vencimento_pelo_link", {
+  // sem a conta de quem está com o site aberto: logada na conta da moderação, a equipe levava "Mude a situação do
+  // anúncio pelos botões da moderação" ao prorrogar a vaga da conta oficial (27/12/2026)
+  const { data, error } = await criarClientePublico().rpc("responder_vencimento_pelo_link", {
     p_token: token,
     p_resposta: resposta,
     ...(resposta === "prorrogar" && dias ? { p_dias: dias } : {}),
