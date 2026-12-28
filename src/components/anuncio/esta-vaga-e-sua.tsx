@@ -12,6 +12,14 @@ import { classesEntrada } from "../ui/campo";
 // Em 24/12/2026 um candidato leu "Assumir a vaga" como "quero esta vaga": o título e o botão dizem que é da empresa.
 // A vaga com o link do site no lugar do WhatsApp (peloSite; migração 20280205130000): a equipe confere quem pede.
 
+/** Por que tirar do ar: só "não quero aparecer" põe o WhatsApp da vaga em "não publicar" (migração 20280216120000). */
+const MOTIVOS = [
+  { id: "preenchida", nome: "A vaga já foi preenchida" },
+  { id: "errada", nome: "Tem informação errada" },
+  { id: "nao_quero", nome: "Não queremos as nossas vagas no Publike" },
+  { id: "outro", nome: "Outro motivo" },
+] as const;
+
 export function EstaVagaESua({
   anuncioId,
   codigo,
@@ -22,7 +30,8 @@ export function EstaVagaESua({
   peloSite?: boolean;
 }) {
   const [tirando, setTirando] = useState(false);
-  const [motivo, setMotivo] = useState("");
+  const [motivo, setMotivo] = useState<(typeof MOTIVOS)[number]["id"] | null>(null);
+  const [conte, setConte] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [tirada, setTirada] = useState(false);
   const [enviando, iniciar] = useTransition();
@@ -32,9 +41,12 @@ export function EstaVagaESua({
   )}`;
 
   function tirar() {
+    const escolhido = MOTIVOS.find((m) => m.id === motivo);
+    if (!escolhido) return setErro("Escolha o motivo.");
     setErro(null);
     iniciar(async () => {
-      const r = await tirarVagaVista(anuncioId, motivo);
+      const texto = [escolhido.nome, conte.trim()].filter(Boolean).join(": ");
+      const r = await tirarVagaVista(anuncioId, texto, escolhido.id === "nao_quero");
       if (r.ok) setTirada(true);
       else setErro(r.erro ?? "Não deu para tirar agora.");
     });
@@ -45,9 +57,11 @@ export function EstaVagaESua({
       <p role="status" className="flex items-start gap-2 rounded-lg border border-line bg-surface-100 p-4 text-body-sm">
         <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-cerrado-text" />
         <span>
-          {peloSite
-            ? "Pronto: a vaga saiu do ar."
-            : "Pronto: a vaga saiu do ar, e as vagas deste WhatsApp não aparecem mais no Publike."}
+          {motivo !== "nao_quero"
+            ? "Pronto: a vaga saiu do ar. Obrigado por avisar!"
+            : peloSite
+              ? "Pronto: a vaga saiu do ar, e a equipe do Publike viu o seu pedido."
+              : "Pronto: a vaga saiu do ar, e as vagas deste WhatsApp não aparecem mais no Publike."}
         </span>
       </p>
     );
@@ -80,17 +94,34 @@ export function EstaVagaESua({
       </div>
       {tirando && (
         <div className="flex flex-col gap-2">
-          <label htmlFor={idMotivo} className="text-body-sm">
-            Por quê? (se quiser contar)
-          </label>
-          <input
-            id={idMotivo}
-            value={motivo}
-            onChange={(e) => setMotivo(e.target.value)}
-            maxLength={300}
-            placeholder="Por exemplo: a vaga já fechou"
-            className={classesEntrada}
-          />
+          <fieldset className="flex flex-col">
+            <legend className="mb-1 text-label">Por que tirar do ar?</legend>
+            {MOTIVOS.map((m) => (
+              <label key={m.id} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-body-sm">
+                <input
+                  type="radio"
+                  name={idMotivo}
+                  checked={motivo === m.id}
+                  onChange={() => {
+                    setErro(null);
+                    setMotivo(m.id);
+                  }}
+                  className="size-5 shrink-0 accent-terra"
+                />
+                {m.nome}
+              </label>
+            ))}
+          </fieldset>
+          {(motivo === "errada" || motivo === "outro") && (
+            <input
+              value={conte}
+              onChange={(e) => setConte(e.target.value)}
+              maxLength={200}
+              aria-label={motivo === "errada" ? "O que está errado?" : "Qual motivo?"}
+              placeholder={motivo === "errada" ? "O que está errado?" : "Qual motivo?"}
+              className={classesEntrada}
+            />
+          )}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <button type="button" onClick={tirar} disabled={enviando} className={classesBotao("primario")}>
               {enviando ? "Tirando…" : "Tirar do ar agora"}

@@ -592,30 +592,40 @@ async function DetalheAnuncio({
       }
     : null;
   const soEmail = porEmail !== null && soPorEmail(linkNoSite);
+  const botaoDaVaga = vista?.whatsapp
+    ? "Chamar a empresa no WhatsApp"
+    : soEmail
+      ? "Mandar currículo por e-mail"
+      : "Candidatar no site da empresa";
 
   const quadroAcao = (sufixo: string) =>
     proprio && linkNoSite ? (
       <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface-200 p-5 shadow-card">
         <p className="font-display text-h3">Este anúncio é seu</p>
         <p className="text-body-sm text-ink-muted">
-          A candidatura é no seu site: o botão “Candidatar no site da empresa” leva quem procura para a página da vaga
-          lá.
+          {vista?.whatsapp
+            ? "A vaga foi vista no Instagram: quem procura fala direto com a empresa, no WhatsApp do post."
+            : soEmail
+              ? "A vaga foi vista no Instagram: quem procura manda o currículo no e-mail do post."
+              : "A candidatura é no site da empresa: o botão “Candidatar no site da empresa” leva quem procura para lá."}
         </p>
         <p className="text-body">
           {idas && idas.total > 0 ? (
             <>
               <strong className="font-semibold tabular-nums">{idas.total}</strong>{" "}
-              {idas.total === 1 ? "clique" : "cliques"} em “Candidatar no site da empresa”
+              {idas.total === 1 ? "clique" : "cliques"} em “{botaoDaVaga}”
               <span className="block text-body-sm text-ink-muted">{idas.semana} nos últimos 7 dias</span>
             </>
           ) : (
-            "Ninguém clicou em “Candidatar no site da empresa” ainda."
+            `Ninguém clicou em “${botaoDaVaga}” ainda.`
           )}
         </p>
-        <a href={linkNoSite} target="_blank" rel="noopener noreferrer" className={classesBotao("secundario")}>
-          Abrir a vaga no seu site
-          <ExternalLink aria-hidden />
-        </a>
+        {!soEmail && (
+          <a href={linkNoSite} target="_blank" rel="noopener noreferrer" className={classesBotao("secundario")}>
+            {vista?.whatsapp ? "Abrir o WhatsApp da vaga" : "Abrir a vaga no site"}
+            <ExternalLink aria-hidden />
+          </a>
+        )}
         <BotaoLink href={`/painel/anuncio/${anuncio.id}/editar`}>Editar anúncio</BotaoLink>
         {(anuncio.status === "ativo" || anuncio.status === "pausado") && (
           <BotaoVagaPreenchida id={anuncio.id} preenchida={Boolean(anuncio.preenchida_em)} />
@@ -823,7 +833,10 @@ async function DetalheAnuncio({
         <Aviso tipo="alerta" className="mt-4" titulo={`Este anúncio está: ${STATUS_ANUNCIO[status]?.nome ?? status}`}>
           {status === "em_analise" && natureza
             ? "A equipe do Publike confere a natureza da atividade que você explicou e, conferida, libera a vaga"
-            : STATUS_ANUNCIO[status]?.ajuda}
+            : vista && status === "encerrado"
+              ? "Quem encerrou foi a equipe ou alguém que tocou em “Tirar do ar” nesta página (veja em Admin › Vagas " +
+                "vistas › Esta vaga é sua?)"
+              : STATUS_ANUNCIO[status]?.ajuda}
           . Só você consegue ver esta página agora.
         </Aviso>
       )}

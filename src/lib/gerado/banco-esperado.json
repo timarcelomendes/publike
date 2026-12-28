@@ -560,7 +560,8 @@
   "20280212120000_rejeitar_pedido_da_vaga_vista",
   "20280213120000_vaga_vista_com_email",
   "20280214120000_titulo_da_vaga_com_3_letras",
-  "20280215120000_prorrogar_por_quantos_dias"
+  "20280215120000_prorrogar_por_quantos_dias",
+  "20280216120000_tirar_do_ar_sem_bloquear"
  ],
  "objetos": {
   "c|privado.aberturas_anuncio.anuncio_id": "80d056fc62",
@@ -5224,7 +5225,7 @@
   "f|public.tirar_da_equipe(p_membro uuid)": "d54ab4f536",
   "f|public.tirar_finalista(p_anuncio uuid, p_perfil uuid)": "0b2d089261",
   "f|public.tirar_funcao_indicada(p_cbo text)": "6392e44317",
-  "f|public.tirar_vaga_vista(p_anuncio uuid, p_motivo text)": "db29bc8f79",
+  "f|public.tirar_vaga_vista(p_anuncio uuid, p_motivo text, p_bloquear boolean)": "967bae2f88",
   "f|public.trilha_da_vaga(p_anuncio uuid)": "46b1955547",
   "f|public.usar_automacoes_nas_novas(p_anuncio uuid, p_usar boolean)": "ed1684ed1b",
   "f|public.usar_ia_indicacoes()": "65c77ae6b8",

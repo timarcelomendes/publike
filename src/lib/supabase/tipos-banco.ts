@@ -5249,7 +5249,10 @@ export type Database = {
           assunto: string | null;
         }[];
       };
-      tirar_vaga_vista: { Args: { p_anuncio: string; p_motivo?: string | null }; Returns: boolean };
+      tirar_vaga_vista: {
+        Args: { p_anuncio: string; p_motivo?: string | null; p_bloquear?: boolean };
+        Returns: boolean;
+      };
       assumir_vaga_vista: { Args: { p_token: string }; Returns: Json };
       servidor_vaga_vista_pedido: { Args: { p_chave: string; p_numero: string; p_codigo: string }; Returns: Json };
       admin_vagas_vistas: { Args: Record<PropertyKey, never>; Returns: Json };
