@@ -10,7 +10,7 @@ import { fotosDosAutores } from "./fotos-autores";
 
 const BASE =
   "id, autor_id, titulo, categoria, regime, pagamento_valor, pagamento_unidade, pagamento_ate, comissao, cidade, bairro, vagas, " +
-  "beneficios_lista, criado_em, contratante, contratante_confidencial, " +
+  "beneficios_lista, criado_em, contratante, contratante_confidencial, fonte_link, fonte_handle, " +
   "autor:perfis!anuncios_autor_id_fkey(nome, tipo, verificado, suspenso_ate)";
 // "Começa já" veio na migração 20261212120000_comeca_ja.sql: sem ela, a leitura segue sem o selo
 const COM_COMECA_JA = `${BASE}, comeca_ja`;
@@ -21,6 +21,8 @@ type Linha = Omit<VagaDoDia, "quem" | "agencia" | "verificada" | "comeca_ja" | "
   comeca_ja?: boolean | null;
   contratante: string | null;
   contratante_confidencial: boolean;
+  fonte_link: string | null;
+  fonte_handle: string | null;
   autor: Autor | Autor[] | null;
 };
 
@@ -32,17 +34,26 @@ const autorDa = (l: Linha) => (Array.isArray(l.autor) ? l.autor[0] : l.autor) ??
  */
 const confidencialDaEmpresa = (l: Linha) => l.contratante_confidencial && autorDa(l)?.tipo !== "agencia";
 
+/**
+ * A vaga vista no Instagram sai pela conta do Publike, em nome da empresa do post: a arte leva as iniciais da empresa,
+ * não a logo do Publike, e sem o nome da empresa vale o @ da página, como no cartão do site (Marcelo, 30/12/2026).
+ */
+const vistaNoInstagram = (l: Linha) => Boolean(l.fonte_link);
+
 function paraVaga(l: Linha): VagaDoDia {
   const autor = autorDa(l);
-  const agencia = autor?.tipo === "agencia";
+  const vista = vistaNoInstagram(l);
+  const agencia = autor?.tipo === "agencia" && !vista;
   // na vaga de agência, quem contrata é o cliente (ou "Empresa confidencial"); pessoa física fica sem nome
   const quem = l.contratante
     ? l.contratante
     : l.contratante_confidencial
       ? "Empresa confidencial"
-      : autor && autor.tipo !== "pessoa"
-        ? autor.nome
-        : null;
+      : vista
+        ? `@${l.fonte_handle}`
+        : autor && autor.tipo !== "pessoa"
+          ? autor.nome
+          : null;
   return {
     id: l.id,
     titulo: l.titulo.trim(),
@@ -60,7 +71,8 @@ function paraVaga(l: Linha): VagaDoDia {
     criado_em: l.criado_em,
     quem,
     agencia: agencia && quem !== autor?.nome ? (autor?.nome ?? null) : null,
-    verificada: Boolean(autor?.verificado),
+    // o selo é da conta do Publike, não da empresa do post
+    verificada: !vista && Boolean(autor?.verificado),
     publicou: autor?.nome ?? null,
   };
 }
@@ -175,7 +187,10 @@ export async function vagasEscolhidas(
         l.id,
         {
           ...paraVaga(l),
-          foto: autorDa(l)?.tipo === "pessoa" || confidencialDaEmpresa(l) ? null : (fotos[l.autor_id] ?? null),
+          foto:
+            autorDa(l)?.tipo === "pessoa" || confidencialDaEmpresa(l) || vistaNoInstagram(l)
+              ? null
+              : (fotos[l.autor_id] ?? null),
         },
       ]),
   );

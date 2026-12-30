@@ -701,7 +701,7 @@ function corDasIniciais(nome: string) {
 /** A logo de quem publicou (a foto do perfil) ou as iniciais coloridas; pessoa física, redonda e sem nome. */
 function LogoDaVaga({ v, tamanho }: { v: VagaDoDia; tamanho: number }) {
   const foto = urlDaFoto(v.foto ?? null);
-  const nome = v.quem ?? v.titulo;
+  const nome = (v.quem ?? v.titulo).replace(/^@/, "");
   const raio = v.quem ? Math.round(tamanho * 0.24) : tamanho;
   if (foto) {
     return (
