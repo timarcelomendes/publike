@@ -61,6 +61,7 @@ import {
   quemRecebeuWhatsapp,
   RESPOSTAS_WHATSAPP,
   type ParametrosWhatsapp,
+  reservaDoMes,
 } from "@/lib/whatsapp-tipos";
 
 export const metadata: Metadata = { title: "WhatsApp" };
@@ -368,7 +369,10 @@ function errosDoWhatsapp(
             chave: "limite-mes",
             grave: true,
             titulo: `Chegou no limite do mês (${formatarNumero(cfg.limite_mes)} mensagens)`,
-            detalhe: "Nada sai até o dia 1º. Para mandar agora, aumente o limite em Parâmetros.",
+            detalhe:
+              r.enviadas_no_mes >= cfg.limite_mes + reservaDoMes(cfg.limite_mes)
+                ? "A reserva de entrevista e match também acabou: nada sai até o dia 1º. Para mandar agora, aumente o limite em Parâmetros."
+                : `Até o dia 1º, só saem entrevista e match (até ${formatarNumero(reservaDoMes(cfg.limite_mes))} a mais). Para mandar o resto agora, aumente o limite em Parâmetros.`,
           }
         : res?.enviadas_24h !== undefined && res.enviadas_24h >= cfg.limite_dia
           ? {

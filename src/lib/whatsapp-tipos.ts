@@ -263,6 +263,9 @@ export const RESPOSTAS_WHATSAPP: Record<string, string> = {
   nao: "Não",
 };
 
+/** Com o limite do mês cheio, entrevista e match ainda saem até 10% a mais (privado.whatsapp_reserva_do_mes). */
+export const reservaDoMes = (limite: number) => Math.ceil(Math.max(0, limite) * 0.1);
+
 /**
  * Os parâmetros do envio (Admin › WhatsApp › Parâmetros; migração 20270710120000), com os valores de antes, que eram
  * fixos no código. `faixa`: o mínimo e o máximo que o banco aceita (admin_salvar_whatsapp corta no que passar).

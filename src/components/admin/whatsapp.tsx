@@ -23,6 +23,7 @@ import { formatarNumero, plural } from "@/lib/formato";
 import {
   dolares,
   PARAMETROS_WHATSAPP,
+  reservaDoMes,
   porQueSemJanela,
   TIPOS_WHATSAPP,
   type ParametrosWhatsapp,
@@ -350,8 +351,9 @@ export function ConfigWhatsapp({
         </div>
         <p className="max-w-2xl text-body-sm text-ink-muted">
           No máximo {formatarNumero(teto)} mensagens por mês, {dolares(teto)} (US$ 0,0068 cada). Neste mês saíram{" "}
-          {formatarNumero(enviadasNoMes)}. Chegando no teto, o envio para até o dia 1º. O limite do dia conta as últimas
-          24 horas. Quem contrata tem o próprio limite por conta (os candidatos de várias vagas).
+          {formatarNumero(enviadasNoMes)}. Chegando no teto, até o dia 1º só saem entrevista e match, até{" "}
+          {formatarNumero(reservaDoMes(teto))} a mais ({dolares(reservaDoMes(teto))}). A equipe recebe um e-mail em 80% e no
+          teto. O limite do dia conta as últimas 24 horas. Quem contrata tem o próprio limite por conta (os candidatos de várias vagas).
         </p>
       </fieldset>
 
